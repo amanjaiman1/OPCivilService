@@ -79,5 +79,10 @@ trimmed snapshot that has no diary text, no review writing and no coach history
 it receives only each plan's completed activities, without titles or notes
 (`supabase/migrations/20261203120000_dispatch_completed_activities.sql`).
 
+These relationships are what the [interactive walkthroughs](interactive-walkthroughs.md)
+animate in their connected-ecosystem reveal; their outcomes are computed by the
+same domain functions described above, so the demonstration never promises an
+effect the app doesn't produce.
+
 See also [the Habit Engine](habit-engine.md), [Performance Review](performance-review.md),
 [the Personal Diary](personal-diary.md) and [the Study Coach](study-coach.md).

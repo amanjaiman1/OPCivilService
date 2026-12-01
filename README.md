@@ -25,9 +25,11 @@ their devices through Supabase and kept within Supabase's free plan.
   [Performance Review](docs/performance-review.md),
   [the Personal Diary](docs/personal-diary.md) and
   [the Study Coach](docs/study-coach.md).
-- **The feature tour** (a walk through every page, opened once for a new
-  account and from the Tour button any time):
-  [`docs/feature-tour.md`](docs/feature-tour.md).
+- **Interactive walkthroughs** (a per-form animated demonstration that shows the
+  real form filling itself in, a simulated save and where the entry flows,
+  opened on first use and from the contextual Tour button):
+  [`docs/interactive-walkthroughs.md`](docs/interactive-walkthroughs.md) and its
+  [coverage matrix](docs/interactive-walkthroughs-coverage.md).
 - **The public site and SEO:** [below](#public-site-and-seo), and the setup steps
   in [`docs/SEO_SETUP_GUIDE.md`](docs/SEO_SETUP_GUIDE.md).
 - **The promo film** (58 seconds in 4K, plus a 30-second and a vertical cut),

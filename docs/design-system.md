@@ -380,26 +380,27 @@ figures. It counts days only: hours and minutes would be noise months out.
 Screen readers hear one sentence ("186 days to UPSC CSE 2027, on 24 May 2027"),
 and the tooltip adds how much of the preparation time has passed.
 
-## The feature tour
+## Interactive walkthroughs
 
-A full-screen walk through every page, opened by itself on a new account's first
-visit to the dashboard and from the **Tour** button in the top bar at any time.
-The full description, including when it opens and how to add a page to it, is in
-[`feature-tour.md`](feature-tour.md). For the look:
+Each entry form has an animated walkthrough that shows the real form filling
+itself in, a simulated save, and the connected modules the entry flows into,
+opened by itself on first use and from the contextual **Tour** button at any
+time. The architecture is in
+[`interactive-walkthroughs.md`](interactive-walkthroughs.md). For the look:
 
-- **It stands on the theme's own backdrop**, lit by three soft glows that drift
-  to new places from chapter to chapter: violet, peach and mint on Lavender, sky
-  blues on Light, and a faint white on Dark, which has no colour anywhere.
-- **Every picture is drawn from tokens**: the accent, the chart palette and the
-  status colours, so each theme dresses it the same way it dresses the pages.
-  Choosing a theme inside the tour changes the real setting, and the tour with it.
-- **Motion is transform and opacity**, plus one animated custom property for the
-  light that runs round the picture in focus. Nothing in it blurs. With Reduce
-  motion every picture shows its finished state and nothing moves on by itself;
-  with Reduce transparency the stage behind the pictures turns solid.
-- **Pictures adapt to their own size**, not the window's: each tile is a size
-  container, and `.tour-hide-narrow`, `.tour-hide-short`, `.tour-only-roomy` and
-  `.tour-only-tall` decide what a small or a tall tile shows.
+- **The player stands on the theme's own backdrop**, lit by three soft glows
+  (reusing `.tour-glow`): violet, peach and mint on Lavender, sky blues on
+  Light, a faint white on Dark. The demonstrated form keeps the person's theme;
+  the instructional overlay uses a consistent cinematic treatment.
+- **The replica is drawn with the app's own form primitives** (`ui/form`) and
+  tokens, so each theme dresses it exactly as it dresses the real pages
+  (`[data-surface="black"] .walk-root` carries the Dark variant).
+- **Motion is transform and opacity**: the guided pointer glides on a transform
+  transition, values type into fields, light pulses down each connection.
+  Nothing blurs. With Reduce motion the pointer and typing stop, every value is
+  placed at once, autoplay is off, and the instructional content stays.
+- **The caption stays pinned** while the form scrolls under the focus camera, so
+  the explanation is always readable.
 
 ## Text over media
 

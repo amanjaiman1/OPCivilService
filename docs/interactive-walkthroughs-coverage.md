@@ -1,0 +1,67 @@
+# Interactive walkthroughs — coverage matrix
+
+Every entry surface in DoOrDie, the walkthrough that teaches it, and how it is
+verified. All demonstrations run on the synthetic example world in the sandbox
+(`src/lib/walkthroughs/fixtures.ts`), proven isolated by
+`tests/walkthrough-isolation.test.ts`, so every row's **Data isolation** is
+guaranteed by the same boundary. Desktop and mobile layouts, every theme and
+the reduced-motion path are covered by one responsive player, spot-checked with
+`scripts/walkthrough-shots.mjs` (evidence in `docs/walkthroughs/evidence/`).
+
+## The main entry surfaces
+
+| Entry surface | Walkthrough | Form coverage | Scenes | Connected modules shown | Auto first-use | Replay |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Daily Capture popup** (`/journal?new=1`, the dock) | `daily-capture` | Study (subjects, hours, topics, revision tick), Weekly targets, Due revisions, Goals tab, Habits tab, Life tab, Save All Changes | 8 chapters: Understand · Study · Plan and revision · Goals · Habits · Life · Save + ecosystem · Ready | Subject Progress, Revision, My Habits, Short Term Goals, Roadmap, Performance Review, My Health, Daily Journal | Yes — first time the popup opens | Tour control in the popup; Settings library |
+| **Daily Journal** (`/journal`, composer) | `journal` | Date, study rows, topics, revision checkbox, highlight, reflection | Fill it in · Save · Connected · Ready | Subject Progress, Revision, My Habits, Short Term Goals | Yes — first visit to `/journal` | Tour button; search; Settings |
+| **Short Term Goals** (`/goals`) | `goals` | Name, priority, metric picker, target, unit, horizon, deadline, live reading | Create · Save · Connected · Ready | Short Term Goals, Home, Daily Capture (manual), Roadmap (link) | Yes — first visit to `/goals` | Tour button; search; Settings |
+| **My Habits** (`/habits`) | `habits` | Name, tracking (auto/hybrid/manual), source, metric, target, schedule, preview | Create · Save · Connected · Ready | My Habits (auto), Daily Capture (manual), Home & Study Coach | Yes — first visit to `/habits` | Tour button; search; Settings |
+| **Roadmap** (`/roadmap`) | `roadmap` | Week, title, focus, objectives, milestones | Plan · Save · Connected · Ready | Roadmap (weekly targets), Performance Review | Yes — first visit to `/roadmap` | Tour button; search; Settings |
+| **Subject Progress** (`/subjects`) | `subjects` | New subject (name, paper), add topic, status, confidence | Build it · Connected · Ready | Subject Progress, Revision (manual), Study Coach | Yes — first visit to `/subjects` | Tour button; search; Settings |
+| **Revision** (`/revision`) | `revision` | Due item, Recalled/Forgot, next due | Revise · Connected · Ready | Revision (ladder), Subject Progress, My Habits | Yes — first visit to `/revision` | Tour button; search; Settings |
+| **My Health** (`/wellbeing`) | `life` | Bedtime, wake-up, time asleep, quality, exercise, water | Log it · Connected · Ready | My Health, My Habits (conditional), Daily Journal | Yes — first visit to `/wellbeing` | Tour button; search; Settings |
+| **Sleep** (`/wellbeing/sleep`) | `sleep` | Bedtime, wake-up, time in bed, actual asleep | Record · Connected · Ready | My Health (timeline), My Habits, Daily Journal | Yes — first visit to `/wellbeing/sleep` | Tour button; search; Settings |
+
+## The lighter entry surfaces (concise, one chapter)
+
+| Entry surface | Walkthrough | Form coverage | Connected modules shown | Auto first-use | Replay |
+| --- | --- | --- | --- | --- | --- |
+| **Mock Analytics** (`/mocks`) | `mocks` | Test name, type, attempted, correct, computed score | Mock Analytics, Short Term Goals, Study Coach | Yes | Tour button; Settings |
+| **Current Affairs** (`/current-affairs`) | `current-affairs` | Headline, summary, category, tags, Prelims flag | Current Affairs, Short Term Goals | Yes | Tour button; Settings |
+| **Library** (`/books`) | `library` | Title, author, total pages, current page | Library, Short Term Goals (conditional) | Yes | Tour button; Settings |
+| **Mistake Tracker** (`/mistakes`) | `mistakes` | Subject, error category, topic, correct answer, takeaway | Mistake Tracker, Short Term Goals (conditional) | Yes | Tour button; Settings |
+| **Personal Diary** (`/diary`) | `diary` | Title, body, tags, save-as-you-type | Nothing else (privacy), optional goal count | Yes | Tour button; Settings |
+| **Performance Review** (`/performance-review`) | `performance-review` | Gathered figures, two reflection answers | Performance Review, Roadmap | Yes | Tour button; Settings |
+| **Study Coach** (`/coach`) | `coach` | Evidence, proposed change, confirmed apply | Roadmap or Revision (manual), Study Coach | Yes | Tour button; Settings |
+| **Knowledge Graph** (`/knowledge-graph`) | `knowledge-graph` | Topic, search, linked topic | Knowledge Graph, Subject Progress (no change) | Yes | Tour button; Settings |
+| **Help & feedback** (panel) | `feedback` | Topic, message, technical details | — | No¹ | Settings library |
+| **Review DoOrDie** (wizard) | `product-review` | Rating, headline, sharing permission | — | No² | Settings library |
+
+¹ The Help panel mounts above the walkthrough provider, so it can't register for
+first-use; the walkthrough is reached from the Settings library. ² A
+product-review walkthrough is deliberately not auto-launched, so it never
+competes with the review-invitation popup; it's reached from the Settings
+library.
+
+## Verification
+
+| Dimension | How |
+| --- | --- |
+| Data isolation | `tests/walkthrough-isolation.test.ts` — the sandbox, replica, pointer, ecosystem, player and the whole content layer import nothing that persists or sends; the provider writes only `profile.walkthroughs`. `tests/e2e/accounts.e2e.mjs` opens the Revision walkthrough and asserts no account record changes beyond its own progress, and that focus is restored. |
+| Outcome accuracy | `tests/walkthroughs.test.ts` recomputes the headline numbers via the real domain functions and asserts the walkthrough shows them (goal percentages, revision intervals, the goal form's live reading, the mock score). It replays the Daily Capture and Journal scripts and checks that each reveal is worked out for the hours, topic and revision pass the form demonstrated, and that the closing recap quotes the reveal's figures. Every connection has a kind, and conditionals state their condition. |
+| Form fidelity | `tests/walkthroughs-contract.test.ts` holds each replica's labels to the real form's source; a renamed field fails the test. |
+| First-use & replay | `tests/walkthroughs.test.ts` covers the launch/offer/none decision, per-account per-walkthrough progress, postponement, version changes and no-stacking. |
+| Desktop / mobile / tablet | One responsive player; captured at 1440×900, 390×844 and 1280×800 (`docs/walkthroughs/evidence/`). |
+| Themes | Lavender, Light, Dark via tokens plus `[data-surface="black"] .walk-root`; Dark captured in `subjects-dark-*`. |
+| Accessibility & reduced motion | Dialog role, inert background, focus trap and restoration, `aria-live` step announcements, keyboard controls; reduced motion places values at once and waits for Next (`life-reduced-*`). |
+
+## Remaining limitations
+
+- **Feedback and product-review** walkthroughs are reached from the Settings
+  library, not auto first-use (see notes above).
+- **Daily Capture** auto-launch opens over the popup on its first open; the
+  player makes the popup inert while it plays and returns the untouched popup
+  after.
+- The screenshot harness (`scripts/walkthrough-shots.mjs`) drives the public
+  demo, which pins its own theme; Dark is captured by setting the surface on the
+  open player. This is a harness limitation, not a product one.
