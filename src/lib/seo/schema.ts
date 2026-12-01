@@ -27,6 +27,13 @@ export const ORGANIZATION_ID = absoluteUrl("/#organization");
 export const WEBSITE_ID = absoluteUrl("/#website");
 export const APP_ID = absoluteUrl("/#app");
 
+/**
+ * Who publishes the site and what the site is called. Google reads the
+ * WebSite node on the home page for the site name it shows in results, so
+ * `name` is exactly the brand and `alternateName` the versions that say what
+ * it is. No `sameAs` until DoOrDie has official profiles elsewhere
+ * (SITE.sameAs), and no contact email: the contact page is linked instead.
+ */
 export function siteGraph(): Json {
   return {
     "@context": "https://schema.org",
@@ -35,15 +42,24 @@ export function siteGraph(): Json {
         "@type": "Organization",
         "@id": ORGANIZATION_ID,
         name: SITE.name,
+        alternateName: SITE.alternateNames[0],
         url: absoluteUrl("/"),
+        description: SITE.publisherDescription,
         logo: { "@type": "ImageObject", url: absoluteUrl(SITE.logo), width: 512, height: 512 },
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          url: absoluteUrl("/contact"),
+          availableLanguage: ["English"],
+        },
+        ...(SITE.sameAs.length ? { sameAs: SITE.sameAs } : {}),
       },
       {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
         url: absoluteUrl("/"),
         name: SITE.name,
-        alternateName: "DoOrDie UPSC Tracker",
+        alternateName: [...SITE.alternateNames],
         description: SITE.description,
         inLanguage: SITE.language,
         publisher: { "@id": ORGANIZATION_ID },
@@ -59,7 +75,7 @@ export function softwareApplication(featureList: string[]): Json {
     "@type": "WebApplication",
     "@id": APP_ID,
     name: SITE.name,
-    alternateName: "DoOrDie: Free UPSC Tracker",
+    alternateName: "DoOrDie UPSC Tracker",
     url: absoluteUrl("/"),
     description: SITE.description,
     applicationCategory: "EducationalApplication",

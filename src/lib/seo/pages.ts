@@ -21,7 +21,10 @@ export interface PublicPage {
   path: string;
   /** Short name for links and breadcrumbs. */
   label: string;
-  /** The <title>, before the " | DoOrDie" suffix (the home page has none). */
+  /**
+   * The <title>, before the " | DoOrDie" suffix. The home page has none, and
+   * neither does a title that already names DoOrDie ("About DoOrDie").
+   */
   title: string;
   description: string;
   primaryKeyword?: string;
@@ -35,12 +38,14 @@ export const PAGES = {
   home: {
     path: "/",
     label: "Home",
-    title: "Free UPSC Tracker for Syllabus, Revision & Mock Tests | DoOrDie",
+    // Brand first: "DoOrDie" is also a common phrase, a film and a band, so
+    // the name has to sit right beside "UPSC" for searches for it to land here.
+    title: "DoOrDie – Free UPSC Study Tracker & Preparation Planner",
     description:
-      "A free UPSC tracker for your whole preparation: daily study hours, topic-wise syllabus progress, spaced revision, mock test analytics and goals. No ads and no paid plan.",
-    primaryKeyword: "free UPSC tracker",
+      "DoOrDie is a free UPSC study tracker and preparation planner: log study hours, track the syllabus topic by topic, schedule spaced revision and analyse mock tests.",
+    primaryKeyword: "UPSC study tracker",
     kind: "home",
-    updated: "2026-11-19",
+    updated: "2026-12-01",
   },
   features: {
     path: "/features",

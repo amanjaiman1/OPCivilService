@@ -35,9 +35,24 @@ export const DEPLOYMENT = RESOLVED.deployment;
 
 export const SITE = {
   name: "DoOrDie",
+  /**
+   * Other names people use for the site, for the WebSite structured data that
+   * Google reads for the site name in results. "DoOrDie" alone is also a common
+   * phrase, so the versions that say what it is come first.
+   */
+  alternateNames: ["DoOrDie UPSC", "DoOrDie UPSC Tracker"],
   tagline: "Your UPSC preparation, documented",
   description:
-    "DoOrDie is a free UPSC tracker for Civil Services preparation: a daily study journal, a topic-wise syllabus tracker, spaced revision, mock test analytics, goals and habits, in one private account.",
+    "DoOrDie is a free UPSC study tracker and preparation planner for Civil Services aspirants: a daily study journal, a topic-wise syllabus tracker, spaced revision, mock test analytics, goals and habits, in one private account.",
+  /** Who publishes it, as the Organization structured data and the About page say. */
+  publisherDescription:
+    "DoOrDie is an independent project that makes a free UPSC study tracker and preparation planner. It is not affiliated with UPSC or the Government of India.",
+  /**
+   * Official profiles of DoOrDie elsewhere (a verified social account, a store
+   * listing), for Organization `sameAs`. Only ever add a profile the owner
+   * controls and that says it is DoOrDie; an empty list is the honest answer.
+   */
+  sameAs: [] as string[],
   locale: "en_IN",
   language: "en-IN",
   /** Square brand mark, used by Organization structured data. */

@@ -2,7 +2,7 @@
   "id": "/?source=pwa",
   "name": "DoOrDie",
   "short_name": "DoOrDie",
-  "description": "A personal operating system for the UPSC journey. Document and visualise every day of preparation from Day 1 until final selection.",
+  "description": "DoOrDie is a free UPSC study tracker and preparation planner: a daily study journal, a topic-wise syllabus tracker, spaced revision, mock test analytics, goals and habits in one private account.",
   "start_url": "/dashboard?source=pwa",
   "scope": "/",
   "display": "standalone",

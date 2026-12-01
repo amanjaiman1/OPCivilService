@@ -65,6 +65,20 @@ const FILM_SCHEMA = filmVideo();
 // An account whose sign-out is still finishing on this device (lib/sign-out-marker.ts) isn't signed in.
 const HOME_REDIRECTS = `try{var h=location.hash;if(/(^|[#&])(access_token|error_description|error_code)=/.test(h)){location.replace((/(^|[#&])type=recovery(&|$)/.test(h)?'/reset-password':'/auth/callback')+h)}else{var s=JSON.parse(localStorage.getItem('upsc-chronicle-auth')||'null');if(s&&s.user&&s.user.id&&s.user.id!==localStorage.getItem('${SIGNING_OUT_KEY}'))location.replace('/dashboard')}}catch(e){}`;
 
+/** Who it is for, what it costs, where it runs and who runs it: the four questions a first visit asks. */
+const AT_A_GLANCE: { term: string; detail: string }[] = [
+  {
+    term: "Who it's for",
+    detail: "UPSC Civil Services aspirants preparing for Prelims and Mains, full-time or alongside a job or college.",
+  },
+  { term: "What it costs", detail: "Nothing. Every feature is free, with no ads, no trial and no paid plan." },
+  {
+    term: "Where it works",
+    detail: "In the browser on a phone, tablet or laptop. Install it as an app; it keeps working offline.",
+  },
+  { term: "Who runs it", detail: "An independent project, not affiliated with UPSC or the Government of India." },
+];
+
 const FEATURE_LIST = [
   "Topic-wise UPSC syllabus tracker",
   "Daily study journal with hours per subject",
@@ -169,6 +183,18 @@ const FAQS: FaqItem[] = [
     ),
   },
   {
+    q: "How is DoOrDie different from a general study planner or to-do app?",
+    a: (
+      <>
+        It is built around the Civil Services Examination rather than tasks in general. The syllabus is already split
+        by paper (GS I to IV, Essay, CSAT, your optional and current affairs), Prelims mocks are scored with UPSC&apos;s
+        negative marking, revision follows a spaced schedule, and mistakes from mocks come back for review. Those parts
+        are connected: one journal entry moves your hours, streak, goals, habits and weekly review at once, which a
+        to-do list or a general planner leaves you to work out by hand.
+      </>
+    ),
+  },
+  {
     q: "Is DoOrDie free?",
     a: (
       <>
@@ -223,17 +249,17 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute inset-0 bg-grid mask-fade-b opacity-60" aria-hidden />
         <Container className="relative pb-16 pt-16 sm:pt-24">
           <div className="mx-auto max-w-3xl text-center">
-            <Eyebrow>Free UPSC tracker</Eyebrow>
+            <Eyebrow>Free UPSC study tracker and planner</Eyebrow>
             <h1
               id="hero-title"
               className="mt-4 text-balance font-display text-[2.4rem] font-bold leading-[1.06] tracking-tightest text-paper sm:text-[3.6rem]"
             >
-              The free UPSC tracker for your entire preparation.
+              DoOrDie: your complete UPSC preparation tracker
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-pretty text-[1.05rem] leading-relaxed text-paper/70 sm:text-lg">
-              DoOrDie is a free UPSC preparation tracker for Civil Services aspirants. Log each study day, track the
-              syllabus topic by topic, keep revisions on a spaced schedule and follow your progress in mock tests, all in
-              one private account.
+              DoOrDie is a free UPSC study tracker and preparation planner for Civil Services aspirants. It keeps your
+              daily study journal, syllabus progress, revision schedule, mock test analysis, goals and habits in one
+              private account, where each day&apos;s entry feeds your streak, your revision queue and your weekly review.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <ButtonLink href="/signup" arrow track="cta_hero">
@@ -243,18 +269,24 @@ export default async function HomePage() {
                 Try the demo
               </ButtonLink>
             </div>
-            <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-paper/60">
-              {["Every feature free", "No ads", "Private to your account", "Phone and laptop"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-accent" aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
           </div>
 
+          {/* What it is, in four plain answers, before any picture. */}
+          <dl className="mx-auto mt-10 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
+            {AT_A_GLANCE.map((f) => (
+              <div key={f.term} className="rounded-2xl border border-line bg-card/70 p-4 shadow-soft">
+                <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
+                  <Check className="h-3.5 w-3.5" aria-hidden />
+                  {f.term}
+                </dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-paper/70">{f.detail}</dd>
+              </div>
+            ))}
+          </dl>
+
           <div className="relative mx-auto mt-14 max-w-5xl">
-            <Screenshot {...SHOTS.dashboard} priority sizes="(min-width: 1100px) 1024px, 100vw" />
+            {/* Below the film on every screen, so it loads lazily and leaves the bandwidth to the film's cover. */}
+            <Screenshot {...SHOTS.dashboard} sizes="(min-width: 1100px) 1024px, 100vw" />
             <div className="absolute -bottom-8 -right-3 hidden w-[22%] overflow-hidden rounded-[1.6rem] border-4 border-card shadow-lift lg:block">
               <Image
                 src={SHOTS.dashboardMobile.src}
