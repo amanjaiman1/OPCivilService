@@ -324,7 +324,7 @@ export default async function HomePage() {
               Topics come back at growing gaps of 1, 3, 7, 14, 30 and 60 days. Remember one and the gap grows; forget it
               and it starts again. Overdue items are never hidden.
             </FeatureCard>
-            <FeatureCard icon={BarChart3} title="Mock analytics" href={PAGES.progress.path} linkLabel="Progress tracker">
+            <FeatureCard icon={BarChart3} title="Mock analytics" href={PAGES.mocks.path} linkLabel="Mock test tracker">
               Score, accuracy and attempts across mocks, section by section, including the marks negative marking cost
               you each time.
             </FeatureCard>
@@ -332,7 +332,7 @@ export default async function HomePage() {
               Goals that measure themselves from your data, and a suggested time-blocked day built from your weak
               subjects and revision queue.
             </FeatureCard>
-            <FeatureCard icon={TriangleAlert} title="Mistake notebook" href={`${PAGES.revision.path}#mistakes`} linkLabel="How mistakes are reviewed">
+            <FeatureCard icon={TriangleAlert} title="Mistake notebook" href={`${PAGES.mocks.path}#mistakes`} linkLabel="How the mistake notebook works">
               Record the question, your answer and the right one, with the type of error. Each mistake returns for review
               until you get it right three times in a row.
             </FeatureCard>
@@ -398,8 +398,8 @@ export default async function HomePage() {
               reverse
               title="Know whether your mocks are improving"
               shot={SHOTS.mocks}
-              href={PAGES.progress.path}
-              link="How progress tracking works"
+              href={PAGES.mocks.path}
+              link="How the mock test tracker works"
               points={[
                 "Score and accuracy trends for Prelims GS, CSAT, Mains and sectional tests.",
                 "Marks lost to negative marking, per mock and on average.",
@@ -561,7 +561,7 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
-          <div className="mt-6 grid gap-3 md:grid-cols-3">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {RESOURCE_PAGES.map((r) => (
               <Link
                 key={r.path}

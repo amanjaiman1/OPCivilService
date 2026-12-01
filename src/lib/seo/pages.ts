@@ -67,6 +67,16 @@ export const PAGES = {
     kind: "feature",
     updated: "2026-11-19",
   },
+  mocks: {
+    path: "/upsc-mock-test-tracker",
+    label: "Mock test tracker",
+    title: "Free UPSC Mock Test Tracker with Analysis & Mistake Notebook",
+    description:
+      "A free UPSC mock test tracker: log Prelims and Mains mocks section by section, see accuracy, attempts and marks lost to negative marking, and review every mistake.",
+    primaryKeyword: "UPSC mock test tracker",
+    kind: "feature",
+    updated: "2026-12-01",
+  },
   planner: {
     path: "/upsc-study-planner",
     label: "Study planner",
@@ -135,6 +145,16 @@ export const PAGES = {
     primaryKeyword: "spaced repetition calculator",
     kind: "resource",
     updated: LAUNCH,
+  },
+  negativeMarking: {
+    path: "/resources/upsc-negative-marking-calculator",
+    label: "Negative marking calculator",
+    title: "UPSC Negative Marking Calculator for Prelims GS and CSAT",
+    description:
+      "Enter right and wrong answers for UPSC Prelims GS Paper I or CSAT and get your net score, marks lost to negative marking, accuracy and the CSAT 33% check. Free.",
+    primaryKeyword: "UPSC negative marking calculator",
+    kind: "resource",
+    updated: "2026-12-01",
   },
   weeklyReview: {
     path: "/resources/weekly-review-template",
@@ -247,8 +267,14 @@ export const FEATURE_PAGES: PublicPage[] = [
   PAGES.syllabus,
   PAGES.daily,
   PAGES.revision,
+  PAGES.mocks,
   PAGES.progress,
   PAGES.planner,
 ];
 
-export const RESOURCE_PAGES: PublicPage[] = [PAGES.countdown, PAGES.revisionCalculator, PAGES.weeklyReview];
+export const RESOURCE_PAGES: PublicPage[] = [
+  PAGES.countdown,
+  PAGES.revisionCalculator,
+  PAGES.negativeMarking,
+  PAGES.weeklyReview,
+];

@@ -93,10 +93,10 @@ export const POSTS: PostMeta[] = [
     excerpt:
       "The score is the least useful number on the sheet. A step-by-step review that turns each mock into a short list of fixes.",
     published: "2026-11-17",
-    updated: "2026-11-17",
+    updated: "2026-12-01",
     readingMinutes: 7,
     primaryKeyword: "how to analyse UPSC mock test",
-    feature: "progress",
+    feature: "mocks",
     topic: "Mock tests",
   },
   {
