@@ -148,7 +148,7 @@ const asAdmin = (fn) => serial(fn);
 
 /* ── users & sessions ───────────────────────────────────────────── */
 
-const refreshTokens = new Map(); // token -> user id
+const refreshTokens = new Map(); // token -> { id, amr }
 let lastEmail = null;
 
 const hash = (pw) => {
@@ -184,7 +184,12 @@ function userJson(u) {
   };
 }
 
-function session(u) {
+/**
+ * A session's tokens. As on Supabase, `amr` says how and when the person
+ * authenticated: a sign-in stamps it, and refreshing the session keeps it, so
+ * a fresh token is not mistaken for a fresh sign-in.
+ */
+function session(u, amr = [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }]) {
   const now = Math.floor(Date.now() / 1000);
   const access_token = sign({
     sub: u.id,
@@ -193,10 +198,11 @@ function session(u) {
     email: u.email,
     iat: now,
     exp: now + 3600,
+    amr,
     session_id: randomUUID(),
   });
   const refresh_token = randomBytes(24).toString("hex");
-  refreshTokens.set(refresh_token, u.id);
+  refreshTokens.set(refresh_token, { id: u.id, amr });
   return { access_token, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token, user: userJson(u) };
 }
 
@@ -348,12 +354,12 @@ async function handleAuth(req, res, url) {
       return send(res, 200, await signedIn(u));
     }
     if (grant === "refresh_token") {
-      const id = refreshTokens.get(b.refresh_token);
-      const u = id && (await findUser("id", id));
+      const held = refreshTokens.get(b.refresh_token);
+      const u = held && (await findUser("id", held.id));
       if (!u) return authError(res, 400, "refresh_token_not_found", "Invalid Refresh Token");
       if (isBanned(u)) return authError(res, 400, "user_banned", "User is banned");
       refreshTokens.delete(b.refresh_token);
-      return send(res, 200, session(u));
+      return send(res, 200, session(u, held.amr));
     }
     return authError(res, 400, "validation_failed", "unsupported grant");
   }
@@ -382,7 +388,7 @@ async function handleAuth(req, res, url) {
     const { email } = await body(req);
     const u = await findUser("email", String(email ?? "").toLowerCase());
     if (u) {
-      const s = session(u);
+      const s = session(u, [{ method: "recovery", timestamp: Math.floor(Date.now() / 1000) }]);
       const redirect = url.searchParams.get("redirect_to") ?? `${APP_URL}/reset-password`;
       lastEmail = {
         to: u.email,

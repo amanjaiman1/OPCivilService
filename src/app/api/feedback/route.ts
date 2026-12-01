@@ -1,7 +1,7 @@
 import { sameSite } from "@/lib/report-server";
 import { errorResponse, json, PlatformError } from "@/lib/platform/server/errors";
 import { bearerToken, serviceClient, userRpc } from "@/lib/platform/server/rpc";
-import { parseFeedbackSubmission } from "@/lib/platform/validate";
+import { isUuid, parseFeedbackSubmission } from "@/lib/platform/validate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,10 +32,33 @@ export async function GET(request: Request) {
   }
 }
 
-/** Marks the team's responses as read. */
+/**
+ * Marks the team's responses as read: the ones the list showed (`ids`), as
+ * they were when it showed them (`through`, the newest answer time on
+ * screen), so an answer that arrives or changes meanwhile stays new. A body
+ * without them is an app version from before, and marks every answer.
+ */
 export async function PATCH(request: Request) {
   try {
-    return json({ data: await userRpc(guard(request), "platform_mark_feedback_seen") });
+    const token = guard(request);
+    const body = (await request.json().catch(() => null)) as { ids?: unknown; through?: unknown } | null;
+    if (body?.ids === undefined && body?.through === undefined) {
+      return json({ data: await userRpc(token, "platform_mark_feedback_seen") });
+    }
+    const ids = Array.isArray(body?.ids) ? body.ids : null;
+    const through = typeof body?.through === "string" ? body.through : null;
+    if (!ids || ids.length > 100 || !ids.every((id) => typeof id === "string" && isUuid(id)) || !through || Number.isNaN(Date.parse(through))) {
+      throw new PlatformError(400, "invalid", "That isn't a list of messages.");
+    }
+    try {
+      return json({ data: await userRpc(token, "platform_mark_feedback_seen", { p_ids: ids, p_through: through }) });
+    } catch (e) {
+      // Before 20261224120000_feedback_seen_scope.sql has run, the old way.
+      if (e instanceof PlatformError && e.code === "not_migrated") {
+        return json({ data: await userRpc(token, "platform_mark_feedback_seen") });
+      }
+      throw e;
+    }
   } catch (e) {
     return errorResponse(e);
   }

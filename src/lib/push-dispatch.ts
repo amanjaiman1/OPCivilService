@@ -288,6 +288,38 @@ export function foldLog(
   return recordDelivery(log, notices, at, digest, today);
 }
 
+/** Splits a list into runs of at most `size`, in order. */
+export function chunk<T>(list: readonly T[], size: number): T[][] {
+  const n = Math.max(1, Math.floor(size));
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+  return out;
+}
+
+/**
+ * Runs `fn` over every item with at most `limit` in flight, and returns the
+ * results in the items' order. A push service answers in a few hundred
+ * milliseconds; one at a time, a few hundred devices would outlast the
+ * function's time limit, and doing them all at once would open hundreds of
+ * connections. `fn` is expected to handle its own errors.
+ */
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, Math.floor(limit)), items.length) }, worker));
+  return results;
+}
+
 /** Group flat subscription rows by their owner. */
 export function groupByUser<T extends { user_id: string }>(
   rows: T[],

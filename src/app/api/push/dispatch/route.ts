@@ -1,26 +1,25 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import webpush, { WebPushError } from "web-push";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import webpush from "web-push";
 import { adminClient } from "@/lib/supabase-admin";
-import {
-  decideForUser,
-  groupByUser,
-  isGoneForever,
-  payloadForPlatform,
-  type SubscriptionRow,
-  type Snapshot,
-} from "@/lib/push-dispatch";
+import type { Snapshot } from "@/lib/push-dispatch";
+import { runDispatch, type DispatchDeps, type DispatchRow } from "@/lib/push-dispatch-run";
 import type { DeliveryLog } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/** Vercel's limit for this function. A pass stops starting new batches well before it. */
+export const maxDuration = 60;
 
 /**
  * Send the notifications that are due, to every subscribed device.
  *
  * Called on a schedule — see docs/notifications.md for the cron options. Every
  * decision is made by the same pure engine the browser uses, so a pushed
- * notification and the bell can never disagree; this route is the I/O around it.
+ * notification and the bell can never disagree. The pass itself, in batches
+ * that are each recorded before the next, is `runDispatch`
+ * (lib/push-dispatch-run.ts); this route is its database and network.
  *
  * Run it often. The engine's own rate limits (one per subject per day, the
  * per-day cap, the minimum gap, quiet hours, the digest hour) are what decide
@@ -29,9 +28,8 @@ export const dynamic = "force-dynamic";
  * hour instead of up to an hour late.
  */
 
-interface Row extends SubscriptionRow {
-  user_id: string;
-}
+/** Rows per read of the subscriptions table; PostgREST answers at most 1,000 at a time. */
+const PAGE = 1000;
 
 function configuredVapid(): { subject: string; publicKey: string; privateKey: string } | null {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -40,6 +38,16 @@ function configuredVapid(): { subject: string; publicKey: string; privateKey: st
   if (!publicKey || !privateKey || !subject) return null;
   return { subject, publicKey, privateKey };
 }
+
+/** Compares in constant time, so the response time says nothing about how much of a guess was right. */
+function secretMatches(provided: string | undefined, secret: string): boolean {
+  if (provided === undefined) return false;
+  const a = createHash("sha256").update(provided).digest();
+  const b = createHash("sha256").update(secret).digest();
+  return timingSafeEqual(a, b);
+}
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function POST(request: Request) {
   return dispatch(request);
@@ -53,205 +61,118 @@ export async function GET(request: Request) {
   return dispatch(request);
 }
 
+function liveDeps(admin: SupabaseClient, started: number): DispatchDeps {
+  return {
+    now: () => new Date(),
+    elapsed: () => Date.now() - started,
+    async subscriptions() {
+      const rows: DispatchRow[] = [];
+      for (let from = 0; ; from += PAGE) {
+        // A stable order, so the pages neither overlap nor skip.
+        const { data, error } = await admin
+          .from("chronicle_push_subscriptions")
+          .select("id, user_id, endpoint, key_p256dh, key_auth, platform, timezone")
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (error) throw new Error(error.message);
+        rows.push(...((data ?? []) as DispatchRow[]));
+        if (!data || data.length < PAGE) return rows;
+      }
+    },
+    async eligible(userIds) {
+      const { data, error } = await admin.rpc("platform_push_eligible_users", { p_users: userIds });
+      return error || !Array.isArray(data) ? null : (data as string[]);
+    },
+    async removeExpiredActions(at) {
+      await admin.from("chronicle_sleep_push_actions").delete().lt("expires_at", at.toISOString());
+    },
+    async batch(userIds) {
+      /**
+       * The snapshots come trimmed — no journal prose, no photos, no long notes —
+       * from `chronicle_dispatch_snapshots`, which is most of the egress this
+       * route used to cost.
+       */
+      const [trimmed, logs] = await Promise.all([
+        admin.rpc("chronicle_dispatch_snapshots", { p_user_ids: userIds }),
+        admin.from("chronicle_push_log").select("user_id, log").in("user_id", userIds),
+      ]);
+      if (trimmed.error || logs.error) return null;
+      const snapshots = new Map<string, Snapshot>();
+      for (const row of (trimmed.data ?? []) as { user_id: string; data: unknown }[]) snapshots.set(row.user_id, (row.data ?? {}) as Snapshot);
+      const byUser = new Map<string, Partial<DeliveryLog>>();
+      for (const row of (logs.data ?? []) as { user_id: string; log: unknown }[]) byUser.set(row.user_id, (row.log ?? {}) as Partial<DeliveryLog>);
+      return { snapshots, logs: byUser };
+    },
+    async issueAction(a) {
+      const issued = await admin
+        .from("chronicle_sleep_push_actions")
+        .upsert(
+          {
+            token_hash: a.tokenHash,
+            subscription_id: a.subscriptionId,
+            user_id: a.userId,
+            night: a.night,
+            timezone: a.timezone,
+            expires_at: a.expiresAt.toISOString(),
+          },
+          { onConflict: "subscription_id,night", ignoreDuplicates: true },
+        )
+        .select("token_hash");
+      return !issued.error && Boolean(issued.data?.length);
+    },
+    async revokeAction(tokenHash) {
+      await admin.from("chronicle_sleep_push_actions").delete().eq("token_hash", tokenHash);
+    },
+    async send(row, payload, options) {
+      await webpush.sendNotification(
+        { endpoint: row.endpoint, keys: { p256dh: row.key_p256dh, auth: row.key_auth } },
+        JSON.stringify(payload),
+        { ...options, timeout: 10_000 },
+      );
+    },
+    async saveLogs(rows) {
+      const { error } = await admin.from("chronicle_push_log").upsert(rows, { onConflict: "user_id" });
+      if (error) console.error(`[push] delivery log not recorded: ${error.message}`);
+    },
+    async removeEndpoints(endpoints) {
+      await admin.from("chronicle_push_subscriptions").delete().in("endpoint", endpoints);
+    },
+    token: () => randomBytes(32).toString("hex"),
+    sha256,
+  };
+}
+
 async function dispatch(request: Request) {
+  const started = Date.now();
   const secret = process.env.CRON_SECRET;
   if (!secret) {
-    return NextResponse.json(
-      { error: "CRON_SECRET is not set; dispatch is disabled." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "CRON_SECRET is not set; dispatch is disabled." }, { status: 503 });
   }
-  const provided = request.headers
-    .get("authorization")
-    ?.replace(/^Bearer\s+/i, "")
-    .trim();
-  if (provided !== secret) {
+  const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+  if (!secretMatches(provided, secret)) {
     return NextResponse.json({ error: "Unauthorised." }, { status: 401 });
   }
 
   const vapid = configuredVapid();
   if (!vapid) {
-    return NextResponse.json(
-      { error: "VAPID keys are not configured." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "VAPID keys are not configured." }, { status: 503 });
   }
   webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
   const admin = adminClient();
   if (!admin) {
-    return NextResponse.json(
-      { error: "Supabase service role is not configured." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "Supabase service role is not configured." }, { status: 503 });
   }
 
   // Bounded and idempotent per UTC day, independent of the presence of subscribers.
   await admin.rpc("platform_sample_footprint");
-  const { data: rows, error: rowsError } = await admin
-    .from("chronicle_push_subscriptions")
-    .select("id, user_id, endpoint, key_p256dh, key_auth, platform, timezone");
-  if (rowsError) {
-    return NextResponse.json({ error: rowsError.message }, { status: 500 });
+  try {
+    const result = await runDispatch(liveDeps(admin, started));
+    if (!result.ok) return NextResponse.json(result, { status: result.status });
+    return NextResponse.json(result);
+  } catch (e) {
+    console.error(`[push] dispatch failed: ${e instanceof Error ? e.message : String(e)}`);
+    return NextResponse.json({ ok: false, error: "Subscriptions unavailable." }, { status: 500 });
   }
-
-  const byUser = groupByUser<Row>((rows ?? []) as Row[]);
-  if (byUser.size === 0) {
-    return NextResponse.json({ ok: true, users: 0, sent: 0, skipped: [] });
-  }
-  const allowed = await admin.rpc("platform_push_eligible_users", { p_users: [...byUser.keys()] });
-  if (allowed.error || !Array.isArray(allowed.data)) {
-    return NextResponse.json({ ok: false, error: "Account eligibility unavailable." }, { status: 503 });
-  }
-  const userIds = allowed.data as string[];
-  const eligible = new Set(userIds);
-  for (const userId of byUser.keys()) if (!eligible.has(userId)) byUser.delete(userId);
-  if (!userIds.length) return NextResponse.json({ ok: true, users: 0, sent: 0, skipped: [] });
-
-  /**
-   * Both lookups are batched. One query per user would turn a few hundred
-   * subscribers into a few hundred round trips and blow any serverless time
-   * limit long before it finished.
-   */
-  /**
-   * The snapshots come trimmed — no journal prose, no photos, no long notes —
-   * from `chronicle_dispatch_snapshots`, which is most of the egress this route
-   * used to cost. An unavailable privacy projection pauses dispatch.
-   */
-  const [trimmed, { data: logs }] = await Promise.all([
-    admin.rpc("chronicle_dispatch_snapshots", { p_user_ids: userIds }),
-    admin.from("chronicle_push_log").select("user_id, log").in("user_id", userIds),
-  ]);
-  if (trimmed.error) {
-    return NextResponse.json({ ok: false, error: "Notification data unavailable." }, { status: 503 });
-  }
-  const states = trimmed.data as { user_id: string; data: unknown }[] | null;
-
-  const snapshots = new Map<string, Snapshot>();
-  for (const row of states ?? []) {
-    snapshots.set(row.user_id as string, (row.data ?? {}) as Snapshot);
-  }
-  const logByUser = new Map<string, Partial<DeliveryLog>>();
-  for (const row of logs ?? []) {
-    logByUser.set(row.user_id as string, (row.log ?? {}) as Partial<DeliveryLog>);
-  }
-
-  const at = new Date();
-  // Only expired credentials are removed; active ones deduplicate dispatches.
-  await admin.from("chronicle_sleep_push_actions").delete().lt("expires_at", at.toISOString());
-  let sent = 0;
-  const skipped: { user: string; reason: string }[] = [];
-  /**
-   * The response is printed in the scheduler's log, which is public for a public
-   * repository, so accounts are only ever identified by a short prefix.
-   */
-  const short = (id: string) => `${id.slice(0, 8)}…`;
-  const deadEndpoints: string[] = [];
-  const logUpserts: { user_id: string; log: DeliveryLog; updated_at: string }[] = [];
-
-  for (const [userId, devices] of byUser) {
-    const decision = decideForUser(
-      snapshots.get(userId),
-      devices,
-      logByUser.get(userId),
-      at,
-    );
-    if (!decision.send) {
-      skipped.push({ user: short(userId), reason: decision.reason });
-      continue;
-    }
-
-    const priority = decision.notices[0]?.priority;
-    let deliveredToAny = false;
-
-    for (const device of devices) {
-      const payload = payloadForPlatform(
-        { ...decision.payload, account: userId },
-        device.platform,
-        priority,
-      );
-      let tokenHash: string | undefined;
-      if (decision.bedtime) {
-        const token = randomBytes(32).toString("hex");
-        tokenHash = createHash("sha256").update(token).digest("hex");
-        const issued = await admin.from("chronicle_sleep_push_actions")
-          .upsert({
-            token_hash: tokenHash,
-            subscription_id: device.id,
-            user_id: userId,
-            night: decision.bedtime.night,
-            timezone: decision.bedtime.timezone,
-            expires_at: new Date(at.getTime() + 7 * 3600_000).toISOString(),
-          }, { onConflict: "subscription_id,night", ignoreDuplicates: true })
-          .select("token_hash");
-        // Skip an already issued delivery. If the action store is unavailable,
-        // avoid sending a payload we cannot deduplicate or record safely.
-        if (issued.error || !issued.data?.length) continue;
-        payload.bedtimeToken = token;
-        payload.bedtimeEndpointHash = createHash("sha256").update(device.endpoint).digest("hex");
-        payload.actions = [{ action: "sleep-now", title: "Sleeping now" }, { action: "later", title: "Later" }];
-      }
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: device.endpoint,
-            keys: { p256dh: device.key_p256dh, auth: device.key_auth },
-          },
-          JSON.stringify(payload),
-          {
-            // Hold it at the push service for a while if the device is offline;
-            // a revision reminder is still worth having an hour later.
-            TTL: 3600,
-            urgency: priority === "critical" ? "high" : "normal",
-          },
-        );
-        deliveredToAny = true;
-        sent++;
-      } catch (e) {
-        if (tokenHash) await admin.from("chronicle_sleep_push_actions").delete().eq("token_hash", tokenHash);
-        const status = e instanceof WebPushError ? e.statusCode : undefined;
-        if (isGoneForever(status)) {
-          // The push service says this endpoint no longer exists. Anything else
-          // is transient and the row is kept — one bad afternoon should not
-          // quietly unsubscribe everybody.
-          deadEndpoints.push(device.endpoint);
-        }
-      }
-    }
-
-    /**
-     * The log only advances if something actually arrived. Recording a send that
-     * failed everywhere would burn the day's cap and the per-subject cooldown on
-     * a notification nobody ever saw.
-     */
-    if (deliveredToAny) {
-      logUpserts.push({
-        user_id: userId,
-        log: decision.nextLog,
-        updated_at: at.toISOString(),
-      });
-    } else {
-      skipped.push({ user: short(userId), reason: "Every device failed." });
-    }
-  }
-
-  await Promise.all([
-    logUpserts.length
-      ? admin.from("chronicle_push_log").upsert(logUpserts, { onConflict: "user_id" })
-      : Promise.resolve(),
-    deadEndpoints.length
-      ? admin
-          .from("chronicle_push_subscriptions")
-          .delete()
-          .in("endpoint", deadEndpoints)
-      : Promise.resolve(),
-  ]);
-
-  return NextResponse.json({
-    ok: true,
-    users: byUser.size,
-    sent,
-    pruned: deadEndpoints.length,
-    skipped,
-  });
 }

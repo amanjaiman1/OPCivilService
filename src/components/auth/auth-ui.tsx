@@ -177,13 +177,6 @@ export function AuthPending({ label }: { label: string }) {
   );
 }
 
-/** A `next` path that stays on this site, or the dashboard. Blocks open redirects. */
-export function safeNext(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/dashboard";
-  // The home page is the public site; after signing in, "home" means the app.
-  if (raw === "/") return "/dashboard";
-  return raw;
-}
 
 /** Reads a query parameter on the client without a Suspense boundary. */
 export function queryParam(name: string): string | null {

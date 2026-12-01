@@ -1,0 +1,13 @@
+-- Push devices are registered by the server only.
+--
+-- The server sends every background and test notification to the endpoint
+-- stored for a device. `/api/push/subscribe` checks that endpoint (a public
+-- HTTPS push service, src/lib/push-endpoint.ts) and writes the row with the
+-- service role. The browser roles could also insert and update their own rows
+-- directly through the REST API, which skipped that check and let an account
+-- point the server at any address. No version of the app ever wrote this
+-- table from the browser, so those two privileges go. Reading and deleting
+-- one's own rows stay as they were.
+--
+-- Additive and safe to re-run: no rows, columns or policies change.
+revoke insert, update on table public.chronicle_push_subscriptions from anon, authenticated;

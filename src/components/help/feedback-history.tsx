@@ -34,14 +34,27 @@ export function FeedbackHistory({ items, onSeen }: { items: MyFeedback[]; onSeen
       return add.length ? new Set([...had, ...add.map((i) => i.id)]) : had;
     });
   }, [items]);
-  const pending = items.some((i) => i.response && !i.responseSeen);
+  const unread = items.filter((i) => i.response && !i.responseSeen);
+  const pending = unread.length > 0;
   const seen = useRef(onSeen);
   seen.current = onSeen;
+  // Exactly what is on screen, so an answer arriving or edited meanwhile stays new.
+  const shown = useRef(unread);
+  shown.current = unread;
 
   useEffect(() => {
     const el = list.current;
     if (!pending || !el) return;
-    const mark = () => void apiCall("/api/feedback", { method: "PATCH" }).then(() => seen.current(), () => undefined);
+    const mark = () => {
+      const on = shown.current;
+      const times = on.map((i) => i.responseAt).filter((t): t is string => Boolean(t));
+      if (!on.length || !times.length) return;
+      const through = times.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a));
+      void apiCall("/api/feedback", { method: "PATCH", body: { ids: on.map((i) => i.id), through } }).then(
+        () => seen.current(),
+        () => undefined,
+      );
+    };
     if (typeof IntersectionObserver === "undefined") return mark();
     const io = new IntersectionObserver(
       (entries) => {
