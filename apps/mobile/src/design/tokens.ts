@@ -18,6 +18,8 @@ export type RuleSet = Readonly<Record<string, Readonly<Record<string, string>>>>
 
 /** The component recipes written in globals.css (the flap board, the ring's disc, the loaders), by component. */
 export type Recipes = Readonly<Record<"flap" | "progress" | "loadingDots" | "bootRing", RuleSet>>;
+/** CSS modules besides the dock's, resolved for the theme: the feeling sliders. */
+export type Modules = Readonly<Record<"feeling", RuleSet>>;
 
 export interface Tokens {
   theme: NativeTheme;
@@ -28,6 +30,7 @@ export interface Tokens {
   dockRules: { dock: RuleSet; trigger: RuleSet };
   /** What globals.css paints for the components that keep their look there. */
   recipes: Recipes;
+  modules: Modules;
   shadows: Readonly<Record<string, string | null>>;
 }
 
@@ -41,6 +44,7 @@ export function tokensFor(theme: NativeTheme, condition: TokenCondition, wide: b
     dock: DESIGN_TOKENS.dock[theme][wide ? "wide" : "narrow"],
     dockRules: DESIGN_TOKENS.dockRules[theme][dockCondition] as Tokens["dockRules"],
     recipes: DESIGN_TOKENS.recipes[theme][tablet ? "tablet" : "phone"] as Recipes,
+    modules: DESIGN_TOKENS.modules[theme][reduced ? "phoneReduced" : "phone"] as Modules,
     shadows: DESIGN_TOKENS.shadows[theme],
   };
 }
@@ -119,6 +123,8 @@ export function paperBorder(tokens: Tokens, alpha: 0.06 | 0.08 | 0.1 | 0.12 | 0.
 
 /** A CSS length token in px (`--quick-actions-height: 80px`). */
 export function px(value: string): number {
+  // CSS writes a zero length without a unit.
+  if (/^-?0*\.?0+$/.test(value.trim())) return 0;
   const m = value.match(/^(-?\d*\.?\d+)px$/);
   if (!m) throw new Error(`Not a px length: "${value}"`);
   return parseFloat(m[1]);

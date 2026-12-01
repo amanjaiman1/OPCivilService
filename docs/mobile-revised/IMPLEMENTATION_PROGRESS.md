@@ -31,7 +31,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | --- | --- | --- |
 | 05A Baseline and audit | **Done** | Documents listed below |
 | 05B Native design system | In progress | Token pipeline, theme logic, scaffold, primitives, segmented control, progress bar, badge, toast and boot ring done; the other controls are listed in "05B status" |
-| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell and Home built, on the shared store, not yet seen on a device. Daily Capture next. Ends at the design acceptance gate |
+| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell, Home and Daily Capture built, on the shared store, not yet seen on a device. Sign-in and the local copy next. Ends at the design acceptance gate |
 | 05D Page-by-page migration | Waiting for the gate | |
 | 05E Advanced experiences | Waiting for the gate | |
 | 05F Platform infrastructure validation | Not started | The shared store factory and secure storage start during 05B and 05C |
@@ -82,7 +82,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 ## Status on 2026-12-01
 
-Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell and Home are built but not yet seen on a device. Daily Capture is next.
+Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell, Home and Daily Capture are built but not yet seen on a device. Sign-in with an existing account and the encrypted local copy are next (05C step 5).
 
 ### 05B status
 
@@ -140,8 +140,14 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone s
   - Development and preview builds (`EXPO_PUBLIC_PREVIEW=1`, `PREVIEW_BUILD`) open Home with the demo's sample account in memory, loaded once with the web demo's own loader, on the references' moment: 10:00 on 1 December 2026, local time (`src/dev/preview-data.ts`).
   - Links to pages the app doesn't have yet do nothing there (`src/shell/routes.ts`). Store builds show a plain notice until sign-in exists.
 
+**Built for Daily Capture** (`apps/mobile/src/components/`):
+- `Portal.tsx`: overlays over the whole app, under the toasts. `PortalProvider` keeps them and `PortalHost` draws them inside the shell's prompts, Capture and navigation, so a sheet can use all three.
+- `Sheet.tsx` (the web's Modal on a phone: the 28 px top corners, the blurred scrim, the header, the scrolling body with sticky children, the footer, Android's back), `Confirm.tsx` (`useConfirm()`, the web's prompt and tones), `Field.tsx` (label, text box, writing area, choice), `Controls.tsx` (stepper, ticks, checkbox, list editor, disclosure, text link), `DateField.tsx`, `RadialProgress.tsx`, `Fieldset.tsx` (a legend set into the edge), `EmptyState.tsx`, `Spinner.tsx`, and `EditOutline.tsx` (the turning outline, Skia).
+- `src/capture/FeelingSlider.tsx`: the four feeling scales, from the web's CSS module, generated per theme.
+- **Letter spacing corrected everywhere:** text that sets no spacing of its own is spaced -0.24px at any size, as the browser inherits the body's -0.015em at 16px (`DESIGN_SPECIFICATION.md` §4.4). Headings without a tracking class take -0.025em.
+
 **Still to do in 05B:**
-- Controls: sheet and scrim, progress ring, switch, select sheet, stepper, slider, date strip, skeleton, loading dots and tooltip. Daily Capture needs the sheet, stepper, slider, date strip, select sheet and progress ring first.
+- Controls: switch, skeleton, loading dots and tooltip.
 - `COMPONENT_PARITY.md`.
 - Blur intensity calibration on devices.
 
@@ -165,7 +171,14 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - The welcome, with the flap board rolling from 9 to 1-7-3 (the hundreds first), the light in its corners, and the greeting by the hour.
 - The headline numbers, today (the target bar, the subjects, mood and focus, the planned activity), revision, the year of activity, the 14 days, the subject split, mocks, goals, this week's plan, habits (`src/habits/HabitRow.tsx`: tick and untick with the drawn tick, a toast with Undo, "Record" for habits that fill themselves) and the coach's read.
 - `src/screens/home/__tests__/home.test.tsx` renders it with the sample account in all three themes and finds every figure the web's references show. It also follows the links, opens Capture from its buttons, hides them without Capture, and ticks a habit with Undo.
-- Not built yet on Home: the "first study entry" card (cloud accounts only), the tablet grid (from 768 px), and the tooltips the web shows on hover. Daily Capture opens nothing yet.
+- Not built yet on Home: the "first study entry" card (cloud accounts only), the tablet grid (from 768 px), and the tooltips the web shows on hover. Its buttons open Daily Capture.
+
+**Daily Capture** (`apps/mobile/src/capture/`), opened from the dock's Log entry and Home's buttons:
+- The web workspace on the shared rules: `lib/capture-workspace.ts` (tabs, save order, status line, messages), `lib/journal-editor.ts`, `lib/life-editor.ts` and `lib/daily-capture.ts`, moved out of the web's components in commit `e03e8df`. The web re-exports them unchanged.
+- All four tabs: Study, Life (with the time picker and the tracked-fields sheet), Goals and Habits, each with its example under it and the outline around the part just changed (`lib/entry-edit-outline.ts`, now shared too).
+- Saving: Save All Changes in the web's order, a result per section, the toast, the sheet closing when everything saved. Closing over unsaved changes asks; the edits wait as a draft for that day and come back on reopening, with Discard them. Moving to another day keeps today's edits under today.
+- Measured against the web: `scripts/mobile-parity/measure-capture.mjs` finds every labelled line of each tab in the web's sheet and in the browser preview. All are within 1.1 px, and the text widths agree. Two web layout quirks are copied: an inline button's line keeps 6 px below it ("Add a subject"), and a textarea keeps 7 px below it.
+- Not built: attachments and the file linker (05F; the demo has none and says so), the goal form behind "New goal" (05D), the entry guide (05E), `?section=` deep links, the tablet layout, Ctrl+S and the 1–4 keys. The register lists the deviations.
 
 **Not built yet in the shell:**
 - The overlays its buttons open: search, appearance, the account menu, notifications, the entry guide and the tour.
@@ -183,16 +196,17 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 | Check | Result |
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
-| Web unit tests | 399 of 399 |
-| Student e2e (production build against the mock backend) | 24 of 24, after Home's figures moved to `lib/home.ts` |
+| Web unit tests | 400 of 400 |
+| Student e2e (production build against the mock backend) | 24 of 24, after Capture's rules and the edit outline moved to `src/lib` |
 | Admin e2e | 29 of 29 |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 31 of 31 in 4 suites: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock and Home |
-| `expo export` | iOS and Android Hermes bundles of 7.1 MB each, and the preview web export |
+| Native component tests (Jest) | 39 of 39 in 5 suites, now at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home and Daily Capture |
+| `expo export` | iOS and Android Hermes bundles of 7.7 MB each, and the preview web export |
+| Daily Capture measured against the web (`measure-capture.mjs`, Lavender) | Every labelled line of the four tabs within 1.1 px |
 
-Browser previews of Home, the design screen and the open drawer in all three themes are in `evidence/native-web-preview/`. They are not committed. To make them: `cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web`, then `node scripts/mobile-parity/capture-native-preview.mjs --routes /dashboard`.
+Browser previews of Home, the design screen, the open drawer and Daily Capture's four tabs in all three themes are in `evidence/native-web-preview/`. They are not committed. To make them: `cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web`, then `node scripts/mobile-parity/capture-native-preview.mjs --routes /dashboard --capture day,life,goals,habit`. To measure Capture against the web, with the mock-backed web build in place: `node scripts/mobile-parity/measure-capture.mjs --section day` (or `life`, `goals`, `habit`).
 
 **Watch: PR #89** ("Replace the tour and Entry Guide with per-form walkthroughs", opened 2026-12-01 by another session).
 - It is open, not approved. If it merges, it becomes the tutorial system the native app must reproduce in 05E.

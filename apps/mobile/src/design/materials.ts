@@ -81,6 +81,21 @@ export function panel(t: Tokens, depth: Depth = "soft", bordered = true): Materi
   };
 }
 
+/**
+ * A `bg-card` surface inside a card or an overlay (globals.css, "Inner"):
+ * the inner fill and image in place of the pane's, with the pane's rim,
+ * outline, edge and drop kept, as the browser applies the two rules.
+ * Daily Capture's sheets of fields, its tab bar and its selected tab.
+ */
+export function nestedCard(t: Tokens, depth: Depth = "none", bordered = true): MaterialSpec {
+  const image = t.vars["--glass-inner-image"];
+  return {
+    ...panel(t, depth, bordered),
+    backgroundColor: rgb(t, "--glass-inner-tint", n(t, "--glass-inner-a")),
+    backgroundImage: image && image !== "none" ? image : undefined,
+  };
+}
+
 /** A pane inside a pane (globals.css) and `.inset-panel` / `.bg-card-2` (globals.css): lighter and flatter. */
 export function innerPanel(t: Tokens, bordered = true): MaterialSpec {
   const image = t.vars["--glass-inner-image"];

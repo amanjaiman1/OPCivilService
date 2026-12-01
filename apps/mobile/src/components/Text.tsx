@@ -16,8 +16,8 @@ export interface TextProps extends RNTextProps {
   weight?: Weight;
   /** Line height as a multiple of the size, as the web writes `leading-*`. */
   leading?: number;
-  /** Letter spacing in em, as the web writes `tracking-*`. */
-  trackingEm?: number;
+  /** Letter spacing in em of this size, as the web writes `tracking-*`; "inherit" is the page's -0.24px. */
+  trackingEm?: number | "inherit";
   tone?: Tone;
   /** The `text-paper/<alpha>` step. */
   alpha?: number;
@@ -48,7 +48,7 @@ export function Text({
   ...rest
 }: TextProps) {
   const t = useTheme();
-  const r = TEXT_ROLES[variant] as { size: number; weight: Weight; leading: number; tracking: number; alpha?: number };
+  const r = TEXT_ROLES[variant] as { size: number; weight: Weight; leading: number; tracking: number | "inherit"; alpha?: number };
   const s = size ?? r.size;
   const w = weight ?? r.weight;
   const a = alpha ?? r.alpha ?? 1;

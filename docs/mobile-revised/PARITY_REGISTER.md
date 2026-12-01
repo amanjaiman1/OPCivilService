@@ -11,9 +11,9 @@ This register has one row per web page or overlay. It tracks visual and function
 | # | Module | Web route | Native route | Milestone | Native | Visual | Functional | Accessibility |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone; overlays and tablet layout not built) | Implemented but unverified | Partially implemented | Implemented but unverified |
-| 2 | Quick actions dock and lens | (layout) | shell | 05C | Implemented but unverified | Implemented but unverified | Partially implemented (Log entry and Help open nothing until Capture and Help exist) | Implemented but unverified |
-| 3 | Home | `/dashboard` | `/dashboard` | 05C | Partially implemented (phone; tablet grid and the cloud-only first-entry card not built) | Implemented but unverified (browser preview matches the references) | Partially implemented (links to pages not built yet do nothing; Capture opens nothing yet) | Implemented but unverified |
-| 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay | 05C | Not started | Not started | Not started | Not started |
+| 2 | Quick actions dock and lens | (layout) | shell | 05C | Implemented but unverified | Implemented but unverified | Partially implemented (Log entry opens Daily Capture; Help opens nothing until Help exists) | Implemented but unverified |
+| 3 | Home | `/dashboard` | `/dashboard` | 05C | Partially implemented (phone; tablet grid and the cloud-only first-entry card not built) | Implemented but unverified (browser preview matches the references) | Partially implemented (links to pages not built yet do nothing; its buttons open Daily Capture) | Implemented but unverified |
+| 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay (`src/capture/`) | 05C | Partially implemented (phone; all four tabs; files, the goal form and deep links not built) | Implemented but unverified (browser preview within 1 px of the references, line by line) | Partially implemented (saves through the shared rules; see the detail) | Implemented but unverified |
 | 5 | Roadmap | `/roadmap` | `/roadmap` | 05D | Not started | Not started | Not started | Not started |
 | 6 | Short Term Goals | `/goals` | `/goals` | 05D | Not started | Not started | Not started | Not started |
 | 7 | My Habits | `/habits` | `/habits` | 05D | Not started | Not started | Not started | Not started |
@@ -93,6 +93,13 @@ Line counts show the size of the web page file and help order the work. "Logic" 
 - **Saving:** Save All Changes, with a result per section. Unsaved changes are protected on close.
 - **Logic:** `lib/daily-capture`, `lib/topics`, `lib/revision`, `lib/goals`, `lib/weekly-goal-items`, `lib/habit-engine`, `lib/life-entry`, `lib/sleep`, `lib/roadmap`.
 - **Detailed specification:** written at the start of 05C. The field-by-field inventory is a 05C entry task.
+- **Native (`apps/mobile/src/capture/`, 2026-12-01):**
+  - `CaptureProvider.tsx` opens it from the dock's Log entry and from Home's buttons, one at a time, on the page it was opened from. A page change closes it and keeps its edits as a draft. It doesn't open over another sheet unless asked (`nested`), as on the web.
+  - `CaptureWorkspace.tsx` is the web workspace on the shared rules (`lib/capture-workspace.ts`, `lib/journal-editor.ts`, `lib/life-editor.ts`, `lib/daily-capture.ts`): the week strip and date, the status line, the four tabs with their figures, the notices for restored and other days' drafts, the sticky tab bar, Save All Changes in the web's order with a result per section, Discard, and the close prompt.
+  - The tabs: `StudyPanel.tsx` (hours, topics, weekly targets, the revision queue, how the day felt, reflection, files, the morning check-in, more details), `LifePanel.tsx` with the time picker (`src/sleep/TimeField.tsx`) and the tracked-fields sheet, `GoalsPanel.tsx` and `HabitsPanel.tsx`. Each tab has its example under it, and the outline around the part just changed (`lib/entry-edit-outline.ts`, now shared with the web).
+  - Drafts: per account and day, in memory while the app runs (`draftStore.ts`). The encrypted local copy (05F) will keep them across restarts.
+  - Checked: `src/capture/__tests__/capture.test.tsx` (opening in three themes, saving, the close prompt, drafts coming back and Discard, the tabs, a habit check-in, another day). `scripts/mobile-parity/measure-capture.mjs` measures every labelled line of each tab in the web and in the browser preview: all within 1.1 px.
+  - Not built: attachments and the file linker (05F; the demo has no files and says so), the goal form behind "New goal" (with the Goals page, 05D), the entry guide (with the tour, 05E), `?section=` deep links (with routing, 05C), the tablet layout, Ctrl+S and the 1–4 keys.
 
 ### 5. Roadmap (`/roadmap`, 154-line page plus `components/roadmap/*`)
 - **Covers:** plans for a year, a month and a week; objectives, activities and milestones; search.
@@ -214,3 +221,7 @@ All charts are hand-built. There is no chart library: SVG for line, sparkline, d
 | Primary buttons copy the web's rendered glow (the full accent), not the softer `--accent-glow` its CSS intends | The web is the specification; a Tailwind name clash makes the full accent win there | Approved by the product owner, 2026-12-01 |
 | No Admin Center on native | The brief keeps administrators on the web | Approved by the brief |
 | The drawer list's bottom fade (`mask-fade-b`) is a gradient to `--drawer-bg` laid over the list, not a mask | React Native has no CSS masks. The drawer colour is 94% to 97% opaque, so at the bottom edge at most 6% of the list still shows through, where the web's mask shows none | Needs approval |
+| A choice (`<select>`) opens a sheet of its options on the app's glass, with the chosen one ticked | The web's select opens the phone's own picker, which differs between iOS and Android; the sheet keeps the field and its look the same on both | Needs approval |
+| The date box opens the phone's own date picker: Android's calendar dialog, iOS's calendar in a sheet. It shows the date in the phone's format, as the browser's box does | Platform control, as the web's `<input type="date">` is on a phone | Needs approval |
+| Capture's unsaved drafts last while the app runs, not per browser tab | The web keeps them in the tab's sessionStorage; the app has no tabs. The encrypted local copy (05F) will keep them across restarts | Needs approval |
+| "New goal", the entry guide and links to pages the app doesn't have yet do nothing in Capture | Those parts come with their own milestones (05D, 05E) | Temporary, until those milestones |

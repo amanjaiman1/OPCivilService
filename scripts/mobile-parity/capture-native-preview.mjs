@@ -13,7 +13,10 @@
  * development and preview builds):
  *   (cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web)
  * Then:
- *   node scripts/mobile-parity/capture-native-preview.mjs [--routes /design]
+ *   node scripts/mobile-parity/capture-native-preview.mjs [--routes /design] [--themes Lavender,Light,Dark]
+ *     [--capture day,life,goals,habit]
+ * `--capture` opens Daily Capture from the dock on Home and screens through
+ * each tab as the web references (capture-web-references.mjs) do.
  */
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -29,8 +32,11 @@ const arg = (name) => {
   const i = process.argv.indexOf(name);
   return i > -1 ? process.argv[i + 1] : undefined;
 };
-const ROUTES = (arg("--routes") ?? "/design").split(",");
-const THEMES = ["Lavender", "Light", "Dark"];
+/** Daily Capture's tabs to screen through, opened from the dock on Home: `--capture day,life,goals,habit`. */
+const CAPTURE = (arg("--capture") ?? "").split(",").filter(Boolean);
+const ROUTES = (arg("--routes") ?? (CAPTURE.length ? "" : "/design")).split(",").filter(Boolean);
+const THEMES = (arg("--themes") ?? "Lavender,Light,Dark").split(",");
+const TAB_LABEL = { day: "Study", life: "Life", goals: "Goals", habit: "Habits" };
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".ttf": "font/ttf", ".ico": "image/x-icon" };
 
@@ -125,6 +131,46 @@ try {
         await page.waitForTimeout(700);
       }
     }
+  }
+
+  // Daily Capture from the dock, tab by tab, screened as the web references are:
+  // the sheet's body scrolled by its height less 140px each time.
+  for (const theme of CAPTURE.length ? THEMES : []) {
+    await page.goto(`http://localhost:${PORT}/design`);
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: theme, exact: true }).first().click();
+    await page.waitForTimeout(600);
+    await page.getByRole("link", { name: "Home", exact: true }).last().click();
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: "Log entry", exact: true }).first().click();
+    await page.waitForTimeout(1200);
+    for (const section of CAPTURE) {
+      await page.getByRole("tab", { name: new RegExp(`^${TAB_LABEL[section]},`) }).first().click();
+      await page.waitForTimeout(700);
+      const scroller = await page.evaluateHandle(() => {
+        const candidates = [...document.querySelectorAll("*")].filter(
+          (el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 8 && el.getBoundingClientRect().top > 60,
+        );
+        // The sheet's body: the scroller that starts lowest on the screen, below the sheet's header.
+        candidates.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top || b.scrollHeight - a.scrollHeight);
+        return candidates[0] ?? null;
+      });
+      const box = await scroller.evaluate((el) => (el ? { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight } : null));
+      if (!box) throw new Error(`No scrolling body in Daily Capture's ${section} tab`);
+      const step = Math.max(200, box.clientHeight - 140);
+      const count = Math.min(8, Math.ceil((box.scrollHeight - box.clientHeight) / step) + 1);
+      for (let i = 0; i < count; i += 1) {
+        // React Native Web's scroller ignores scrollTo() here; setting the offset works.
+        await scroller.evaluate((el, top) => { el.scrollTop = top; }, i * step);
+        await page.waitForTimeout(450);
+        const name = `capture-${section}--${theme.toLowerCase()}--${String(i + 1).padStart(2, "0")}--preview.jpg`;
+        await page.screenshot({ path: join(OUT, name), type: "jpeg", quality: 80 });
+        console.log(`wrote ${name}`);
+      }
+      await scroller.evaluate((el) => { el.scrollTop = 0; });
+    }
+    await page.getByRole("button", { name: "Close", exact: true }).last().click();
+    await page.waitForTimeout(600);
   }
   await browser.close();
 } finally {

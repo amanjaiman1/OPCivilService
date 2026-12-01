@@ -1,7 +1,8 @@
 /*
  * The app's frame on a phone (src/components/layout/app-shell.tsx): the
  * theme's backdrop, the top bar, the pages, the quick actions dock, the
- * drawer and the toasts. Pages scroll below the top bar and clear the dock
+ * drawer, the toasts, and the overlays over all of it: sheets, prompts and
+ * Daily Capture, which the dock's Log entry and the pages open. Pages scroll below the top bar and clear the dock
  * with the web's spacing (`Page`): `px-4`, `pt-3`, and the dock's room plus
  * 1.5rem below.
  *
@@ -13,17 +14,20 @@
  * to the exam, the revisions due and the unread notifications, worked out
  * by the same code as the web's sidebar and bell.
  */
-import { useCallback, useDeferredValue, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView } from "expo-blur";
-import type { CaptureTarget } from "@/lib/capture-routing";
 import { entryGuideForPath } from "@/lib/entry-guides";
 import { isActivePath } from "@/lib/nav-spec";
 import { buildInbox, evaluate, inboxUrgent, rulesData, withDefaults } from "@/lib/notifications";
 import { examCountdown, revisionsDue } from "@/lib/shell-figures";
 import { useChronicle, useHasHydrated } from "@/lib/store";
+import { CaptureProvider, useCapture } from "~/capture/CaptureProvider";
+import type { CaptureSession } from "~/capture/CaptureWorkspace";
 import { Backdrop } from "~/components/Backdrop";
+import { ConfirmProvider } from "~/components/Confirm";
+import { PortalHost, PortalProvider } from "~/components/Portal";
 import { ToastProvider } from "~/components/Toast";
 import { BlurTargetContext } from "~/design/blur";
 import { useClock } from "~/lib/clock";
@@ -41,8 +45,8 @@ export interface ShellActions {
   onTour?: () => void;
   onNotifications?: () => void;
   onAccount?: () => void;
-  /** Daily Capture. Without it the dock is the compact pill and Capture's buttons are hidden, as on the web. */
-  onCapture?: (target?: CaptureTarget) => void;
+  /** Daily Capture is on wherever the account's access includes it; `false` turns it off (screens that never offer it). */
+  capture?: false;
   /** Help & feedback, for signed-in accounts. */
   onHelp?: () => void;
 }
@@ -53,6 +57,8 @@ export interface AppShellProps {
   account: { signedIn: boolean; status: string; tone: SyncTone };
   helpUnseen?: number;
   actions?: ShellActions;
+  /** Who Daily Capture saves for. The demo until sign-in exists natively (05C). */
+  capture?: CaptureSession;
   /** The pages: a router stack, or one page. */
   children: ReactNode;
 }
@@ -92,69 +98,92 @@ function useBell(): { unread: number; urgent: boolean } {
   }, [deferred, minute, notify, notifyState, clock.today]);
 }
 
-export function AppShell({ pathname, onNavigate, account, helpUnseen = 0, actions = {}, children }: AppShellProps) {
-  const clock = useClock();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+/**
+ * The shell's layers, outermost first: the blur target, the toasts, the
+ * overlay host's state, prompts, Daily Capture, then the frame itself. The
+ * frame draws the overlays over the app (PortalHost), so a sheet reads every
+ * one of these: it can ask, open Capture, navigate and show a toast.
+ */
+export function AppShell(props: AppShellProps) {
   const target = useRef<ComponentRef<typeof View>>(null);
+  return (
+    <BlurTargetContext.Provider value={target}>
+      <ToastProvider>
+        <PortalProvider>
+          <ConfirmProvider>
+            <CaptureProvider pathname={props.pathname} navigate={props.onNavigate} session={props.capture}>
+              <ShellFrame {...props} blurTarget={target} />
+            </CaptureProvider>
+          </ConfirmProvider>
+        </PortalProvider>
+      </ToastProvider>
+    </BlurTargetContext.Provider>
+  );
+}
+
+function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {}, children, blurTarget }: AppShellProps & { blurTarget: RefObject<ComponentRef<typeof View> | null> }) {
+  const clock = useClock();
+  const capture = useCapture();
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const guide = entryGuideForPath(pathname);
   const profile = useChronicle((s) => s.profile);
   const revisions = useChronicle((s) => s.revisions);
   const bell = useBell();
-  const shell = useMemo(() => ({ navigate: onNavigate, openCapture: actions.onCapture }), [onNavigate, actions.onCapture]);
+  // Without Capture the dock is the compact pill and Capture's buttons are hidden, as on the web.
+  const openCapture = capture.available && actions.capture !== false ? capture.open : undefined;
+  const shell = useMemo(() => ({ navigate: onNavigate, openCapture }), [onNavigate, openCapture]);
 
   return (
-    <BlurTargetContext.Provider value={target}>
-      <ShellProvider value={shell}>
-        <ToastProvider>
-          <View style={styles.root}>
-            <BlurTargetView ref={target} style={StyleSheet.absoluteFill}>
-              <Backdrop />
-              {children}
-            </BlurTargetView>
+    <ShellProvider value={shell}>
+      <PortalHost>
+        <View style={styles.root}>
+          <BlurTargetView ref={blurTarget} style={StyleSheet.absoluteFill}>
+            <Backdrop />
+            {children}
+          </BlurTargetView>
 
-            <TopBar
-              onOpenMenu={() => setDrawerOpen(true)}
-              onHome={() => onNavigate("/dashboard")}
-              onOpenSearch={actions.onSearch}
-              onOpenGuide={actions.onGuide}
-              onOpenTour={actions.onTour}
-              onOpenNotifications={actions.onNotifications}
-              onOpenAccount={actions.onAccount}
-              guideTitle={guide?.title}
-              signedIn={account.signedIn}
-              account={{ ...account, name: profile.name }}
-              unread={bell.unread}
-              urgent={bell.urgent}
-            />
+          <TopBar
+            onOpenMenu={() => setDrawerOpen(true)}
+            onHome={() => onNavigate("/dashboard")}
+            onOpenSearch={actions.onSearch}
+            onOpenGuide={actions.onGuide}
+            onOpenTour={actions.onTour}
+            onOpenNotifications={actions.onNotifications}
+            onOpenAccount={actions.onAccount}
+            guideTitle={guide?.title}
+            signedIn={account.signedIn}
+            account={{ ...account, name: profile.name }}
+            unread={bell.unread}
+            urgent={bell.urgent}
+          />
 
-            <QuickActionsDock
-              homeActive={isActivePath(pathname, "/dashboard")}
-              onHome={() => onNavigate("/dashboard")}
-              onCapture={actions.onCapture ? () => actions.onCapture?.() : undefined}
-              onHelp={actions.onHelp}
-              helpUnseen={helpUnseen}
-            />
+          <QuickActionsDock
+            homeActive={isActivePath(pathname, "/dashboard")}
+            onHome={() => onNavigate("/dashboard")}
+            onCapture={openCapture ? () => openCapture() : undefined}
+            onHelp={actions.onHelp}
+            helpUnseen={helpUnseen}
+          />
 
-            <Drawer
-              open={drawerOpen}
-              onClose={closeDrawer}
-              pathname={pathname}
-              onNavigate={(href) => {
-                setDrawerOpen(false);
-                onNavigate(href);
-              }}
-              onOpenSearch={actions.onSearch}
-              onOpenAppearance={actions.onAppearance}
-              name={profile.name}
-              targetExam={profile.targetExam}
-              countdown={examCountdown(profile, clock.today)}
-              revisionsDue={revisionsDue(revisions, clock.today)}
-            />
-          </View>
-        </ToastProvider>
-      </ShellProvider>
-    </BlurTargetContext.Provider>
+          <Drawer
+            open={drawerOpen}
+            onClose={closeDrawer}
+            pathname={pathname}
+            onNavigate={(href) => {
+              setDrawerOpen(false);
+              onNavigate(href);
+            }}
+            onOpenSearch={actions.onSearch}
+            onOpenAppearance={actions.onAppearance}
+            name={profile.name}
+            targetExam={profile.targetExam}
+            countdown={examCountdown(profile, clock.today)}
+            revisionsDue={revisionsDue(revisions, clock.today)}
+          />
+        </View>
+      </PortalHost>
+    </ShellProvider>
   );
 }
 

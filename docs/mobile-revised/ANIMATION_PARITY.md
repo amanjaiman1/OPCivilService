@@ -66,7 +66,7 @@ The shared motion spec (`src/lib/design/motion.ts`, milestone 05B) will hold the
 | Motion | Web source | Values | Native plan |
 | --- | --- | --- | --- |
 | Section switch | `capture-workspace.tsx:730-732` | Panel `opacity 0, y 6 → 0`, 0.2s standard easing | Same values |
-| Goal update panel | `capture/goals-tab.tsx:297-305` | `height 0 → auto`, opacity, 0.22s standard easing | Measured-height animation |
+| Goal update panel | `capture/goals-tab.tsx:297-305` | `height 0 → auto`, opacity, 0.22s standard easing | The card's height eases with a layout transition (0.22 s, standard easing) while the panel fades in and out |
 | Habit tab item | `capture/habit-tab.tsx:176` | 0.3s transition | Same values |
 | Habit check mark | `habits/habit-ui.tsx:296-298` | SVG `pathLength 0 → 1`, 0.3s standard easing | `react-native-svg` stroke-dashoffset animation |
 | Edit outline (entry being edited) | `ui/entry-edit-outline.module.css` | 1.5px accent/0.7 border with soft inset glow. Where masks exist: conic ring (`accent` 0.28 → 0.58 → 0.98 → 0.42 → 0.28) rotating in 1.3s linear, infinite | Skia sweep-gradient stroke |
@@ -90,10 +90,10 @@ The feature tour uses about 20 CSS keyframes (`globals.css:939-1360`: `tour-swee
 
 | Area | Inventoried | Native implemented | Recorded and compared |
 | --- | --- | --- | --- |
-| Shell and navigation | Yes | No | No |
-| Overlays and feedback | Yes | No | No |
-| Daily Capture and forms | Yes | No | No |
-| Home | Yes | No | No |
+| Shell and navigation | Yes | Partly: the drawer's spring, the dock's glide, preview, press and outline sweep | No |
+| Overlays and feedback | Yes | Partly: sheets and their scrim, prompts, toasts, the boot ring | No |
+| Daily Capture and forms | Yes | Yes: section switch, goal panel, habit tile, edit outline, feeling sliders, ring and bar fills | No |
+| Home | Yes | Yes: the flap board, the bars, rings and charts | No |
 | Tour | Partly | No | No |
 
 Motion can only be compared from screen recordings on a simulator, emulator or device. None of those can run in this sandbox; see `DEVICE_VERIFICATION.md`.

@@ -6,6 +6,7 @@
     "@expo-google-fonts/comfortaa": "^0.4.2",
     "@expo-google-fonts/poppins": "^0.4.1",
     "@expo/metro-runtime": "~58.0.17",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@shopify/react-native-skia": "2.14.0",
     "@supabase/supabase-js": "2.108.1",
     "clsx": "2.1.1",

@@ -5,7 +5,8 @@
  * Until sign-in and sync exist natively (05C), only development and preview
  * builds open it (PREVIEW_BUILD), with the demo's sample account in memory on the web references'
  * clock (src/dev/preview-data.ts), exactly as the web's demo shows it.
- * Links to pages the native app doesn't have yet do nothing there.
+ * Links to pages the native app doesn't have yet do nothing there. Daily
+ * Capture opens from the dock and Home, and saves into the same memory.
  */
 import { useCallback, useEffect } from "react";
 import { StyleSheet } from "react-native";
@@ -15,8 +16,6 @@ import { loadPreviewAccount, PREVIEW_BUILD, PREVIEW_NOW } from "~/dev/preview-da
 import { FixedClock } from "~/lib/clock";
 import { AppShell } from "~/shell/AppShell";
 import { NATIVE_PAGES, pathOf } from "~/shell/routes";
-
-const notBuiltYet = () => {};
 
 export default function AppLayout() {
   const pathname = usePathname();
@@ -40,7 +39,6 @@ export default function AppLayout() {
         onNavigate={navigate}
         // The demo is signed out: the logo shows beside the menu, and Help & feedback is for signed-in accounts.
         account={{ signedIn: false, status: "Sample account, nothing is saved", tone: "muted" }}
-        actions={{ onCapture: notBuiltYet }}
       >
         <Stack
           screenOptions={{

@@ -768,7 +768,11 @@ Counts include responsive and state variants (`sm:text-[0.78rem]` counts as a us
 | `tracking-[-0.01em]` | | 3 |
 | `tracking-[0.16em]`, `tracking-[0.12em]`, `tracking-tight` (`-0.025em`) | | 1 each |
 
-All tracking is in `em`. React Native `letterSpacing` is in points, so each value has to be multiplied by the element's font size (for example `text-sm` body text: 14 × -0.015 = -0.21).
+All tracking is in `em`, and CSS turns an em length into pixels where it is declared, before it is inherited. React Native `letterSpacing` is in points:
+
+- **Text that sets no spacing of its own** inherits the body's value, worked out at the body's 16px: **-0.24px at every size**. It is not -0.015 times the text's own size. Form controls inherit it too (Tailwind's preflight sets `letter-spacing: inherit` on them). This is `INHERITED_TRACKING_PX` in `apps/mobile/src/design/typography.ts`, and the `"inherit"` tracking of its text roles. Found on 2026-12-01 by measuring Daily Capture in both renderings: lines at 10.88px were 1.3% wider natively, and the revision queue wrapped a row the web keeps on one line.
+- **A heading (`h1`–`h4`) with no tracking class** takes `-0.025em` of its own size: "Your weekly targets" (14px) is spaced -0.35px.
+- **A tracking class** (`tracking-snugg`, `tracking-[0.08em]`, …) takes its em of the element's own size: `tracking-snugg` at 12.48px is -0.25px.
 
 ### 4.5 Line height
 
