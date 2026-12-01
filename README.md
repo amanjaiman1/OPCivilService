@@ -103,12 +103,21 @@ or storage code. Shared pieces:
 
 | Command | What it does |
 | --- | --- |
-| `npm run seo:audit` | Builds as production against the mock Supabase and checks every sitemap page: status, one H1, title and description, canonical, Open Graph, structured data, alt text, broken links, orphan pages, JavaScript size; then that private pages are `noindex` and unknown URLs return 404. Add `-- --out file.md` for a report. Run `npm run build` afterwards. |
+| `npm run seo:audit:local` (also `seo:audit`) | Builds as production against the mock Supabase and checks every sitemap page with an HTML parser: status, X-Robots-Tag, canonical, title and description, headings, content, links (broken, redirecting, orphaned, click depth), alt text, structured data against the visible page, social cards, JavaScript and font budgets, secrets in HTML; then the www redirect, private pages (`noindex`, not in the sitemap), 404s and the API. `-- --out r.md --json r.json --links links.md` for reports, `--no-build` to reuse the last build. Run `npm run build` afterwards. |
+| `npm run seo:audit:preview -- --url <preview>` | Checks a preview deployment can't be indexed: behind Vercel Authentication, or `noindex` everywhere with crawling blocked. |
+| `npm run seo:audit:production` | The same page checks against the live site (read-only), plus the http and www variants, their redirect chains and HSTS. |
+| `npm run seo:lighthouse -- --url <site>` | Mobile Lighthouse on four representative pages, with regression thresholds. |
 | `npm run seo:suggest` | Collects Google search suggestions for the keyword research in `docs/seo-research/`. |
 | `npm run seo:screenshots` | Re-takes the product screenshots in `public/product/` from the real app with a made-up sample account. Run `npm run test:e2e` once first. |
-| `npm run seo:og` | Re-renders the social sharing image `public/og/doordie.png` from the screenshots. |
+| `npm run seo:og` | Re-renders the social cards in `public/og/` (one per feature page, tool and guide; `-- --brand` for the brand card) from the list in `src/lib/seo/social-cards.ts`. |
+
+The `SEO quality` GitHub workflow runs the local audit on pull requests that
+touch the public site, the preview audit on each Vercel preview, and the
+production audit with Lighthouse every day.
 
 Docs: [setup steps](docs/SEO_SETUP_GUIDE.md) ·
+[SEO transformation, December 2026](docs/seo-transformation/EXECUTIVE_SUMMARY.md) ·
+[owner checklist](docs/seo-transformation/OWNER_ACTION_CHECKLIST.md) ·
 [audit](docs/SEO_AUDIT.md) · [keyword map](docs/SEO_KEYWORD_MAP.md) ·
 [content roadmap](docs/SEO_CONTENT_ROADMAP.md) ·
 [competitors](docs/SEO_COMPETITOR_ANALYSIS.md).
@@ -238,7 +247,7 @@ Vercel → Project → Settings → Environment Variables.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | Accounts and sync (public; data is protected by RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | Account deletion, background push, and the Admin Center's server routes. Never prefix it with `NEXT_PUBLIC_`. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` | see `docs/notifications.md` | Background push (optional) |
-| `NEXT_PUBLIC_SITE_URL` | browser + server | The public site's main address for canonical links, the sitemap and social previews (strongly recommended) |
+| `NEXT_PUBLIC_SITE_URL` | browser + server | The public site's main address for canonical links, the sitemap, social previews and the www redirect. Defaults to `https://itsdoordie.site` on Vercel (`src/lib/seo/site-origin.mjs`); a fork must set its own. A production build stops if it is malformed, `http://` or local. |
 | `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_BING_SITE_VERIFICATION` | see `docs/SEO_SETUP_GUIDE.md` | Contact address, opt-in analytics, Bing verification (optional) |
 
 ### Crash reports and feedback

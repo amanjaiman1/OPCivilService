@@ -7,6 +7,11 @@ for the same search.
 
 Last researched: 17 November 2026. The "free" variants were checked again on
 19 November 2026 (see [Positioning as a free UPSC tracker](#positioning-as-a-free-upsc-tracker)).
+Brand, mock, mistake, calculator and current-affairs seeds were added on
+1 December 2026; that research and the current page-by-page map are in
+[`seo-transformation/KEYWORD_RESEARCH.md`](seo-transformation/KEYWORD_RESEARCH.md)
+and [`seo-transformation/KEYWORD_MAPPING.md`](seo-transformation/KEYWORD_MAPPING.md),
+which take precedence where this file differs.
 
 ## How this was researched
 
@@ -43,16 +48,18 @@ The primary keyword of every indexable page. The same values are in
 
 | URL | Primary keyword | Secondary keywords |
 | --- | --- | --- |
-| `/` | free UPSC tracker | UPSC preparation tracker, upsc tracker, upsc tracker app, upsc tracker website, upsc study tracker, IAS preparation tracker, civil services preparation tracker |
+| `/` | UPSC study tracker (since 1 December 2026; brand-first title) | DoOrDie, DoOrDie UPSC, UPSC preparation tracker, UPSC preparation planner, free UPSC tracker, upsc tracker, upsc tracker app, upsc tracker website, IAS preparation tracker |
 | `/features` | UPSC preparation app | free upsc preparation app, free upsc app, upsc study tracker app |
 | `/upsc-syllabus-tracker` | UPSC syllabus tracker | upsc syllabus tracker app, upsc prelims / mains / cse syllabus tracker, optional syllabus tracker |
 | `/upsc-study-planner` | UPSC study planner | upsc study planner app, upsc planner, upsc planner 2027 |
-| `/upsc-revision-tracker` | UPSC revision tracker | upsc revision planner, upsc revision plan, mistake notebook |
-| `/upsc-progress-tracker` | UPSC progress tracker | UPSC preparation progress tracker, free upsc progress tracker, upsc mock test tracker, mock analytics |
+| `/upsc-revision-tracker` | UPSC revision tracker | upsc revision planner, upsc revision plan |
+| `/upsc-mock-test-tracker` | UPSC mock test tracker | upsc mock test analysis tool, mock performance tracker, upsc mistake tracker, mistake notebook app |
+| `/upsc-progress-tracker` | UPSC progress tracker | UPSC preparation progress tracker, free upsc progress tracker, weekly performance review |
 | `/daily-study-tracker` | UPSC daily study tracker | upsc study hours log, upsc daily journal, upsc consistency tracker, upsc habit tracker |
 | `/resources` | (hub page, no keyword) | free UPSC tools |
 | `/resources/upsc-prelims-2027-countdown` | days left for UPSC Prelims 2027 | upsc countdown 2027, upsc countdown timer, upsc prelims 2027 date, upsc calendar 2027, upsc timetable 2027 |
 | `/resources/spaced-revision-calculator` | spaced repetition calculator | revision date calculator |
+| `/resources/upsc-negative-marking-calculator` | UPSC negative marking calculator | upsc prelims score calculator, upsc marks calculator, csat negative marking calculator |
 | `/resources/weekly-review-template` | UPSC weekly review template | upsc weekly planner |
 | `/blog` | (hub page, no keyword) | UPSC preparation guides |
 | `/blog/how-to-track-upsc-preparation` | how to track UPSC preparation | how to track IAS preparation |
@@ -60,6 +67,7 @@ The primary keyword of every indexable page. The same values are in
 | `/blog/upsc-revision-schedule-spaced-repetition` | spaced repetition for UPSC | upsc revision schedule, spaced repetition schedule for upsc, how to revise for upsc, upsc revision strategy |
 | `/blog/how-to-analyse-upsc-mock-test` | how to analyse UPSC mock test | how to analyse upsc prelims mock test, mock test analysis sheet upsc |
 | `/blog/how-to-make-upsc-study-plan` | how to make a UPSC study plan | upsc study plan, upsc 1 year study plan, upsc self study plan |
+| `/blog/upsc-mistake-notebook` | how to keep a UPSC mistake notebook | mistake notebook, upsc mistake notebook |
 | `/blog/consistency-in-upsc-preparation` | how to maintain consistency in UPSC preparation | consistency in upsc preparation |
 
 About, contact, the legal pages and the 404 page target no keyword.
@@ -73,6 +81,14 @@ Two pairs sit close together and are kept apart on purpose:
   hours. The feature page is for people looking for a tool to *log* them.
 
 ## Positioning as a free UPSC tracker
+
+**Updated 1 December 2026.** The home page now leads with the brand, because
+searches for "DoOrDie" alone return a band, a film and the phrase itself:
+title "DoOrDie – Free UPSC Study Tracker & Preparation Planner", H1 "DoOrDie:
+your complete UPSC preparation tracker". "Free" stays in the title, eyebrow and
+description, and every feature page keeps "Free" in its title. The reasoning
+is in [`seo-transformation/FINDINGS_REGISTER.md`](seo-transformation/FINDINGS_REGISTER.md)
+(F-02, F-08). The rest of this section is the 19 November record.
 
 Since 19 November 2026 the site presents DoOrDie as a **free UPSC tracker**:
 the home page's title, H1 and description lead with the phrase, and every
@@ -208,12 +224,12 @@ longer one as a secondary keyword. Mock analysis is a real how-to need.
 | upsc progress tracker, upsc preparation progress tracker, free upsc progress tracker | Tool | exact (mixed with UPS parcel tracking) | `/upsc-progress-tracker` | P1 | Low–Medium | Hours by subject, coverage, mock trends, negative-marking cost, reviews | Home, features, tracking guide, mock guide | Live |
 | how to analyse upsc mock test, how to analyse upsc prelims mock test | Info | 4 variants | `/blog/how-to-analyse-upsc-mock-test` | P1 | High | Step-by-step, the real marking scheme (one-third penalty), error types | → progress tracker | Live |
 | mock test analysis sheet upsc | File / Info | variant | `/blog/how-to-analyse-upsc-mock-test` | P2 | Medium | Could add a printable analysis sheet later | | Secondary |
-| upsc mock test tracker | Tool | none | `/upsc-progress-tracker` | P3 | Low | | | Secondary |
+| upsc mock test tracker | Tool | none | `/upsc-mock-test-tracker` | P2 | Low | Logging, analysis, negative marking, mistakes | ← progress, features, home, mock guide | Live (1 Dec 2026) |
 | upsc daily journal, my upsc journal | Tool | variants (also physical "journal book" and another brand) | `/daily-study-tracker` | P2 | Medium | | | Secondary |
 | upsc consistency tracker | Tool | only as "understand upsc consistency tracker / sheet", which looks like another product's name | `/daily-study-tracker` | P2 | Low | Streaks and heatmap | | Secondary |
 | upsc habit tracker | Tool | exact | `/daily-study-tracker` | P2 | Low | | | Secondary |
 | how to maintain consistency in upsc preparation | Info | 3 variants | `/blog/consistency-in-upsc-preparation` | P1 | High | Minimum day, forgiving streaks, slumps; sleep advice with sources | → daily tracker | Live |
-| upsc mistake notebook | Info | none | — | P3 | Low | How to keep one and turn it into recall checks | → revision tracker | Planned |
+| upsc mistake notebook | Info | none ("mistake notebook" alone: 10 variants, 1 Dec) | `/blog/upsc-mistake-notebook` | P2 | Low | How to keep one and turn it into recall checks | → mock tracker, revision guide, calculator | Live (1 Dec 2026) |
 | upsc study log, upsc error log | — | suggestions are "logo" and "login error" | — | — | — | | | Not targeted: wrong intent |
 
 ## F. How-to questions
