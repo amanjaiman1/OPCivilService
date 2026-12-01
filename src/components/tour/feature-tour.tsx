@@ -346,7 +346,8 @@ function StepBar({ step, onPick }: { step: number; onPick: (i: number) => void }
           onClick={() => onPick(i)}
           aria-label={`Step ${i + 1} of ${STEPS.length}: ${label}`}
           aria-current={i === step ? "step" : undefined}
-          className="flex h-8 items-center px-[3px] focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-accent/45"
+          // At least 24px to tap (WCAG 2.5.8), however narrow the pill inside.
+          className="flex h-8 min-w-6 items-center justify-center px-[3px] focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-accent/45"
         >
           <span
             className={cn(
