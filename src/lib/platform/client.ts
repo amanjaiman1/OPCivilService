@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
 import { DemoBlockedError, isDemo } from "@/lib/demo/mode";
-import { useAdminUpdates } from "@/components/platform/live-updates";
+import { useAdminUpdates } from "@/lib/platform/live-updates";
 import { adminAreasFor, type LiveArea } from "./live";
 import {
   RefreshTimeout,

@@ -19,7 +19,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { MyAnnouncement, MyAnnouncements } from "@/lib/platform/types";
-import { useAccountUpdates, usePlatformUpdates } from "./live-updates";
+import { useAccountUpdates, usePlatformUpdates } from "@/lib/platform/live-updates";
 
 const REFRESH_AFTER = 15 * 60_000;
 /** A scheduled change is reloaded a moment after it happens, spread so every app doesn't ask at once. */

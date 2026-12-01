@@ -30,7 +30,7 @@ import { settleLegacyClaim } from "@/lib/account/legacy";
 import { releasePushSubscription } from "@/lib/push";
 import { forgetRole } from "@/lib/platform/my-role";
 import { accountTopic } from "@/lib/platform/live";
-import { subscribeLive } from "@/components/platform/live-updates";
+import { subscribeLive } from "@/lib/platform/live-updates";
 import {
   activateAccount,
   clearConflicts,

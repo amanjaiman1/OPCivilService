@@ -18,7 +18,7 @@
      platform-admin-updates  Admin Center roles only
      account:<id>            that account only
 
-   Shared by the browser (components/platform/live-updates.ts) and the
+   Shared by the browser (lib/platform/live-updates.ts) and the
    tests. The browser listens; only the database sends.
    ════════════════════════════════════════════════════════════════ */
 

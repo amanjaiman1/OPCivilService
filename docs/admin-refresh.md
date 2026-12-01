@@ -42,7 +42,7 @@ What that meant for a refresh:
   the server. So a module that isn't open can't be stale. Refreshing it
   would fetch data nothing shows. The router keeps page shells, never data.
 - **The live updates already keep what's on screen current**
-  (`components/platform/live-updates.ts`, one Realtime connection per tab).
+  (`lib/platform/live-updates.ts`, one Realtime connection per tab).
   A manual refresh is for when they can't: Realtime unreachable, a tab that
   slept, or simply wanting to be sure.
 - **Each `useAdmin` threw away every answer but the newest request's.** A

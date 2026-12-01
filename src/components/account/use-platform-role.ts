@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { opensAdminCenter, type PlatformRole } from "@/lib/platform/roles";
 import { checkRole, knownRole } from "@/lib/platform/my-role";
-import { useAccountUpdates } from "@/components/platform/live-updates";
+import { useAccountUpdates } from "@/lib/platform/live-updates";
 
 /**
  * The signed-in account's Admin Center role, to decide whether to show a

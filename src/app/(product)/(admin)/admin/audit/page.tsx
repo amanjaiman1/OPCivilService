@@ -8,7 +8,7 @@ import { Segmented } from "@/components/ui/misc";
 import { AdminHeader, ErrorPanel, LoadingRows, When, actionLabel, actorLine, metadataLine } from "@/components/admin/ui";
 import { adminApi, toApiError, useAdminView, type ApiError } from "@/lib/platform/client";
 import { createResponseOrder, mergeNewestPage, noteAdminLoad, noteAdminLoadFailed } from "@/lib/platform/admin-refresh";
-import { useAdminUpdates } from "@/components/platform/live-updates";
+import { useAdminUpdates } from "@/lib/platform/live-updates";
 import type { AuditEntry } from "@/lib/platform/types";
 
 const GROUPS = [
