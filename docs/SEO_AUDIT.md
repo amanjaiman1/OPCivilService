@@ -3,6 +3,13 @@
 The state of the site before the public-site work, what was changed, and how the
 result was checked. Dated 17 November 2026.
 
+> **This is the November record.** The December 2026 audit of the live site
+> (the `www` duplicate, the canonical fallback, sitemap reliability, the brand,
+> analytics) and the current state are in
+> [`seo-transformation/`](seo-transformation/EXECUTIVE_SUMMARY.md). The audit
+> script described below now has local, preview and production modes:
+> `npm run seo:audit:local` is what `npm run seo:audit` was.
+
 The full per-page results of the automated audit are in
 [`seo-research/audit-latest.md`](seo-research/audit-latest.md). Re-create them
 with `npm run seo:audit -- --out docs/seo-research/audit-latest.md`.

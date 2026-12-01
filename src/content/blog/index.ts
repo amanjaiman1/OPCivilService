@@ -40,6 +40,21 @@ export interface PostMeta {
 
 export const POSTS: PostMeta[] = [
   {
+    slug: "upsc-mistake-notebook",
+    title: "How to Keep a UPSC Mistake Notebook That Works",
+    short: "Keeping a mistake notebook",
+    description:
+      "What to write for each wrong answer, how to turn it into a question, when to review it, and how to spot the patterns in your mock test mistakes without it taking over.",
+    excerpt:
+      "Write each mistake once, turn it into a question, bring it back until it stays, and count the patterns every week.",
+    published: "2026-12-01",
+    updated: "2026-12-01",
+    readingMinutes: 7,
+    primaryKeyword: "how to keep a UPSC mistake notebook",
+    feature: "mocks",
+    topic: "Mock tests",
+  },
+  {
     slug: "how-to-track-upsc-preparation",
     title: "How to Track Your UPSC Preparation (A Simple System)",
     short: "Tracking your preparation",
@@ -93,10 +108,10 @@ export const POSTS: PostMeta[] = [
     excerpt:
       "The score is the least useful number on the sheet. A step-by-step review that turns each mock into a short list of fixes.",
     published: "2026-11-17",
-    updated: "2026-11-17",
+    updated: "2026-12-01",
     readingMinutes: 7,
     primaryKeyword: "how to analyse UPSC mock test",
-    feature: "progress",
+    feature: "mocks",
     topic: "Mock tests",
   },
   {

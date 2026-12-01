@@ -9,6 +9,14 @@ Nothing here costs money. Search engines decide when and how they rank pages;
 these steps make sure they can find, read and trust the site, but nobody can
 guarantee positions or traffic.
 
+> **December 2026:** the SEO transformation in
+> [`seo-transformation/`](seo-transformation/EXECUTIVE_SUMMARY.md) updated this
+> guide (the www redirect, the pinned canonical address, Tag Manager events, the
+> three audit modes). Its [owner checklist](seo-transformation/OWNER_ACTION_CHECKLIST.md)
+> is the short version of everything below, and
+> [`seo-transformation/SEARCH_CONSOLE_SETUP.md`](seo-transformation/SEARCH_CONSOLE_SETUP.md)
+> is the detailed Search Console walkthrough.
+
 ## What changed for people who already use the app
 
 - **The dashboard is now at `/dashboard`.** The home page `/` is the public
@@ -27,9 +35,12 @@ Search engines should see one address for the site.
 
 1. In Vercel, open the project → **Settings → Domains**.
 2. If you have your own domain (for example from GoDaddy), make sure it is listed
-   and shows **Valid Configuration**. Decide between `example.com` and
-   `www.example.com`; either is fine. Edit the other one and set it to
-   **Redirect to** the main one (permanent, 308).
+   and shows **Valid Configuration**. For DoOrDie the main domain is
+   `itsdoordie.site`. Edit `www.itsdoordie.site` and set it to **Redirect to**
+   `itsdoordie.site` (permanent, 308). Until December 2026 both answered `200`
+   with the same pages. The code now also redirects the `www` spelling of the
+   canonical host to it (`src/lib/seo/site-origin.mjs`), so the two point the
+   same way; never set Vercel to redirect the other way.
 3. If you don't have your own domain, the `….vercel.app` production address is
    the main domain. You can add your own domain later; repeat these steps then.
 
@@ -42,7 +53,7 @@ production deployment → ⋯ → Redeploy).
 
 | Variable | Needed? | Example | What it does |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Strongly recommended | `https://example.com` | The address used in canonical links, the sitemap, robots.txt and social previews. Use the main domain from step 1, with `https://` and no trailing slash. Without it, Vercel's production domain is used, which may not be the one you want. |
+| `NEXT_PUBLIC_SITE_URL` | Recommended | `https://itsdoordie.site` | The address used in canonical links, the sitemap, robots.txt, social previews and the www redirect. Use the main domain from step 1, with `https://` and no trailing slash. Without it, Vercel deployments use `https://itsdoordie.site` (a fork must set its own). A production build stops with the reason if the value is malformed, `http://` or a local address. |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Recommended | `hello@example.com` | Shown on `/contact`, which the privacy policy and terms point to. It is the only way the site offers to reach you, so without it visitors have no contact route. The site names no person, so use an address that doesn't show your name, for example a separate one made for DoOrDie. |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional | `G-XXXXXXXXXX` | Adds direct GA4 after consent on public pages and sign-in screens. See step 6. |
 | `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Optional | `1A2B3C…` | Bing Webmaster Tools' verification code. See step 5. |
@@ -81,8 +92,8 @@ property you verified with it stays verified.
      maintains the site, to add it next to the existing one in
      `src/lib/seo/config.ts`. Keep the old code; removing it un-verifies the old
      property.
-2. **Sitemaps** → enter `sitemap.xml` → Submit. Expect "Success" and 23
-   discovered pages.
+2. **Sitemaps** → enter `sitemap.xml` → Submit. Expect "Success" and 29
+   discovered pages (December 2026).
 3. **URL Inspection** → paste the home page address → **Request indexing**. Do
    the same for the five feature pages (`/upsc-syllabus-tracker`,
    `/daily-study-tracker`, `/upsc-revision-tracker`, `/upsc-progress-tracker`,
@@ -147,10 +158,15 @@ What the site sends:
 
 | Event | When | Parameters |
 | --- | --- | --- |
-| `page_view` | Each public page viewed | page path and title |
-| `cta_click` | A sign-up button is pressed | `cta` (which button, e.g. `cta_hero`, `cta_header`, `cta_article_<guide>`), `link_url`, `page_path` |
-| `tool_use` | The countdown planner is used, the revision dates are copied or downloaded, or a template is printed | `tool`, `action` |
-| `sign_up` | The sign-up form succeeds | `method: email` |
+| `page_view` (direct GA4) / `virtual_page_view` (Tag Manager dataLayer, client-side page changes only) | Each public page viewed | page path, title and location (without the #fragment) |
+| `cta_click` | A tracked button or link is pressed (sign-up buttons, `demo_start`, `install_header`) | `cta` (e.g. `cta_hero`, `cta_header`, `cta_mocks`, `cta_article_<guide>`), `link_url`, `page_path` |
+| `tool_use` | A free tool is used: the countdown planner, the revision dates copied or downloaded, the negative marking calculator, a template printed | `tool`, `action` |
+| `sign_up` | The sign-up form succeeds (direct GA4 only: Tag Manager never loads on sign-in screens) | `method: email` |
+
+Since December 2026 the first three also reach Tag Manager as dataLayer events
+(after consent, public pages only); before that they reached GA4 only, so with
+Tag Manager alone nothing was recorded. The container setup is in
+[`seo-transformation/SEO_MONITORING_GUIDE.md`](seo-transformation/SEO_MONITORING_GUIDE.md#tag-manager-setup).
 
 `sign_up` is reliable while "Confirm email" is on in Supabase (the "check your
 inbox" screen stays open). If you turn confirmation off, the app opens at once
@@ -164,7 +180,8 @@ Replace `example.com` with the main domain.
 | Check | Where | Expect |
 | --- | --- | --- |
 | robots.txt | `https://example.com/robots.txt` | `Allow: /`, `Disallow: /api/` and a `Sitemap:` line on your domain |
-| Sitemap | `https://example.com/sitemap.xml` | 23 addresses, all on your domain |
+| Sitemap | `https://example.com/sitemap.xml` | 29 addresses (December 2026), all on your domain |
+| Everything at once | `npm run seo:audit:production` (or GitHub → Actions → SEO quality → Run workflow) | 0 failures |
 | A page as Google sees it | Search Console → URL Inspection → **Test live URL** → View tested page | The page's text is in the HTML, and the canonical is the page's own address |
 | Structured data | [Rich Results Test](https://search.google.com/test/rich-results) on `/upsc-syllabus-tracker` and a guide | Breadcrumbs found on both; Article found on the guide; no errors |
 | Structured data, everything | [Schema Markup Validator](https://validator.schema.org/) on `/` | Organization, WebSite and WebApplication with no errors |
@@ -178,8 +195,11 @@ reviews, and DoOrDie has none it could honestly publish. The data still tells
 search engines what the product is. FAQ rich results are no longer shown by
 Google, so the pages have none.
 
-Run the same checks locally before a big change with `npm run seo:audit`
-(see the README).
+Run the same checks on a local build before a big change with
+`npm run seo:audit:local`, against a preview with
+`npm run seo:audit:preview -- --url <preview URL>`, and against the live site
+with `npm run seo:audit:production` (see the README). The `SEO quality`
+workflow runs them on pull requests, previews and daily.
 
 ## 8. Keep an eye on it
 

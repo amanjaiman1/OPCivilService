@@ -29,6 +29,8 @@ export default async function ContactPage() {
       />
       <Band className="pt-0 sm:pt-0">
         <Container className="max-w-4xl">
+          {/* The cards are h3s; this keeps the outline h1 → h2 → h3 for screen readers. */}
+          <h2 className="sr-only">Ways to get help</h2>
           <div className={email ? "grid gap-4 md:grid-cols-3" : "grid gap-4 md:grid-cols-2"}>
             {email && (
               <FeatureCard icon={Mail} title="Email">

@@ -1,3 +1,21 @@
+import { hostMatcher, resolveSite } from "./src/lib/seo/site-origin.mjs";
+
+/* ── The canonical address ─────────────────────────────────────────
+   Resolved once per build from the environment (src/lib/seo/
+   site-origin.mjs). A production build whose NEXT_PUBLIC_SITE_URL would
+   publish a wrong address (malformed, http, localhost) stops here with
+   the reason, instead of shipping canonical links to the wrong place.
+   Everything else that is odd is printed and the build carries on. */
+const site = resolveSite(process.env);
+for (const warning of site.warnings) console.warn(`[seo] ${warning}`);
+if (site.errors.length) {
+  throw new Error(
+    `[seo] This production build would publish the wrong canonical address:\n  - ${site.errors.join("\n  - ")}\n` +
+      "Fix NEXT_PUBLIC_SITE_URL in Vercel → Settings → Environment Variables (Production), then redeploy. " +
+      "See docs/seo-transformation/OWNER_ACTION_CHECKLIST.md.",
+  );
+}
+
 /* ── Content Security Policy ───────────────────────────────────────
    Where a page may load scripts, styles, images and frames from, and
    where it may send data. Every page here is static (prerendered, cached
@@ -89,6 +107,22 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // One address for the whole site. www.itsdoordie.site served a full
+      // second copy of every page (200, not a redirect); it now answers 308
+      // to the same path on the canonical host, in one hop. Vercel's own
+      // domain redirect (Settings → Domains), when the owner sets it, runs
+      // first and makes this a no-op; the two point the same way, so they
+      // can't loop. Production only: a preview has no www twin.
+      ...(site.alias
+        ? [
+            {
+              source: "/:path*",
+              has: [{ type: "host", value: hostMatcher(site.alias) }],
+              destination: `${site.origin}/:path*`,
+              permanent: true,
+            },
+          ]
+        : []),
       // The Selection Archive is retired. Its stages stay in the account,
       // untouched; an old bookmark lands on the Command Center.
       { source: "/archive", destination: "/dashboard", permanent: false },
@@ -131,6 +165,18 @@ const nextConfig = {
         // JSON from the API is never a search result.
         source: "/api/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      // A deployment that may not be indexed (a preview, a local build) says
+      // so on every response, images and files included, on top of the
+      // page-level noindex and the robots.txt that blocks crawling.
+      ...(site.indexable ? [] : [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]),
+      {
+        // The production deployment's own *.vercel.app addresses are behind
+        // Vercel Authentication today. Should that protection ever be turned
+        // off, they still never compete with the real domain.
+        source: "/:path*",
+        has: [{ type: "host", value: ".+\\.vercel\\.app" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {
         // The worker must never be served stale, or updates can't roll out.

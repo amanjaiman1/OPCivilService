@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, ClipboardList, Repeat } from "lucide-react";
+import { ArrowRight, Calculator, CalendarClock, ClipboardList, Repeat } from "lucide-react";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { PAGES } from "@/lib/seo/pages";
 import { PageHero } from "@/components/marketing/page-hero";
@@ -19,6 +19,11 @@ const TOOLS = [
     page: PAGES.revisionCalculator,
     icon: Repeat,
     body: "Six spaced revision dates for any topic, from the day you studied it, ready to download to your calendar.",
+  },
+  {
+    page: PAGES.negativeMarking,
+    icon: Calculator,
+    body: "Net score, marks lost to negative marking and accuracy for Prelims GS Paper I or CSAT, with the CSAT 33% check.",
   },
   {
     page: PAGES.weeklyReview,
@@ -44,7 +49,7 @@ export default function ResourcesPage() {
 
       <Band className="pt-0 sm:pt-0">
         <Container>
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TOOLS.map(({ page: p, icon: Icon, body }) => (
               <li key={p.path}>
                 <Link

@@ -1,7 +1,6 @@
 "use client";
 
 import { forwardRef, useState } from "react";
-import Link from "next/link";
 import { AlertTriangle, Eye, EyeOff, Info, Loader2, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { Input } from "@/components/ui/form";
@@ -15,13 +14,16 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <FullScreen>
       <div className="w-full max-w-[26rem]">
-        <Link href="/" className="mb-7 flex flex-col items-center text-center">
+        {/* A full page load, so Tag Manager (public pages, after consent) never
+            shares a document with a password field. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className="mb-7 flex flex-col items-center text-center">
           <span className="grid h-14 w-14 place-items-center rounded-[1.25rem] border border-line bg-card shadow-soft">
             <Logo className="h-8 w-8" />
           </span>
           <span className="mt-4 font-brand text-[1.6rem] font-bold tracking-[-0.04em] text-paper">DoOrDie</span>
           <span className="mt-0.5 text-xs text-paper/60">Your UPSC preparation, documented</span>
-        </Link>
+        </a>
         {children}
       </div>
     </FullScreen>

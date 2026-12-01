@@ -135,7 +135,7 @@ export default function ProgressTrackerPage() {
             <div>
               <SectionHeading
                 id="mocks"
-                eyebrow="UPSC mock test tracker"
+                eyebrow="Mock tests"
                 title="Mock analytics that explain the score"
                 intro="The score is the least useful number on a mock. These are the ones that tell you what to fix."
               />
@@ -150,7 +150,11 @@ export default function ProgressTrackerPage() {
                 ]}
               />
               <p className="mt-6 text-sm text-paper/65">
-                New to reviewing mocks? Our step-by-step guide to{" "}
+                Everything about logging and reading mocks, and the mistake notebook they feed, is on the{" "}
+                <Link href={PAGES.mocks.path} className="font-semibold text-accent hover:underline">
+                  UPSC mock test tracker
+                </Link>{" "}
+                page. New to reviewing mocks? Our step-by-step guide to{" "}
                 <Link href={postPath("how-to-analyse-upsc-mock-test")} className="font-semibold text-accent hover:underline">
                   analysing a UPSC mock test
                 </Link>{" "}
@@ -226,16 +230,16 @@ export default function ProgressTrackerPage() {
           <RelatedLinks
             title="Related"
             links={[
+              { href: PAGES.mocks.path, label: "UPSC mock test tracker", description: "Every mock section by section, and the mistakes it leaves." },
               { href: postPath("how-to-analyse-upsc-mock-test"), label: "How to analyse a UPSC mock test", description: "Accuracy, attempts, negative marking and error types." },
               { href: PAGES.planner.path, label: "UPSC study planner", description: "Goals that measure themselves and a suggested day." },
               { href: PAGES.daily.path, label: "Daily study tracker", description: "The daily log every number here is built from." },
-              { href: PAGES.revision.path, label: "UPSC revision tracker", description: "Spaced repetition and the mistake notebook." },
             ]}
           />
         </Container>
       </Band>
 
-      <TestimonialStrip placement="feature" feature="mocks" />
+      <TestimonialStrip placement="feature" feature="performanceReview" />
 
       <CtaBanner track="cta_progress_footer" />
     </>

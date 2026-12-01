@@ -206,6 +206,13 @@ export default function RevisionTrackerPage() {
                   "Recurring mistakes are grouped by topic, and a grid shows which error types hit which subjects.",
                 ]}
               />
+              <p className="mt-6 text-sm text-paper/65">
+                Most mistakes come from mocks. How they get there, and what the mock analysis shows, is on the{" "}
+                <Link href={PAGES.mocks.path} className="font-semibold text-accent hover:underline">
+                  UPSC mock test tracker
+                </Link>{" "}
+                page.
+              </p>
             </div>
             <Screenshot {...SHOTS.mistakes} sizes="(min-width: 1024px) 600px, 100vw" caption={SAMPLE_NOTE} />
           </div>

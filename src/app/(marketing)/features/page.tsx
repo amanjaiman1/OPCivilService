@@ -94,8 +94,8 @@ const GROUPS: { title: string; intro: string; features: Feature[] }[] = [
         icon: TriangleAlert,
         title: "Mistake notebook",
         body: "The question, your answer and the correct one, tagged with one of six error types. Mistakes return for review until you get them right three times in a row, and recurring ones are grouped.",
-        href: `${PAGES.revision.path}#mistakes`,
-        link: "How mistakes are reviewed",
+        href: `${PAGES.mocks.path}#mistakes`,
+        link: "UPSC mistake notebook",
       },
       {
         id: "knowledge-graph",
@@ -114,7 +114,7 @@ const GROUPS: { title: string; intro: string; features: Feature[] }[] = [
         icon: BarChart3,
         title: "Mock analytics",
         body: "Prelims GS, CSAT, Mains GS, Essay, Optional and sectional tests, logged section by section. Score and accuracy trends, marks lost to negative marking, time per section, and what moved the score.",
-        href: `${PAGES.progress.path}#mocks`,
+        href: PAGES.mocks.path,
         link: "UPSC mock test tracker",
       },
       {

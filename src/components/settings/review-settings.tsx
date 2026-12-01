@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Globe, MessageSquareReply, PenLine, Star } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import { apiCall, ApiError } from "@/lib/platform/client";
@@ -176,9 +175,12 @@ function OnTheWebsite({ r }: { r: AuthorReview }) {
       </p>
       <BadgeRow badges={v.badges} className="mt-2.5" />
       <p className="mt-2.5 text-xs text-paper/55">
-        <Link href="/reviews" className="font-semibold text-accent underline-offset-4 hover:underline">
+        {/* A full page load: the public site may load Tag Manager after consent,
+            and it must never stay loaded in a document that goes back into the app. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/reviews" className="font-semibold text-accent underline-offset-4 hover:underline">
           See it on the reviews page
-        </Link>
+        </a>
       </p>
     </div>
   );
