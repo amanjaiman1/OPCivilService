@@ -149,7 +149,6 @@ export function formatBytes(n: number): string {
 /** A file name safe to show and to suggest on download: no paths, no control characters. */
 export function cleanFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";
-  // eslint-disable-next-line no-control-regex
   const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
   if (!cleaned) return "file";
   if (cleaned.length <= 120) return cleaned;

@@ -63,7 +63,6 @@ export const FEEDBACK_MIN_LENGTH = 10;
 /** Text without control characters (newlines and tabs kept unless `oneLine`), trimmed and capped. */
 export function cleanText(value: unknown, max: number, oneLine = false): string {
   if (typeof value !== "string") return "";
-  // eslint-disable-next-line no-control-regex
   const stripped = value.replace(oneLine ? /[\u0000-\u001f\u007f]+/g : /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, oneLine ? " " : "");
   const text = stripped.trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
