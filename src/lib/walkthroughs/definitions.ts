@@ -1,0 +1,1130 @@
+import type { Chapter, DemoPrefs, DemoValues } from "./types";
+import type { WalkthroughId } from "./types";
+import type { DemoWorld } from "./fixtures";
+import {
+  goalReading,
+  goalsOutcomes,
+  habitsOutcomes,
+  hoursGoalShift,
+  lifeOutcomes,
+  mockScoreExample,
+  revisionOutcomes,
+  studyOutcomes,
+  simpleOutcomes,
+  subjectsOutcomes,
+  weeklyTargetOutcomes,
+} from "./outcomes";
+import { recentPeriods } from "../performance";
+import { formatSpan, weekStartOf } from "../roadmap";
+import { addDays } from "../roadmap";
+import { formatClock } from "../sleep";
+import { formatDate } from "../utils";
+
+/* ════════════════════════════════════════════════════════════════
+   INTERACTIVE WALKTHROUGHS — the scripts
+   Each walkthrough's chapters and scenes: the pointer's path through
+   the replica, the example values it types and picks, the simulated
+   save, and the connected-ecosystem reveal (its numbers from
+   outcomes.ts, so they match what a real save would do). Pure data
+   built from the example world, so the player carries no content of
+   its own and a walkthrough reads the same in tests as on screen.
+   ════════════════════════════════════════════════════════════════ */
+
+export interface Definition {
+  chapters: Chapter[];
+  /** The replica's starting values. */
+  initial: DemoValues;
+}
+
+const clock = (prefs: DemoPrefs, hhmm: string) => formatClock(hhmm, prefs.timeFormat);
+
+/* ── Daily Capture: the flagship, chapter by chapter ──────────── */
+
+function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
+  const study = studyOutcomes(w);
+  const weekly = weeklyTargetOutcomes(w);
+  const life = lifeOutcomes(w);
+  const goals = goalsOutcomes(w);
+  const habits = habitsOutcomes(w);
+  // The same before and after the reveal's Short Term Goals link shows.
+  const hours = hoursGoalShift(w);
+
+  const initial: DemoValues = {
+    "capture.section": "day",
+    "study.rows": [],
+    "topics.subject": "",
+    "topics.search": "",
+    "topics.chips": [],
+    "topics.schedule": true,
+    "weekly.items": ["Complete the Mauryan Empire", "Read the Mauryan administration chapter", "Unit 2 test"],
+    "revision.due": ["Fundamental Rights · due today", "Preamble · overdue"],
+    "feel.mood": 0,
+    "feel.focus": 0,
+    "life.bedtime": "",
+    "life.wake": "",
+    "life.quality": 0,
+    "life.exercise": "",
+    "life.water": "",
+    "goals.reading": "1",
+    "goals.link": false,
+    "habit.study": "Done from your journal",
+    "habit.news": false,
+  };
+
+  const chapters: Chapter[] = [
+    {
+      id: "understand",
+      label: "Understand",
+      scenes: [
+        {
+          kind: "form",
+          title: "One entry for the whole day",
+          text: "Daily Capture records your study, your wellbeing, your goals and your habits together — in one place, saved once. Four sections across the top hold them.",
+          camera: "fit",
+          set: { "capture.section": "day" },
+          actions: [
+            { do: "point", at: "capture.section", say: "Study, Life, Goals and Habits." },
+            { do: "wait", ms: 500 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "study",
+      label: "Study",
+      scenes: [
+        {
+          kind: "form",
+          title: "Record what you studied",
+          text: "Add a subject and the hours, then the topics you finished. A new syllabus topic joins the revision queue when the box is ticked.",
+          tags: ["Required", "Your choice"],
+          camera: "focus",
+          set: { "capture.section": "day", "study.rows": [], "topics.chips": [] },
+          actions: [
+            { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }] }, say: "History — the Mauryas." },
+            { do: "wait", ms: 500 },
+            { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }, { subjectId: "demo-polity", hours: "2" }] } },
+            { do: "pick", at: "topics.subject", value: "demo-ancient", say: "Pick the subject…" },
+            { do: "type", at: "topics.search", text: "The Mauryan Empire", say: "…then the topic." },
+            { do: "tap", at: "topics.chips", patch: { "topics.chips": ["The Mauryan Empire"], "topics.search": "" } },
+            { do: "point", at: "topics.schedule", say: "Leave this ticked to schedule its revision." },
+            { do: "wait", ms: 600 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "weekly",
+      label: "Plan and revision",
+      scenes: [
+        {
+          kind: "form",
+          title: "Tick off this week's targets",
+          text: "The open items from this week's Roadmap plan appear here. Tick the ones you finished today.",
+          tags: ["Your choice"],
+          camera: "focus",
+          set: { "capture.section": "day", "weekly.items": ["Complete the Mauryan Empire", "Read the Mauryan administration chapter", "Unit 2 test"] },
+          actions: [
+            { do: "tap", at: "weekly.items", patch: { "weekly.items": ["Complete the Mauryan Empire ✓", "Read the Mauryan administration chapter", "Unit 2 test"] }, say: "Objective done." },
+            { do: "wait", ms: 500 },
+          ],
+          hold: 2,
+        },
+        {
+          kind: "form",
+          title: "Mark what you revised",
+          text: "Topics due on your revision queue are listed here. Mark the ones you revised today, and saving moves each one along its schedule.",
+          tags: ["Your choice"],
+          camera: "focus",
+          set: { "capture.section": "day", "revision.due": ["Fundamental Rights · due today", "Preamble · overdue"] },
+          actions: [
+            { do: "tap", at: "revision.due", patch: { "revision.due": ["Fundamental Rights · revised ✓", "Preamble · overdue"] }, say: "Fundamental Rights, revised." },
+            { do: "wait", ms: 500 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "goals",
+      label: "Goals",
+      scenes: [
+        {
+          kind: "form",
+          title: "Nudge a goal along",
+          text: "Record a reading for a goal you track by hand, or link the day to one you worked on. Measured goals move on their own, so there's nothing to type.",
+          tags: ["Your choice", "Automatic"],
+          camera: "focus",
+          set: { "capture.section": "goals" },
+          actions: [
+            { do: "tap", at: "goals.reading", patch: { "goals.reading": "2" }, say: "A second chapter done." },
+            { do: "tap", at: "goals.link", patch: { "goals.link": true }, say: "Link today to the goal." },
+            { do: "wait", ms: 500 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "habits",
+      label: "Habits",
+      scenes: [
+        {
+          kind: "form",
+          title: "Habits, mostly on their own",
+          text: "A connected habit ticks itself off from what you just recorded. A manual one waits for your tap.",
+          tags: ["Automatic", "Your choice"],
+          camera: "focus",
+          set: { "capture.section": "habit" },
+          actions: [
+            { do: "point", at: "habit.study", say: "Daily study — already done from your hours." },
+            { do: "wait", ms: 500 },
+            { do: "tap", at: "habit.news", patch: { "habit.news": true }, say: "Read the newspaper — a manual tick." },
+            { do: "wait", ms: 400 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "life",
+      label: "Life",
+      scenes: [
+        {
+          kind: "form",
+          title: "Record your wellbeing",
+          text: "Sleep in two taps, then the readings you have. Leave a field blank when you have no reading — it's never counted as zero.",
+          tags: ["Optional"],
+          camera: "focus",
+          set: { "capture.section": "life", "life.bedtime": "", "life.wake": "" },
+          actions: [
+            { do: "tap", at: "life.bedtime", patch: { "life.bedtime": "23:30" }, say: `Bed at ${clock(prefs, "23:30")}.` },
+            { do: "tap", at: "life.wake", patch: { "life.wake": "06:45" }, say: `Up at ${clock(prefs, "06:45")}.` },
+            { do: "type", at: "life.water", text: "2.5", say: "Water: two and a half litres." },
+            { do: "wait", ms: 400 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "save",
+      label: "Save",
+      scenes: [
+        {
+          kind: "form",
+          title: "Save it all together",
+          text: "One button saves every section at once. This is a demonstration, so nothing is written.",
+          tags: ["Simulated"],
+          camera: "fit",
+          set: { "capture.section": "day" },
+          actions: [
+            { do: "save", at: "capture.save", result: {}, say: "Save All Changes." },
+            { do: "wait", ms: 700 },
+          ],
+          hold: 1.5,
+        },
+        {
+          kind: "ecosystem",
+          title: "One entry. Connected progress.",
+          text: "Here's where today's entry flows. Each link is drawn from the real rules that run on save.",
+          source: { title: "Today's entry", icon: "PenSquare", lines: ["History 4h · Polity 2h", "The Mauryan Empire finished", "Fundamental Rights revised"] },
+          links: [...study, ...weekly, ...life],
+        },
+      ],
+    },
+    {
+      id: "ready",
+      label: "Ready",
+      scenes: [
+        {
+          kind: "finale",
+          title: "Ready to record your day",
+          text: "That's Daily Capture. Your own entry is waiting, untouched.",
+          recap: [
+            "One entry holds study, life, goals and habits.",
+            "Finished topics feed Subject Progress and Revision.",
+            `Hours move your goals — Study 30 hours went from ${hours.before}% to ${hours.after}%.`,
+          ],
+        },
+      ],
+    },
+  ];
+
+  // goals/habits connections are shown within their chapters' ecosystem-free
+  // scenes; keep them referenced so the outcome tests cover them here too.
+  void goals;
+  void habits;
+
+  return { chapters, initial };
+}
+
+/* ── Daily Journal ────────────────────────────────────────────── */
+
+function journal(w: DemoWorld): Definition {
+  // The Journal fills in the same example day as Daily Capture, so its reveal
+  // is worked out for the entry it shows. Its form demonstration has no
+  // revision pass, so that link is left out.
+  const links = studyOutcomes(w, { revisionPass: false });
+  return {
+    initial: {
+      "journal.date": w.today,
+      "study.rows": [],
+      "topics.subject": "",
+      "topics.search": "",
+      "topics.chips": [],
+      "topics.schedule": true,
+      "journal.highlight": "",
+      "journal.reflection": "",
+    },
+    chapters: [
+      {
+        id: "fill",
+        label: "Fill it in",
+        scenes: [
+          {
+            kind: "form",
+            title: "The full journal form",
+            text: "Pick the day, log hours by subject, and the topics you finished. A line to sum it up, then as much as you like.",
+            tags: ["Required", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "journal.date", say: "The day." },
+              { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }] }, say: "History, four hours." },
+              { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }, { subjectId: "demo-polity", hours: "2" }] }, say: "Polity, two." },
+              { do: "pick", at: "topics.subject", value: "demo-ancient" },
+              { do: "type", at: "topics.search", text: "The Mauryan Empire" },
+              { do: "tap", at: "topics.chips", patch: { "topics.chips": ["The Mauryan Empire"], "topics.search": "" } },
+              { do: "type", at: "journal.highlight", text: "Finished the Mauryas, Ashoka's edicts included" },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2,
+          },
+          {
+            kind: "form",
+            title: "Save the entry",
+            text: "Saving a new day is also marked accomplished. This example writes nothing.",
+            tags: ["Simulated"],
+            actions: [{ do: "save", at: "journal.save", say: "Save entry." }, { do: "wait", ms: 600 }],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Where the entry flows",
+            text: "A finished topic and a day's hours reach these modules the moment you save.",
+            source: { title: "Journal day", icon: "NotebookPen", lines: ["History 4h · Polity 2h", "The Mauryan Empire finished"] },
+            links,
+          },
+          { kind: "finale", title: "That's the journal", text: "Record today in Daily Capture, or edit any past day from here.", recap: ["Hours and topics in one entry.", "Finished topics raise Subject Progress.", "Revision schedules itself."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Goals ────────────────────────────────────────────────────── */
+
+function goals(w: DemoWorld): Definition {
+  return {
+    initial: {
+      "goal.name": "",
+      "goal.priority": "Medium",
+      "goal.metric": "studyHours",
+      "goal.target": "10",
+      "goal.unit": "hrs",
+      "goal.horizon": "Weekly",
+      "goal.deadline": "",
+      "goal.preview": "Set a target to see the reading.",
+    },
+    chapters: [
+      {
+        id: "create",
+        label: "Create",
+        scenes: [
+          {
+            kind: "form",
+            title: "Set a measured goal",
+            text: "Name it, choose what feeds it, and set a target. A goal fed by your journal measures itself from then on.",
+            tags: ["Required", "Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "goal.name", text: "Study 30 hours this week", say: "Name the goal." },
+              { do: "pick", at: "goal.metric", value: "studyHours", say: "Fed by your journal hours." },
+              { do: "type", at: "goal.target", text: "30", say: "The target." },
+              { do: "set", patch: { "goal.preview": goalReading(w) } },
+              { do: "point", at: "goal.preview", say: "It reads itself from your records." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+          { kind: "form", title: "Add the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Add goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "A goal that keeps its own score",
+            text: "A measured goal fills in from the module it names. Creating a goal never creates a habit.",
+            source: { title: "Study 30 hours this week", icon: "Target", lines: ["Measured by hours studied", "Target 30 hrs by Sunday"] },
+            links: goalsOutcomes(w),
+          },
+          { kind: "finale", title: "That's goals", text: "Create your own, and the journal keeps score.", recap: ["Pick what feeds the goal.", "Measured goals move on their own.", "Record readings in Daily Capture."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Habits ───────────────────────────────────────────────────── */
+
+function habits(w: DemoWorld): Definition {
+  return {
+    initial: {
+      "habit.name": "",
+      "habit.tracking": "manual",
+      "habit.source": "journal",
+      "habit.metric": "studyHours",
+      "habit.target": "6",
+      "habit.schedule": "daily",
+      "habit.preview": "Checked off by you · Every day",
+    },
+    chapters: [
+      {
+        id: "create",
+        label: "Create",
+        scenes: [
+          {
+            kind: "form",
+            title: "A habit that keeps itself",
+            text: "Name it, then connect it to a record you already keep. Automatic habits fill in; a manual one you tick off.",
+            tags: ["Required", "Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "habit.name", text: "Study six hours", say: "Name the habit." },
+              { do: "pick", at: "habit.tracking", value: "auto", say: "Fill it in automatically…" },
+              { do: "pick", at: "habit.source", value: "journal", say: "…from the journal." },
+              { do: "type", at: "habit.target", text: "6" },
+              { do: "set", patch: { "habit.preview": "6 h of study · Every day · From Daily Journal" } },
+              { do: "point", at: "habit.preview" },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+          { kind: "form", title: "Create the habit", text: "This example saves nothing.", tags: ["Simulated"], actions: [{ do: "save", at: "habit.save", say: "Create habit." }, { do: "wait", ms: 600 }], hold: 1.5 },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Manual, or filled in for you",
+            text: "A connected habit reads your records; a manual one waits for a tick. No redundant check-ins.",
+            source: { title: "Study six hours", icon: "ListChecks", lines: ["Counts from hours studied", "At least 6 · every day"] },
+            links: habitsOutcomes(w),
+          },
+          { kind: "finale", title: "That's habits", text: "Create one, and watch it keep its own streak.", recap: ["Connect a habit, or tick it yourself.", "Qualifying activity satisfies it.", "Streaks and today show on Home."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Roadmap ──────────────────────────────────────────────────── */
+
+function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
+  const start = weekStartOf(w.today, prefs.weekStart);
+  const span = formatSpan(start, addDays(start, 6));
+  return {
+    initial: {
+      "plan.start": start,
+      "plan.window": `Runs ${span}`,
+      "plan.title": "",
+      "plan.focus": "",
+      "plan.objectives": [],
+      "plan.milestones": [],
+    },
+    chapters: [
+      {
+        id: "plan",
+        label: "Plan",
+        scenes: [
+          {
+            kind: "form",
+            title: "Plan a week",
+            text: "Only the week is needed. Add a focus, the objectives for the week, and a milestone with a date.",
+            tags: ["Required", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "plan.start", say: "Choose the week." },
+              { do: "type", at: "plan.title", text: "Finish Ancient History Unit 2" },
+              { do: "tap", at: "plan.objectives", patch: { "plan.objectives": ["Complete the Mauryan Empire"] }, say: "An objective." },
+              { do: "tap", at: "plan.milestones", patch: { "plan.milestones": ["Unit 2 test"] }, say: "A milestone." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+          { kind: "form", title: "Create the plan", text: "Add activities once it exists. Nothing is saved here.", tags: ["Simulated"], actions: [{ do: "save", at: "roadmap.save", say: "Create plan." }, { do: "wait", ms: 600 }], hold: 1.5 },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "From plan to daily targets",
+            text: "This week's open items appear in Daily Capture as targets; ticking one completes it here. A separate goal isn't required.",
+            source: { title: "This week's plan", icon: "Route", lines: ["Objective: the Mauryan Empire", "Milestone: Unit 2 test"] },
+            links: weeklyTargetOutcomes(w),
+          },
+          { kind: "finale", title: "That's the Roadmap", text: "Plan your week, then tick the work off as you do it.", recap: ["A week holds activities and milestones.", "Targets appear in Daily Capture.", "Reviews gather what you finished."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Subject Progress ─────────────────────────────────────────── */
+
+function subjects(w: DemoWorld): Definition {
+  return {
+    initial: {
+      "subject.name": "",
+      "subject.paper": "GS1",
+      "subject.topic": "",
+      "subject.status": "untouched",
+      "subject.confidence": 0,
+    },
+    chapters: [
+      {
+        id: "build",
+        label: "Build it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Build your syllabus",
+            text: "Add a subject, then its topics. Move each topic from untouched to mastered, or set its confidence directly.",
+            tags: ["Required", "Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "subject.name", text: "Ancient Indian History", say: "A subject." },
+              { do: "pick", at: "subject.paper", value: "GS1" },
+              { do: "type", at: "subject.topic", text: "The Mauryan Empire", say: "A topic." },
+              { do: "pick", at: "subject.status", value: "learning", say: "Mark it Learning." },
+              { do: "set", patch: { "subject.confidence": 40 } },
+              { do: "point", at: "subject.confidence", say: "Confidence rises with it." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Studied, then mastered",
+            text: "Finishing a topic in the journal raises it here; revising it from the queue raises its confidence.",
+            source: { title: "Ancient Indian History", icon: "Layers", lines: ["The Mauryan Empire · Learning"] },
+            links: subjectsOutcomes(w),
+          },
+          { kind: "finale", title: "That's the syllabus", text: "Open your syllabus and add the first topic.", recap: ["Topics move untouched → mastered.", "The journal and revision raise them.", "Send a shaky topic to revision."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Revision ─────────────────────────────────────────────────── */
+
+function revision(w: DemoWorld): Definition {
+  const fr = revisionOutcomes(w).find((c) => c.module === "Revision")!;
+  return {
+    initial: {
+      "revision.topic": "Fundamental Rights · Polity",
+      "revision.result": "",
+      "revision.next": "Revise it, and the next date is set.",
+    },
+    chapters: [
+      {
+        id: "revise",
+        label: "Revise",
+        scenes: [
+          {
+            kind: "form",
+            title: "Revise what's due",
+            text: "Open a due topic. Choose Recalled or Forgot by what you could remember; the next date is set for you.",
+            tags: ["Required"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "revision.topic", say: "Due today." },
+              { do: "pick", at: "revision.result", value: "recalled", say: "Recalled it." },
+              { do: "set", patch: { "revision.next": fr.after } },
+              { do: "point", at: "revision.next", say: "The schedule steps up." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Recall, rescheduled",
+            text: "Recalled moves the next date up the 1, 3, 7, 14, 30, 60-day ladder and credits the subject. Forgot starts again at one day.",
+            source: { title: "Fundamental Rights", icon: "Repeat", lines: ["Due today", "Recalled"] },
+            links: revisionOutcomes(w),
+          },
+          { kind: "finale", title: "That's revision", text: "Clear what's due, and the ladder does the rest.", recap: ["Due and overdue, first.", "Recalled or Forgot sets the next date.", "A recall credits the subject."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── My Health ────────────────────────────────────────────────── */
+
+function life(w: DemoWorld, prefs: DemoPrefs): Definition {
+  return {
+    initial: {
+      "life.bedtime": "",
+      "life.wake": "",
+      "life.asleep": "",
+      "life.quality": 0,
+      "life.exercise": "",
+      "life.water": "",
+    },
+    chapters: [
+      {
+        id: "log",
+        label: "Log it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Log the readings you have",
+            text: "Sleep in two taps, then exercise, water and the rest. A blank box is saved as not recorded, never as zero.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "life.bedtime", patch: { "life.bedtime": "23:30" }, say: `Bed at ${clock(prefs, "23:30")}.` },
+              { do: "tap", at: "life.wake", patch: { "life.wake": "06:45" }, say: `Up at ${clock(prefs, "06:45")}.` },
+              { do: "type", at: "life.water", text: "2.5" },
+              { do: "tap", at: "life.quality", patch: { "life.quality": 4 }, say: "A good night." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Into the trends",
+            text: "Your readings feed the reports and any habit that counts them. Missing days stay missing, not zero.",
+            source: { title: "Today's readings", icon: "HeartPulse", lines: [`Slept ${clock(prefs, "23:30")}–${clock(prefs, "06:45")}`, "Water 2.5 L"] },
+            links: lifeOutcomes(w),
+          },
+          { kind: "finale", title: "That's My Health", text: "Log today, and the dashboard charts build themselves.", recap: ["Record only what you track.", "Blank is never zero.", "Sleep and habits read these readings."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Sleep ────────────────────────────────────────────────────── */
+
+function sleep(w: DemoWorld, prefs: DemoPrefs): Definition {
+  return {
+    initial: {
+      "sleep.bedtime": "",
+      "sleep.wake": "",
+      "sleep.duration": "Set both times to calculate time in bed.",
+      "sleep.asleep": "",
+    },
+    chapters: [
+      {
+        id: "record",
+        label: "Record",
+        scenes: [
+          {
+            kind: "form",
+            title: "Two taps for the night",
+            text: "Bedtime last night, wake-up this morning. The time in bed is worked out; correct the time asleep if you were awake.",
+            tags: ["Required", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "sleep.bedtime", patch: { "sleep.bedtime": "23:30" }, say: `Went to bed ${clock(prefs, "23:30")}.` },
+              { do: "tap", at: "sleep.wake", patch: { "sleep.wake": "06:45" }, say: `Woke up ${clock(prefs, "06:45")}.` },
+              { do: "set", patch: { "sleep.duration": "7h 15m in bed" } },
+              { do: "type", at: "sleep.asleep", text: "6.75", say: "Awake for a while — correct it." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2,
+          },
+        ],
+      },
+      {
+        id: "connected",
+        label: "Connected",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Onto the timeline",
+            text: "The night joins the sleep timeline, and the morning's times appear on that day's journal entry.",
+            source: { title: "Last night", icon: "Moon", lines: [`${clock(prefs, "23:30")} → ${clock(prefs, "06:45")}`, "6h 45m asleep"] },
+            links: lifeOutcomes(w),
+          },
+          { kind: "finale", title: "That's sleep", text: "Record your night, overnight maths handled.", recap: ["Bedtime and wake-up in two taps.", "Correct the time asleep.", "It feeds the dashboard and sleep habits."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── the lighter forms: one concise chapter each ──────────────── */
+
+function mocks(): Definition {
+  // Scored by the mock form's own rules, shown as its section total reads.
+  const m = mockScoreExample();
+  const score = `${m.score}/${m.max} · −${m.negative} neg`;
+  return {
+    initial: { "mock.name": "", "mock.type": m.type, "mock.attempted": "", "mock.correct": "", "mock.score": "—" },
+    chapters: [
+      {
+        id: "log",
+        label: "Log",
+        scenes: [
+          {
+            kind: "form",
+            title: "Log a mock, section by section",
+            text: "Name the test, then the section detail. The score is worked out with negative marking.",
+            tags: ["Required", "Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "mock.name", text: "Prelims GS · Mock 12" },
+              { do: "type", at: "mock.attempted", text: String(m.attempted) },
+              { do: "type", at: "mock.correct", text: String(m.correct) },
+              { do: "set", patch: { "mock.score": score } },
+              { do: "point", at: "mock.score", say: "Score and negatives, computed." },
+              { do: "save", at: "mock.save", say: "Save mock." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Into your analytics",
+            text: "Score and accuracy trends, and what negative marking cost, all update.",
+            source: { title: "Mock 12", icon: "BarChart3", lines: [`${m.score} of ${m.max}`, `${m.attempted} attempted · ${m.correct} correct`] },
+            links: simpleOutcomes([
+              { module: "Mock Analytics", icon: "BarChart3", kind: "automatic", after: "Score and accuracy trends include it", detail: "The dashboard's series and the marks lost to negative marking update." },
+              { module: "Short Term Goals", icon: "Target", kind: "derived", after: "Goals measuring mocks move", detail: "A goal counting mocks attempted or the average score recounts." },
+              { module: "Study Coach", icon: "Sparkles", kind: "derived", after: "Recent mocks inform suggestions", detail: "The coach reads your recent mocks when it suggests what to work on." },
+            ]),
+          },
+          { kind: "finale", title: "That's Mock Analytics", text: "Log one you've taken, and the trends build.", recap: ["Section detail unlocks the analytics.", "Scoring handles negative marking.", "Goals and the coach read your mocks."] },
+        ],
+      },
+    ],
+  };
+}
+
+function currentAffairs(): Definition {
+  return {
+    initial: { "ca.title": "", "ca.summary": "", "ca.category": "Economy", "ca.tags": [], "ca.prelims": false },
+    chapters: [
+      {
+        id: "note",
+        label: "Note",
+        scenes: [
+          {
+            kind: "form",
+            title: "Keep a news note",
+            text: "A headline, the key point, a category and tags — so you can find it again.",
+            tags: ["Required", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "ca.title", text: "RBI holds the repo rate at 6.5%" },
+              { do: "pick", at: "ca.category", value: "Economy" },
+              { do: "tap", at: "ca.tags", patch: { "ca.tags": ["monetary policy", "inflation"] } },
+              { do: "tap", at: "ca.prelims", patch: { "ca.prelims": true } },
+              { do: "save", at: "ca.save", say: "Save." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Filed and findable",
+            text: "Search and the filters find it by headline, tag or category.",
+            source: { title: "RBI holds the repo rate", icon: "Newspaper", lines: ["Economy · The Hindu", "monetary policy, inflation"] },
+            links: simpleOutcomes([
+              { module: "Current Affairs", icon: "Newspaper", kind: "automatic", after: "Search and filters find it", detail: "Find it later by headline, tag or category." },
+              { module: "Short Term Goals", icon: "Target", kind: "derived", after: "A goal counting notes moves", detail: "A goal that counts current affairs logged counts it." },
+            ]),
+          },
+          { kind: "finale", title: "That's Current Affairs", text: "Add a note, and your vault grows.", recap: ["Headline, source and tags.", "Marked for Prelims or Mains.", "Found again in a search."] },
+        ],
+      },
+    ],
+  };
+}
+
+function library(): Definition {
+  return {
+    initial: { "book.title": "", "book.author": "", "book.total": "820", "book.current": "0" },
+    chapters: [
+      {
+        id: "add",
+        label: "Add",
+        scenes: [
+          {
+            kind: "form",
+            title: "Add a book",
+            text: "Title, author and the page you're on. Reaching the last page marks it finished.",
+            tags: ["Required", "Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "book.title", text: "Indian Polity" },
+              { do: "type", at: "book.author", text: "M. Laxmikanth" },
+              { do: "type", at: "book.current", text: "310" },
+              { do: "save", at: "book.save", say: "Save." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Progress follows the page",
+            text: "Progress tracks the page you reach; finishing it marks the book complete.",
+            source: { title: "Indian Polity", icon: "BookOpen", lines: ["Page 310 of 820", "38% read"] },
+            links: simpleOutcomes([
+              { module: "Library", icon: "BookOpen", kind: "automatic", after: "Progress tracks your page", detail: "Reaching the last page marks the book finished." },
+              { module: "Short Term Goals", icon: "Target", kind: "conditional", condition: "when you finish it", after: "A books-finished goal counts it", detail: "A goal counting books finished counts it once you finish." },
+            ]),
+          },
+          { kind: "finale", title: "That's the Library", text: "Add a book and move its page as you read.", recap: ["Standard books are already on the shelf.", "Progress follows the page.", "Finishing feeds a books goal."] },
+        ],
+      },
+    ],
+  };
+}
+
+function mistakes(): Definition {
+  return {
+    initial: { "mistake.subject": "demo-polity", "mistake.category": "Conceptual", "mistake.topic": "", "mistake.correct": "", "mistake.explanation": "" },
+    chapters: [
+      {
+        id: "log",
+        label: "Log",
+        scenes: [
+          {
+            kind: "form",
+            title: "Turn a wrong answer into a review",
+            text: "The topic, what went wrong, and the correction. It comes back on a schedule until it sticks.",
+            tags: ["Required", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "mistake.category", value: "Conceptual" },
+              { do: "type", at: "mistake.topic", text: "Writ jurisdiction" },
+              { do: "type", at: "mistake.correct", text: "High Courts, under Article 226" },
+              { do: "save", at: "mistake.save", say: "Save mistake." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Reviewed until it sticks",
+            text: "Each review you get right pushes the next out: 3, 7, 16, then 35 days. Three right in a row masters it.",
+            source: { title: "Writ jurisdiction", icon: "TriangleAlert", lines: ["Conceptual", "High Courts, Article 226"] },
+            links: simpleOutcomes([
+              { module: "Mistake Tracker", icon: "TriangleAlert", kind: "automatic", after: "Next review in 3, 7, 16, 35 days", detail: "A right review pushes the next out; a miss brings it back tomorrow." },
+              { module: "Short Term Goals", icon: "Target", kind: "conditional", condition: "when it's mastered", after: "A mistakes-mastered goal counts it", detail: "Three right in a row marks it mastered, and a goal counts it then." },
+            ]),
+          },
+          { kind: "finale", title: "That's the Mistake Tracker", text: "Log a mistake, and it won't be repeated.", recap: ["Question, answer and correction.", "It returns on a schedule.", "Mastered after three in a row."] },
+        ],
+      },
+    ],
+  };
+}
+
+function diary(): Definition {
+  return {
+    initial: { "diary.title": "", "diary.body": "", "diary.tags": [], "diary.status": "Starts saving once you write" },
+    chapters: [
+      {
+        id: "write",
+        label: "Write",
+        scenes: [
+          {
+            kind: "form",
+            title: "Write privately",
+            text: "A title if you like, then whatever is on your mind. It saves as you type.",
+            tags: ["Optional", "Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "diary.title", text: "Second thoughts about the optional" },
+              { do: "type", at: "diary.body", text: "Whatever you want to remember, in your own words." },
+              { do: "set", patch: { "diary.status": "Saved 9:14 AM" } },
+              { do: "point", at: "diary.status", say: "Saved as you go." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Yours alone",
+            text: "Nothing else reads your diary: not your reviews, the coach, your habits or reminders.",
+            source: { title: "A diary entry", icon: "BookLock", lines: ["Saved as you type"] },
+            links: simpleOutcomes([
+              { module: "Nothing else", icon: "BookLock", kind: "manual", after: "Read by no other module", detail: "The reviews, the coach, your habits and reminders never read it." },
+              { module: "Short Term Goals", icon: "Target", kind: "conditional", condition: "only if you set a goal to count entries", after: "Just the count, never the words", detail: "A diary-entries goal counts the number of entries, as a number." },
+            ]),
+          },
+          { kind: "finale", title: "That's the diary", text: "Start writing — it's private and saves itself.", recap: ["Write freely, with tags.", "It saves as you type.", "Nothing else can read it."] },
+        ],
+      },
+    ],
+  };
+}
+
+function performanceReview(w: DemoWorld): Definition {
+  // Last week, as the review page lists it, so the example never goes stale.
+  const lastWeek = recentPeriods("Weekly", w.today, 2)[1];
+  return {
+    initial: {
+      "review.figures": "31h studied · 6 topics · 4 revisions · plan 2/4",
+      "review.well": "",
+      "review.change": "",
+    },
+    chapters: [
+      {
+        id: "write",
+        label: "Review",
+        scenes: [
+          {
+            kind: "form",
+            title: "Review a period",
+            text: "The figures are gathered from your records. Answer what's useful; a suggestion can start you off.",
+            tags: ["Automatic", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "review.figures", say: "Gathered for you." },
+              { do: "type", at: "review.well", text: "Kept to the morning revision every day" },
+              { do: "type", at: "review.change", text: "Phone in another room after 9 PM" },
+              { do: "save", at: "review.save", say: "Complete review." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Kept as a record",
+            text: "Completing it keeps the period's figures as they were, beside your answers. It never reads your diary.",
+            source: { title: `Week of ${lastWeek.label}`, icon: "CalendarCheck", lines: ["Figures gathered", "Six questions answered"] },
+            links: simpleOutcomes([
+              { module: "Performance Review", icon: "CalendarCheck", kind: "automatic", after: "Figures frozen beside your answers", detail: "A later edit to your records won't change a completed review." },
+              { module: "Roadmap", icon: "Route", kind: "derived", after: "Completed plan work is counted", detail: "The review gathers the period's completed plan items." },
+            ]),
+          },
+          { kind: "finale", title: "That's the review", text: "Pick a period, read the figures, reflect.", recap: ["Figures from your own records.", "Six questions, all optional.", "Your diary is never read."] },
+        ],
+      },
+    ],
+  };
+}
+
+function coach(w: DemoWorld): Definition {
+  return {
+    initial: {
+      // Dated like the coach's own evidence ("Last studied on …"), relative to today.
+      "coach.evidence": `Last studied on ${formatDate(addDays(w.today, -12))} · 12 of 18 topics not started`,
+      "coach.change": "Add “Economy: inflation” to this week's plan, high priority",
+    },
+    chapters: [
+      {
+        id: "act",
+        label: "Act on it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Act on a suggestion",
+            text: "Every suggestion shows its evidence and exactly what it would change. Nothing changes until you confirm.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "coach.evidence", say: "The records behind it." },
+              { do: "point", at: "coach.change", say: "Exactly what it would do." },
+              { do: "save", at: "coach.apply", say: "Apply, with a confirmation." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "Only what you confirm",
+            text: "Applying makes only the change shown. A suggestion you defer or dismiss stays away until its evidence changes.",
+            source: { title: "Economy neglected", icon: "Sparkles", lines: ["Evidence shown", "One proposed change"] },
+            links: simpleOutcomes([
+              { module: "Roadmap or Revision", icon: "Route", kind: "manual", after: "Only the change shown, on confirm", detail: "Applying makes exactly the one change the suggestion describes." },
+              { module: "Study Coach", icon: "Sparkles", kind: "automatic", after: "Your decision is remembered", detail: "A deferred or dismissed suggestion doesn't keep coming back." },
+            ]),
+          },
+          { kind: "finale", title: "That's the coach", text: "Read the evidence, then decide.", recap: ["Fixed rules, with the figures.", "It never changes your plan unasked.", "Apply, defer or dismiss."] },
+        ],
+      },
+    ],
+  };
+}
+
+function knowledgeGraph(): Definition {
+  return {
+    initial: {
+      "graph.topic": "Fundamental Rights",
+      "graph.search": "",
+      "graph.target": "—",
+    },
+    chapters: [
+      {
+        id: "link",
+        label: "Link",
+        scenes: [
+          {
+            kind: "form",
+            title: "Connect two topics",
+            text: "Open a topic, find another, and link them — across subjects.",
+            tags: ["Required"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "graph.topic", say: "A topic." },
+              { do: "type", at: "graph.search", text: "Directive Principles" },
+              { do: "set", patch: { "graph.target": "Directive Principles of State Policy" } },
+              { do: "save", at: "graph.link", say: "Create link." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 2.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "A web of topics",
+            text: "Both topics show the link, in the graph and in each topic's details. It changes neither topic's progress.",
+            source: { title: "Fundamental Rights", icon: "Network", lines: ["↔ Directive Principles"] },
+            links: simpleOutcomes([
+              { module: "Knowledge Graph", icon: "Network", kind: "automatic", after: "Both topics show the link", detail: "The link appears in the graph and in each topic's details." },
+              { module: "Subject Progress", icon: "Layers", kind: "manual", after: "No change to progress", detail: "A link changes neither topic's confidence or status." },
+            ]),
+          },
+          { kind: "finale", title: "That's the graph", text: "Explore your topics and draw your own links.", recap: ["Select a topic node.", "Find another to connect.", "Links don't change progress."] },
+        ],
+      },
+    ],
+  };
+}
+
+function feedback(): Definition {
+  return {
+    initial: { "feedback.topic": "suggestion", "feedback.message": "", "feedback.details": true },
+    chapters: [
+      {
+        id: "send",
+        label: "Send",
+        scenes: [
+          {
+            kind: "form",
+            title: "Tell the team",
+            text: "Pick what it's about, write your message, and add a screenshot if it helps.",
+            tags: ["Required", "Optional"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "feedback.topic", value: "feature", say: "A feature request." },
+              { do: "type", at: "feedback.message", text: "It would help if the Roadmap could repeat a week." },
+              { do: "save", at: "feedback.send", say: "Send to the team." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2.5,
+          },
+          { kind: "finale", title: "That's Help & feedback", text: "Write a message whenever something's on your mind.", recap: ["Bug, idea, question or more.", "A screenshot if it helps.", "The team reads every one."] },
+        ],
+      },
+    ],
+  };
+}
+
+function productReview(): Definition {
+  return {
+    initial: { "product.rating": 0, "product.headline": "", "product.public": false },
+    chapters: [
+      {
+        id: "review",
+        label: "Review",
+        scenes: [
+          {
+            kind: "form",
+            title: "Review DoOrDie",
+            text: "Rate it, add a headline, and choose exactly what may be shared. Two separate permissions, both yours.",
+            tags: ["Required", "Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "product.rating", patch: { "product.rating": 5 }, say: "Your rating." },
+              { do: "type", at: "product.headline", text: "Finally, one place for my whole preparation" },
+              { do: "point", at: "product.public", say: "Public only if you choose." },
+              { do: "save", at: "product.send", say: "Send review." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 2.5,
+          },
+          { kind: "finale", title: "That's a review", text: "Share what helped — on your terms.", recap: ["Rate and describe your experience.", "Choose what's shared.", "Change either permission later."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── the builder ──────────────────────────────────────────────── */
+
+export function buildDefinition(id: WalkthroughId, world: DemoWorld, prefs: DemoPrefs): Definition {
+  switch (id) {
+    case "daily-capture": return dailyCapture(world, prefs);
+    case "journal": return journal(world);
+    case "goals": return goals(world);
+    case "habits": return habits(world);
+    case "roadmap": return roadmap(world, prefs);
+    case "subjects": return subjects(world);
+    case "revision": return revision(world);
+    case "life": return life(world, prefs);
+    case "sleep": return sleep(world, prefs);
+    case "mocks": return mocks();
+    case "current-affairs": return currentAffairs();
+    case "library": return library();
+    case "mistakes": return mistakes();
+    case "diary": return diary();
+    case "performance-review": return performanceReview(world);
+    case "coach": return coach(world);
+    case "knowledge-graph": return knowledgeGraph();
+    case "feedback": return feedback();
+    case "product-review": return productReview();
+  }
+}

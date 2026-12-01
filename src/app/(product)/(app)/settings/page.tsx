@@ -15,8 +15,7 @@ import { AccountSecurity, DangerZone } from "@/components/settings/account-setti
 import { DataSettings } from "@/components/settings/data-settings";
 import { ReviewSettings } from "@/components/settings/review-settings";
 import { InstallCard } from "@/components/pwa/install-prompt";
-import { Button } from "@/components/ui/button";
-import { useTour } from "@/components/tour/tour-context";
+import { WalkthroughLibrary } from "@/components/settings/walkthrough-library";
 
 const JUMPS = [
   { id: "profile", label: "Profile & exam" },
@@ -24,27 +23,11 @@ const JUMPS = [
   { id: "appearance", label: "Appearance" },
   { id: "notifications", label: "Notifications" },
   { id: "app", label: "App" },
-  { id: "tour", label: "Feature tour" },
+  { id: "walkthroughs", label: "Walkthroughs" },
   { id: "review", label: "Review DoOrDie", cloudOnly: true },
   { id: "data", label: "Data" },
   { id: "danger", label: "Delete" },
 ];
-
-/** Opens the feature tour, for anyone who wants to see it again. */
-function TourLauncher() {
-  const { open, prepare, fresh } = useTour();
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-paper/65">
-        {fresh ? "You haven't taken it yet." : "Six short chapters. Skip or leave it whenever you like."}
-      </p>
-      <Button onClick={open} onPointerEnter={prepare} onFocus={prepare} className="shrink-0">
-        <Compass className="h-4 w-4" />
-        Take the tour
-      </Button>
-    </div>
-  );
-}
 
 export default function SettingsPage() {
   const hydrated = useHasHydrated();
@@ -98,12 +81,12 @@ export default function SettingsPage() {
       </SettingsSection>
 
       <SettingsSection
-        id="tour"
+        id="walkthroughs"
         icon={Compass}
-        title="Feature tour"
-        description="A short look at what every page does, with a live picture of each. It's also behind the compass at the top of every page."
+        title="Interactive walkthroughs"
+        description="A guided demonstration for each entry form: the real form filling itself in, a simulated save, and where the entry flows. Replay any of them."
       >
-        <TourLauncher />
+        <WalkthroughLibrary />
       </SettingsSection>
 
       <ReviewSettings />

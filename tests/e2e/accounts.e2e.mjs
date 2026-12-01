@@ -117,33 +117,25 @@ async function passSleepPromptIfShown(page) {
 }
 
 /**
- * A new account's first visit to the dashboard opens the feature tour over
- * it. Skip it, as someone in a hurry would, so the run can carry on. It waits
- * only when the tour is due: a recent setup, and the tour never seen.
+ * The interactive walkthroughs don't open by themselves in the run (the
+ * auto-off flag set on every context keeps them away), so there's normally
+ * nothing to pass. As a belt-and-braces guard this still closes a walkthrough
+ * player or its offer card if one is somehow on screen, then returns quickly.
  */
 async function passTourIfShown(page) {
   try {
     await page.waitForURL(/\/dashboard(?:[?#]|$)/, { timeout: 8000 });
   } catch {
+    // Not the dashboard; the guard below still runs.
+  }
+  const player = page.locator(".walk-root").first();
+  if (await player.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click().catch(() => {});
+    await player.waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
     return;
   }
-  const due = await page.evaluate(() => {
-    const id = JSON.parse(localStorage.getItem("upsc-chronicle-auth") ?? "null")?.user?.id;
-    const raw = id && localStorage.getItem(`upsc-chronicle-store:${id}`);
-    const profile = raw ? JSON.parse(raw)?.state?.profile : null;
-    if (!profile?.onboardedAt || profile.tourSeenAt) return false;
-    const age = (Date.now() - new Date(`${profile.onboardedAt}T00:00:00`).getTime()) / 86_400_000;
-    return age > -2 && age < 8;
-  });
-  if (!due) return;
-  const tour = page.getByRole("dialog", { name: "DoOrDie feature tour" });
-  try {
-    await tour.waitFor({ timeout: 8000 });
-  } catch {
-    return;
-  }
-  await tour.getByRole("button", { name: "Skip tour", exact: true }).click();
-  await tour.waitFor({ state: "detached" });
+  const offer = page.getByRole("button", { name: /^Not now$/ }).first();
+  if (await offer.isVisible().catch(() => false)) await offer.click().catch(() => {});
 }
 
 /** Picks a time in the sleep card's picker, by typing or by tapping hour and minute. */
@@ -497,20 +489,30 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
 
   await page.goto(`${APP}/revision`);
   await waitFor("saved profile from Life fields", async () => (await cloudOf(student.email))?.data?.profile?.lifeFields?.length === 9);
-  const before = await cloudOf(student.email);
-  const guideButton = page.getByRole("button", { name: "Entry guide · Log a revision" });
-  await guideButton.click();
-  const guide = page.getByRole("dialog", { name: "Log a revision" });
-  for (let i = 0; i < 3; i++) await guide.getByRole("button", { name: "Next" }).click();
-  // The last step: an example entry, and what saving does, marked automatic or not.
-  await guide.getByText("Example · not saved").waitFor();
-  await guide.getByText(/Recalled moves the next date up the ladder/).waitFor();
-  check((await guide.getByText("Automatic").count()) >= 1, "the guide doesn't say which updates are automatic");
-  if (evidence) await guide.screenshot({ path: join(evidence, "after-entry-guide.png") });
-  await guide.getByRole("button", { name: "Done" }).click();
-  check(await guideButton.evaluate((element) => document.activeElement === element), "guide did not restore focus");
-  const after = await cloudOf(student.email);
-  check(JSON.stringify(before?.data) === JSON.stringify(after?.data), "the guide changed account data");
+  // Everything except the walkthroughs progress field, which the walkthrough
+  // itself legitimately writes; nothing else about the account may change.
+  const withoutWalkthroughs = (data) => {
+    const clone = JSON.parse(JSON.stringify(data ?? null));
+    if (clone?.profile) delete clone.profile.walkthroughs;
+    return JSON.stringify(clone);
+  };
+  const before = withoutWalkthroughs((await cloudOf(student.email))?.data);
+  // The contextual Tour button opens this page's interactive walkthrough. It
+  // runs entirely on synthetic data and must change no real record.
+  const tourButton = page.getByRole("button", { name: /Take the walkthrough for this page/ }).first();
+  await tourButton.click();
+  const walk = page.locator(".walk-root").first();
+  await walk.waitFor();
+  // Step to the connected-ecosystem reveal; it labels automatic connections.
+  for (let i = 0; i < 2; i++) await walk.getByRole("button", { name: /^Next$/ }).click().catch(() => {});
+  await walk.getByText("Automatic").first().waitFor({ timeout: 8000 });
+  if (evidence) await walk.screenshot({ path: join(evidence, "after-walkthrough.png") });
+  await walk.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click();
+  await walk.waitFor({ state: "detached" });
+  check(await tourButton.evaluate((element) => document.activeElement === element), "the walkthrough did not restore focus to its button");
+  // Its own progress is recorded (and synced); no other record changes.
+  await waitFor("walkthrough progress recorded", async () => Boolean((await cloudOf(student.email))?.data?.profile?.walkthroughs?.revision));
+  check(before === withoutWalkthroughs((await cloudOf(student.email))?.data), "the walkthrough changed account data beyond its own progress");
 
   await page.goto(`${APP}/settings#appearance`);
   await page.getByRole("radio", { name: /^Dark/ }).click();
@@ -646,6 +648,22 @@ async function main() {
   }
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
+  // Keep the first-use interactive walkthroughs from opening by themselves
+  // during the run: they're a deliberate onboarding step for real people, but
+  // here they'd stand over the forms the test drives. The flag is a test-only
+  // seam read by the walkthrough provider; real users never set it.
+  const openContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const ctx = await openContext(...args);
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem("doordie:walkthrough:auto", "off");
+      } catch {
+        // Storage blocked; the test harness then relies on passTourIfShown.
+      }
+    });
+    return ctx;
+  };
   const laptop = await browser.newContext(); // one browser profile, shared by A and B
   const phone = await browser.newContext(); // a second device for A
   const page = await laptop.newPage();

@@ -1351,6 +1351,93 @@ button > .tour-autoplay {
   transform: rotate(-40deg);
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   INTERACTIVE WALKTHROUGHS
+   The full-screen player stands on the theme's own backdrop, lit by the
+   same three drifting glows the feature tour used (reused `.tour-glow`
+   and `.tour-shine`). Its own pieces: the guided pointer, the caret the
+   demonstration types with, and the glass the replica sits on. Motion is
+   transform and opacity; the reduced-motion block at the end of this
+   file stills the pointer, the caret and the pulses.
+   ─────────────────────────────────────────────────────────────────── */
+
+.walk-root {
+  --lg-blur: none;
+  --tour-glow-1: 186 160 255;
+  --tour-glow-2: 255 186 160;
+  --tour-glow-3: 130 226 212;
+  --tour-glow-a: 0.4;
+  --tour-shine-a: 0.42;
+  background-color: rgb(var(--ink));
+  background-image: var(--backdrop);
+  color: rgb(var(--paper));
+  isolation: isolate;
+}
+[data-surface="white"] .walk-root {
+  --tour-glow-1: 100 188 235;
+  --tour-glow-2: 140 206 246;
+  --tour-glow-3: 168 226 250;
+  --tour-glow-a: 0.36;
+}
+[data-surface="black"] .walk-root {
+  --tour-glow-1: 255 255 255;
+  --tour-glow-2: 255 255 255;
+  --tour-glow-3: 255 255 255;
+  --tour-glow-a: 0.05;
+  --tour-shine-a: 0;
+}
+
+/* The guided pointer: a soft disc with the cursor over it. */
+.walk-pointer {
+  will-change: transform;
+}
+.walk-pointer-dot {
+  position: absolute;
+  left: -0.5rem;
+  top: -0.5rem;
+  height: 1.75rem;
+  width: 1.75rem;
+  border-radius: 9999px;
+  background: rgb(var(--accent) / 0.22);
+  box-shadow: 0 0 0 1px rgb(var(--accent) / 0.35);
+}
+.walk-pointer-tap {
+  animation: walk-tap 0.42s ease-out;
+}
+@keyframes walk-tap {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+}
+
+/* The caret the demonstration types with, in the field it's filling. */
+.walk-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: rgb(var(--accent));
+  animation: walk-blink 1.05s steps(1, end) infinite;
+}
+@keyframes walk-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* ── Base ─────────────────────────────────────────────────────────── */
 
 * {

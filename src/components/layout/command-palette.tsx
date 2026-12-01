@@ -7,10 +7,10 @@ import { Search, CornerDownLeft, ArrowUp, ArrowDown, Compass, type LucideIcon } 
 import { searchableNavItems } from "@/lib/nav";
 import { allowedNav, useFeatureAccess } from "@/components/features/feature-access";
 import { cn } from "@/lib/utils";
-import { useTour } from "@/components/tour/tour-context";
+import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { beginRouteTransition } from "./route-transition";
 
-/** A page to go to, or the feature tour. */
+/** A page to go to, or this page's walkthrough. */
 interface PaletteItem {
   key: string;
   label: string;
@@ -19,6 +19,8 @@ interface PaletteItem {
   /** What a search is matched against, each in lower case. */
   terms: string[];
   href?: string;
+  /** Opens the current page's walkthrough instead of navigating. */
+  walkthrough?: boolean;
 }
 
 const ITEMS: PaletteItem[] = [
@@ -31,11 +33,12 @@ const ITEMS: PaletteItem[] = [
     href: i.href,
   })),
   {
-    key: "tour",
-    label: "Feature tour",
-    short: "A short look at what every page does",
+    key: "walkthrough",
+    label: "Walkthrough for this page",
+    short: "Watch this page's interactive demonstration",
     icon: Compass,
-    terms: ["feature tour", "a short look at what every page does", "help", "guide", "tutorial", "walkthrough", "what's new"],
+    terms: ["walkthrough", "tour", "demonstration", "help", "guide", "tutorial", "how to", "show me"],
+    walkthrough: true,
   },
 ];
 
@@ -47,18 +50,18 @@ export function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const tour = useTour();
+  const walkthrough = useWalkthrough();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const access = useFeatureAccess();
   const results = useMemo(() => {
-    // Entries without an address (the tour) aren't pages, so they always stay.
-    const items = ITEMS.filter((i) => !i.href || allowedNav([{ href: i.href }], access).length > 0);
+    // The walkthrough entry only appears on a page that has one.
+    const items = ITEMS.filter((i) => (i.walkthrough ? Boolean(walkthrough.contextual) : !i.href || allowedNav([{ href: i.href }], access).length > 0));
     const q = query.trim().toLowerCase();
     if (!q) return items;
     return items.filter((i) => i.terms.some((t) => t.includes(q)));
-  }, [query, access]);
+  }, [query, access, walkthrough.contextual]);
 
   useEffect(() => {
     if (open) {
@@ -73,11 +76,12 @@ export function CommandPalette({
   }, [query]);
 
   function go(item: PaletteItem) {
-    if (!item.href) {
+    if (item.walkthrough) {
       onClose();
-      tour.open();
+      if (walkthrough.contextual) walkthrough.open(walkthrough.contextual.id);
       return;
     }
+    if (!item.href) return;
     // A programmatic push raises no click, so the progress bar has to be told
     // explicitly or navigating from the palette shows no feedback at all. With
     // the destination, so choosing the page already open starts nothing.
@@ -151,7 +155,7 @@ export function CommandPalette({
                   <button
                     key={item.key}
                     onClick={() => go(item)}
-                    onPointerEnter={item.href ? undefined : tour.prepare}
+                    onPointerEnter={item.walkthrough ? walkthrough.prepare : undefined}
                     onMouseEnter={() => setActive(i)}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",

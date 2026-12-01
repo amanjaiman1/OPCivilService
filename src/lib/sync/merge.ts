@@ -80,6 +80,25 @@ function latestOf(path: string, a: unknown, b: unknown): string | null {
   return a > b ? a : b;
 }
 
+/**
+ * One walkthrough's progress (`profile.walkthroughs.<id>`, see
+ * lib/walkthroughs/progress.ts) changed on two devices. That isn't a clash
+ * worth showing anyone: keep the newer version, then the further along
+ * (completed, then postponed, then started), then the later.
+ */
+const WALKTHROUGH_RANK: Record<string, number> = { started: 1, postponed: 2, completed: 3 };
+
+function walkthroughRecordOf(path: string, a: unknown, b: unknown): Obj | null {
+  if (!/^profile\.walkthroughs\.[^.[\]]+$/.test(path) || !isObj(a) || !isObj(b)) return null;
+  const va = Number(a.v) || 0;
+  const vb = Number(b.v) || 0;
+  if (va !== vb) return va > vb ? a : b;
+  const ra = WALKTHROUGH_RANK[String(a.status)] ?? 0;
+  const rb = WALKTHROUGH_RANK[String(b.status)] ?? 0;
+  if (ra !== rb) return ra > rb ? a : b;
+  return String(a.at ?? "") >= String(b.at ?? "") ? a : b;
+}
+
 function isObj(v: unknown): v is Obj {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -180,6 +199,8 @@ function m3(base: unknown, local: unknown, remote: unknown, path: string, out: M
     out.push({ path, kept: local, discarded: remote });
     return local;
   }
+  const walkthrough = walkthroughRecordOf(path, local, remote);
+  if (walkthrough) return walkthrough;
   // Both changed it, differently. Merge inside when the shapes allow.
   if (isObj(local) && isObj(remote)) {
     const b = isObj(base) ? base : {};
@@ -255,6 +276,8 @@ function m2(
     out.push({ path, kept, discarded: prefer === "local" ? remote : local });
     return kept;
   }
+  const walkthrough = walkthroughRecordOf(path, local, remote);
+  if (walkthrough) return walkthrough;
 
   if (isObj(local) && isObj(remote)) {
     const result: Obj = {};
