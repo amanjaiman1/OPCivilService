@@ -324,19 +324,35 @@ substitute for waking a process that isn't running.
 Off unless configured. With it, the flow is:
 
 ```
-scheduler ──► GET /api/push/dispatch          (Bearer CRON_SECRET)
+scheduler ──► GET /api/push/dispatch          (Bearer CRON_SECRET, compared in constant time)
                  │
-                 ├─ read every chronicle_push_subscriptions row
-                 ├─ batch-read trimmed snapshots (chronicle_dispatch_snapshots)
-                 │    + chronicle_push_log
+                 ├─ read every chronicle_push_subscriptions row, 1,000 at a time
+                 ├─ drop rows whose endpoint isn't a public HTTPS push service
+                 ├─ keep accounts that may be sent to (platform_push_eligible_users)
                  │
-                 └─ per user:
-                      tz   = profile.timezone ?? pickTimeZone(their devices)
-                      now  = zonedNow(tz)
-                      evaluate → buildInbox → planDelivery   ← the same pure engine
-                      web-push each device, payload tailored to its OS
-                      advance chronicle_push_log
+                 └─ per batch of 100 accounts (lib/push-dispatch-run.ts):
+                      read their trimmed snapshots (chronicle_dispatch_snapshots)
+                        + their chronicle_push_log rows
+                      per user, 8 at a time:
+                        tz   = profile.timezone ?? pickTimeZone(their devices)
+                        now  = zonedNow(tz)
+                        evaluate → buildInbox → planDelivery   ← the same pure engine
+                        web-push each device, payload tailored to its OS
+                      advance chronicle_push_log for the batch, before the next one
 ```
+
+A pass stops starting new batches after 40 seconds (the function's limit is
+60), so a pass cut short has already recorded everything it sent and never
+sends it again. The rest wait for the next pass, and each quarter-hour's pass
+starts at a different batch. The response lists at most 100 skipped accounts,
+by an 8-character id prefix, with `skippedCount`, `remaining` and `ignored`
+(rows never sent to) alongside.
+
+Devices are registered only by `/api/push/subscribe`, which accepts a public
+HTTPS push service address and keys of the sizes Web Push uses
+(`lib/push-endpoint.ts`). Browsers can't write the subscriptions table directly
+(`20261223120000_push_subscription_writes.sql`), so the server can't be pointed
+at an internal address.
 
 The dispatcher runs **the same four pure functions the browser runs**, so a
 pushed notification and the bell cannot disagree. That is the whole reason the

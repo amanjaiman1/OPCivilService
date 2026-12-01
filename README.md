@@ -7,7 +7,7 @@ records, wellbeing, performance reviews, a private diary and a study coach.
 Each person who signs up gets their own private chronicle, synced across
 their devices through Supabase and kept within Supabase's free plan.
 
-- **Stack:** Next.js 14 (App Router), React 18, TypeScript, Tailwind, Zustand,
+- **Stack:** Next.js 15 (App Router), React 18, TypeScript, Tailwind, Zustand,
   Supabase (Auth, Postgres and Storage), deployed on Vercel.
 - **How accounts, sync and isolation work:** [`docs/accounts.md`](docs/accounts.md).
 - **Notifications and background push:** [`docs/notifications.md`](docs/notifications.md).
@@ -199,6 +199,16 @@ In the Supabase SQL Editor, run these files in order:
      version saves through its functions, and the previous version keeps
      working (guarded the same way) until each device reloads. See
      [`docs/accounts.md`](docs/accounts.md#sync-safety).
+   - `20261217120000` to `20261222120000`: the Phase 03 and 04 releases (sleep
+     push actions, review invitations, admin attention, resource usage); see
+     [`docs/transformation/WEB_RELEASE_CHECKLIST.md`](docs/transformation/WEB_RELEASE_CHECKLIST.md).
+   - `20261223120000_push_subscription_writes.sql`: browsers can no longer
+     insert or update push device rows directly; only `/api/push/subscribe`,
+     which checks the endpoint, registers them. No rows change.
+   - `20261224120000_feedback_seen_scope.sql`: reading the team's answers marks
+     only the answers that were on screen. The app falls back to the old
+     behaviour until it runs. See
+     [`docs/quality-audit/DATABASE_AND_SYNC.md`](docs/quality-audit/DATABASE_AND_SYNC.md).
 
 All of them are additive and safe to re-run: nothing is dropped or rewritten, and
 existing data keeps working. A SQL file in the repo does nothing until you run it.
