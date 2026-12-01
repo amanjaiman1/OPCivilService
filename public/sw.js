@@ -411,6 +411,29 @@ function isStaticAsset(url) {
   );
 }
 
+/**
+ * Every deploy brings new content-hashed files, and the ones they replace
+ * were never removed until CACHE_VERSION changed, so the asset cache only
+ * grew. Past this many entries the oldest go first (a cache lists its keys
+ * in the order they were added). Anything removed that is still needed is
+ * fetched again; only a long-unvisited page loses its offline copy.
+ */
+const ASSET_CACHE_MAX = 400;
+let trimming = false;
+async function trimCache(cacheName, max) {
+  if (trimming) return;
+  trimming = true;
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    for (const key of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(key);
+  } catch {
+    /* best effort */
+  } finally {
+    trimming = false;
+  }
+}
+
 /** Cache-first: content-hashed assets never change under the same URL. */
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
@@ -418,7 +441,10 @@ async function cacheFirst(request, cacheName) {
   if (hit) return hit;
   const res = await fetch(request);
   if (res && res.ok && res.type === "basic") {
-    cache.put(request, res.clone()).catch(() => {});
+    cache
+      .put(request, res.clone())
+      .then(() => trimCache(cacheName, ASSET_CACHE_MAX))
+      .catch(() => {});
   }
   return res;
 }

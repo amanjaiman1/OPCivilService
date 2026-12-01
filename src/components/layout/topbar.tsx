@@ -14,8 +14,8 @@ import { Notifier } from "@/components/notifications/notifier";
 import { TourButton } from "@/components/tour/tour-button";
 import { IconButton } from "@/components/ui/button";
 import { useChronicle } from "@/lib/store";
-import { useMounted } from "@/lib/hooks";
-import { daysBetween, toISODate } from "@/lib/utils";
+import { useMounted, useToday } from "@/lib/hooks";
+import { daysBetween } from "@/lib/utils";
 
 /**
  * The floating bar above the page. On a desktop it is mostly search: a wide
@@ -39,7 +39,8 @@ export function Topbar({
   const profile = useChronicle((s) => s.profile);
   const { mode, user } = useAccount();
   const mounted = useMounted();
-  const daysLeft = mounted ? daysBetween(toISODate(new Date()), profile.examDate) : null;
+  const today = useToday();
+  const daysLeft = mounted ? daysBetween(today, profile.examDate) : null;
 
   return (
     <header className="z-30 shrink-0 px-3 pt-3 lg:px-0 lg:pt-0">
@@ -100,7 +101,11 @@ export function Topbar({
             <IconButton label="Search" onClick={onOpenPalette} onTouchStart={() => warmOverlays("palette")}>
               <Search className="h-5 w-5" />
             </IconButton>
-            {!guide && <TourButton variant="icon" />}
+            {/* On every page, beside the entry guide where there is one: the
+                tour is the one way back to it on a phone, and the bubble that
+                points it out after the first tour needs it on the dashboard. */}
+            <TourButton variant="icon" />
+
             <NotificationCentre />
             <AccountMenu />
           </>

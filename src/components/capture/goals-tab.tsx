@@ -24,7 +24,8 @@ import { Input, Select } from "@/components/ui/form";
 import { Progress, type ProgressTone } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/misc";
 import { GoalForm, emptyGoal } from "@/components/goals/goal-form";
-import { cn, formatDate, round, toISODate } from "@/lib/utils";
+import { cn, formatDate, round } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 const STATUSES: GoalStatus[] = ["Active", "Paused", "Completed", "Missed"];
 
@@ -93,7 +94,7 @@ export function GoalsTab({
 }) {
   const goals = useChronicle((s) => s.goals);
   const data = useGoalData();
-  const today = toISODate(new Date());
+  const today = useToday();
   const [creating, setCreating] = useState<Goal | null>(null);
 
   const shown = useMemo(() => {

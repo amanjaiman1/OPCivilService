@@ -353,7 +353,7 @@ export function TimeField({
         aria-label={
           value
             ? `${label}: ${formatClock(value, format)}${dayLabel ? `, ${dayLabel}` : ""}. Change`
-            : `${label}: not set. Set the time`
+            : `${label}: not set. Set time${dayLabel ? `, ${dayLabel}` : ""}`
         }
         className={cn(
           "field group flex w-full flex-col items-start rounded-2xl border border-line bg-paper/[0.03] text-left transition-colors",
@@ -369,12 +369,14 @@ export function TimeField({
             )}
           >
             {parts.main}
-            {parts.suffix && <span className="ml-1 text-sm font-semibold text-paper/55">{parts.suffix}</span>}
+            {/* A real space (at the suffix's size), so it reads "11:30 PM" as it looks. */}
+            {parts.suffix && <span className="text-sm font-semibold text-paper/55">{" "}{parts.suffix}</span>}
           </span>
         ) : (
           <span className={cn("font-semibold text-paper/45", size === "lg" ? "py-1 text-base" : "text-sm")}>Set time</span>
         )}
-        {dayLabel && <span className="mt-1.5 text-[0.68rem] text-paper/50">{dayLabel}</span>}
+        {/* Between the two lines, so the text reads "Set time Last night" (the column ignores it). */}
+        {dayLabel && <>{" "}<span className="mt-1.5 text-[0.68rem] text-paper/50">{dayLabel}</span></>}
       </button>
       {visibleChips.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">

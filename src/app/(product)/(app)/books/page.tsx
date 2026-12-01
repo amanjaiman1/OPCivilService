@@ -184,6 +184,8 @@ export default function BooksPage() {
                     <Progress value={pct} className="mt-1.5" />
                     <input
                       type="range"
+                      aria-label={`Pages read in ${b.title}`}
+                      aria-valuetext={`${b.currentPage} of ${b.totalPages} pages`}
                       min={0}
                       max={b.totalPages}
                       value={b.currentPage}

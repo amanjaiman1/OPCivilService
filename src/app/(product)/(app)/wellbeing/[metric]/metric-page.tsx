@@ -358,6 +358,7 @@ export function MetricPage() {
             </div>
             <Heatmap
               cells={heatCells}
+              label={`${metric.label} by day`}
               legendLow="Less"
               legendHigh="More"
               formatTooltip={(cell) => ({

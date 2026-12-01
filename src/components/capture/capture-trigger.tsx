@@ -10,9 +10,11 @@ export function CaptureTrigger({ className }: { className?: string }) {
   const capture = useCapture();
   if (!capture.available) return null;
   return (
+    // Named by its visible label, so someone who says "Log entry" to voice
+    // control, or sees it and hears it read, gets the same button.
     <button
       type="button"
-      aria-label="Log today’s progress"
+      aria-label="Log entry"
       aria-haspopup="dialog"
       aria-expanded={capture.opened}
       aria-keyshortcuts="Alt+N"

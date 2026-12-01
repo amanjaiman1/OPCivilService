@@ -129,6 +129,7 @@ export default function KnowledgeGraphPage() {
             <select
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
+              aria-label="Filter topics by subject"
               disabled={!showTopics}
               className={cn(
                 "field h-10 appearance-none rounded-xl border border-line bg-paper/[0.03] pl-3.5 pr-9 text-sm text-paper focus:border-paper/30 focus:outline-none disabled:opacity-40",

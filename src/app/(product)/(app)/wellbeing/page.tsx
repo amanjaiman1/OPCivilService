@@ -36,7 +36,8 @@ import { todayEntry, trackedFields, type DateSpan } from "@/lib/life";
 import { computeGoalProgress, goalCategory, type GoalData } from "@/lib/goals";
 import { METRIC_IDS, METRICS, formatMetric, formatMinutesAsClock, type MetricId } from "@/lib/metrics";
 import { timeFormatOf } from "@/lib/sleep";
-import { toISODate, formatDate, formatHours, round } from "@/lib/utils";
+import { formatDate, formatHours, round } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 /** Which tracked field each deep-dive page belongs to. */
 const DEEP_DIVE_FIELD: Record<MetricId, LifeField> = {
@@ -199,7 +200,7 @@ export default function LifeDashboardPage() {
   const reflections = useChronicle((s) => s.reflections);
   const mistakes = useChronicle((s) => s.mistakes);
 
-  const today = toISODate(new Date());
+  const today = useToday();
   const [formOpen, setFormOpen] = useState(false);
   const [formDate, setFormDate] = useState<ISODate>(today);
   const [fieldsOpen, setFieldsOpen] = useState(false);

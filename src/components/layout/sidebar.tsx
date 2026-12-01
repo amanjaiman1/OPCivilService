@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 import { CalendarClock, Command, Palette, PanelLeftClose, Search } from "lucide-react";
 import { isActivePath, navGroups, type NavItem } from "@/lib/nav";
 import { useVisibleNavGroups } from "@/components/features/feature-access";
-import { cn, daysBetween, toISODate } from "@/lib/utils";
+import { cn, daysBetween } from "@/lib/utils";
 import { useChronicle } from "@/lib/store";
-import { useMounted } from "@/lib/hooks";
+import { useMounted, useToday } from "@/lib/hooks";
 import { Avatar } from "@/components/ui/avatar";
 import { IconButton } from "@/components/ui/button";
 import { Logo } from "./logo";
@@ -75,7 +75,8 @@ export function Sidebar({
   const profile = useChronicle((s) => s.profile);
   const revisions = useChronicle((s) => s.revisions);
   const mounted = useMounted();
-  const today = mounted ? toISODate(new Date()) : null;
+  const day = useToday();
+  const today = mounted ? day : null;
   const daysLeft = today ? daysBetween(today, profile.examDate) : null;
   const journey = today ? daysBetween(profile.startDate, today) : 0;
   const elapsed =

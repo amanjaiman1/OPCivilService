@@ -26,9 +26,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useChronicle } from "@/lib/store";
-import { useNow } from "@/lib/hooks";
+import { useToday } from "@/lib/hooks";
 import { timeFormatOf } from "@/lib/sleep";
-import { cn, toISODate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   SOURCE_HREF,
   SOURCE_LABEL,
@@ -100,7 +100,7 @@ export function useHabitContext(): HabitContext {
   const subjects = useChronicle((s) => s.subjects);
   const weekStart = useChronicle((s) => s.profile.weekStart);
   // A new day starts a new "today", even with the page left open.
-  const today = toISODate(useNow(60_000));
+  const today = useToday();
   return useMemo(
     () => habitContext({ journal, lifeLog, revisions, plans, subjects, profile: { weekStart } }, today),
     [journal, lifeLog, revisions, plans, subjects, weekStart, today],

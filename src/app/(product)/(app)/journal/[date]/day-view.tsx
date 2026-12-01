@@ -61,6 +61,7 @@ import {
 import { formatClock, timeFormatOf } from "@/lib/sleep";
 import { itemsForJournalDay, planName, STATUS_LABEL as PLAN_STATUS } from "@/lib/roadmap";
 import { roadmapHref } from "@/components/roadmap/shared";
+import { useToday } from "@/lib/hooks";
 
 function addDaysISO(iso: string, n: number): string {
   const d = fromISODate(iso);
@@ -188,10 +189,10 @@ export function JournalDayView() {
 
   const subjectName = (id: string) =>
     subjects.find((s) => s.id === id)?.name ?? "Unassigned";
+  const today = useToday();
 
   if (!hydrated) return <Loading />;
 
-  const today = toISODate(new Date());
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const d = valid ? fromISODate(date) : new Date();
   const journeyDay = daysBetween(profile.startDate, date);

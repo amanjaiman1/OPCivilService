@@ -41,6 +41,88 @@ export function useMediaQuery(query: string): boolean {
 
 
 import { useCallback, useRef } from "react";
+import { toISODate } from "./utils";
+import type { ISODate } from "./types";
+
+/* ── Today, kept current ───────────────────────────────────────────
+   A page that read `toISODate(new Date())` while drawing kept yesterday's
+   date for as long as nothing else redrew it: an app left open overnight,
+   or a phone's installed app brought back in the morning, showed
+   yesterday's "today" (hours logged, revisions due, the day's habits) until
+   something was tapped. One shared clock for the whole app instead: it
+   changes only when the calendar day does (at local midnight, or when the
+   app comes back on screen on a later day), so the pages that read it
+   redraw once a day rather than every minute. */
+
+let currentDay: ISODate | null = null;
+const dayListeners = new Set<() => void>();
+let midnightTimer: ReturnType<typeof setTimeout> | undefined;
+
+function checkDay(): void {
+  const day = toISODate(new Date());
+  if (day === currentDay) return;
+  currentDay = day;
+  dayListeners.forEach((listener) => listener());
+}
+
+function scheduleDayCheck(): void {
+  clearTimeout(midnightTimer);
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime();
+  // At most an hour at a time: timers drift while a device sleeps, and the
+  // clock or time zone can change under them.
+  midnightTimer = setTimeout(() => {
+    checkDay();
+    scheduleDayCheck();
+  }, Math.min(Math.max(midnight - now.getTime(), 1_000), 3_600_000));
+}
+
+function subscribeDay(listener: () => void): () => void {
+  dayListeners.add(listener);
+  if (dayListeners.size === 1) {
+    currentDay = toISODate(new Date());
+    scheduleDayCheck();
+    document.addEventListener("visibilitychange", checkDay);
+    window.addEventListener("focus", checkDay);
+    window.addEventListener("pageshow", checkDay);
+  }
+  return () => {
+    dayListeners.delete(listener);
+    if (dayListeners.size) return;
+    clearTimeout(midnightTimer);
+    document.removeEventListener("visibilitychange", checkDay);
+    window.removeEventListener("focus", checkDay);
+    window.removeEventListener("pageshow", checkDay);
+  };
+}
+
+/**
+ * Holds the browser tab's title while mounted. Next.js writes the layout's
+ * shared title into <title> again once the first page has loaded, after this
+ * component's effect, so a plain assignment didn't last; <head> is watched
+ * and the page's title put back if anything else writes one there.
+ */
+export function useDocumentTitle(title: string): void {
+  useEffect(() => {
+    document.title = title;
+    // The whole <head>, in case the <title> element itself is replaced.
+    const keep = new MutationObserver(() => {
+      if (document.title !== title) document.title = title;
+    });
+    keep.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => keep.disconnect();
+  }, [title]);
+}
+
+/** Today in the device's calendar (yyyy-mm-dd), updated when the day changes. */
+export function useToday(): ISODate {
+  return useSyncExternalStore(
+    subscribeDay,
+    // Nobody listening means nobody has kept it current: read the clock.
+    () => (dayListeners.size && currentDay ? currentDay : (currentDay = toISODate(new Date()))),
+    () => toISODate(new Date()),
+  );
+}
 
 /**
  * The current time, refreshed every `intervalMs` and whenever the tab comes

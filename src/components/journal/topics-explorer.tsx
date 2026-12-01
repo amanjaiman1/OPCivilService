@@ -34,7 +34,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { EmptyState, Segmented } from "@/components/ui/misc";
-import { cn, daysBetween, formatDate, toISODate } from "@/lib/utils";
+import { cn, daysBetween, formatDate } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 const PAGE = 40;
 
@@ -59,7 +60,7 @@ export function TopicsExplorer({ onNewEntry }: { onNewEntry: () => void }) {
   const mistakes = useChronicle((s) => s.mistakes);
   const upsertRevision = useChronicle((s) => s.upsertRevision);
   const setTopicsStatus = useChronicle((s) => s.setTopicsStatus);
-  const today = toISODate(new Date());
+  const today = useToday();
 
   const [query, setQuery] = useState<TopicQuery>(EMPTY_TOPIC_QUERY);
   const [showFilters, setShowFilters] = useState(false);

@@ -36,6 +36,7 @@ import { beginRouteTransition } from "@/components/layout/route-transition";
 
 type Sort = "newest" | "oldest";
 import { useCapture } from "@/components/capture/capture-provider";
+import { useToday } from "@/lib/hooks";
 
 type Tab = "entries" | "topics" | "analysis";
 
@@ -211,9 +212,8 @@ export function JournalList({ legacyComposerLink = false }: { legacyComposerLink
     if (ok) deleteJournal(e.date);
   }
 
+  const today = useToday();
   if (!hydrated) return <Loading />;
-
-  const today = toISODate(new Date());
 
   return (
     <div className="space-y-6">

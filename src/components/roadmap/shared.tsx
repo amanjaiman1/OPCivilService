@@ -2,13 +2,12 @@
 
 import { useCallback, useMemo } from "react";
 import { CalendarCheck, CalendarDays, CalendarRange, type LucideIcon } from "lucide-react";
-import type { ISODate, PlanItemStatus, PlanLevel, PlanPriority, RoadmapPlan } from "@/lib/types";
+import type { PlanItemStatus, PlanLevel, PlanPriority, RoadmapPlan } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
-import { useNow } from "@/lib/hooks";
 import { normalizeWeekStart, STATUS_LABEL, type ExecutionCounts } from "@/lib/roadmap";
 import type { GoalData } from "@/lib/goals";
 import { Badge } from "@/components/ui/badge";
-import { cn, toISODate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 
 export const LEVEL_ICON: Record<PlanLevel, LucideIcon> = {
@@ -17,11 +16,8 @@ export const LEVEL_ICON: Record<PlanLevel, LucideIcon> = {
   week: CalendarCheck,
 };
 
-/** Today in the device's calendar, kept current past midnight. */
-export function useToday(): ISODate {
-  const now = useNow(60_000);
-  return toISODate(now);
-}
+/** Today in the device's calendar, kept current past midnight (the app's shared clock). */
+export { useToday } from "@/lib/hooks";
 
 export function useWeekStart(): number {
   return normalizeWeekStart(useChronicle((s) => s.profile.weekStart));

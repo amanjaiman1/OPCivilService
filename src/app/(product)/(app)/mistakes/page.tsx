@@ -43,6 +43,7 @@ import {
   categorySubjectMatrix,
 } from "@/lib/mistakes";
 import { formatDate, relativeDay, toISODate, uid, cn } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 const STATUSES: MistakeStatus[] = ["Open", "Reviewing", "Mastered"];
 
@@ -205,7 +206,7 @@ export default function MistakesPage() {
 
   const subjectName = (id: string) =>
     subjects.find((s) => s.id === id)?.name ?? id;
-  const today = toISODate(new Date());
+  const today = useToday();
 
   const stats = useMemo(() => masteryStats(mistakes), [mistakes]);
   const due = useMemo(() => dueForReview(mistakes, today), [mistakes, today]);
@@ -429,6 +430,7 @@ export default function MistakesPage() {
               </h3>
               <Heatmap
                 cells={heatCells}
+                label="Mistakes logged by day"
                 legendLow="0"
                 legendHigh="4+"
                 formatTooltip={(c) => ({

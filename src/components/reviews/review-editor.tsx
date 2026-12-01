@@ -22,8 +22,8 @@ import { Field, RatingPicker, Textarea } from "@/components/ui/form";
 import { Disclosure } from "@/components/ui/misc";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { formatDate, toISODate, uid } from "@/lib/utils";
-import { useNow } from "@/lib/hooks";
+import { formatDate, uid } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 import { FigureGrid, ObservationKey, ObservationList, SubjectSplit } from "./review-figures";
 
 /** This account's records, as the Performance Review reads them. Never the diary. */
@@ -65,7 +65,7 @@ export function ReviewEditor({
   const upsert = useChronicle((s) => s.upsertReview);
   const confirm = useConfirm();
   const toast = useToast();
-  const today = toISODate(useNow(60_000));
+  const today = useToday();
 
   const [answers, setAnswers] = useState<Partial<Record<ReviewQuestionKey, string>>>({});
   const [rating, setRating] = useState<number | undefined>(undefined);

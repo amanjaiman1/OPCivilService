@@ -126,17 +126,18 @@ export function BriefingPanel({ briefing }: { briefing: Briefing }) {
             <h3 id="brief-prep" className="mb-2 text-[0.78rem] font-semibold text-paper/60">
               Preparation
             </h3>
-            <dl className="grid grid-cols-2 gap-2">
+            {/* A list of links: a <dl> may only hold its terms and descriptions. */}
+            <ul className="grid grid-cols-2 gap-2">
               {briefing.preparation.map((p) => (
-                <Link key={p.label} href={p.href} className="inset-panel block px-3 py-2.5 transition-colors hover:border-accent/35">
-                  <dt className="text-[0.66rem] font-medium text-paper/55">{p.label}</dt>
-                  <dd>
-                    <span className="tabular text-[1.1rem] font-semibold text-paper">{p.value}</span>
+                <li key={p.label}>
+                  <Link href={p.href} className="inset-panel block h-full px-3 py-2.5 transition-colors hover:border-accent/35">
+                    <span className="block text-[0.66rem] font-medium text-paper/55">{p.label}</span>
+                    <span className="tabular block text-[1.1rem] font-semibold text-paper">{p.value}</span>
                     <span className="mt-0.5 block truncate text-[0.66rem] text-paper/55">{p.note}</span>
-                  </dd>
-                </Link>
+                  </Link>
+                </li>
               ))}
-            </dl>
+            </ul>
           </section>
         </div>
       </Card>

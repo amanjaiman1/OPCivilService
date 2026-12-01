@@ -44,7 +44,8 @@ import {
   resolveTopicId,
   SR_INTERVALS,
 } from "@/lib/revision";
-import { toISODate, formatDate, cn } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 function ConfidencePips({ value }: { value: number }) {
   return (
@@ -75,7 +76,7 @@ export default function RevisionPage() {
   const confirm = useConfirm();
   const toast = useToast();
 
-  const today = toISODate(new Date());
+  const today = useToday();
   const [query, setQuery] = useState("");
   const [subjectId, setSubjectId] = useState("all");
   const [filter, setFilter] = useState<Filter>("all");
@@ -426,6 +427,7 @@ export default function RevisionPage() {
             <Select
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
+              aria-label="Filter by subject"
               className="sm:w-52"
             >
               <option value="all">All subjects</option>

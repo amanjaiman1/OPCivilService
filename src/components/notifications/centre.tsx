@@ -354,7 +354,9 @@ export function NotificationCentre({
       >
         <Bell className="h-[1.15rem] w-[1.15rem]" />
         {unread > 0 && (
+          // The count is in the button's name already ("Notifications, 12 unread").
           <span
+            aria-hidden
             className={cn(
               "tabular absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold leading-none ring-2 ring-[rgb(var(--card))]",
               /* `text-ink` inverts with the surface, which `text-white` would

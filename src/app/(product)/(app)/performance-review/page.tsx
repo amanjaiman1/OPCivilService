@@ -36,8 +36,8 @@ import { useToast } from "@/components/ui/toast";
 import { useConfirmedDownload } from "@/components/ui/confirm-download";
 import { fileSafe } from "@/lib/download";
 import { ReviewEditor, TYPE_WORD, usePerformanceData } from "@/components/reviews/review-editor";
-import { cn, daysBetween, formatDate, toISODate } from "@/lib/utils";
-import { useNow } from "@/lib/hooks";
+import { cn, daysBetween, formatDate } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 /* ════════════════════════════════════════════════════════════════
    PERFORMANCE REVIEW
@@ -61,7 +61,7 @@ export default function ReviewsPage() {
   const confirm = useConfirm();
   const toast = useToast();
   const download = useConfirmedDownload();
-  const today = toISODate(useNow(60_000));
+  const today = useToday();
 
   const [type, setType] = useState<ReviewType>("Weekly");
   const [custom, setCustom] = useState<{ from: string; to: string }>(() => ({ from: "", to: "" }));
@@ -418,7 +418,7 @@ export default function ReviewsPage() {
                         <p className="mt-0.5 text-[0.72rem] text-paper/55">
                           {formatDate(r.startDate)} to {formatDate(r.endDate)}
                           {r.rating ? (
-                            <span className="ml-2 inline-flex items-center gap-0.5 align-middle" aria-label={`Rated ${r.rating} of 5`}>
+                            <span className="ml-2 inline-flex items-center gap-0.5 align-middle" role="img" aria-label={`Rated ${r.rating} of 5`}>
                               {Array.from({ length: 5 }, (_, i) => (
                                 <Star key={i} className={cn("h-3 w-3", i < (r.rating ?? 0) ? "fill-current text-warning" : "text-paper/20")} aria-hidden />
                               ))}
@@ -484,7 +484,7 @@ export default function ReviewsPage() {
 
 function CompareModal({ open, onClose, a, b }: { open: boolean; onClose: () => void; a: Review | null; b: Review | null }) {
   const data = usePerformanceData();
-  const today = toISODate(new Date());
+  const today = useToday();
   if (!a || !b) return null;
   const [older, newer] = a.startDate <= b.startDate ? [a, b] : [b, a];
   const fa = figuresFor(older, data, today).snapshot;

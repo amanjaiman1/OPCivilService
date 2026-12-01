@@ -122,6 +122,24 @@ export function findNavItem(pathname: string): NavItem | undefined {
   return allNavItems.find((i) => isActivePath(pathname, i.href));
 }
 
+/** Pages of the app that aren't in the navigation. */
+const OTHER_PAGES: Record<string, string> = {
+  "/announcements": "Announcements",
+};
+
+/**
+ * The browser tab's title for an app page: "Revision · DoOrDie". Every app
+ * page shares one server-rendered shell, so without this every tab, history
+ * entry and screen-reader page announcement said the same thing.
+ */
+export function appPageTitle(pathname: string): string {
+  const label =
+    searchableNavItems.find((i) => i.href === pathname)?.label ??
+    OTHER_PAGES[pathname] ??
+    findNavItem(pathname)?.label;
+  return label ? `${label} · DoOrDie` : "DoOrDie";
+}
+
 export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }

@@ -26,7 +26,8 @@ import { EmptyState, Segmented } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { useConfirmedDownload } from "@/components/ui/confirm-download";
 import { DiaryEditor } from "@/components/diary/diary-editor";
-import { cn, formatDate, fromISODate, toISODate, uid, weekday } from "@/lib/utils";
+import { cn, formatDate, fromISODate, uid, weekday } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 /* ════════════════════════════════════════════════════════════════
    PERSONAL DIARY
@@ -47,7 +48,7 @@ export default function DiaryPage() {
   const files = useChronicle((s) => s.files);
   const toast = useToast();
   const download = useConfirmedDownload();
-  const today = toISODate(new Date());
+  const today = useToday();
 
   const [view, setView] = useState<View>("list");
   const [filter, setFilter] = useState<DiaryFilter>(NO_DIARY_FILTER);

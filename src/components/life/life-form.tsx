@@ -29,6 +29,7 @@ import { cn, formatDate, toISODate } from "@/lib/utils";
 import { timeFormatOf } from "@/lib/sleep";
 import { SleepTimes } from "@/components/sleep/sleep-editor";
 import { shiftDay } from "@/lib/life";
+import { useToday } from "@/lib/hooks";
 
 function FieldError({ children }: { children?: string }) {
   if (!children) return null;
@@ -344,7 +345,7 @@ export function LifeForm({
   const deleteLifeEntry = useChronicle((s) => s.deleteLifeEntry);
   const confirm = useConfirm();
   const toast = useToast();
-  const today = toISODate(new Date());
+  const today = useToday();
   const editor = useLifeEditor(date);
   const { draft, dirty, entry, errors, valid, saved, load, setTouched, touched } = editor;
 
