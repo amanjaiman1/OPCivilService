@@ -285,7 +285,11 @@ export default function MockTestTrackerPage() {
                 <Link href={PAGES.revision.path} className="font-semibold text-accent hover:underline">
                   revision tracker
                 </Link>{" "}
-                uses for syllabus topics.
+                uses for syllabus topics. Our guide on{" "}
+                <Link href={postPath("upsc-mistake-notebook")} className="font-semibold text-accent hover:underline">
+                  keeping a UPSC mistake notebook
+                </Link>{" "}
+                covers the method, on paper or in an app.
               </p>
             </div>
             <Screenshot {...SHOTS.mistakes} sizes="(min-width: 1024px) 600px, 100vw" caption={SAMPLE_NOTE} />

@@ -150,8 +150,10 @@ export default function Body() {
       <p>
         Keep each mistake: the question, your answer, the correct answer and a one-line explanation. A mistake notebook
         reviewed on a spaced schedule turns your wrong answers into the most targeted revision material you have. Our
-        guide to a <Link href={postPath("upsc-revision-schedule-spaced-repetition")}>spaced revision schedule</Link>{" "}
-        explains the timing.
+        guide to <Link href={postPath("upsc-mistake-notebook")}>keeping a UPSC mistake notebook</Link> sets out the
+        method, and the one on a{" "}
+        <Link href={postPath("upsc-revision-schedule-spaced-repetition")}>spaced revision schedule</Link> explains the
+        timing.
       </p>
 
       <h2 id="step-4">Step 4: Go section by section</h2>
