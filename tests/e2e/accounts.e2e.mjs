@@ -502,8 +502,10 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   await guideButton.click();
   const guide = page.getByRole("dialog", { name: "Log a revision" });
   for (let i = 0; i < 3; i++) await guide.getByRole("button", { name: "Next" }).click();
-  await guide.getByRole("button", { name: "Recall a sample topic" }).click();
-  await guide.getByText(/A recorded pass updates the schedule/).waitFor();
+  // The last step: an example entry, and what saving does, marked automatic or not.
+  await guide.getByText("Example · not saved").waitFor();
+  await guide.getByText(/Recalled moves the next date up the ladder/).waitFor();
+  check((await guide.getByText("Automatic").count()) >= 1, "the guide doesn't say which updates are automatic");
   if (evidence) await guide.screenshot({ path: join(evidence, "after-entry-guide.png") });
   await guide.getByRole("button", { name: "Done" }).click();
   check(await guideButton.evaluate((element) => document.activeElement === element), "guide did not restore focus");
