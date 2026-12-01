@@ -59,6 +59,7 @@ import { Text } from "~/components/Text";
 import { useToast } from "~/components/Toast";
 import { nestedCard } from "~/design/materials";
 import { accentText } from "~/design/tokens";
+import { useGateScroll } from "~/dev/gate";
 import { useClock } from "~/lib/clock";
 import { useTheme } from "~/theme/ThemeProvider";
 import { draftDates, readDraft, writeDraft } from "./draftStore";
@@ -120,6 +121,7 @@ export function CaptureWorkspace({
   const toast = useToast();
   const { today } = useClock();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useGateScroll("capture", scrollRef);
 
   const [date, setDate] = useState<ISODate>(() => parseCaptureDate(initialTarget.date, today));
   const [section, setSection] = useState<CaptureSection>(() => initialTarget.section ?? "day");

@@ -172,7 +172,7 @@ try {
   const name = "Asha";
   let userId = null;
 
-  await scenario("1. An account made on the web signs in on the phone, and its data opens", async () => {
+  await scenario("1. An account made on the web signs in on the phone, its data opens, and its Home reads as the web's", async () => {
     console.log("\n  web sign-up…");
     await webSignUp(web, name, email);
     console.log("  web prompts…");
@@ -183,6 +183,28 @@ try {
     console.log("  waiting for Home…");
     await app.getByText(new RegExp(`, ${name}\\.`)).first().waitFor({ timeout: 30_000 });
     await snap(app, "home");
+    // A new account's Home, empty states and all, reads as the web's, line for line. Words only
+    // screen readers hear (the web's sr-only text, the app's labels and hints) are left out of both.
+    await web.goto(`${WEB}/dashboard`);
+    await web.getByRole("heading", { level: 1 }).first().waitFor();
+    await web.waitForTimeout(2500);
+    const lines = (text) => text.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const webHome = lines(await web.evaluate(() => {
+      const hidden = [...document.querySelectorAll("main .sr-only")];
+      hidden.forEach((el) => { el.style.display = "none"; });
+      const text = document.querySelector("main")?.innerText ?? "";
+      hidden.forEach((el) => { el.style.display = ""; });
+      return text;
+    }));
+    const appHome = lines(await app.evaluate(() => {
+      const scrollers = [...document.querySelectorAll("*")].filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 8);
+      scrollers.sort((a, b) => b.scrollHeight - a.scrollHeight);
+      return scrollers[0]?.innerText ?? "";
+    }));
+    const missing = webHome.filter((l) => !appHome.includes(l));
+    const extra = appHome.filter((l) => !webHome.includes(l));
+    check(webHome.length > 40 && !missing.length && !extra.length, `the new account's Home should read as the web's: missing ${JSON.stringify(missing)}, extra ${JSON.stringify(extra)}`);
+    check(JSON.stringify(webHome) === JSON.stringify(appHome), "and in the web's order");
     userId = JSON.parse((await storageOf(app))["upsc-chronicle-auth"] ?? "null")?.user?.id;
     check(userId, "the session should be saved on the device");
     const local = JSON.parse((await storageOf(app))[`upsc-chronicle-store:${userId}`] ?? "null");

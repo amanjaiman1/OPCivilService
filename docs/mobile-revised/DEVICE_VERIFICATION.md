@@ -25,6 +25,25 @@ This records what has been verified on real native renderers, where, and what is
 
 To keep the 16 GB Mac responsive, run one platform at a time. Close Android Studio while building for iOS, and the other way round.
 
+## The gate's screenshots, in three commands
+
+Every screen the design gate is judged against (the 56 web references git keeps) has a link in development and preview builds (`apps/mobile/app/gate.tsx`): the theme, reduced transparency, and what's open, scrolled as the web reference was. A script walks a simulator through all of them, and another puts each beside its web reference.
+
+On the product owner's Mac, with Xcode 26.4 and the **iPhone 16e** simulator (390 × 844 points, the references' size), from the repository root:
+
+```sh
+npm install && npx playwright install chromium          # once: the scripts use Playwright
+(cd apps/mobile && npm install && npx expo run:ios)     # builds, installs and opens the demo; leave it running
+node scripts/mobile-parity/capture-device.mjs --platform ios     # 56 screens, about 4 minutes
+node scripts/mobile-parity/compare-native.mjs --platform ios     # writes evidence/compare/ios/index.html
+```
+
+- **Android:** start an emulator, `npx expo run:android`, then the same two scripts with `--platform android`.
+- **Release timing** instead of a development build: `APP_VARIANT=preview EXPO_PUBLIC_PREVIEW=1 npx expo run:ios --configuration Release`, then add `--scheme doordie-preview` to `capture-device.mjs`.
+- **One screen again:** `--only lavender/overlay-search,dark/dashboard--01`. A slow machine: `--wait 5000`.
+- The screenshots land in `evidence/native/<platform>/<theme>/`, named as the web references are; git keeps the gate's (`evidence/.gitignore`). Commit them with a row in the verification log below.
+- `--platform preview` walks the same links through the browser preview. That is how the links were checked in the sandbox (all 56 open the right screen); it is not native evidence.
+
 ## Evidence to collect for each screen
 
 1. Screenshots at 390 × 844 logical points where possible (iPhone 16 or 17; Pixel 9), in Light, Dark and Lavender:

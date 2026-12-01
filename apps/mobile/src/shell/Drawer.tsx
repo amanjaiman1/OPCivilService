@@ -5,7 +5,7 @@
  * countdown and the profile. It slides in on the web's spring over a dimmed,
  * lightly blurred scrim; tapping the scrim or Android's back button closes it.
  */
-import { useEffect } from "react";
+import { useEffect, useRef, type ComponentRef } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInLeft, SlideOutLeft } from "react-native-reanimated";
@@ -19,6 +19,7 @@ import { Logo } from "~/components/Logo";
 import { Material } from "~/components/Material";
 import { Progress } from "~/components/Progress";
 import { Text } from "~/components/Text";
+import { useGateScroll } from "~/dev/gate";
 import { accentFill, drawerSurface, field, innerPanel, navActive, panel, scrim } from "~/design/materials";
 import { accentText, line, paper, v } from "~/design/tokens";
 import { useTheme } from "~/theme/ThemeProvider";
@@ -100,6 +101,8 @@ export function Drawer({
   groups = navGroupSpecs,
 }: DrawerProps) {
   const t = useTheme();
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  useGateScroll("drawer", list);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -151,7 +154,7 @@ export function Drawer({
           </View>
 
           <View style={styles.flex}>
-            <ScrollView contentContainerStyle={styles.nav} showsVerticalScrollIndicator={false}>
+            <ScrollView ref={list} contentContainerStyle={styles.nav} showsVerticalScrollIndicator={false}>
               {groups.map((group) => (
                 <View key={group.label}>
                   <Text size={11.52} weight={500} alpha={0.55} leading={1.5} style={styles.groupLabel}>

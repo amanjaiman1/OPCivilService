@@ -26,3 +26,23 @@
 !web/phone/dark/overlay-drawer.jpg
 !web/phone/dark/overlay-appearance.jpg
 !web/phone/*-reduced/*.jpg
+
+# Device and simulator screenshots for the gate (native/<ios|android>/<theme>/,
+# named as the web references are): the same screens as above.
+!native/*/lavender/dashboard--*.png
+!native/*/lavender/capture-*.png
+!native/*/lavender/overlay-*.png
+!native/*/lavender/welcome.png
+!native/*/lavender/login.png
+!native/*/light/dashboard--0[12].png
+!native/*/light/capture-*--01.png
+!native/*/light/overlay-drawer.png
+!native/*/light/overlay-appearance.png
+!native/*/dark/dashboard--0[12].png
+!native/*/dark/capture-*--01.png
+!native/*/dark/overlay-drawer.png
+!native/*/dark/overlay-appearance.png
+!native/*/*-reduced/*.png
+
+# The side-by-sides compare-native.mjs makes from them: regenerated, never kept.
+compare/

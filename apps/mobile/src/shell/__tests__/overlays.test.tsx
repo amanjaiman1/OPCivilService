@@ -16,6 +16,7 @@ import { blankChronicleState, useChronicle } from "@/lib/store";
 import { PREVIEW_NOW } from "~/dev/preview-data";
 import { FixedClock } from "~/lib/clock";
 import type { InboxValue } from "@/lib/platform/inbox-controller";
+import { requestGate } from "~/dev/gate";
 import { TeamInboxContext } from "~/notifications/TeamInbox";
 import { AppShell, Page } from "~/shell/AppShell";
 import { useShell } from "~/shell/ShellContext";
@@ -43,7 +44,7 @@ async function renderShell(page: ReactNode = <View />) {
     </SafeAreaProvider>,
   );
   // The inbox is worked out after the first paint, as on the web.
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Notifications, \d+ unread$/ })).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole("button", { name: /^Notifications, \d+ unread$/, includeHiddenElements: true })).toBeTruthy());
   return { navigate, onTour };
 }
 
@@ -363,5 +364,26 @@ describe("From the team", () => {
     expect(screen.getByRole("link", { name: "Mock series opens on Monday" })).toBeTruthy();
     await press('Dismiss "Mock series opens on Monday"');
     expect(team.dismiss).toHaveBeenCalledWith("a1");
+  });
+});
+
+describe("Design-gate links (development and preview builds)", () => {
+  afterEach(() => requestGate(null));
+
+  it("open Daily Capture at the section asked, on a fresh Home", async () => {
+    requestGate({ open: "capture", section: "life" });
+    await renderShell();
+    expect(await screen.findByText("Daily Capture")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Life,/ }).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it("open the drawer, or an overlay, as asked", async () => {
+    requestGate({ open: "drawer" });
+    await renderShell();
+    expect(await screen.findByRole("link", { name: "Roadmap" })).toBeTruthy();
+    await act(async () => requestGate({ open: "search" }));
+    expect(await screen.findByLabelText("Search pages")).toBeTruthy();
+    // Opening search closed the drawer, as the shell always does.
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Appearance", includeHiddenElements: true })).toBeNull());
   });
 });

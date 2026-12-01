@@ -23,7 +23,7 @@
  * open it here over the page they're followed from, until the Daily
  * Journal page is built natively and they can open it over that.
  */
-import { useCallback, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView } from "expo-blur";
@@ -40,6 +40,7 @@ import { ConfirmProvider } from "~/components/Confirm";
 import { PortalHost, PortalProvider } from "~/components/Portal";
 import { ToastProvider } from "~/components/Toast";
 import { BlurTargetContext } from "~/design/blur";
+import { useGateRequest, useGateScroll } from "~/dev/gate";
 import { useClock } from "~/lib/clock";
 import { NotificationCentre } from "~/notifications/NotificationCentre";
 import { NotificationsProvider, useNotifications } from "~/notifications/NotificationsProvider";
@@ -132,6 +133,18 @@ function ShellFrame({ pathname, onNavigate: navigateTo, account, helpUnseen = 0,
     setOverlay(next);
   }, []);
   const closeOverlay = useCallback(() => setOverlay(null), []);
+  // A design-gate link (development and preview builds): open what it names on a fresh Home.
+  const gate = useGateRequest();
+  const gateDone = useRef(0);
+  const { onAccount } = actions;
+  useEffect(() => {
+    if (!gate || gateDone.current === gate.id || pathname !== "/dashboard") return;
+    gateDone.current = gate.id;
+    setDrawerOpen(gate.open === "drawer" || gate.open === "drawer-end");
+    setOverlay(gate.open === "appearance" || gate.open === "search" || gate.open === "notifications" ? gate.open : null);
+    if (gate.open === "account-menu") onAccount?.();
+    if (gate.open === "capture") openCaptureAt({ section: gate.section }, true);
+  }, [gate, pathname, onAccount, openCaptureAt]);
   const guide = entryGuideForPath(pathname);
   const profile = useChronicle((s) => s.profile);
   const revisions = useChronicle((s) => s.revisions);
@@ -204,8 +217,11 @@ function ShellFrame({ pathname, onNavigate: navigateTo, account, helpUnseen = 0,
 export function Page({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const dockSpace = useDockSpace();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useGateScroll("page", scroller);
   return (
     <ScrollView
+      ref={scroller}
       style={[styles.stage, { marginTop: insets.top + TOP_BAR_GAP + TOP_BAR_HEIGHT + 12 }]}
       contentContainerStyle={[styles.page, { paddingBottom: dockSpace + 24 }]}
       showsVerticalScrollIndicator={false}

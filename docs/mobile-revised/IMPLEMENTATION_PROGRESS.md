@@ -30,8 +30,8 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | Milestone | Status | Notes |
 | --- | --- | --- |
 | 05A Baseline and audit | **Done** | Documents listed below |
-| 05B Native design system | In progress | Token pipeline, theme logic, scaffold, primitives, segmented control, progress bar, badge, toast and boot ring done; the other controls are listed in "05B status" |
-| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell, Home, Daily Capture, sign-in and the encrypted local copy built, on the web's own store, session and sync. Not yet seen on a device. The shell's search, appearance and notification overlays are next. Ends at the design acceptance gate |
+| 05B Native design system | Built; blur to calibrate on devices | Token pipeline, theme logic, scaffold, every primitive and control the signature experience uses (`COMPONENT_PARITY.md`) |
+| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | Built; waiting for device evidence | Everything in the plan's steps 1 to 5 is built for phones, on the web's own store, session and sync (`COMPONENT_PARITY.md`). Steps 6 and 7, the device screenshots and the design acceptance gate, need the product owner's Mac |
 | 05D Page-by-page migration | Waiting for the gate | |
 | 05E Advanced experiences | Waiting for the gate | |
 | 05F Platform infrastructure validation | Not started | The shared store factory and secure storage start during 05B and 05C |
@@ -223,8 +223,9 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 67 of 67 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
-| Native accounts end to end (`native-accounts.e2e.mjs`, browser preview against the mock Supabase) | 5 of 5 |
+| Native component tests (Jest) | 69 of 69 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
+| Native accounts end to end (`native-accounts.e2e.mjs`, browser preview against the mock Supabase) | 5 of 5; a new account's Home reads as the web's, line for line and in order |
+| The gate's 56 links (`capture-device.mjs --platform preview`) | Each opens its screen, theme and scroll position, paired with its reference by `compare-native.mjs` |
 | `expo export` | iOS and Android Hermes bundles of 8.6 MB each, and the preview web export |
 | Daily Capture measured against the web (`measure-capture.mjs`, Lavender) | Every labelled line of the four tabs within 1.1 px |
 
@@ -267,5 +268,5 @@ No questions are open.
 ## Next step
 
 1. 05C's phone scope is built. The day-accomplished celebration moves to 05D with the Journal day page, which is what opens it on the web.
-2. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate after 05C needs this, and the encrypted database is only checked with Jest's fakes until then.
+2. Device evidence on the product owner's Mac, in three commands (`DEVICE_VERIFICATION.md`, "The gate's screenshots"): `npx expo run:ios`, then `capture-device.mjs` opens each of the 56 gate screens by link and screenshots it, and `compare-native.mjs` puts each beside its web reference. The design acceptance gate after 05C needs this, and the encrypted database is only checked with Jest's fakes until then.
 3. Before merging: both web e2e suites and the navigation checks again.
