@@ -182,10 +182,12 @@ coverage is in
     (`tests/walkthroughs.test.ts`), 6 isolation tests
     (`tests/walkthrough-isolation.test.ts`) and 3 contract tests
     (`tests/walkthroughs-contract.test.ts`). The e2e suite
-    (`tests/e2e/accounts.e2e.mjs`) is updated to open the Revision walkthrough
-    and assert that no account record changes beyond its own progress and that
-    focus is restored; it needs a Supabase project and a production server, so
-    it has not been run for this change. Playback and the camera were checked
+    (`tests/e2e/accounts.e2e.mjs`) opens the Revision walkthrough and asserts
+    that no account record changes beyond its own progress and that focus is
+    restored. It runs against the local mock Supabase and a production build,
+    and passes: its 24 scenarios and phases 01 to 03, the walkthrough check
+    being in phase 02. The admin suite keeps first-use walkthroughs away with
+    the same test-only seam. Playback and the camera were checked
     in a browser against a dev server with one-off scripts (17 and 11 checks,
     all passing; see the coverage matrix). Documentation is the architecture
     guide, the coverage matrix and this report, with visual evidence captured

@@ -134,7 +134,7 @@ on every component:
 | Layer | Matched by | Treatment |
 | --- | --- | --- |
 | backdrop | `.app-backdrop` | the theme's layered gradients, static |
-| shell | `.chrome-glass` (rail, sidebar, top bar, the phone's dock) | frosted, `blur(24px)` (18px on phones) |
+| shell | `.chrome-glass` (rail, sidebar, top bar) | frosted, `blur(24px)` (18px on phones) |
 | stage | `.app-stage`, from `lg` | the large translucent panel each page sits in |
 | panel | `bg-card` (and `/60` `/80` `/85` `/95`) | translucent tint, top sheen, corner glint, lit edge; no blur |
 | inner | a panel inside a panel or overlay, `.inset-panel`, `bg-card-2` | a lighter, flatter pane, so layers read as layers |
@@ -182,7 +182,7 @@ A selected chip keeps its accent wash under clear glass. A segmented
 control's track is a shallow groove (`.lg-track`) the tinted segment sits
 in. Switches stay switches, and cards, list rows and form fields are not
 buttons, so they keep their own materials. Navigation links (the sidebar,
-the rail's page shortcuts, the phone dock) stay navigation items, so actions
+the rail's page shortcuts) stay navigation items, so actions
 stand out from them; the rail's utilities (search, notifications,
 appearance, settings) are glass buttons. A button opts out of the automatic
 glass by having a resting `bg-` utility. With Reduce transparency the glass
@@ -259,11 +259,20 @@ dashboard's rows of three cards, wait for the `wide` breakpoint (1440px,
 defined in `tailwind.config.ts`) and use two columns until then.
 
 Below `lg` the layout changes rather than shrinks: a slim top bar (menu,
-search, notifications, account), the page edge to edge on the backdrop, a
-floating bottom dock with the four most used pages and More, and the full
-navigation in a drawer. Notifications and the account menu open from the rail on a
+search, notifications, account), the page edge to edge on the backdrop, the
+floating dock, and the full navigation in a drawer. Notifications and the account menu open from the rail on a
 desktop and from the top bar on a phone, where they become bottom sheets; only
 one instance of each is mounted (`useMatchMedia`).
+
+### The dock
+
+On every screen size a black capsule floats at the bottom centre: Home, and
+the Plus that opens the radial command wheel, with Daily Capture at its
+centre and Help & feedback in its bottom sector. It's the same deep black in
+every theme, with a hairline rim on Dark, and no glass. The page, the
+floating cards and the corner dialogs keep clear of it through
+`--bottom-nav-h`. The wheel's look, motion and accessibility are in
+[radial-command-dock.md](radial-command-dock.md).
 
 ## Wallpapers (retired)
 

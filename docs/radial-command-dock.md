@@ -1,0 +1,200 @@
+# The dock and its radial command wheel
+
+The dock at the bottom of every screen is a black capsule with two controls:
+**Home**, and a **Plus** that opens the radial command wheel above it. The
+wheel is one circle: a central button that opens Daily Capture, and four
+sectors between the arms of an X. The bottom sector opens Help & feedback.
+The top, right and left sectors are reserved for later and are empty.
+
+| Before | After |
+| --- | --- |
+| ![The old dock: Home, Log entry under a glass lens, and Help](dock/evidence/before-desktop-lavender-dock.png) | ![The new dock: Home and Plus on a black capsule](dock/evidence/closed-desktop-lavender.png) |
+| ![The old dock on a phone](dock/evidence/before-mobile-lavender-dock.png) | ![The wheel open above the dock on a phone](dock/evidence/open-mobile-lavender.png) |
+
+## Using it
+
+- **Plus** opens the wheel. Pressed again, it closes it. While the wheel is
+  open the Plus shows a ×.
+- **The centre** ("Log entry") opens the Daily Capture form, the same one
+  as before, at today's date. **Alt+N** still opens Daily Capture directly,
+  from anywhere.
+- **The bottom sector** ("Help") opens the Help & feedback panel.
+- The wheel also closes on **Escape**, a **tap outside it** (which presses
+  nothing underneath), **Home**, choosing an action, moving to **another
+  page**, a **dialog or walkthrough** opening, a **shortcut** such as Alt+N
+  or Ctrl+K, and the **account changing** or signing out.
+- **Unread answers** from the team show as a count on the Plus while the
+  wheel is closed, and on Help once it's open. It's the same count as
+  before (`useHelpFeedback().unseen`), and opening Help shows the answers
+  and marks them read, as it always did.
+
+## How it looks
+
+| | Phone (below 1024 px) | Computer (1024 px and up) |
+| --- | ---: | ---: |
+| Dock | 156 × 50 px | 180 × 58 px |
+| Wheel | 250 px | 290 px |
+| Central button | 65 px (26% of the wheel) | 75 px |
+| Opening | about 400 ms | about 500 ms |
+
+- **The dock** is deep black (`#050505`) with a soft shadow, in every theme.
+  On Dark, where the page is black too, a hairline rim keeps it apart. Home
+  is a filled house with a small dot under it on Home itself. The Plus turns
+  an eighth of a turn into a × while the wheel is open.
+- **The wheel** is a black and charcoal disc with an extremely soft
+  gradient, a fine metal rim lit from above, an engraved X between the
+  sectors, and a groove round a raised central button with a white Plus. The
+  bottom sector carries the Help icon, its label and the unread count.
+  Hovering the centre lifts it a little. Hovering Help lights its sector from
+  where the icon sits and lifts the icon and label. The reserved sectors
+  don't react.
+- **Behind it**, a light shade, deepest round the wheel, catches a tap
+  outside it.
+- **It fits any screen.** The wheel is centred over the dock, which is
+  centred on the screen whether the sidebar is open or not. On a short or
+  narrow screen (a phone on its side, say) the wheel shrinks to fit: every
+  part is a share of its size.
+
+The brief's two reference images (a hand-drawn sketch of the wheel and a
+black capsule dock) were not available while this was built, so the design
+follows the brief's written description of them. Worth a side-by-side look
+against the originals.
+
+## Motion
+
+Everything moves on transform and opacity, with Framer Motion springs driven
+outside React, so nothing re-renders while it moves.
+
+1. **Press (0–100 ms):** the Plus presses in and starts turning into a ×.
+2. **Emergence (100–250 ms):** the wheel rises out of the Plus at about the
+   Plus's size, fading in and unwinding a slight turn.
+3. **Expansion (250–400 ms):** it reaches full size as the rim lights, the
+   X's arms draw out from the centre and the central button settles.
+4. **Settling (400–500 ms):** the icon and label arrive.
+
+The rise is a spring with a damping ratio of 0.85 on a computer and 0.87 on a
+phone: under 1% overshoot, so it settles without a bounce. The times are
+targets, not waits. Everything starts on the press, and the wheel can be used
+while it's still arriving. Closing reverses it, quicker (about 250 ms): the
+icon and label go, the arms draw back, and the wheel falls into the Plus on an
+over-damped spring. Pressing again mid-way simply turns it round. There is
+only ever one wheel, kept mounted after its first opening and hidden once it
+has closed. With **reduced motion** it is a 140 ms fade with no size, turn or
+travel.
+
+![The opening, frame by frame, on a computer](dock/evidence/film-desktop-open.png)
+![The closing on a computer](dock/evidence/film-desktop-close.png)
+
+The frames are what the browser painted, recorded with a DevTools screencast
+and picked by time after the press (`scripts/dock-shots.mjs`).
+
+## Accessibility
+
+- The Plus is a menu button (`aria-haspopup="menu"`, `aria-expanded`,
+  `aria-controls`). Its name is "Quick actions", and when an answer is
+  waiting it adds, for example, "Help & feedback: the team answered a
+  message".
+- The wheel is a menu named by the Plus. "Log entry" (with
+  `aria-keyshortcuts="Alt+N"`) and "Help & feedback" are its items. The
+  reserved sectors are drawing only: no element, no focus, nothing for a
+  screen reader.
+- Opening moves focus to the centre. The arrow keys move the way they point:
+  from the centre, Down is Help, and from Help, Up is the centre. An arrow
+  towards an empty sector moves on to the next action instead, so no key is
+  dead. Home and End go to the first and last action. Enter or Space
+  activates. Escape closes and returns focus to the Plus. Tab closes and
+  carries on from the Plus.
+- Focus is never lost. It goes back to the Plus before the wheel goes inert,
+  and Daily Capture or Help, opened from the wheel, return it to the Plus
+  when they close.
+- Focus rings are drawn in each control's own shape: a white circle round the
+  centre, a white outline of the sector. With forced colours they become
+  system-coloured outlines.
+- Touch targets: the centre is 60–75 px and Help is a quarter of the ring.
+  Hover effects only apply to devices with a mouse or trackpad.
+
+## How it's built
+
+| Part | File |
+| --- | --- |
+| The dock: Home, the Plus, opening and closing, every rule for closing | `src/components/layout/bottom-nav.tsx` |
+| The dock's look, and the wheel's sizes (`--wheel-d`, `--wheel-gap`) | `src/components/layout/bottom-nav.module.css` |
+| The wheel: its face (SVG), its sectors and centre (buttons), its motion and keys | `src/components/layout/radial-action-wheel.tsx` |
+| The wheel's look | `src/components/layout/radial-action-wheel.module.css` |
+| What each position holds: the action registry (pure) | `src/lib/radial-actions.ts` |
+| The actions bound to Daily Capture and Help & feedback | `src/components/layout/use-radial-actions.ts` |
+| Geometry, the arrow-key map, where counts show, the choreography (pure) | `src/lib/radial-wheel.ts` |
+| `subscribeOverlays`: lets the wheel give way to any dialog | `src/components/ui/modal.tsx` |
+
+**Not a dialog.** The wheel doesn't join the overlay stack, so
+`hasOpenOverlay()` stays false while it's open and nothing waits for it.
+Daily Capture, Alt+N, Ctrl+K and the walkthroughs open as they did, and the
+wheel gives way: it closes when a dialog joins the stack
+(`subscribeOverlays`), when a walkthrough opens, or when a shortcut is
+pressed while focus is in it. Daily Capture keeps its lazy loading, and
+pointing at the Plus starts its download.
+
+**The sectors are buttons, not drawings.** The wheel's face is one SVG. Each
+active sector is a real `<button>` the size of the box round its quarter of
+the ring, clipped to that quarter (`sectorLayout`). Only that ground presses
+it. The middle of its box, where automation and some assistive tools press,
+is on its own ground, not on the central button.
+
+**Layering.** The dock sits at `z-30`, as before. While the wheel is open or
+closing, the dock, the wheel and the shade rise to `z-45`: over floating
+cards such as the demo guide, and still under every dialog (`z-50`).
+
+**What was removed.** The dock's sliding Liquid Glass lens, its pointer and
+tap tracking, the timers behind it, the turning rim highlight, the per-theme
+dock colours, the third (Help) button, and the old capture trigger with its
+stylesheet (`CaptureTrigger`, `capture-trigger.module.css`). Liquid Glass
+elsewhere in the app is untouched. The Emerald theme's glass rules still skip
+the dock (`[data-quick-actions]`), and the wheel lives inside it.
+
+## Adding an action
+
+1. Define it in `src/lib/radial-actions.ts` (id, label, accessible name,
+   icon, the feature it needs, any shortcut) and put it in a reserved
+   position in `WHEEL_LAYOUT`.
+2. Bind it in `use-radial-actions.ts`: when it's available, what it runs,
+   and any count it has waiting.
+
+The geometry, focus order, arrow keys, unread placement and motion take any
+position as it comes. A position whose action is unavailable for an account
+is drawn empty, like a reserved one.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| `tests/radial-wheel.test.ts` | 12 tests: the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, bottom, three reserved), only available actions becoming controls, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
+| `npm run test:e2e:dock` | 15 browser scenarios against the local mock Supabase, signed in: the two-button dock; opening and closing; rapid presses; the reserved sectors; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the Plus to Help; eight screen sizes from 320 px to 1920 px and two phones on their side; sign-out in another tab |
+| `npm run test:e2e` (and `--phase-02`) | Daily Capture opened from the wheel, with focus back on the Plus |
+| `npm run test:e2e:admin -- --help-only` | Help & feedback on the wheel for signed-in students only, a message reaching the Feedback Center, and the team's answer on the Plus, then on Help |
+
+The evidence in `docs/dock/evidence/` is captured by `scripts/dock-shots.mjs`
+against the mock:
+
+- `closed-*` and `open-*`: the dock and the wheel in all seven themes, on a
+  phone (390 px) and a computer (1440 px).
+- `page-open-*`: the wheel at 320, 375, 390, 430, 768, 1024, 1440 and
+  1920 px. `page-closed-*` shows the dock at rest.
+- `hover-center-desktop`, `hover-help-desktop`, `hover-reserved-desktop` and
+  `focus-help-desktop`.
+- `unread-closed-*` and `unread-open-*`.
+- `capture-from-wheel-*` and `help-from-wheel-*`.
+- `film-*`: the opening and closing, frame by frame.
+- `before-*`: the dock before this change.
+
+## Known limitations
+
+- The reference images weren't available, as noted above.
+- Search (Ctrl+K) isn't on the overlay stack, so the wheel closes on the
+  shortcut key rather than through `subscribeOverlays`. While the wheel is
+  open, the shade covers search's button, so there's no other way to open it.
+- While the wheel is open, the shade takes the page's scrolling as well as
+  its taps.
+- Help & feedback is for signed-in accounts only. In the demo, the wheel has
+  only Log entry.
+- Visual checks ran in headless Chromium. Safari, Firefox and real phones
+  haven't been looked at.
