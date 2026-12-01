@@ -45,8 +45,8 @@ export default function PrivacyPolicyPage() {
             <p>
               DoOrDie (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is an independent web app for organising UPSC
               preparation. This policy covers the DoOrDie website and app. You can reach us through the{" "}
-              <Link href={PAGES.contact.path}>contact page</Link>, or with the Help &amp; feedback button at the bottom
-              right of the app.
+              <Link href={PAGES.contact.path}>contact page</Link>, or with Help &amp; feedback in the app (+ in the dock,
+              then Help).
             </p>
 
             <h2 id="collect">What we collect</h2>
@@ -245,7 +245,7 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Stop crash reports:</strong> switch off &ldquo;Send crash reports automatically&rdquo; in Help
-                &amp; feedback, the button at the bottom right of the app.
+                &amp; feedback (+ in the app&apos;s dock, then Help).
               </li>
               <li>
                 <strong>Your review:</strong> in Settings, then Review DoOrDie, take it off the website at any time,
