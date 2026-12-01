@@ -17,6 +17,26 @@ const modalStack: object[] = [];
 
 export const hasOpenOverlay = () => modalStack.length > 0;
 
+const overlayListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` whenever a modal or another overlay layer opens or closes,
+ * for something light that gives way to them, like the dock's command wheel.
+ * It's called as a layer opens, before the layer notes where focus was, so
+ * the listener can still hand focus somewhere that will be there to return
+ * to. Returns the unsubscribe.
+ */
+export function subscribeOverlays(listener: () => void): () => void {
+  overlayListeners.add(listener);
+  return () => {
+    overlayListeners.delete(listener);
+  };
+}
+
+function overlaysChanged() {
+  for (const listener of Array.from(overlayListeners)) listener();
+}
+
 function lockScroll() {
   if (modalStack.length === 1) document.body.style.overflow = "hidden";
 }
@@ -37,11 +57,13 @@ export function useOverlayLayer(open: boolean): () => boolean {
     token.current = mine;
     modalStack.push(mine);
     lockScroll();
+    overlaysChanged();
     return () => {
       const idx = modalStack.indexOf(mine);
       if (idx >= 0) modalStack.splice(idx, 1);
       unlockScroll();
       if (token.current === mine) token.current = null;
+      overlaysChanged();
     };
   }, [open]);
   return useCallback(() => token.current !== null && modalStack[modalStack.length - 1] === token.current, []);
@@ -89,6 +111,7 @@ export function Modal({
     const token = {};
     modalStack.push(token);
     lockScroll();
+    overlaysChanged();
     const before = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const isTop = () => modalStack[modalStack.length - 1] === token;
 
@@ -137,6 +160,7 @@ export function Modal({
       const idx = modalStack.indexOf(token);
       if (idx >= 0) modalStack.splice(idx, 1);
       unlockScroll();
+      overlaysChanged();
       // Back where you were.
       if (before && before.isConnected && before !== document.body) before.focus({ preventScroll: true });
     };

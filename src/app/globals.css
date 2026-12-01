@@ -2422,8 +2422,10 @@ button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full).place-items-cent
 }
 
 
+/* The dock's height and its distance from the bottom: what the page, the
+   floating cards and the corner dialogs leave clear (`--bottom-nav-h`). */
 :root {
-  --quick-actions-height: 5rem;
+  --quick-actions-height: 3.125rem;
   --quick-actions-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
@@ -2433,7 +2435,7 @@ html[data-quick-actions-dock] {
 
 @media (min-width: 1024px) {
   :root {
-    --quick-actions-height: 5.625rem;
+    --quick-actions-height: 3.625rem;
     --quick-actions-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }

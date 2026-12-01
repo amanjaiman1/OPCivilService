@@ -2,7 +2,9 @@
 
 /* ════════════════════════════════════════════════════════════════
    HELP & FEEDBACK
-   Available from the quick actions dock for signed-in accounts. It opens a
+   Available for signed-in accounts from the bottom sector of the dock's
+   command wheel (components/layout/bottom-nav.tsx); while the wheel is
+   closed, the dock's Plus carries the count of unread answers. It opens a
    panel to send the team a bug report, an idea or a question (with a
    screenshot if it helps), to read their answers, and to switch automatic
    crash reports on or off.

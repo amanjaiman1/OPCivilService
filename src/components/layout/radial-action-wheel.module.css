@@ -1,0 +1,300 @@
+/* ════════════════════════════════════════════════════════════════
+   THE RADIAL COMMAND WHEEL — the look
+   Black and charcoal, lit from above: a disc with an extremely soft
+   gradient, a fine metal rim, an engraved X between the sectors, a
+   groove round the centre and a raised central button. Motion lives in
+   radial-action-wheel.tsx; sizes come from the dock
+   (bottom-nav.module.css: --wheel-d, --wheel-gap), and every part is a
+   share of the wheel, so it holds at any size.
+   ════════════════════════════════════════════════════════════════ */
+
+/* A soft shade, deepest round the wheel, that takes a tap outside it. */
+.scrim {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% calc(100% - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--wheel-gap) - var(--wheel-d) / 2),
+    rgb(var(--scrim) / 0.24) 0,
+    rgb(var(--scrim) / 0.12) calc(var(--wheel-d) * 0.95),
+    rgb(var(--scrim) / 0.06) 100%
+  );
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Where the wheel stands: centred over the dock, a gap above it. */
+.slot {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + var(--wheel-gap));
+  left: 50%;
+  width: var(--wheel-d);
+  height: var(--wheel-d);
+  margin-left: calc(var(--wheel-d) / -2);
+  pointer-events: none;
+}
+
+.wheel {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wheel:focus { outline: none; }
+
+/* Closed and still: nothing left to draw. */
+.resting { visibility: hidden; }
+
+/* Only while it moves, so it's sharp again once it's settled. */
+.moving { will-change: transform, opacity; }
+
+/* The ambient shadow it casts, and a dark edge against light themes. */
+.shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.55),
+    0 28px 52px -20px rgb(0 0 0 / 0.62),
+    0 12px 24px -10px rgb(0 0 0 / 0.42),
+    0 2px 6px rgb(0 0 0 / 0.24);
+  pointer-events: none;
+}
+
+/* On Dark the page is black too: a hairline rim and a faint halo keep the wheel apart from it. */
+:global(html[data-surface="black"]) .shadow {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.13),
+    0 0 36px -6px rgb(255 255 255 / 0.07),
+    0 28px 52px -20px rgb(0 0 0 / 1);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ── an outer sector with an action ──────────────────────────── */
+
+/* Placed and clipped to its own quarter of the ring (sectorLayout). */
+.sector {
+  position: absolute;
+  z-index: 1;
+  color: rgb(255 255 255 / 0.88);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+/* Its surface lighting up, from where its icon sits. */
+.sector::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--anchor-x) var(--anchor-y),
+    rgb(255 255 255 / 0.15) 0,
+    rgb(255 255 255 / 0.06) 20%,
+    rgb(255 255 255 / 0) 40%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+  content: "";
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ring path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.anchor {
+  position: absolute;
+  top: var(--anchor-y);
+  left: var(--anchor-x);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.content { display: block; }
+
+.lift {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), color 220ms ease;
+}
+
+.sectorIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.sectorIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sectorLabel {
+  color: rgb(255 255 255 / 0.76);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sector:hover::before { opacity: 1; }
+  .sector:hover .lift { color: #fff; transform: translateY(-2px); }
+  .sector:hover .sectorLabel { color: rgb(255 255 255 / 0.94); }
+}
+
+.sector:focus-visible::before { opacity: 1; }
+.sector:focus-visible .ring path { opacity: 1; }
+.sector:focus-visible .lift { color: #fff; }
+.sector:active::before { opacity: 0.7; }
+.sector:active .lift { transform: translateY(0) scale(0.96); transition-duration: 90ms; }
+
+/* The count of what's waiting, on the action itself while the wheel is open. */
+.badge {
+  position: absolute;
+  top: -0.42rem;
+  left: 0.92rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding-inline: 0.22rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 0 0 2px #121214;
+  color: #050505;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── the central button ──────────────────────────────────────── */
+
+.hubSlot {
+  position: absolute;
+  z-index: 2;
+  top: 37%;
+  left: 37%;
+  width: 26%;
+  height: 26%;
+}
+
+.hub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 24%, #3d3d43 0%, #202024 40%, #0f0f11 76%, #08080a 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -3px 7px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.11),
+    0 8px 16px -5px rgb(0 0 0 / 0.75),
+    0 2px 5px rgb(0 0 0 / 0.5);
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease;
+}
+
+.hubIcon {
+  width: 38%;
+  height: 38%;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hub:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      inset 0 -3px 7px rgb(0 0 0 / 0.5),
+      0 0 0 1px rgb(255 255 255 / 0.16),
+      0 12px 22px -6px rgb(0 0 0 / 0.8),
+      0 3px 7px rgb(0 0 0 / 0.5);
+    transform: translateY(-1.5px) scale(1.035);
+  }
+}
+
+.hub:active {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 -1px 4px rgb(0 0 0 / 0.6),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 3px 7px -2px rgb(0 0 0 / 0.7);
+  transform: scale(0.93);
+  transition-duration: 90ms;
+}
+
+.hub:focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -3px 7px rgb(0 0 0 / 0.55),
+    0 0 0 2px #0a0a0b,
+    0 0 0 4px #fff,
+    0 8px 16px -5px rgb(0 0 0 / 0.75);
+}
+
+/* The wheel draws its own focus rings, in its own shapes: no theme's outline on top (Emerald adds one to every button). */
+:global(html[data-surface]) .wheel .hub:focus-visible,
+:global(html[data-surface]) .wheel .sector:focus-visible {
+  outline: none;
+}
+
+@media (min-width: 1024px) {
+  .sectorIcon { width: 1.5rem; height: 1.5rem; }
+  .sectorLabel { font-size: 0.78rem; }
+  .badge { left: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift, .hub, .sector::before { transition: none; }
+}
+
+/* Forced colours drop shadows, and with them the centre's drawn ring: outline it, and the sectors' ring in the system colour. */
+@media (forced-colors: active) {
+  .shadow { box-shadow: none; border: 1px solid CanvasText; }
+  .hub { border: 1px solid CanvasText; }
+  :global(html[data-surface]) .wheel .hub:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+  .ring path { stroke: Highlight; }
+}

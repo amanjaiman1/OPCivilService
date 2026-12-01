@@ -365,20 +365,29 @@ async function phaseTwo(page, student) {
   await passSleepPromptIfShown(page);
   await passTourIfShown(page);
   await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
-  const trigger = page.getByRole("button", { name: "Log entry", exact: true });
+  // Daily Capture is the centre of the dock's command wheel: the Plus opens
+  // the wheel, and its "Log entry" opens the form. Focus comes back to the Plus.
+  const trigger = page.getByTestId("quick-actions-plus");
+  const entry = page.getByRole("menuitem", { name: "Log entry", exact: true });
+  const openCapture = async () => {
+    await trigger.click();
+    await entry.click();
+  };
   const workspace = page.getByRole("dialog", { name: "Daily Capture", exact: true });
   const evidence = process.env.OPC_PHASE_EVIDENCE;
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const home = page.url();
-  const dock = page.getByRole("navigation", { name: "Quick actions" });
-  const desktopEntry = await dock.getByRole("button", { name: "Log entry" }).boundingBox();
+  const dock = page.getByRole("navigation", { name: "Dock" });
+  await dock.getByTestId("quick-actions-plus").click();
+  const desktopEntry = await entry.boundingBox();
+  await trigger.click();
   const rail = page.getByRole("navigation", { name: "Global actions" });
   check(desktopEntry && Math.abs(desktopEntry.x + desktopEntry.width / 2 - 720) <= 1, "desktop Capture is centered");
   check(!(await rail.getByRole("link", { name: "Home", exact: true }).count()), "Home is still in the desktop rail");
-  check(!(await rail.getByRole("button", { name: "Log entry" }).count()), "Capture is still in the desktop rail");
+  check(!(await rail.getByRole("button", { name: /Log entry|Quick actions/ }).count()), "Capture is still in the desktop rail");
   check(!(await rail.getByRole("link", { name: "DoOrDie — Home" }).count()), "signed-in desktop rail still shows the brand shortcut");
-  await trigger.click();
+  await openCapture();
   await workspace.waitFor();
   check(page.url() === home, "opening from Home changed the address");
   await workspace.getByRole("button", { name: "Close", exact: true }).first().click();
@@ -395,7 +404,7 @@ async function phaseTwo(page, student) {
   const timings = [];
   for (let run = 0; run < 3; run++) {
     const start = Date.now();
-    await trigger.click();
+    await openCapture();
     await workspace.waitFor();
     timings.push(Date.now() - start);
     await workspace.getByRole("button", { name: "Close", exact: true }).first().click();
@@ -451,7 +460,7 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   await page.goBack();
   await workspace.waitFor({ state: "detached" });
   check(page.url() === subjects, "Back left the underlying page instead of closing Capture");
-  await trigger.click();
+  await openCapture();
   await workspace.getByLabel("Hours for subject 1", { exact: true }).waitFor();
   check(await workspace.getByLabel("Hours for subject 1", { exact: true }).inputValue() === "2", "draft was lost on Back");
   check(await mood.inputValue() === "4", "the Mood choice was lost on Back");
@@ -522,7 +531,7 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   for (const [width, height] of [[320, 720], [390, 844], [768, 1024], [1024, 768], [1720, 1000]]) {
     await page.setViewportSize({ width, height });
     check(!(await page.getByRole("link", { name: "DoOrDie — Home" }).count()), `signed-in chrome still shows the brand shortcut at ${width}px`);
-    await trigger.click();
+    await openCapture();
     await workspace.getByRole("tab", { name: /^Life/ }).click();
     const box = await workspace.boundingBox();
     check(box && box.x >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, `Capture exceeds ${width}×${height}`);
