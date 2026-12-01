@@ -70,7 +70,7 @@ export const PAGES = {
   mocks: {
     path: "/upsc-mock-test-tracker",
     label: "Mock test tracker",
-    title: "Free UPSC Mock Test Tracker with Analysis & Mistake Notebook",
+    title: "Free UPSC Mock Test Tracker and Mistake Notebook",
     description:
       "A free UPSC mock test tracker: log Prelims and Mains mocks section by section, see accuracy, attempts and marks lost to negative marking, and review every mistake.",
     primaryKeyword: "UPSC mock test tracker",
@@ -100,7 +100,7 @@ export const PAGES = {
   progress: {
     path: "/upsc-progress-tracker",
     label: "Progress tracker",
-    title: "Free UPSC Progress Tracker: Study Analytics & Mock Tests",
+    title: "Free UPSC Progress Tracker: Study Analytics & Mocks",
     description:
       "A free UPSC progress tracker that shows how preparation is going: hours by subject, syllabus coverage, mock score and accuracy trends, negative marking and weekly reviews.",
     primaryKeyword: "UPSC progress tracker",
@@ -149,7 +149,7 @@ export const PAGES = {
   negativeMarking: {
     path: "/resources/upsc-negative-marking-calculator",
     label: "Negative marking calculator",
-    title: "UPSC Negative Marking Calculator for Prelims GS and CSAT",
+    title: "UPSC Negative Marking Calculator: GS and CSAT",
     description:
       "Enter right and wrong answers for UPSC Prelims GS Paper I or CSAT and get your net score, marks lost to negative marking, accuracy and the CSAT 33% check. Free.",
     primaryKeyword: "UPSC negative marking calculator",
