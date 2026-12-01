@@ -33,8 +33,33 @@ const nextConfig = {
       { source: "/testimonials", destination: "/reviews", permanent: true },
     ];
   },
+  // Says nothing useful to a visitor, and tells a scanner which framework to probe.
+  poweredByHeader: false,
   async headers() {
     return [
+      {
+        // Every response. No other site may put these pages in a frame (a
+        // sign-in, a setting or Delete account could otherwise be clicked
+        // through an invisible overlay), responses are never content-sniffed,
+        // other sites see only the origin in Referer, and the page can't be
+        // given a <base> or a plugin. Script sources aren't restricted here:
+        // the pages rely on inline scripts (the pre-paint theme script, Next's
+        // own), which a nonce-based policy would need middleware for.
+        source: "/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+          },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+          },
+        ],
+      },
       {
         // JSON from the API is never a search result.
         source: "/api/:path*",
