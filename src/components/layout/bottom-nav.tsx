@@ -6,7 +6,8 @@ import { House, MessageCircleQuestion } from "lucide-react";
 import { CaptureTrigger } from "@/components/capture/capture-trigger";
 import { useCapture } from "@/components/capture/capture-provider";
 import { useFeatureAccess } from "@/components/features/feature-access";
-import { helpButtonLabel, useHelpFeedback } from "@/components/help/help-feedback";
+import { useHelpFeedback } from "@/components/help/help-feedback";
+import { helpBadgeText, helpButtonLabel } from "@/lib/dock";
 import { canAccessFeature } from "@/lib/features";
 import { useMatchMedia } from "@/lib/hooks";
 import { isActivePath } from "@/lib/nav";
@@ -24,6 +25,7 @@ export function QuickActionsDock() {
   const { available } = useCapture();
   const access = useFeatureAccess();
   const help = useHelpFeedback();
+  const helpBadge = help ? helpBadgeText(help.unseen) : null;
   const home = canAccessFeature(access, "dashboard");
   const homeActive = isActivePath(usePathname(), "/dashboard");
   const visible = home || available || Boolean(help);
@@ -111,7 +113,7 @@ export function QuickActionsDock() {
           >
             <span className={styles.helpIcon} aria-hidden="true">
               <MessageCircleQuestion />
-              {help.unseen > 0 && <span className={styles.badge}>{help.unseen > 9 ? "9+" : help.unseen}</span>}
+              {helpBadge && <span className={styles.badge}>{helpBadge}</span>}
             </span>
           </button>
         )}
