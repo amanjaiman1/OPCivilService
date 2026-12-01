@@ -2130,11 +2130,16 @@ export const useChronicle = create<ChronicleState>()(
           if (!state.notifyLog || typeof state.notifyLog.lastSentAt !== "object") {
             useChronicle.setState({ notifyLog: EMPTY_DELIVERY_LOG });
           }
+          // A theme this version no longer has (one of the four retired on
+          // 1 December 2026, or anything else unknown) is replaced in the
+          // store too, so the Appearance picker shows the theme on screen and
+          // the account syncs it.
+          if (!isThemeMode(state.themeMode)) useChronicle.setState({ themeMode: legacyThemeMode(state.themeMode) });
         }
         // Re-apply this account's appearance, and remember it for the next cold
         // start's pre-paint.
         if (state && typeof document !== "undefined") {
-          const mode = isThemeMode(state.themeMode) ? state.themeMode : DEFAULT_THEME_MODE;
+          const mode = isThemeMode(state.themeMode) ? state.themeMode : legacyThemeMode(state.themeMode);
           const reduced = state.reduceTransparency === true;
           applyThemeMode(mode);
           applyTransparency(reduced);

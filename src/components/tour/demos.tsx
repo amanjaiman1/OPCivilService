@@ -16,9 +16,6 @@ import {
   Droplets,
   Flame,
   Flower2,
-  Gem,
-  Leaf,
-  Sparkles,
   Footprints,
   Link2,
   Lock,
@@ -1171,10 +1168,6 @@ const MODE_ICON: Record<ThemeMode, typeof Sun> = {
   light: Sun,
   dark: Moon,
   lavender: Flower2,
-  "aurora-jade": Leaf,
-  "royal-porcelain": Gem,
-  dreamscape: Sparkles,
-  "emerald-liquid-glass": Gem,
 };
 
 /** A theme in its own colours: the backdrop, a sidebar, a page and the accent. */
