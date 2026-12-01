@@ -166,7 +166,7 @@ Three actions: **Home**, **Log entry (+)** and **Help & Feedback**.
 
 | Item | Specified | Native implemented | Visually verified (iOS / Android) |
 | --- | --- | --- | --- |
-| Shell composition | Yes | Phone layout, in `src/shell/AppShell.tsx`. The overlays its buttons open are not built | No / No |
+| Shell composition | Yes | Phone layout, in `src/shell/AppShell.tsx` and `app/(app)/_layout.tsx`, on the shared store; the bell counts with the web's rules. The overlays its buttons open are not built | No / No |
 | Top bar | Yes | Phone layout. The days-left chip (768 px and wider) is not built | No / No |
 | Drawer | Yes | Yes: spring, scrim, highlight, Revision's count, countdown, profile, Android back | No / No |
 | Navigation hierarchy | Yes | Yes, from the shared `nav-spec` | No / No |

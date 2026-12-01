@@ -12,7 +12,7 @@ This register has one row per web page or overlay. It tracks visual and function
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone; overlays and tablet layout not built) | Implemented but unverified | Partially implemented | Implemented but unverified |
 | 2 | Quick actions dock and lens | (layout) | shell | 05C | Implemented but unverified | Implemented but unverified | Partially implemented (Log entry and Help open nothing until Capture and Help exist) | Implemented but unverified |
-| 3 | Home | `/dashboard` | `/dashboard` | 05C | Not started | Not started | Not started | Not started |
+| 3 | Home | `/dashboard` | `/dashboard` | 05C | Partially implemented (phone; tablet grid and the cloud-only first-entry card not built) | Implemented but unverified (browser preview matches the references) | Partially implemented (links to pages not built yet do nothing; Capture opens nothing yet) | Implemented but unverified |
 | 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay | 05C | Not started | Not started | Not started | Not started |
 | 5 | Roadmap | `/roadmap` | `/roadmap` | 05D | Not started | Not started | Not started | Not started |
 | 6 | Short Term Goals | `/goals` | `/goals` | 05D | Not started | Not started | Not started | Not started |

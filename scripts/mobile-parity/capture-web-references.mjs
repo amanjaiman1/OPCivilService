@@ -100,7 +100,10 @@ function start(cmd, args, ready) {
 async function settle(page) {
   await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: 20_000 }).catch(() => {});
   const hide = page.getByRole("button", { name: "Hide the guide" });
-  if (await hide.count()) await hide.first().click().catch(() => {});
+  if (await hide.count()) await hide.first().click({ timeout: 3_000 }).catch(() => {});
+  // The pointer would rest where that button was and hover whatever lands
+  // under it (a card's lift, a chart's tooltip), which a phone never shows.
+  await page.mouse.move(0, 0);
   await page.addStyleTag({ content: HIDE_DEMO });
   await page.waitForTimeout(700);
 }
@@ -225,18 +228,26 @@ async function phonePass(browser, theme) {
     await page.waitForTimeout(400);
   });
 
-  // Daily Capture, section by section, opened the way a deep link opens it.
+  // Daily Capture, section by section, opened the way a deep link opens it,
+  // each in a fresh browser context: after the overlays above, the sheet
+  // didn't stay open for every section.
   for (const [section, label] of [["day", "Study"], ["life", "Life"], ["goals", "Goals"], ["habit", "Habits"]]) {
+    const fresh = await newPage(browser, "phone");
     await attempt(`phone ${theme.id} capture ${section}`, async () => {
+      const page = fresh.page;
       await page.goto(`${APP}/journal?section=${section}`);
       const dialog = page.getByRole("dialog", { name: "Daily Capture", exact: true });
       await dialog.waitFor({ timeout: 20_000 });
       await settle(page);
       await applyTheme(page, theme, false);
       await page.getByRole("tab", { name: label }).waitFor();
+      // A run on 1 December 2026 photographed the Journal page behind a sheet
+      // that had closed: fail loudly instead of filing the wrong picture.
+      if (!(await dialog.isVisible())) throw new Error("Daily Capture closed before its screenshots were taken");
       const scroller = await scrollableIn(dialog);
       await scrollShots(page, scroller, { device: "phone", theme, route: `/journal?section=${section}`, name: `capture-${section}`, state: `Daily Capture, ${label}` });
     });
+    await fresh.context.close();
   }
 
   // Reduced transparency: the shell on Home, the drawer and Capture.

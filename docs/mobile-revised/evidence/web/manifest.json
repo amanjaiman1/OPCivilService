@@ -1,5 +1,5 @@
 {
-  "baseline": "61acd1a44a5c1e9ae86c18891d0c599713d106b0",
+  "baseline": "f82ad222888620430498be97eccd6e23e6eb32ee",
   "clock": "2026-12-01T10:00:00+05:30",
   "timezone": "Asia/Kolkata",
   "account": "demo sample account (made-up data)",
@@ -272,7 +272,7 @@
       "reducedTransparency": true,
       "route": "/dashboard",
       "state": "page",
-      "bytes": 101480
+      "bytes": 100665
     },
     {
       "file": "phone/dark-reduced/overlay-drawer.jpg",
@@ -308,7 +308,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 1 of 6",
-      "bytes": 100963
+      "bytes": 88190
     },
     {
       "file": "phone/dark/capture-day--02.jpg",
@@ -317,7 +317,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 2 of 6",
-      "bytes": 100963
+      "bytes": 91606
     },
     {
       "file": "phone/dark/capture-day--03.jpg",
@@ -326,7 +326,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 3 of 6",
-      "bytes": 100963
+      "bytes": 88075
     },
     {
       "file": "phone/dark/capture-day--04.jpg",
@@ -335,7 +335,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 4 of 6",
-      "bytes": 100963
+      "bytes": 76349
     },
     {
       "file": "phone/dark/capture-day--05.jpg",
@@ -344,7 +344,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 5 of 6",
-      "bytes": 100963
+      "bytes": 85625
     },
     {
       "file": "phone/dark/capture-day--06.jpg",
@@ -353,7 +353,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 6 of 6",
-      "bytes": 100963
+      "bytes": 84126
     },
     {
       "file": "phone/dark/capture-goals--01.jpg",
@@ -362,7 +362,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 1 of 3",
-      "bytes": 100963
+      "bytes": 97294
     },
     {
       "file": "phone/dark/capture-goals--02.jpg",
@@ -371,7 +371,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 2 of 3",
-      "bytes": 100963
+      "bytes": 112008
     },
     {
       "file": "phone/dark/capture-goals--03.jpg",
@@ -380,7 +380,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 3 of 3",
-      "bytes": 100963
+      "bytes": 101685
     },
     {
       "file": "phone/dark/capture-habit--01.jpg",
@@ -389,7 +389,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=habit",
       "state": "Daily Capture, Habits, screen 1 of 2",
-      "bytes": 100963
+      "bytes": 98461
     },
     {
       "file": "phone/dark/capture-habit--02.jpg",
@@ -398,7 +398,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=habit",
       "state": "Daily Capture, Habits, screen 2 of 2",
-      "bytes": 100963
+      "bytes": 97482
     },
     {
       "file": "phone/dark/capture-life--01.jpg",
@@ -407,7 +407,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 1 of 4",
-      "bytes": 100963
+      "bytes": 75784
     },
     {
       "file": "phone/dark/capture-life--02.jpg",
@@ -416,7 +416,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 2 of 4",
-      "bytes": 100963
+      "bytes": 61744
     },
     {
       "file": "phone/dark/capture-life--03.jpg",
@@ -425,7 +425,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 3 of 4",
-      "bytes": 100963
+      "bytes": 76364
     },
     {
       "file": "phone/dark/capture-life--04.jpg",
@@ -434,7 +434,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 4 of 4",
-      "bytes": 100963
+      "bytes": 77654
     },
     {
       "file": "phone/dark/coach.jpg",
@@ -461,7 +461,7 @@
       "reducedTransparency": false,
       "route": "/dashboard",
       "state": "page, screen 1 of 8",
-      "bytes": 101891
+      "bytes": 101024
     },
     {
       "file": "phone/dark/dashboard--02.jpg",
@@ -488,7 +488,7 @@
       "reducedTransparency": false,
       "route": "/dashboard",
       "state": "page, screen 4 of 8",
-      "bytes": 80013
+      "bytes": 77975
     },
     {
       "file": "phone/dark/dashboard--05.jpg",
@@ -1100,7 +1100,7 @@
       "reducedTransparency": true,
       "route": "/dashboard",
       "state": "page",
-      "bytes": 104699
+      "bytes": 103045
     },
     {
       "file": "phone/lavender-reduced/overlay-drawer.jpg",
@@ -1136,7 +1136,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 1 of 6",
-      "bytes": 98235
+      "bytes": 89721
     },
     {
       "file": "phone/lavender/capture-day--02.jpg",
@@ -1145,7 +1145,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 2 of 6",
-      "bytes": 98235
+      "bytes": 93854
     },
     {
       "file": "phone/lavender/capture-day--03.jpg",
@@ -1154,7 +1154,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 3 of 6",
-      "bytes": 98235
+      "bytes": 95267
     },
     {
       "file": "phone/lavender/capture-day--04.jpg",
@@ -1163,7 +1163,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 4 of 6",
-      "bytes": 98235
+      "bytes": 75374
     },
     {
       "file": "phone/lavender/capture-day--05.jpg",
@@ -1172,7 +1172,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 5 of 6",
-      "bytes": 98235
+      "bytes": 89247
     },
     {
       "file": "phone/lavender/capture-day--06.jpg",
@@ -1181,7 +1181,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 6 of 6",
-      "bytes": 98235
+      "bytes": 87321
     },
     {
       "file": "phone/lavender/capture-goals--01.jpg",
@@ -1190,7 +1190,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 1 of 3",
-      "bytes": 98235
+      "bytes": 98863
     },
     {
       "file": "phone/lavender/capture-goals--02.jpg",
@@ -1199,7 +1199,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 2 of 3",
-      "bytes": 98235
+      "bytes": 110592
     },
     {
       "file": "phone/lavender/capture-goals--03.jpg",
@@ -1208,7 +1208,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 3 of 3",
-      "bytes": 98235
+      "bytes": 99732
     },
     {
       "file": "phone/lavender/capture-habit--01.jpg",
@@ -1217,7 +1217,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=habit",
       "state": "Daily Capture, Habits, screen 1 of 2",
-      "bytes": 98235
+      "bytes": 101976
     },
     {
       "file": "phone/lavender/capture-habit--02.jpg",
@@ -1226,7 +1226,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=habit",
       "state": "Daily Capture, Habits, screen 2 of 2",
-      "bytes": 98235
+      "bytes": 101243
     },
     {
       "file": "phone/lavender/capture-life--01.jpg",
@@ -1235,7 +1235,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 1 of 4",
-      "bytes": 98235
+      "bytes": 77918
     },
     {
       "file": "phone/lavender/capture-life--02.jpg",
@@ -1244,7 +1244,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 2 of 4",
-      "bytes": 98235
+      "bytes": 62944
     },
     {
       "file": "phone/lavender/capture-life--03.jpg",
@@ -1253,7 +1253,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 3 of 4",
-      "bytes": 98235
+      "bytes": 80486
     },
     {
       "file": "phone/lavender/capture-life--04.jpg",
@@ -1262,7 +1262,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 4 of 4",
-      "bytes": 98235
+      "bytes": 80829
     },
     {
       "file": "phone/lavender/coach.jpg",
@@ -1289,7 +1289,7 @@
       "reducedTransparency": false,
       "route": "/dashboard",
       "state": "page, screen 1 of 8",
-      "bytes": 104674
+      "bytes": 103006
     },
     {
       "file": "phone/lavender/dashboard--02.jpg",
@@ -1316,7 +1316,7 @@
       "reducedTransparency": false,
       "route": "/dashboard",
       "state": "page, screen 4 of 8",
-      "bytes": 82393
+      "bytes": 80329
     },
     {
       "file": "phone/lavender/dashboard--05.jpg",
@@ -1928,7 +1928,7 @@
       "reducedTransparency": true,
       "route": "/dashboard",
       "state": "page",
-      "bytes": 112567
+      "bytes": 111412
     },
     {
       "file": "phone/light-reduced/overlay-drawer.jpg",
@@ -1964,7 +1964,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 1 of 6",
-      "bytes": 104503
+      "bytes": 96626
     },
     {
       "file": "phone/light/capture-day--02.jpg",
@@ -1973,7 +1973,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 2 of 6",
-      "bytes": 104503
+      "bytes": 104028
     },
     {
       "file": "phone/light/capture-day--03.jpg",
@@ -1982,7 +1982,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 3 of 6",
-      "bytes": 104503
+      "bytes": 106113
     },
     {
       "file": "phone/light/capture-day--04.jpg",
@@ -1991,7 +1991,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 4 of 6",
-      "bytes": 104503
+      "bytes": 85116
     },
     {
       "file": "phone/light/capture-day--05.jpg",
@@ -2000,7 +2000,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 5 of 6",
-      "bytes": 104503
+      "bytes": 95603
     },
     {
       "file": "phone/light/capture-day--06.jpg",
@@ -2009,7 +2009,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=day",
       "state": "Daily Capture, Study, screen 6 of 6",
-      "bytes": 104503
+      "bytes": 95435
     },
     {
       "file": "phone/light/capture-goals--01.jpg",
@@ -2018,7 +2018,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 1 of 3",
-      "bytes": 104503
+      "bytes": 103893
     },
     {
       "file": "phone/light/capture-goals--02.jpg",
@@ -2027,7 +2027,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 2 of 3",
-      "bytes": 104503
+      "bytes": 119160
     },
     {
       "file": "phone/light/capture-goals--03.jpg",
@@ -2036,7 +2036,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=goals",
       "state": "Daily Capture, Goals, screen 3 of 3",
-      "bytes": 104503
+      "bytes": 109565
     },
     {
       "file": "phone/light/capture-habit--01.jpg",
@@ -2045,7 +2045,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=habit",
       "state": "Daily Capture, Habits, screen 1 of 2",
-      "bytes": 104503
+      "bytes": 107183
     },
     {
       "file": "phone/light/capture-habit--02.jpg",
@@ -2054,7 +2054,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=habit",
       "state": "Daily Capture, Habits, screen 2 of 2",
-      "bytes": 104503
+      "bytes": 107890
     },
     {
       "file": "phone/light/capture-life--01.jpg",
@@ -2063,7 +2063,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 1 of 4",
-      "bytes": 104503
+      "bytes": 83166
     },
     {
       "file": "phone/light/capture-life--02.jpg",
@@ -2072,7 +2072,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 2 of 4",
-      "bytes": 104503
+      "bytes": 68325
     },
     {
       "file": "phone/light/capture-life--03.jpg",
@@ -2081,7 +2081,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 3 of 4",
-      "bytes": 104503
+      "bytes": 86659
     },
     {
       "file": "phone/light/capture-life--04.jpg",
@@ -2090,7 +2090,7 @@
       "reducedTransparency": false,
       "route": "/journal?section=life",
       "state": "Daily Capture, Life, screen 4 of 4",
-      "bytes": 104503
+      "bytes": 88328
     },
     {
       "file": "phone/light/coach.jpg",
@@ -2117,7 +2117,7 @@
       "reducedTransparency": false,
       "route": "/dashboard",
       "state": "page, screen 1 of 8",
-      "bytes": 112625
+      "bytes": 111575
     },
     {
       "file": "phone/light/dashboard--02.jpg",
@@ -2144,7 +2144,7 @@
       "reducedTransparency": false,
       "route": "/dashboard",
       "state": "page, screen 4 of 8",
-      "bytes": 89430
+      "bytes": 87227
     },
     {
       "file": "phone/light/dashboard--05.jpg",

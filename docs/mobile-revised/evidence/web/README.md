@@ -36,6 +36,12 @@ Each phone theme folder holds:
 
 There are 326 images, about 31 MB in total.
 
+## Corrections on 2026-12-01
+
+- **Daily Capture.** The first library's Capture references (`capture-day`, `capture-life`, `capture-goals` and `capture-habit` in every theme) all showed the Daily Journal page: the sheet had closed before the screenshots, so each section's screens were one identical picture. Each section is now captured in a fresh browser context, and the script fails rather than file a picture if the sheet isn't open. The images in git are the corrected ones.
+- **Hover states.** The pointer used to rest where the demo guide's "Hide the guide" button had been, so `dashboard--01` showed the Total hours card lifted and outlined, `dashboard--04` showed a bar's tooltip, and the reduced-transparency Home did too. A phone never shows these. The pointer now moves to the corner first.
+- **Home is unchanged.** After Home's figures moved to `src/lib/home.ts`, and before the pointer fix, a recapture produced every Home screen byte for byte the same in all three themes: the check that the web dashboard still draws exactly what it did.
+
 ## Known capture issue
 
 The drawer references (`overlay-drawer.jpg` in each theme) show the page beside the drawer undimmed. The live web does dim it: on Lavender the scrim is `rgba(20, 16, 40, 0.5)` with a 2px blur. I checked this on 2026-12-01 at 390 px, with and without reduced motion and with the capture's fixed clock. The cause in the capture script hasn't been found. Until it is, judge the native scrim against the live web, not these images.

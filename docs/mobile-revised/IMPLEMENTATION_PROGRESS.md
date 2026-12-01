@@ -30,8 +30,8 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | Milestone | Status | Notes |
 | --- | --- | --- |
 | 05A Baseline and audit | **Done** | Documents listed below |
-| 05B Native design system | In progress | Token pipeline, theme logic, scaffold, core primitives, segmented control and progress bar done; the other controls are listed in "05B status" |
-| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell built (top bar, drawer, dock with lens), not yet seen on a device. Home and Daily Capture next. Ends at the design acceptance gate |
+| 05B Native design system | In progress | Token pipeline, theme logic, scaffold, primitives, segmented control, progress bar, badge, toast and boot ring done; the other controls are listed in "05B status" |
+| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell and Home built, on the shared store, not yet seen on a device. Daily Capture next. Ends at the design acceptance gate |
 | 05D Page-by-page migration | Waiting for the gate | |
 | 05E Advanced experiences | Waiting for the gate | |
 | 05F Platform infrastructure validation | Not started | The shared store factory and secure storage start during 05B and 05C |
@@ -82,7 +82,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 ## Status on 2026-12-01
 
-Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell is built but not yet seen on a device.
+Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell and Home are built but not yet seen on a device. Daily Capture is next.
 
 ### 05B status
 
@@ -98,6 +98,11 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone s
 - `src/lib/nav-spec.ts` is the portable navigation. `src/lib/nav.ts` now derives from it, with the same exports and output.
 - `src/lib/dock.ts` holds the dock's rules: the Help button's name, its badge ("9+" cap) and how far the lens travels. The web dock now uses it, so both docks say the same thing.
 - `src/lib/shell-figures.ts` (the exam countdown and the revisions due) and `src/lib/initials.ts` moved out of the web sidebar and account code. The web sidebar and the native drawer both use them, so the figures can't drift apart.
+- `src/lib/home.ts`: every figure and status line on Home (the greeting, the headline numbers, today, revision, the year of activity, the 14 days, the subject split, mocks, goals, this week's plan, habits and the coach), moved out of the web's dashboard widgets unchanged. The web dashboard and the native Home both call it. Each function takes the clock as an argument; `hoursBySubject` and `avgMood` in `selectors.ts` gained an optional `now` for that.
+- `src/lib/habit-icons.ts`: a habit's icon by Lucide name, so both apps draw the same one. `components/habits/habit-ui.tsx` maps the names to `lucide-react`, with the same exports.
+- `src/lib/notifications.ts`: `rulesData` (the records the rules read), `inboxUrgent` and `bellCount`, which the web's bell now uses and the native top bar shares.
+- The token generator also resolves the component recipes written in `globals.css`: the exam countdown's flap tiles, the ring's disc, the bar's groove and sheen, the loading dots and the boot ring, per theme, for phones and tablets.
+- A recapture of the web's Home references came out byte for byte the same after the move, in all three themes.
 - New tests:
   - `tests/design-tokens.test.ts`: the drift test, plus the CSS value helpers
   - `tests/native-theme.test.ts`: the three themes; retired, legacy and unknown values; the generator's surfaces equal the web's
@@ -105,6 +110,7 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone s
   - `tests/motion-spec.test.ts`: 38 motion values are still in their web sources
   - `tests/dock.test.ts`: the Help label, the badge and the lens travel
   - `tests/shell-figures.test.ts`: the countdown and its 0 to 100 limits, the revisions due, and initials
+  - `tests/home-figures.test.ts`: every Home figure for the demo's sample account on 1 December 2026, each read off the web's reference screenshots (173 days, day 150, a 6-day streak, 679 h, 7 revisions due with 3 overdue, 52% on the latest mock, "5 in motion", 3 of 4 habits, the coach's "Clear 3 overdue revisions")
 - `tsconfig.json` excludes `apps`; `.vercelignore` excludes `/apps`.
 
 **Native app** (`apps/mobile`): Expo SDK 58.1, React Native 0.88.1, React 19.3.0.
@@ -118,24 +124,31 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone s
   - `materials.ts`: 17 material recipes, each naming the CSS rule it mirrors
   - `blur.ts`
   - `typography.ts`: bundled Poppins and Comfortaa, 26 text roles
-- **Theme:** `src/theme/ThemeProvider.tsx` combines the account's theme with the device's reduce-transparency, reduce-motion and width.
+- **Theme:** `src/theme/ThemeProvider.tsx` combines the account's theme with the device's reduce-transparency, reduce-motion and width. `AppearanceProvider` now reads and writes the theme and Reduce transparency in the shared store, so they sync like every other setting.
+- **Clock:** `src/lib/clock.tsx`. On a phone, "today" changes at local midnight or when the app returns to the foreground on a later day (the web's shared clock, with AppState for the page's visibility events). The preview fixes it to the references' moment.
 - **Components:**
   - `Material`, `Text`, `Button` (6 variants, 3 sizes), `IconButton` (with a count badge over the icon), `Card`, `Panel`, `Backdrop`, `Logo`, `Avatar`
   - `Segmented`: the glass groove with a gliding tinted pill (300 ms); options are toggle buttons for screen readers
-  - `Progress`: the 6 px groove, a gradient fill per tone with its glow, the 0.9 s fill, one pass of light, the 6 px minimum and the marker line; a single progress-bar element to VoiceOver and TalkBack
+  - `Progress`: the 6 px groove, a gradient fill per tone with its glow, the 0.9 s fill, one pass of light, the 6 px minimum and the marker line; a single progress-bar element to VoiceOver and TalkBack. The groove and the light now come from the generated recipes.
+  - `Badge` (8 tones), `PanelLink`, `MetricCard` (its picture shows from 640 px, as on the web)
+  - `Toast`: above the dock, at most three, springing in and fading out, gone after 4.5 s (errors 7 s), with an action and a close button, announced once to screen readers
+  - `BootRing` and `Loading`: the cold-start ring, a Skia sweep masked to a ring, turning every 1.4 s, still under reduced motion
+- **Charts** (`src/charts/`, the web's geometry redrawn with `react-native-svg`): `Sparkline` (the same Catmull–Rom path), `BarChart` (goal line, missing days as stubs, a value card on tap), `Donut` (legend wrapping under the ring), `Heatmap` (squares sized for about three months, scrolled to the latest weeks, a card for the tapped day)
 - **Box model:** `Material` keeps CSS's box model. A border takes layout space, and the background runs under it, so padding and content positions match the web to the pixel.
 - **Icons:** the app icon, Android adaptive icon and splash mark are drawn by the web's own icon renderer (`apps/mobile/scripts/generate-icons.py`), not Expo's placeholders. The themed Android icon still needs a mark-only drawing.
-- **Routes:** `app/design.tsx` is a development-only screen: the shell around a gallery of every primitive (`src/dev/DesignGallery.tsx`). It uses the demo's sample account on the web references' clock, 2026-12-01 10:00 UTC (`src/dev/preview-data.ts`), so it can be compared with `evidence/web/`. Buttons for screens that aren't built yet do nothing there. `app/index.tsx` opens it in development builds.
+- **Routes:** the pages sit at the web's addresses inside the shell's layout, `app/(app)/_layout.tsx`: `/dashboard` (Home) and `/design` (a gallery of every primitive). The root layout has no navigator of its own, so a link never stacks a second shell.
+  - Development and preview builds (`EXPO_PUBLIC_PREVIEW=1`, `PREVIEW_BUILD`) open Home with the demo's sample account in memory, loaded once with the web demo's own loader, on the references' moment: 10:00 on 1 December 2026, local time (`src/dev/preview-data.ts`).
+  - Links to pages the app doesn't have yet do nothing there (`src/shell/routes.ts`). Store builds show a plain notice until sign-in exists.
 
 **Still to do in 05B:**
-- Controls: sheet and scrim, progress ring, switch, select sheet, stepper, slider, date strip, skeleton, loading dots, toast and tooltip.
+- Controls: sheet and scrim, progress ring, switch, select sheet, stepper, slider, date strip, skeleton, loading dots and tooltip. Daily Capture needs the sheet, stepper, slider, date strip, select sheet and progress ring first.
 - `COMPONENT_PARITY.md`.
 - Blur intensity calibration on devices.
 
 ### 05C status
 
-The phone shell is built in `apps/mobile/src/shell/`. Only the development route uses it so far.
-- **`AppShell.tsx`:** the backdrop, top bar, scrolling page, dock and drawer. The page keeps the web's spacing (16 px sides, 12 px under the bar) and clears the dock by its height plus 24 px. The backdrop and page sit in a `BlurTargetView`, so the glass above them blurs them on Android as it does on iOS.
+The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/src/screens/home/`.
+- **`AppShell.tsx`:** the backdrop, top bar, pages, dock, drawer and toasts. `Page` keeps the web's spacing (16 px sides, 12 px under the bar) and clears the dock by its height plus 24 px. The backdrop and pages sit in a `BlurTargetView`, so the glass above them blurs them on Android as it does on iOS. Its figures are the account's, from the shared store; the bell's count runs the web's notification rules (`evaluate`, `buildInbox`) over the same records.
 - **`TopBar.tsx`:** the menu button, then the logo while signed out. Then the page's entry guide, search, the tour, notifications and the account with its sync status. The unread count turns from the accent to danger when something urgent is unread.
 - **`Drawer.tsx`:**
   - Contents: the brand, the search field, every section from `nav-spec` with the current page highlighted and Revision's due count, the exam countdown and the profile.
@@ -148,12 +161,20 @@ The phone shell is built in `apps/mobile/src/shell/`. Only the development route
 - **Drawing:** the house glyph (`DockHouse.tsx`), the outline sweep (`DockOutline.tsx`, Skia, one turn every 5 seconds) and the plus's glow (an SVG drop shadow).
 - **Tests:** `src/shell/__tests__/shell.test.tsx` covers the drawer's order, highlight, badge and countdown, and the dock's names in all three themes. It also checks the actions it leaves out and the 260 ms preview.
 
+**Home** (`HomeScreen.tsx`, `panels.tsx`, `ExamCountdown.tsx`): the twelve panels in the web's phone order, 16 px apart, with the boot ring until the records are read.
+- The welcome, with the flap board rolling from 9 to 1-7-3 (the hundreds first), the light in its corners, and the greeting by the hour.
+- The headline numbers, today (the target bar, the subjects, mood and focus, the planned activity), revision, the year of activity, the 14 days, the subject split, mocks, goals, this week's plan, habits (`src/habits/HabitRow.tsx`: tick and untick with the drawn tick, a toast with Undo, "Record" for habits that fill themselves) and the coach's read.
+- `src/screens/home/__tests__/home.test.tsx` renders it with the sample account in all three themes and finds every figure the web's references show. It also follows the links, opens Capture from its buttons, hides them without Capture, and ticks a habit with Undo.
+- Not built yet on Home: the "first study entry" card (cloud accounts only), the tablet grid (from 768 px), and the tooltips the web shows on hover. Daily Capture opens nothing yet.
+
 **Not built yet in the shell:**
 - The overlays its buttons open: search, appearance, the account menu, notifications, the entry guide and the tour.
 - The tablet rail and sidebar, and the days-left chip (768 px and wider).
 - Hiding the dock behind the keyboard and under sheets.
 
-**Seen so far:** browser previews (React Native Web) place the drawer, top bar and dock where the web references have them, in all three themes. They are **not native evidence**. Skia, the blur and the shadows have not been seen on a device.
+**Seen so far:** browser previews (React Native Web) of Home match the web references screen by screen in all three themes: positions, sizes, colours and every figure. The remaining differences are the browser's, such as Chromium not kerning small text and not drawing Skia. They are **not native evidence**. Skia, the blur and the shadows have not been seen on a device.
+
+**Web references corrected:** the Capture references in git all showed the Journal page, because the sheet had closed before the screenshots. They are recaptured, and two Home references no longer show a hover state a phone can't have. See `evidence/web/README.md`.
 
 **Known capture issue:** the web references of the open drawer show the page behind it undimmed. The live web does dim it, and the native drawer copies the live web. The cause is not found yet; see `evidence/web/README.md`.
 
@@ -162,15 +183,16 @@ The phone shell is built in `apps/mobile/src/shell/`. Only the development route
 | Check | Result |
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
-| Web unit tests | 386 of 386 |
-| Student e2e (production build against the mock backend) | 24 of 24, after the sidebar moved to the shared figures |
+| Web unit tests | 399 of 399 |
+| Student e2e (production build against the mock backend) | 24 of 24, after Home's figures moved to `lib/home.ts` |
 | Admin e2e | 29 of 29 |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
+| Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 25 of 25, covering every saved theme value, the box model, `Progress`, `Segmented`, the drawer and the dock |
-| `expo export` | iOS and Android Hermes bundles of 6.7 MB each, and the web export |
+| Native component tests (Jest) | 31 of 31 in 4 suites: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock and Home |
+| `expo export` | iOS and Android Hermes bundles of 7.1 MB each, and the preview web export |
 
-Browser previews of the design screen and the open drawer in all three themes are in `evidence/native-web-preview/`. They are not committed.
+Browser previews of Home, the design screen and the open drawer in all three themes are in `evidence/native-web-preview/`. They are not committed. To make them: `cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web`, then `node scripts/mobile-parity/capture-native-preview.mjs --routes /dashboard`.
 
 **Watch: PR #89** ("Replace the tour and Entry Guide with per-form walkthroughs", opened 2026-12-01 by another session).
 - It is open, not approved. If it merges, it becomes the tutorial system the native app must reproduce in 05E.
@@ -201,11 +223,14 @@ No questions are open.
 11. **The plus's glow is an SVG drop shadow** (`react-native-svg`), which renders on both platforms. React Native's `filter: drop-shadow()` works only on Android, and Skia would be heavier for one icon.
 12. **Shell figures are shared code.** The countdown, the revisions due and initials live in `src/lib`, used by the web and native, rather than written twice.
 13. **The drawer list's bottom fade is a gradient overlay**, not a mask. See the parity register's deviations.
+14. **Home's figures are shared code** (`src/lib/home.ts`), moved out of the web's widgets rather than rewritten natively, and tested against the reference screenshots' numbers.
+15. **The shared store runs on native as it is.** `useChronicle` from `src/lib/store.ts`, in memory until the encrypted local copy exists (05F): with no account active, every write to storage is dropped, as in the web's demo.
+16. **Component recipes from `globals.css` are generated**, like the dock's, rather than copied: the flap tiles, the ring's disc, the bar's groove and light, the loaders.
+17. **Preview builds** are development builds or `EXPO_PUBLIC_PREVIEW=1`. A static development export reloads itself without its bundler, so the browser preview uses a production bundle with the flag.
 
 ## Next step
 
-1. The 05B controls Home and Daily Capture need, starting with the sheet and scrim and the progress ring.
-2. Home: its panels in the phone order, on the shared selectors, with loading and empty states. Then Daily Capture.
-3. Sign-in, the shared store and sync, so these screens show the account's real data.
-4. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate needs this.
-5. Before merging: both web e2e suites and the navigation checks again.
+1. Daily Capture, with the controls it needs first: the sheet and scrim, stepper, slider, date strip, select sheet and progress ring.
+2. Sign-in, the encrypted local copy and sync, so these screens show the account's real data.
+3. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate needs this.
+4. Before merging: both web e2e suites and the navigation checks again.
