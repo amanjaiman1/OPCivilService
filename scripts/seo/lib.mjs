@@ -89,11 +89,23 @@ export function analyseHtml(html) {
 
   const main = root.querySelector("main");
   const mainText = textOf(main ?? root.querySelector("body"));
+  // Header and footer sit outside <main>; a link inside it is part of the page's own content.
+  const inside = (el, container) => {
+    for (let n = el; n; n = n.parentNode) if (n === container) return true;
+    return false;
+  };
+  const navs = main ? main.querySelectorAll('nav[aria-label="Breadcrumb"]') : [];
 
   const anchors = root.querySelectorAll("a[href]").map((a) => {
     const img = a.querySelector("img[alt]");
     const name = (a.getAttribute("aria-label") ?? "").trim() || textOf(a) || (img?.getAttribute("alt") ?? "").trim();
-    return { href: a.getAttribute("href") ?? "", text: name, rel: a.getAttribute("rel") ?? "" };
+    return {
+      href: a.getAttribute("href") ?? "",
+      text: name,
+      rel: a.getAttribute("rel") ?? "",
+      // In the page's content, and not just its breadcrumb trail.
+      inContent: Boolean(main && inside(a, main) && !navs.some((nav) => inside(a, nav))),
+    };
   });
 
   const images = root.querySelectorAll("img").map((img) => ({

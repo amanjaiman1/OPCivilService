@@ -420,12 +420,15 @@ async function checkLinksAndGraph(pages) {
   // Every internal link target, once: does it resolve, does it redirect?
   const status = new Map();
   const edges = new Map();
+  const contentEdges = new Map();
   for (const p of pages) {
     const out = new Set();
+    const inContent = new Set();
     for (const link of p.anchors ?? []) {
       const t = internalTarget(link.href, p.url, SITE);
       if (!t) continue;
       out.add(t.path);
+      if (link.inContent && t.path !== p.path && !PRIVATE.some((x) => t.path === x || t.path.startsWith(`${x}/`))) inContent.add(t.path);
       if (!status.has(t.path)) {
         const r = await get(toTarget(`${SITE}${t.path}`));
         status.set(t.path, { status: r.status, location: r.headers.get("location") });
@@ -437,19 +440,26 @@ async function checkLinksAndGraph(pages) {
       }
     }
     edges.set(p.path, out);
+    contentEdges.set(p.path, inContent);
   }
   f.ranCheck("links");
   const { depth, incoming } = linkGraph(edges, "/");
+  const fromContent = linkGraph(contentEdges, "/").incoming;
   for (const p of pages) {
     p.incoming = incoming.get(p.path) ?? 0;
     p.outgoing = edges.get(p.path)?.size ?? 0;
+    p.incomingFromContent = fromContent.get(p.path) ?? 0;
+    p.outgoingFromContent = contentEdges.get(p.path)?.size ?? 0;
     p.depth = depth.get(p.path) ?? null;
+    if (["feature", "resource", "post"].includes(p.kind) && !p.incomingFromContent) {
+      f.warn("link-graph", `${p.path} is linked only from navigation (header, footer, breadcrumbs), never from another page's content`, p.url);
+    }
     if (p.path !== "/" && !p.incoming) f.fail("link-graph", `orphan page: nothing in the site's HTML links to ${p.path}`, p.url);
     else if (p.depth === null) f.fail("link-graph", `${p.path} can't be reached by following links from the home page`, p.url);
     else if (p.depth > BUDGET.clickDepthWarn) f.warn("link-graph", `${p.path} is ${p.depth} clicks from the home page`, p.url);
   }
   f.ranCheck("link-graph");
-  return { status, edges };
+  return { status, edges, contentEdges };
 }
 
 function checkDuplicates(pages) {
@@ -583,11 +593,11 @@ function markdownReport(pages, started) {
     "",
   ];
   if (pages.length) {
-    lines.push("| Page | Status | Title | Description | H1 | Words in main | JSON-LD | JS (gzip) | In / out links | Depth |");
+    lines.push("| Page | Status | Title | Description | H1 | Words in main | JSON-LD | JS (gzip) | Links in (content) | Depth |");
     lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const p of pages) {
       lines.push(
-        `| \`${p.path}\` | ${p.status} | ${p.title?.length ?? "-"} | ${p.description?.length ?? "-"} | ${p.h1?.length ?? "-"} | ${p.words ?? "-"} | ${(p.schema ?? []).join(", ")} | ${p.jsGzipKb ?? "-"} KB | ${p.incoming ?? "-"} / ${p.outgoing ?? "-"} | ${p.depth ?? "-"} |`,
+        `| \`${p.path}\` | ${p.status} | ${p.title?.length ?? "-"} | ${p.description?.length ?? "-"} | ${p.h1?.length ?? "-"} | ${p.words ?? "-"} | ${(p.schema ?? []).join(", ")} | ${p.jsGzipKb ?? "-"} KB | ${p.incoming ?? "-"} (${p.incomingFromContent ?? "-"}) | ${p.depth ?? "-"} |`,
       );
     }
     lines.push("");
@@ -603,25 +613,25 @@ function markdownReport(pages, started) {
   return lines.join("\n") + "\n";
 }
 
-function linksReport(pages, edges) {
+function linksReport(pages, contentEdges) {
   const lines = [
     `# Internal linking report (${MODE}) — ${new Date().toISOString().slice(0, 10)}`,
     "",
-    "Links counted from the server-rendered HTML of every sitemap page (what a crawler reads before running JavaScript), header and footer included. Depth is the fewest clicks from the home page.",
+    "Counted from the server-rendered HTML of every sitemap page, which is what a crawler reads before running any JavaScript. " +
+      "\"All\" includes the header and footer, which link most pages from everywhere. \"From content\" counts only links inside " +
+      "<main> (not the breadcrumb trail): the in-text and related links that tell a reader and a search engine how pages relate. " +
+      "Depth is the fewest clicks from the home page.",
     "",
-    "| Page | Incoming (pages linking here) | Outgoing (pages linked) | Click depth |",
-    "| --- | --- | --- | --- |",
+    "| Page | Pages linking here (all) | Pages linking here from content | Pages it links to from content | Click depth |",
+    "| --- | --- | --- | --- | --- |",
   ];
   for (const p of [...pages].sort((a, b) => (a.depth ?? 99) - (b.depth ?? 99) || a.path.localeCompare(b.path))) {
-    lines.push(`| \`${p.path}\` | ${p.incoming ?? 0} | ${p.outgoing ?? 0} | ${p.depth ?? "unreachable"} |`);
+    lines.push(`| \`${p.path}\` | ${p.incoming ?? 0} | ${p.incomingFromContent ?? 0} | ${p.outgoingFromContent ?? 0} | ${p.depth ?? "unreachable"} |`);
   }
-  lines.push("", "## Contextual links (outside the header and footer)", "");
-  const sitewide = new Set([...(edges.values().next().value ?? [])].filter((path) => [...edges.values()].every((s) => s.has(path))));
-  lines.push(`Links present on every page (navigation): ${[...sitewide].sort().map((p) => `\`${p}\``).join(", ") || "none"}.`, "");
-  lines.push("| Page | Contextual links to other public pages |", "| --- | --- |");
+  lines.push("", "## Content links, page by page", "");
   for (const p of pages) {
-    const ctx = [...(edges.get(p.path) ?? [])].filter((x) => !sitewide.has(x) && x !== p.path && !PRIVATE.some((q) => x === q || x.startsWith(`${q}/`)));
-    lines.push(`| \`${p.path}\` | ${ctx.length} |`);
+    const to = [...(contentEdges.get(p.path) ?? [])].filter((x) => !PRIVATE.some((q) => x === q || x.startsWith(`${q}/`))).sort();
+    lines.push(`- \`${p.path}\` → ${to.length ? to.map((x) => `\`${x}\``).join(", ") : "none"}`);
   }
   return lines.join("\n") + "\n";
 }
@@ -663,13 +673,13 @@ async function main() {
       await auditPage(e.loc, kinds.get(path) ?? "entry", pages);
     }
     checkDuplicates(pages);
-    const { edges } = await checkLinksAndGraph(pages);
+    const { contentEdges } = await checkLinksAndGraph(pages);
     checkCompleteness(entries, kinds);
     await checkPrivateRoutes(entries);
     await checkErrors();
     await checkCrawlerParity();
     await checkAssets(pages);
-    write(opt("--links"), linksReport(pages, edges));
+    write(opt("--links"), linksReport(pages, contentEdges));
   }
 
   const report = markdownReport(pages, started);
