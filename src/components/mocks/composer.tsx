@@ -8,16 +8,10 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Select } from "@/components/ui/form";
+import { MOCK_TYPES, isMainsType, mockMarks, normalizeMockSections } from "@/lib/mock-analytics";
 import { cn, round, sum } from "@/lib/utils";
 
-const TYPES: MockType[] = [
-  "Prelims GS",
-  "Prelims CSAT",
-  "Mains GS",
-  "Mains Essay",
-  "Mains Optional",
-  "Sectional",
-];
+const TYPES: MockType[] = MOCK_TYPES;
 
 const QUICK: Record<string, string[]> = {
   "Prelims GS": ["Polity", "Modern History", "Geography", "Economy", "Environment", "Science & Tech", "Current Affairs"],
@@ -28,45 +22,10 @@ const QUICK: Record<string, string[]> = {
   "Mains Optional": ["Paper I", "Paper II"],
 };
 
-function marksFor(type: MockType) {
-  if (type === "Prelims CSAT") return { mark: 2.5, neg: 0.83 };
-  return { mark: 2, neg: 0.66 };
-}
-const isMainsType = (t: MockType) => t.startsWith("Mains");
-
-function normalize(sections: MockSection[], type: MockType): MockSection[] {
-  const { mark, neg } = marksFor(type);
-  const mains = isMainsType(type);
-  return sections
-    .filter((s) => s.name.trim())
-    .map((s) => {
-      if (mains) {
-        return {
-          ...s,
-          attempted: 0,
-          correct: 0,
-          wrong: 0,
-          score: Number(s.score) || 0,
-          max: Number(s.max) || 0,
-          timeSpent: Number(s.timeSpent) || 0,
-        };
-      }
-      const questions = Number(s.questions) || 0;
-      const attempted = Number(s.attempted) || 0;
-      const correct = Math.min(Number(s.correct) || 0, attempted);
-      const wrong = Math.max(0, attempted - correct);
-      return {
-        ...s,
-        questions,
-        attempted,
-        correct,
-        wrong,
-        score: round(correct * mark - wrong * neg, 1),
-        max: questions * mark,
-        timeSpent: Number(s.timeSpent) || 0,
-      };
-    });
-}
+// The marking scheme and section maths are shared with the walkthrough's
+// worked example (lib/mock-analytics.ts).
+const marksFor = mockMarks;
+const normalize = normalizeMockSections;
 
 /**
  * A single labelled number box used inside a section card. Each box carries an

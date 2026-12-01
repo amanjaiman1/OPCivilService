@@ -13,7 +13,7 @@ import { CaptureProvider } from "@/components/capture/capture-provider";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { FileJanitor } from "@/components/attachments/file-janitor";
 import { NotificationsProvider } from "@/components/notifications/use-notifications";
-import { TourProvider } from "@/components/tour/tour-provider";
+import { WalkthroughProvider } from "@/components/walkthrough/walkthrough-provider";
 import { useAccount } from "@/components/account/account-session";
 import { FeatureAccessScope, FeatureGate } from "@/components/features/feature-access";
 import { ReviewInvitation } from "@/components/platform/review-invitation";
@@ -173,7 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <DemoChrome>
     <NotificationsProvider>
       <MotionConfig reducedMotion="user">
-        <TourProvider>
+        <WalkthroughProvider>
           <CaptureProvider key={accountId ?? mode}>
           <div className="app-root relative flex h-[100dvh] overflow-hidden">
             {/* The page-to-page wait. Driven from the tap rather than from the
@@ -313,7 +313,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
           </CaptureProvider>
-        </TourProvider>
+        </WalkthroughProvider>
       </MotionConfig>
     </NotificationsProvider>
     </DemoChrome>

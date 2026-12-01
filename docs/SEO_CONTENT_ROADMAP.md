@@ -30,10 +30,24 @@ publish something rushed.
 | Guide | `/blog/how-to-make-upsc-study-plan` | how to make a UPSC study plan |
 | Guide | `/blog/consistency-in-upsc-preparation` | how to maintain consistency in UPSC preparation |
 
+Added on 1 December 2026 (see [`seo-transformation/CONTENT_STRATEGY.md`](seo-transformation/CONTENT_STRATEGY.md)):
+
+| Type | Page | Primary keyword |
+| --- | --- | --- |
+| Feature | `/upsc-mock-test-tracker` | UPSC mock test tracker |
+| Tool | `/resources/upsc-negative-marking-calculator` | UPSC negative marking calculator |
+| Guide | `/blog/upsc-mistake-notebook` | how to keep a UPSC mistake notebook (brought forward from February) |
+
 Plus `/resources`, `/blog`, `/about`, `/contact`, `/privacy-policy`, `/terms`
 and `/disclaimer`.
 
 ## Next pieces, month by month
+
+> The dated plan for December 2026 to March 2027 is now
+> [`seo-transformation/90_DAY_GROWTH_PLAN.md`](seo-transformation/90_DAY_GROWTH_PLAN.md);
+> it keeps this table's order, moves the mistake-notebook guide to December
+> (done) and adds a current affairs page and guide. The table below is the
+> longer list it draws from.
 
 Dates follow UPSC's calendar for CSE 2027: notification on 13 January 2027,
 applications until 2 February, Prelims on 23 May, Mains from 20 August
@@ -45,7 +59,7 @@ applications until 2 February, Prelims on 23 May, Mains from 20 August
 | December 2026 | Tool: printable UPSC syllabus checklist | upsc syllabus checklist, upsc syllabus tracker pdf (B, G) | `/upsc-syllabus-tracker` | Built from the app's topic list (`src/lib/seed.ts`) and checked line by line against the syllabus in UPSC's notification. Print-friendly, like the weekly review template. |
 | January 2027 (by 13 Jan) | Update: countdown page | upsc calendar 2027 (C) | — | Add the notification's facts when UPSC publishes them: application window, any change to dates. Bump `updated` in `src/lib/seo/pages.ts`. |
 | January 2027 | Guide: a UPSC daily timetable | upsc daily timetable, upsc daily routine (C) | `/upsc-study-planner` | Example days for full-time and working aspirants. Links to the study-hours guide rather than repeating it. |
-| February 2027 | Guide: how to keep a UPSC mistake notebook | upsc mistake notebook (E) | `/upsc-revision-tracker` | Error types, rewriting a mistake as a question, recall checks. |
+| ~~February 2027~~ December 2026 | Guide: how to keep a UPSC mistake notebook | upsc mistake notebook (E) | `/upsc-mock-test-tracker` | Published 1 December 2026. |
 | February 2027 | Tool: printable daily planner | upsc daily planner pdf (C, G) | `/upsc-study-planner` | One page: blocks, revision due, mistakes to recall, a two-line evening review. |
 | March 2027 | Guide: the last ten weeks before Prelims | (new research needed) | `/upsc-revision-tracker`, `/upsc-progress-tracker` | Revision rounds, mock frequency, CSAT practice. Research the keyword first. |
 | March 2027 | Refresh: mock test analysis guide | how to analyse UPSC mock test (E) | — | Re-check the marking scheme against the 2027 notification. |
@@ -100,7 +114,9 @@ Every new page or guide, before it is merged:
 - [ ] Registered in `src/content/blog/index.ts` (guides) or
       `src/lib/seo/pages.ts` (pages), so it reaches the sitemap, breadcrumbs and
       footer.
-- [ ] `npm run seo:audit` passes.
+- [ ] `npm run seo:audit:local` passes (the `SEO quality` workflow runs it on the pull request).
+- [ ] A social card is listed in `src/lib/seo/social-cards.ts` and rendered with `npm run seo:og`.
+- [ ] The owner has read and approved it in the pull request's preview.
 
 ## Refresh rules
 

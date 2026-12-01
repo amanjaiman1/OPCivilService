@@ -1,0 +1,661 @@
+import type { WalkthroughId } from "./types";
+
+/* ════════════════════════════════════════════════════════════════
+   INTERACTIVE WALKTHROUGHS — the form replicas, as data
+   A faithful description of each real entry form: its sections, its
+   fields in order, their labels, placeholders and options, and the
+   `data-demo` id the virtual pointer and the sandbox use for each. The
+   player (components/walkthrough/player/replica.tsx) renders these with
+   the app's own form primitives (ui/form), so the demonstration shows
+   the real controls and layout, not a drawing of them.
+
+   The labels here are checked against the real form files by a contract
+   test (contracts.ts, tests/walkthroughs-contract), so a field that is
+   renamed or removed in the form makes the walkthrough's test fail
+   rather than letting it drift out of date.
+   ════════════════════════════════════════════════════════════════ */
+
+export type FieldKind =
+  | "text"
+  | "textarea"
+  | "number"
+  | "date"
+  | "select"
+  | "segmented"
+  | "rating"
+  | "quality"
+  | "checkbox"
+  | "toggle"
+  | "stepper"
+  | "chips"
+  | "timefield"
+  | "studyRows"
+  | "readout"
+  | "note";
+
+export interface FieldOption {
+  value: string;
+  label: string;
+}
+
+export interface FieldDef {
+  /** The id the sandbox keys this field's value by, and the pointer targets. */
+  demo: string;
+  kind: FieldKind;
+  label?: string;
+  hint?: string;
+  placeholder?: string;
+  options?: FieldOption[];
+  /** For number/stepper: the unit shown inside or after the box. */
+  unit?: string;
+  /** For a readout: a format hint the renderer understands ("percent", "hours"). */
+  format?: string;
+  /** Marks a field the form requires, for the renderer's quiet asterisk. */
+  required?: boolean;
+  /** Narrow a field so a row can hold two. */
+  width?: "full" | "half" | "auto";
+}
+
+export type GroupVariant = "hero" | "plain" | "section" | "bare" | "well";
+
+export interface Group {
+  id: string;
+  heading?: string;
+  hint?: string;
+  icon?: string;
+  variant?: GroupVariant;
+  fields: FieldDef[];
+  /** Lay the fields out in two columns from `sm`. */
+  columns?: boolean;
+}
+
+export interface TabDef {
+  id: string;
+  label: string;
+  icon: string;
+}
+
+export interface ReplicaSchema {
+  /** The form's own title, as its dialog or page shows it. */
+  title: string;
+  subtitle?: string;
+  /**
+   * A field holding an ISO date, shown under the title the way the real form's
+   * dialog shows its date (formatDate). Takes the place of `subtitle`.
+   */
+  subtitleDate?: string;
+  /** Daily Capture and a few others switch sections; the active one is `sectionField`. */
+  tabs?: { demo: string; items: TabDef[] };
+  sectionField?: string;
+  /** When tabs are present, groups are keyed by tab id; otherwise it's a flat list. */
+  body: Group[] | Record<string, Group[]>;
+  /** The Save control's demo id and label. */
+  save: { demo: string; label: string };
+}
+
+/* ── shared option lists, from the real forms ─────────────────── */
+
+const SUBJECTS: FieldOption[] = [
+  { value: "demo-ancient", label: "Ancient Indian History" },
+  { value: "demo-polity", label: "Polity & Governance" },
+  { value: "demo-economy", label: "Economy" },
+  { value: "demo-geography", label: "Geography" },
+];
+
+const GOAL_METRICS: FieldOption[] = [
+  { value: "studyHours", label: "Hours studied — from Daily Journal" },
+  { value: "manual", label: "Track it myself" },
+  { value: "topicsCompleted", label: "Topics completed — from Daily Journal" },
+  { value: "revisionPasses", label: "Revision passes — from Revision Tracker" },
+  { value: "subjectMastery", label: "Subject mastery — from Syllabus Tracker" },
+  { value: "milestones", label: "Milestones ticked off" },
+];
+
+/* ── the replicas ─────────────────────────────────────────────── */
+
+const studyGroup: Group = {
+  id: "study",
+  heading: "Study",
+  hint: "What you studied today, and for how long.",
+  icon: "GraduationCap",
+  variant: "hero",
+  fields: [{ demo: "study.rows", kind: "studyRows", label: "Study by subject" }],
+};
+
+const topicsGroup: Group = {
+  id: "topics",
+  heading: "Topics completed",
+  hint: "Choose a subject, then find or add a topic.",
+  icon: "BookOpenCheck",
+  variant: "hero",
+  fields: [
+    { demo: "topics.subject", kind: "select", label: "Topic subject", options: [{ value: "", label: "All subjects · new topics stay unassigned" }, ...SUBJECTS] },
+    { demo: "topics.search", kind: "text", placeholder: "Search the syllabus or type a topic…" },
+    { demo: "topics.chips", kind: "chips", label: "Topics completed" },
+    { demo: "topics.schedule", kind: "checkbox", label: "Put this topic on the revision queue." },
+  ],
+};
+
+const DAILY_CAPTURE: ReplicaSchema = {
+  title: "Daily Capture",
+  tabs: {
+    demo: "capture.section",
+    items: [
+      { id: "day", label: "Study", icon: "NotebookPen" },
+      { id: "life", label: "Life", icon: "Activity" },
+      { id: "goals", label: "Goals", icon: "Target" },
+      { id: "habit", label: "Habits", icon: "CircleCheck" },
+    ],
+  },
+  sectionField: "capture.section",
+  save: { demo: "capture.save", label: "Save All Changes" },
+  body: {
+    day: [
+      studyGroup,
+      topicsGroup,
+      {
+        id: "weekly",
+        heading: "Your weekly targets",
+        hint: "Check off the work you finished on this day.",
+        variant: "section",
+        fields: [{ demo: "weekly.items", kind: "chips", label: "Weekly targets" }],
+      },
+      {
+        id: "revision",
+        heading: "Revision",
+        icon: "Repeat",
+        variant: "plain",
+        fields: [{ demo: "revision.due", kind: "chips", label: "Due revisions" }],
+      },
+      {
+        id: "feelings",
+        heading: "How the day felt",
+        icon: "Activity",
+        variant: "plain",
+        columns: true,
+        fields: [
+          { demo: "feel.mood", kind: "rating", label: "Mood" },
+          { demo: "feel.focus", kind: "rating", label: "Focus" },
+        ],
+      },
+    ],
+    life: [
+      {
+        id: "sleep",
+        heading: "Sleep",
+        icon: "Moon",
+        variant: "section",
+        fields: [
+          { demo: "life.bedtime", kind: "timefield", label: "Went to bed" },
+          { demo: "life.wake", kind: "timefield", label: "Woke up" },
+          { demo: "life.quality", kind: "quality", label: "How well you slept" },
+        ],
+      },
+      {
+        id: "movement",
+        heading: "Movement",
+        icon: "Activity",
+        variant: "section",
+        columns: true,
+        fields: [
+          { demo: "life.exercise", kind: "number", label: "Exercise (min)", unit: "min", placeholder: "Not recorded" },
+          { demo: "life.water", kind: "number", label: "Water (L)", unit: "L", placeholder: "Not recorded" },
+        ],
+      },
+    ],
+    goals: [
+      {
+        id: "goals",
+        heading: "Goals you're working on",
+        hint: "Update the ones you worked on; the rest can wait.",
+        variant: "section",
+        fields: [
+          { demo: "goals.reading", kind: "stepper", label: "New total", unit: "of 3 chapters" },
+          { demo: "goals.link", kind: "toggle", label: "Worked on this" },
+        ],
+      },
+    ],
+    habit: [
+      {
+        id: "habits",
+        heading: "Habits",
+        hint: "Connected habits fill in from what you record.",
+        variant: "section",
+        fields: [
+          { demo: "habit.study", kind: "readout", label: "Daily study", hint: "Done from your journal" },
+          { demo: "habit.news", kind: "toggle", label: "Read the newspaper" },
+        ],
+      },
+    ],
+  },
+};
+
+const JOURNAL: ReplicaSchema = {
+  title: "New entry",
+  subtitleDate: "journal.date",
+  save: { demo: "journal.save", label: "Save entry" },
+  body: [
+    { id: "date", heading: "Date", variant: "bare", columns: true, fields: [{ demo: "journal.date", kind: "date", label: "Date" }] },
+    { id: "study", heading: "Study", variant: "section", fields: [{ demo: "study.rows", kind: "studyRows", label: "Study by subject" }] },
+    topicsGroup,
+    {
+      id: "notes",
+      heading: "Notes",
+      variant: "section",
+      fields: [
+        { demo: "journal.highlight", kind: "text", placeholder: "One line that captures the day" },
+        { demo: "journal.reflection", kind: "textarea", placeholder: "How did today really go?" },
+      ],
+    },
+  ],
+};
+
+const GOALS: ReplicaSchema = {
+  title: "New goal",
+  subtitle: "Name it, say what feeds it, and when it's due.",
+  save: { demo: "goals.save", label: "Add goal" },
+  body: [
+    {
+      id: "the-goal",
+      heading: "The goal",
+      variant: "section",
+      fields: [
+        { demo: "goal.name", kind: "text", label: "Name", placeholder: "e.g. 45 hours of study this week", required: true },
+        { demo: "goal.priority", kind: "segmented", label: "Priority", options: [{ value: "High", label: "High" }, { value: "Medium", label: "Medium" }, { value: "Low", label: "Low" }] },
+      ],
+    },
+    {
+      id: "measured",
+      heading: "How it's measured",
+      variant: "section",
+      fields: [
+        { demo: "goal.metric", kind: "select", label: "What feeds it", options: GOAL_METRICS },
+        { demo: "goal.target", kind: "number", label: "Target", unit: "hrs", width: "half" },
+        { demo: "goal.unit", kind: "text", label: "Unit", placeholder: "hrs", width: "half" },
+      ],
+    },
+    {
+      id: "when",
+      heading: "When",
+      variant: "section",
+      columns: true,
+      fields: [
+        { demo: "goal.horizon", kind: "select", label: "Horizon", options: [{ value: "Weekly", label: "Weekly" }, { value: "Monthly", label: "Monthly" }, { value: "Long-term", label: "Long-term" }] },
+        { demo: "goal.deadline", kind: "date", label: "Target date", hint: "Optional." },
+      ],
+    },
+    { id: "reading", heading: "Reading right now", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", label: "Reading", format: "text" }] },
+  ],
+};
+
+const HABITS: ReplicaSchema = {
+  title: "Create a habit",
+  subtitle: "Name it, choose how it's tracked, and it keeps itself from then on.",
+  save: { demo: "habit.save", label: "Create habit" },
+  body: [
+    { id: "name", heading: "Habit name", variant: "section", fields: [{ demo: "habit.name", kind: "text", placeholder: "Name the habit", hint: "A short name you'll recognise at a glance.", required: true }] },
+    {
+      id: "tracked",
+      heading: "How it's tracked",
+      variant: "section",
+      fields: [
+        { demo: "habit.tracking", kind: "segmented", label: "How it's tracked", options: [{ value: "auto", label: "Automatic" }, { value: "hybrid", label: "Hybrid" }, { value: "manual", label: "Manual" }] },
+        { demo: "habit.source", kind: "select", label: "Where it reads from", options: [{ value: "journal", label: "Daily Journal" }, { value: "life", label: "My Health" }, { value: "revision", label: "Revision" }, { value: "roadmap", label: "Roadmap" }] },
+        { demo: "habit.metric", kind: "select", label: "What counts", options: [{ value: "studyHours", label: "Hours studied" }, { value: "topicsCompleted", label: "Topics finished" }, { value: "revisionPasses", label: "Topics revised" }] },
+        { demo: "habit.target", kind: "number", label: "Target for the day", unit: "hours" },
+      ],
+    },
+    {
+      id: "when",
+      heading: "When it's due",
+      variant: "section",
+      fields: [{ demo: "habit.schedule", kind: "segmented", label: "When it's due", options: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Chosen days" }, { value: "weekly", label: "Days a week" }] }],
+    },
+    { id: "preview", heading: "Preview from your records", variant: "well", fields: [{ demo: "habit.preview", kind: "readout", label: "Preview", format: "text" }] },
+  ],
+};
+
+const ROADMAP: ReplicaSchema = {
+  title: "New weekly plan",
+  subtitle: "Only the period is needed. Everything else can wait.",
+  save: { demo: "roadmap.save", label: "Create plan" },
+  body: [
+    {
+      id: "when",
+      heading: "When",
+      variant: "section",
+      fields: [
+        { demo: "plan.start", kind: "date", label: "First day of the week" },
+        { demo: "plan.window", kind: "readout", label: "Runs", format: "text" },
+      ],
+    },
+    {
+      id: "the-plan",
+      heading: "The plan",
+      variant: "section",
+      fields: [
+        { demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish Sociology Unit 1" },
+        { demo: "plan.focus", kind: "textarea", label: "Focus", placeholder: "What this week is mainly about" },
+        { demo: "plan.objectives", kind: "chips", label: "Objectives" },
+        { demo: "plan.milestones", kind: "chips", label: "Milestones" },
+      ],
+    },
+  ],
+};
+
+const SUBJECTS_SCHEMA: ReplicaSchema = {
+  title: "Subject Progress",
+  save: { demo: "subject.save", label: "Add subject" },
+  body: [
+    {
+      id: "subject",
+      heading: "New subject",
+      hint: "Add a subject, then fill in its topics from the card.",
+      variant: "section",
+      columns: true,
+      fields: [
+        { demo: "subject.name", kind: "text", label: "Name", placeholder: "e.g. Internal Security", required: true },
+        { demo: "subject.paper", kind: "select", label: "Paper", options: [{ value: "GS1", label: "General Studies I" }, { value: "GS2", label: "General Studies II" }, { value: "GS3", label: "General Studies III" }, { value: "GS4", label: "Ethics (GS IV)" }] },
+      ],
+    },
+    {
+      id: "topics",
+      heading: "Topics",
+      hint: "Add a topic, then set its status as you study.",
+      variant: "section",
+      fields: [
+        { demo: "subject.topic", kind: "text", placeholder: "Add a topic…" },
+        { demo: "subject.status", kind: "segmented", label: "Status", options: [{ value: "untouched", label: "Untouched" }, { value: "learning", label: "Learning" }, { value: "revised", label: "Revised" }, { value: "mastered", label: "Mastered" }] },
+        { demo: "subject.confidence", kind: "readout", label: "Confidence", format: "percent" },
+      ],
+    },
+  ],
+};
+
+const REVISION: ReplicaSchema = {
+  title: "Revision",
+  save: { demo: "revision.record", label: "Recalled" },
+  body: [
+    {
+      id: "due",
+      heading: "Due today",
+      hint: "Tick what you actually revised — saving reschedules it.",
+      variant: "section",
+      fields: [
+        { demo: "revision.topic", kind: "readout", label: "Topic", format: "text" },
+        { demo: "revision.result", kind: "segmented", label: "Result", options: [{ value: "recalled", label: "Recalled" }, { value: "forgot", label: "Didn't stick" }] },
+        { demo: "revision.next", kind: "readout", label: "Next due", format: "text" },
+      ],
+    },
+  ],
+};
+
+const LIFE: ReplicaSchema = {
+  title: "Log the day",
+  subtitle: "Fill in what you know. Empty boxes are saved as not recorded, never as zero.",
+  save: { demo: "life.save", label: "Save" },
+  body: [
+    {
+      id: "sleep",
+      heading: "Sleep",
+      icon: "Moon",
+      variant: "section",
+      fields: [
+        { demo: "life.bedtime", kind: "timefield", label: "Went to bed" },
+        { demo: "life.wake", kind: "timefield", label: "Woke up" },
+        { demo: "life.asleep", kind: "number", label: "Time asleep, if different (h)", unit: "h", placeholder: "Not recorded" },
+        { demo: "life.quality", kind: "quality", label: "How well you slept" },
+      ],
+    },
+    {
+      id: "movement",
+      heading: "Movement",
+      icon: "Activity",
+      variant: "section",
+      columns: true,
+      fields: [
+        { demo: "life.exercise", kind: "number", label: "Exercise (min)", unit: "min", placeholder: "Not recorded" },
+        { demo: "life.water", kind: "number", label: "Water (L)", unit: "L", placeholder: "Not recorded" },
+      ],
+    },
+  ],
+};
+
+const SLEEP: ReplicaSchema = {
+  title: "How did you sleep?",
+  subtitle: "Last night's bedtime and wake-up, before the day starts.",
+  save: { demo: "sleep.save", label: "Save and start my day" },
+  body: [
+    {
+      id: "times",
+      heading: "Your night",
+      variant: "section",
+      fields: [
+        { demo: "sleep.bedtime", kind: "timefield", label: "Last night · Went to bed" },
+        { demo: "sleep.wake", kind: "timefield", label: "Today morning · Woke up" },
+        { demo: "sleep.duration", kind: "readout", label: "Time in bed", format: "text" },
+      ],
+    },
+    {
+      id: "asleep",
+      heading: "Did you fall asleep later?",
+      hint: "Enter actual time asleep if you were awake for part of the night.",
+      variant: "well",
+      fields: [{ demo: "sleep.asleep", kind: "number", label: "Actual time asleep (hours)", unit: "h", placeholder: "e.g. 6.5" }],
+    },
+  ],
+};
+
+const MOCKS: ReplicaSchema = {
+  title: "Log a mock test",
+  subtitle: "Capture section-wise detail to unlock the full analytics.",
+  save: { demo: "mock.save", label: "Save mock" },
+  body: [
+    {
+      id: "test",
+      heading: "The test",
+      variant: "section",
+      columns: true,
+      fields: [
+        { demo: "mock.name", kind: "text", label: "Test name", placeholder: "e.g. Prelims GS FLT #14", required: true },
+        { demo: "mock.type", kind: "select", label: "Type", options: [{ value: "Prelims GS", label: "Prelims GS" }, { value: "Prelims CSAT", label: "Prelims CSAT" }, { value: "Mains GS", label: "Mains GS" }] },
+      ],
+    },
+    {
+      id: "section",
+      heading: "Section breakdown",
+      variant: "section",
+      columns: true,
+      fields: [
+        { demo: "mock.attempted", kind: "number", label: "Attempted" },
+        { demo: "mock.correct", kind: "number", label: "Correct" },
+        { demo: "mock.score", kind: "readout", label: "Score", format: "text" },
+      ],
+    },
+  ],
+};
+
+const CURRENT_AFFAIRS: ReplicaSchema = {
+  title: "Add note",
+  save: { demo: "ca.save", label: "Save" },
+  body: [
+    {
+      id: "note",
+      heading: "The note",
+      variant: "section",
+      fields: [
+        { demo: "ca.title", kind: "text", label: "Headline", placeholder: "What happened?", required: true },
+        { demo: "ca.summary", kind: "textarea", label: "Summary", placeholder: "Why it matters for the exam…" },
+        { demo: "ca.category", kind: "select", label: "Category", options: [{ value: "Economy", label: "Economy" }, { value: "Polity", label: "Polity" }, { value: "Environment", label: "Environment" }] },
+        { demo: "ca.tags", kind: "chips", label: "Tags" },
+        { demo: "ca.prelims", kind: "checkbox", label: "Prelims" },
+      ],
+    },
+  ],
+};
+
+const LIBRARY: ReplicaSchema = {
+  title: "Add a book",
+  save: { demo: "book.save", label: "Save" },
+  body: [
+    {
+      id: "book",
+      heading: "The book",
+      variant: "section",
+      fields: [
+        { demo: "book.title", kind: "text", label: "Title", placeholder: "e.g. Indian Polity", required: true },
+        { demo: "book.author", kind: "text", label: "Author", placeholder: "e.g. M. Laxmikanth" },
+        { demo: "book.total", kind: "number", label: "Total pages", width: "half" },
+        { demo: "book.current", kind: "number", label: "Current page", hint: "Use 0 if you haven't started reading.", width: "half" },
+      ],
+    },
+  ],
+};
+
+const MISTAKES: ReplicaSchema = {
+  title: "Log a mistake",
+  subtitle: "Enter a topic or the question. Add the correction when you know it.",
+  save: { demo: "mistake.save", label: "Save mistake" },
+  body: [
+    {
+      id: "mistake",
+      heading: "The mistake",
+      variant: "section",
+      fields: [
+        { demo: "mistake.subject", kind: "select", label: "Subject", options: SUBJECTS },
+        { demo: "mistake.category", kind: "select", label: "Error category", options: [{ value: "Conceptual", label: "Conceptual" }, { value: "Factual", label: "Factual" }, { value: "Careless", label: "Careless" }] },
+        { demo: "mistake.topic", kind: "text", label: "Topic", placeholder: "e.g. Anti-Defection Law" },
+        { demo: "mistake.correct", kind: "text", label: "Correct answer", placeholder: "The right answer" },
+        { demo: "mistake.explanation", kind: "textarea", label: "Explanation / takeaway", placeholder: "Why the correct answer is right — and how you'll remember it." },
+      ],
+    },
+  ],
+};
+
+const DIARY: ReplicaSchema = {
+  title: "Personal Diary",
+  subtitle: "It saves as you type, and nothing here is read by anything else.",
+  save: { demo: "diary.status", label: "Saved" },
+  body: [
+    {
+      id: "entry",
+      heading: "Your entry",
+      variant: "bare",
+      fields: [
+        { demo: "diary.title", kind: "text", placeholder: "Title (optional)" },
+        { demo: "diary.body", kind: "textarea", placeholder: "Write whatever is on your mind. Only you can read this." },
+        { demo: "diary.tags", kind: "chips", label: "Tags" },
+      ],
+    },
+  ],
+};
+
+const PERFORMANCE_REVIEW: ReplicaSchema = {
+  title: "Weekly review",
+  subtitle: "The figures are gathered for you; you answer six questions.",
+  save: { demo: "review.save", label: "Complete review" },
+  body: [
+    { id: "figures", heading: "Figures", variant: "well", fields: [{ demo: "review.figures", kind: "readout", label: "Figures", format: "text" }] },
+    {
+      id: "reflection",
+      heading: "Your reflection",
+      variant: "section",
+      fields: [
+        { demo: "review.well", kind: "textarea", label: "What went well?", placeholder: "Kept to the morning revision every day." },
+        { demo: "review.change", kind: "textarea", label: "What will you change?", placeholder: "Phone in another room after 9 PM." },
+      ],
+    },
+  ],
+};
+
+const COACH: ReplicaSchema = {
+  title: "A suggestion",
+  subtitle: "Worked out by fixed rules from your records, with the evidence.",
+  save: { demo: "coach.apply", label: "Apply changes" },
+  body: [
+    {
+      id: "suggestion",
+      heading: "Economy has had no study time for two weeks",
+      variant: "section",
+      fields: [
+        { demo: "coach.evidence", kind: "readout", label: "The evidence", format: "text" },
+        { demo: "coach.change", kind: "readout", label: "If you apply it", format: "text" },
+      ],
+    },
+  ],
+};
+
+const KNOWLEDGE_GRAPH: ReplicaSchema = {
+  title: "Connect topics",
+  save: { demo: "graph.link", label: "Create link" },
+  body: [
+    {
+      id: "link",
+      heading: "Link to a topic",
+      variant: "section",
+      fields: [
+        { demo: "graph.topic", kind: "readout", label: "Topic", format: "text" },
+        { demo: "graph.search", kind: "text", placeholder: "Search topics to link…" },
+        { demo: "graph.target", kind: "readout", label: "Linked to", format: "text" },
+      ],
+    },
+  ],
+};
+
+const FEEDBACK: ReplicaSchema = {
+  title: "Help & feedback",
+  subtitle: "A bug, an idea, a question — with a screenshot if it helps.",
+  save: { demo: "feedback.send", label: "Send to the team" },
+  body: [
+    {
+      id: "message",
+      heading: "What it's about",
+      variant: "section",
+      fields: [
+        { demo: "feedback.topic", kind: "segmented", label: "What it's about", options: [{ value: "bug", label: "Bug report" }, { value: "feature", label: "Feature request" }, { value: "suggestion", label: "Suggestion" }] },
+        { demo: "feedback.message", kind: "textarea", label: "Your message", placeholder: "It would help if the Roadmap could…" },
+        { demo: "feedback.details", kind: "toggle", label: "Include technical details" },
+      ],
+    },
+  ],
+};
+
+const PRODUCT_REVIEW: ReplicaSchema = {
+  title: "Review DoOrDie",
+  subtitle: "Rate the app, say what helped, and choose what may be shared.",
+  save: { demo: "product.send", label: "Send review" },
+  body: [
+    {
+      id: "rating",
+      heading: "Your rating",
+      variant: "section",
+      fields: [
+        { demo: "product.rating", kind: "rating", label: "Your rating" },
+        { demo: "product.headline", kind: "text", label: "A headline", placeholder: "Finally, one place for my whole preparation" },
+        { demo: "product.public", kind: "toggle", label: "Public student testimonial" },
+      ],
+    },
+  ],
+};
+
+export const REPLICAS: Record<WalkthroughId, ReplicaSchema> = {
+  "daily-capture": DAILY_CAPTURE,
+  journal: JOURNAL,
+  goals: GOALS,
+  habits: HABITS,
+  roadmap: ROADMAP,
+  subjects: SUBJECTS_SCHEMA,
+  revision: REVISION,
+  life: LIFE,
+  sleep: SLEEP,
+  mocks: MOCKS,
+  "current-affairs": CURRENT_AFFAIRS,
+  library: LIBRARY,
+  mistakes: MISTAKES,
+  diary: DIARY,
+  "performance-review": PERFORMANCE_REVIEW,
+  coach: COACH,
+  "knowledge-graph": KNOWLEDGE_GRAPH,
+  feedback: FEEDBACK,
+  "product-review": PRODUCT_REVIEW,
+};

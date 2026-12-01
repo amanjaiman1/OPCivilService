@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -66,9 +66,26 @@ function loadGoogleTags(includeTagManager: boolean) {
   }
 }
 
-/** Sends an event if analytics is on and allowed; otherwise does nothing. */
+/** Tag Manager has been loaded in this document, which only happens after consent on a public page. */
+const tagManagerLoaded = () => typeof document !== "undefined" && Boolean(document.getElementById(GTM_ID));
+
+/** Where the visitor is, without the #fragment: an email link's tokens live there and must never be sent. */
+const pageLocation = () => `${window.location.origin}${window.location.pathname}${window.location.search}`;
+
+/**
+ * Sends an event if analytics is on and allowed; otherwise does nothing.
+ *
+ * Two destinations, each only after consent: direct GA4 (when
+ * NEXT_PUBLIC_GA_MEASUREMENT_ID is set) through gtag, and Tag Manager (on the
+ * public site) as a dataLayer event its Custom Event triggers can use. Until
+ * now events went to GA4 only, so with Tag Manager alone (production today)
+ * no click, tool use or sign-up was ever recorded. Parameters are names and
+ * paths of public pages and buttons, never anything a visitor typed.
+ */
 export function track(event: string, params: Record<string, string | number> = {}) {
-  if (!GA_ID || typeof window === "undefined" || !window.gtag) return;
+  if (typeof window === "undefined") return;
+  if (tagManagerLoaded()) window.dataLayer?.push({ event, ...params });
+  if (!GA_ID || !window.gtag) return;
   if ((window as unknown as Record<string, boolean>)[disableFlag]) return;
   window.gtag("event", event, params);
 }
@@ -101,10 +118,25 @@ export function Analytics({ includeTagManager = false }: { includeTagManager?: b
     if (enabled && choice === "granted") loadGoogleTags(includeTagManager);
   }, [choice, enabled, includeTagManager]);
 
+  // Page views. Direct GA4 gets one for every page, first included. Tag
+  // Manager counts the first page itself when it loads (its Initialization
+  // and All Pages triggers), so it gets `virtual_page_view` only for pages
+  // opened afterwards without a reload; fire the GA4 page_view tag in the
+  // container on that event, or on History Change, not both
+  // (docs/seo-transformation/SEO_MONITORING_GUIDE.md).
+  const lastTagManagerPath = useRef<string | null>(null);
   useEffect(() => {
     if (choice !== "granted") return;
-    track("page_view", { page_location: window.location.href, page_path: pathname, page_title: document.title });
-  }, [choice, pathname]);
+    const page = { page_location: pageLocation(), page_path: pathname, page_title: document.title };
+    if (GA_ID && window.gtag && !(window as unknown as Record<string, boolean>)[disableFlag]) {
+      window.gtag("event", "page_view", page);
+    }
+    if (!includeTagManager) return;
+    if (lastTagManagerPath.current !== null && lastTagManagerPath.current !== pathname && tagManagerLoaded()) {
+      window.dataLayer?.push({ event: "virtual_page_view", ...page });
+    }
+    lastTagManagerPath.current = pathname;
+  }, [choice, pathname, includeTagManager]);
 
   // Any element with data-track="name" reports a click as cta_click.
   useEffect(() => {

@@ -16,6 +16,13 @@ export const MISTAKE_CATEGORIES: MistakeCategory[] = [
   "Careless",
 ];
 
+/**
+ * Days until the next review of a mistake, by how many times in a row it was
+ * answered right: a miss brings it back tomorrow, then 3, 7, 16 and 35 days.
+ * Three right in a row marks it mastered (store.reviewMistake).
+ */
+export const MISTAKE_INTERVALS = [1, 3, 7, 16, 35];
+
 /** Short labels for compact UI (matrix headers, chips). */
 export const CATEGORY_SHORT: Record<MistakeCategory, string> = {
   Conceptual: "Concept",

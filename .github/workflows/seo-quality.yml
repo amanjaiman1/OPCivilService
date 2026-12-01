@@ -1,0 +1,167 @@
+name: SEO quality
+
+# Three read-only checks of what search engines see:
+#
+#   local-build  Every pull request (and push to main) that touches the public
+#                site: type check, lint, unit tests, then a production build
+#                with a placeholder domain and the mock Supabase, audited page
+#                by page (scripts/seo-audit.mjs --mode local). A failure here
+#                is a regression to fix before merging.
+#   preview      When Vercel reports a successful preview deployment: the
+#                preview must not be indexable (Vercel Authentication, or
+#                noindex everywhere with crawling blocked).
+#   production   Daily and on demand: the live site as served, including the
+#                www and http variants, robots.txt, the sitemap and every page
+#                in it, then mobile Lighthouse. A failure emails the repository
+#                owner (GitHub's default for scheduled runs) with the report
+#                attached to the run.
+#
+# Nothing here submits a form, signs in, writes to Supabase or needs a secret.
+# To make the local-build job required before merging, add it under Settings →
+# Branches → Branch protection rules → Require status checks (owner action).
+
+on:
+  pull_request:
+    paths:
+      - "src/app/**"
+      - "src/components/marketing/**"
+      - "src/components/seo/**"
+      - "src/components/auth/**"
+      - "src/lib/seo/**"
+      - "src/lib/negative-marking.ts"
+      - "src/lib/platform/public-content.ts"
+      - "src/content/**"
+      - "public/**"
+      - "next.config.mjs"
+      - "vercel.json"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/seo-audit.mjs"
+      - "scripts/seo/**"
+      - "scripts/seo-lighthouse.mjs"
+      - "scripts/mock-supabase.mjs"
+      - "tests/seo-*.test.ts"
+      - ".github/workflows/seo-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/app/**"
+      - "src/components/marketing/**"
+      - "src/components/seo/**"
+      - "src/components/auth/**"
+      - "src/lib/seo/**"
+      - "src/lib/negative-marking.ts"
+      - "src/lib/platform/public-content.ts"
+      - "src/content/**"
+      - "public/**"
+      - "next.config.mjs"
+      - "vercel.json"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/seo-audit.mjs"
+      - "scripts/seo/**"
+      - "scripts/seo-lighthouse.mjs"
+      - "scripts/mock-supabase.mjs"
+      - "tests/seo-*.test.ts"
+      - ".github/workflows/seo-quality.yml"
+  deployment_status:
+  schedule:
+    # 03:30 UTC is 09:00 in India.
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site to audit in production mode"
+        default: "https://itsdoordie.site"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-quality-${{ github.event_name }}-${{ github.ref }}-${{ github.event.deployment.id || '' }}
+  cancel-in-progress: true
+
+jobs:
+  local-build:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests (sitemap, canonical origin, social cards, analytics and the rest)
+        run: npm test
+      - name: SEO audit of a production build
+        run: npm run seo:audit:local -- --out seo-report/local.md --json seo-report/local.json --links seo-report/links.md
+      - name: Add the report to the run summary
+        if: always()
+        run: |
+          if [ -f seo-report/local.md ]; then cat seo-report/local.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seo-local-report
+          path: seo-report/
+          retention-days: 14
+
+  preview:
+    if: >-
+      github.event_name == 'deployment_status' &&
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment != 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The preview must not be indexable
+        env:
+          PREVIEW_URL: ${{ github.event.deployment_status.environment_url }}
+        run: npm run seo:audit:preview -- --url "$PREVIEW_URL" --out seo-report/preview.md --json seo-report/preview.json
+      - if: always()
+        run: |
+          if [ -f seo-report/preview.md ]; then cat seo-report/preview.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+  production:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_TO_AUDIT: ${{ github.event.inputs.url || 'https://itsdoordie.site' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Production SEO audit (read-only)
+        run: npm run seo:audit:production -- --url "$SITE_TO_AUDIT" --out seo-report/production.md --json seo-report/production.json --links seo-report/links.md
+      - name: Mobile Lighthouse (lab)
+        if: always()
+        run: npm run seo:lighthouse -- --url "$SITE_TO_AUDIT" --runs 3 --out seo-report/lighthouse.md --json seo-report/lighthouse.json
+      - name: Add the reports to the run summary
+        if: always()
+        run: |
+          for f in seo-report/production.md seo-report/lighthouse.md; do
+            if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seo-production-report
+          path: seo-report/
+          retention-days: 30

@@ -5,8 +5,8 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { createBlankAccount, createAccountTemplate, type AccountSetup } from "./seed";
 import { accountStorage, STORE_KEY, writeAppearance } from "./account/scope";
 import { normalizeProfile, normalizeSnapshot } from "./account/normalize";
-import { toISODate, fromISODate, uid } from "./utils";
-import { applyRevision, newRevisionItem, resolveTopicId, withPass, withPassOrigin } from "./revision";
+import { toISODate, uid } from "./utils";
+import { applyRevision, resolveTopicId, withPassOrigin } from "./revision";
 import {
   type ThemeMode,
   DEFAULT_THEME_MODE,
@@ -45,6 +45,9 @@ import {
   withStatus,
 } from "./roadmap";
 import { completedTopicsOf, customTopicId, normName, resolveCompletedTopics } from "./topics";
+import { STATUS_CONF, creditTopics, maxStatus, statusFromConfidence } from "./topic-credit";
+import { creditFinishedTopics, journalRevisionChanges, queueFinishedTopics } from "./journal-effects";
+import { MISTAKE_INTERVALS } from "./mistakes";
 import {
   type NotifySettings,
   type NotifyState,
@@ -539,58 +542,8 @@ export function lastHydrationFailed(): boolean {
   return hydrationFailed;
 }
 
-const MISTAKE_INTERVALS = [1, 3, 7, 16, 35];
-
-const STATUS_CONF: Record<TopicStatus, number> = {
-  untouched: 10,
-  learning: 40,
-  revised: 68,
-  mastered: 92,
-};
-const STATUS_RANK: Record<TopicStatus, number> = {
-  untouched: 0,
-  learning: 1,
-  revised: 2,
-  mastered: 3,
-};
-function statusFromConfidence(c: number): TopicStatus {
-  if (c >= 80) return "mastered";
-  if (c >= 55) return "revised";
-  if (c >= 25) return "learning";
-  return "untouched";
-}
-function maxStatus(a: TopicStatus, b: TopicStatus): TopicStatus {
-  return STATUS_RANK[a] >= STATUS_RANK[b] ? a : b;
-}
-
-/**
- * Credits a set of syllabus topics with one revision each — the same +6
- * confidence, `revisionCount` bump and upward-only status ratchet that
- * `reviseTopic` applies to a single topic. Shared so that reviewing from the
- * Revision page and reviewing via a journal entry treat the syllabus identically.
- */
-function creditTopics(subjects: Subject[], topicIds: string[], date = toISODate(new Date())): Subject[] {
-  if (!topicIds.length) return subjects;
-  const wanted = new Set(topicIds);
-  return subjects.map((sub) =>
-    !sub.topics.some((t) => wanted.has(t.id))
-      ? sub
-      : {
-          ...sub,
-          topics: sub.topics.map((t) => {
-            if (!wanted.has(t.id)) return t;
-            const confidence = Math.min(100, t.confidence + 6);
-            return {
-              ...t,
-              revisionCount: t.revisionCount + 1,
-              lastTouched: !t.lastTouched || t.lastTouched < date ? date : t.lastTouched,
-              confidence,
-              status: maxStatus(t.status, statusFromConfidence(confidence)),
-            };
-          }),
-        },
-  );
-}
+// The syllabus credit rules live in topic-credit.ts, shared with the
+// walkthroughs' worked examples; the mistake ladder in mistakes.ts.
 
 /** Adds `date` to a sorted, duplicate-free list of dates. */
 function withDate(list: ISODate[] | undefined, date: ISODate): ISODate[] {
@@ -599,32 +552,6 @@ function withDate(list: ISODate[] | undefined, date: ISODate): ISODate[] {
   return [...set].sort();
 }
 
-/** Journal passes advance the queue once per day. Backfills keep the latest schedule. */
-function journalRevisionChanges(entry: JournalEntry, revisions: RevisionItem[], subjects: Subject[]) {
-  const linked = new Map((entry.revisionSessions ?? []).flatMap((session) =>
-    session.revisionItemId ? [[session.revisionItemId, session] as const] : [],
-  ));
-  if (!linked.size) return { advanced: 0, revisions, subjects };
-  const credited: string[] = [];
-  let advanced = 0;
-  const next = revisions.map((item) => {
-    const session = linked.get(item.id);
-    if (!session || item.lastRevised === entry.date || item.passes?.includes(entry.date)) return item;
-    const remembered = session.recalled !== false;
-    const topicId = remembered ? resolveTopicId(item, subjects) : null;
-    if (topicId) credited.push(topicId);
-    advanced++;
-    const reviewed = item.lastRevised && item.lastRevised > entry.date
-      ? { ...item, passes: withPass(item, entry.date) }
-      : applyRevision(item, remembered, fromISODate(entry.date));
-    return withPassOrigin(reviewed, entry.date, "journal");
-  });
-  return {
-    advanced,
-    revisions: advanced ? next : revisions,
-    subjects: creditTopics(subjects, credited, entry.date),
-  };
-}
 
 export const useChronicle = create<ChronicleState>()(
   persist(
@@ -821,57 +748,16 @@ export const useChronicle = create<ChronicleState>()(
         /* ── syllabus: newly finished topics are at least "learning" ─ */
         const already = new Set(previousTopics.flatMap((completion) => completion.topicId ? [completion.topicId] : []));
         const fresh = completedTopicsOf(saved).filter((c) => c.topicId && !already.has(c.topicId));
-        let subjects = resolved.subjects;
-        if (fresh.length) {
-          const ids = new Set(fresh.map((c) => c.topicId!));
-          subjects = subjects.map((sub) =>
-            !sub.topics.some((t) => ids.has(t.id))
-              ? sub
-              : {
-                  ...sub,
-                  topics: sub.topics.map((t) => {
-                    if (!ids.has(t.id)) return t;
-                    const status = maxStatus(t.status, "learning");
-                    if (status !== t.status) result.topicsCredited++;
-                    return {
-                      ...t,
-                      status,
-                      confidence: status !== t.status ? Math.max(t.confidence, STATUS_CONF.learning) : t.confidence,
-                      lastTouched:
-                        !t.lastTouched || t.lastTouched < saved.date ? saved.date : t.lastTouched,
-                    };
-                  }),
-                },
-          );
-        }
+        const credit = creditFinishedTopics(resolved.subjects, fresh, saved.date);
+        const subjects = credit.subjects;
+        result.topicsCredited = credit.credited;
 
         /* ── revision queue: canonical identity, with legacy name fallback ─ */
         let revisions = s.revisions;
         if (scheduleRevision && fresh.length) {
-          const queued = new Set(revisions.map((item) => resolveTopicId(item, subjects)).filter(Boolean));
-          const added: RevisionItem[] = [];
-          revisions = revisions.map((item) => {
-            const topicId = item.topicId ?? resolveTopicId(item, subjects);
-            return topicId && !item.topicId && fresh.some((completion) => completion.topicId === topicId)
-              ? { ...item, topicId }
-              : item;
-          });
-          for (const completion of fresh) {
-            const subject = subjects.find((candidate) => candidate.id === completion.subjectId);
-            const topic = subject?.topics.find((candidate) => candidate.id === completion.topicId);
-            if (!subject || !topic || queued.has(topic.id)) continue;
-            queued.add(topic.id);
-            const first = fromISODate(saved.date);
-            first.setDate(first.getDate() + 1);
-            added.push({
-              ...newRevisionItem(subject.id, topic.name, fromISODate(saved.date)),
-              id: `rev_topic_${topic.id}`,
-              topicId: topic.id,
-              nextDue: toISODate(first) < today ? today : toISODate(first),
-            });
-          }
-          result.revisionsScheduled = added.length;
-          revisions = [...revisions, ...added].sort((a, b) => a.nextDue.localeCompare(b.nextDue));
+          const queue = queueFinishedTopics(revisions, subjects, fresh, saved.date, today);
+          revisions = queue.revisions;
+          result.revisionsScheduled = queue.scheduled;
         }
         const passes = journalRevisionChanges(saved, revisions, subjects);
         result.revisionsAdvanced = passes.advanced;
@@ -2130,11 +2016,16 @@ export const useChronicle = create<ChronicleState>()(
           if (!state.notifyLog || typeof state.notifyLog.lastSentAt !== "object") {
             useChronicle.setState({ notifyLog: EMPTY_DELIVERY_LOG });
           }
+          // A theme this version no longer has (one of the four retired on
+          // 1 December 2026, or anything else unknown) is replaced in the
+          // store too, so the Appearance picker shows the theme on screen and
+          // the account syncs it.
+          if (!isThemeMode(state.themeMode)) useChronicle.setState({ themeMode: legacyThemeMode(state.themeMode) });
         }
         // Re-apply this account's appearance, and remember it for the next cold
         // start's pre-paint.
         if (state && typeof document !== "undefined") {
-          const mode = isThemeMode(state.themeMode) ? state.themeMode : DEFAULT_THEME_MODE;
+          const mode = isThemeMode(state.themeMode) ? state.themeMode : legacyThemeMode(state.themeMode);
           const reduced = state.reduceTransparency === true;
           applyThemeMode(mode);
           applyTransparency(reduced);

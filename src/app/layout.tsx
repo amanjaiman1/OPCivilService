@@ -2,7 +2,6 @@ import { THEME_SURFACES } from "@/lib/theme";
 import type { Metadata, Viewport } from "next";
 import { Comfortaa, Poppins } from "next/font/google";
 import "./globals.css";
-import "./emerald-liquid-glass.css";
 import { INDEXABLE, SITE, SITE_URL } from "@/lib/seo/config";
 import { PAGES } from "@/lib/seo/pages";
 
@@ -21,11 +20,15 @@ const comfortaa = Comfortaa({
   display: "swap",
 });
 
-/** Text face — body copy, labels, controls, tabular data. */
+/**
+ * Text face — body copy, labels, controls, tabular data. 400 to 700 only:
+ * nothing is set in 300 (secondary copy sits at 400, globals.css), and every
+ * weight listed here is a font file every page preloads.
+ */
 const poppins = Poppins({
   subsets: ["latin"],
   variable: "--font-sans",
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -137,7 +140,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-surface="lavender" suppressHydrationWarning>
+    // en-IN: the site is written for Indian aspirants, in Indian English, as
+    // og:locale (en_IN) and the structured data's inLanguage already say.
+    <html lang="en-IN" data-surface="lavender" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />

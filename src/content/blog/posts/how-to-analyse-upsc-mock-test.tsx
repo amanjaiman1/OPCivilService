@@ -114,6 +114,11 @@ export default function Body() {
         own data tells you whether your &ldquo;fifty-fifty&rdquo; guesses actually come out right half the time. Many
         people find they are worse than that, which is worth knowing.
       </p>
+      <p>
+        To check a paper&apos;s net score and the marks negatives cost, the free{" "}
+        <Link href={PAGES.negativeMarking.path}>UPSC negative marking calculator</Link> does the arithmetic for GS Paper
+        I and CSAT with the exact one-third rule.
+      </p>
 
       <h2 id="step-3">Step 3: Sort every mistake by type</h2>
       <p>
@@ -145,8 +150,10 @@ export default function Body() {
       <p>
         Keep each mistake: the question, your answer, the correct answer and a one-line explanation. A mistake notebook
         reviewed on a spaced schedule turns your wrong answers into the most targeted revision material you have. Our
-        guide to a <Link href={postPath("upsc-revision-schedule-spaced-repetition")}>spaced revision schedule</Link>{" "}
-        explains the timing.
+        guide to <Link href={postPath("upsc-mistake-notebook")}>keeping a UPSC mistake notebook</Link> sets out the
+        method, and the one on a{" "}
+        <Link href={postPath("upsc-revision-schedule-spaced-repetition")}>spaced revision schedule</Link> explains the
+        timing.
       </p>
 
       <h2 id="step-4">Step 4: Go section by section</h2>
@@ -224,10 +231,10 @@ export default function Body() {
         frequent comment. That comment is usually the single most valuable thing on the copy.
       </p>
       <p>
-        In DoOrDie, <Link href={`${PAGES.progress.path}#mocks`}>mock analytics</Link> does steps 1, 2, 4 and 7 for you
-        when you log a mock section by section: accuracy, marks lost to negatives, section-wise results and the trend
-        across mocks. The <Link href={`${PAGES.revision.path}#mistakes`}>mistake tracker</Link> covers step 3, with the
-        same six error types and scheduled reviews.
+        In DoOrDie, the <Link href={PAGES.mocks.path}>mock test tracker</Link> does steps 1, 2, 4 and 7 for you when
+        you log a mock section by section: accuracy, marks lost to negatives, section-wise results and the trend across
+        mocks. Its <Link href={`${PAGES.mocks.path}#mistakes`}>mistake notebook</Link> covers step 3, with the same six
+        error types and scheduled reviews.
       </p>
     </>
   );

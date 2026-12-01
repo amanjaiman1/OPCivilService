@@ -7,42 +7,52 @@
    Nothing in this file is secret.
    ════════════════════════════════════════════════════════════════ */
 
-/** An origin like `https://example.com`, from a value with or without a scheme. */
-function originOf(raw: string | undefined): string | null {
-  const value = raw?.trim();
-  if (!value) return null;
-  try {
-    return new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`).origin;
-  } catch {
-    return null;
-  }
-}
+import { resolveSite } from "./site-origin.mjs";
+
+/**
+ * Where this deployment says it lives, and whether it may be indexed. The
+ * rules are in site-origin.mjs, shared with next.config.mjs, which also
+ * stops a production build whose NEXT_PUBLIC_SITE_URL is unusable.
+ */
+const RESOLVED = resolveSite(process.env);
 
 /**
  * The one address every canonical URL, sitemap entry and social card points
- * at. Set `NEXT_PUBLIC_SITE_URL` to the primary domain (the one that does not
- * redirect). Without it, Vercel's production domain is used: the shortest
- * custom domain, or the vercel.app one.
+ * at: `NEXT_PUBLIC_SITE_URL` when set, otherwise https://itsdoordie.site on
+ * Vercel and http://localhost:3000 everywhere else.
  */
-export const SITE_URL =
-  originOf(process.env.NEXT_PUBLIC_SITE_URL) ??
-  originOf(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
-  "http://localhost:3000";
+export const SITE_URL = RESOLVED.origin;
 
 /**
  * Only the production deployment is indexed. Preview deployments and local
  * builds answer `noindex` everywhere and disallow crawling in robots.txt, so a
  * preview URL can never compete with the real site.
  */
-export const INDEXABLE = process.env.VERCEL_ENV
-  ? process.env.VERCEL_ENV === "production"
-  : process.env.NODE_ENV === "production" && Boolean(process.env.NEXT_PUBLIC_SITE_URL);
+export const INDEXABLE = RESOLVED.indexable;
+
+/** "production", "preview" or "local", for diagnostics. */
+export const DEPLOYMENT = RESOLVED.deployment;
 
 export const SITE = {
   name: "DoOrDie",
+  /**
+   * Other names people use for the site, for the WebSite structured data that
+   * Google reads for the site name in results. "DoOrDie" alone is also a common
+   * phrase, so the versions that say what it is come first.
+   */
+  alternateNames: ["DoOrDie UPSC", "DoOrDie UPSC Tracker"],
   tagline: "Your UPSC preparation, documented",
   description:
-    "DoOrDie is a free UPSC tracker for Civil Services preparation: a daily study journal, a topic-wise syllabus tracker, spaced revision, mock test analytics, goals and habits, in one private account.",
+    "DoOrDie is a free UPSC study tracker and preparation planner for Civil Services aspirants: a daily study journal, a topic-wise syllabus tracker, spaced revision, mock test analytics, goals and habits, in one private account.",
+  /** Who publishes it, as the Organization structured data and the About page say. */
+  publisherDescription:
+    "DoOrDie is an independent project that makes a free UPSC study tracker and preparation planner. It is not affiliated with UPSC or the Government of India.",
+  /**
+   * Official profiles of DoOrDie elsewhere (a verified social account, a store
+   * listing), for Organization `sameAs`. Only ever add a profile the owner
+   * controls and that says it is DoOrDie; an empty list is the honest answer.
+   */
+  sameAs: [] as string[],
   locale: "en_IN",
   language: "en-IN",
   /** Square brand mark, used by Organization structured data. */

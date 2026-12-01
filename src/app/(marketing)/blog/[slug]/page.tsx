@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { PAGES } from "@/lib/seo/pages";
 import { blogPosting } from "@/lib/seo/schema";
+import { socialImageFor } from "@/lib/seo/social-cards";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container, CtaBanner, Eyebrow, RelatedLinks } from "@/components/marketing/ui";
@@ -134,6 +135,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             description: post.description,
             published: post.published,
             updated: post.updated,
+            image: socialImageFor(path)?.url,
           })}
         />
       </article>

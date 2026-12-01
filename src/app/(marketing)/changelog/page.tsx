@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { INDEXABLE } from "@/lib/seo/config";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { PAGES } from "@/lib/seo/pages";
 import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
@@ -7,9 +9,20 @@ import { ChangelogEntryView } from "@/components/platform/changelog-entry";
 import { YouAskedList } from "@/components/platform/you-asked";
 
 const page = PAGES.changelog;
-export const metadata = pageMetadata(page);
 // Rebuilt at most every five minutes, and at once when an entry is published or changed.
 export const revalidate = 300;
+
+/**
+ * With no published entry the page is an empty shell, so it asks not to be
+ * indexed (and the sitemap leaves it out) until the first one appears. Only
+ * when the database said so: an answer that couldn't be had changes nothing.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const log = await getPublicChangelog(1);
+  const base = pageMetadata(page);
+  // Links are still followed on the real site; a preview or local build stays nofollow, like every page there.
+  return log.known && log.total === 0 ? { ...base, robots: { index: false, follow: INDEXABLE } } : base;
+}
 
 export default async function ChangelogPage() {
   const [log, asked] = await Promise.all([getPublicChangelog(50), getYouAsked(6)]);

@@ -5,6 +5,8 @@
    knowledge graph, habits and goals.
    ════════════════════════════════════════════════════════════════ */
 
+import type { WalkthroughRecords } from "./walkthroughs/types";
+
 export type ISODate = string; // "yyyy-mm-dd"
 export type Theme = "dark" | "light";
 
@@ -13,7 +15,7 @@ export type Theme = "dark" | "light";
  * with the account. Values older versions saved ("blue", "system") are read
  * by `legacyThemeMode` in lib/theme.ts.
  */
-export type ThemeMode = "light" | "dark" | "lavender" | "aurora-jade" | "royal-porcelain" | "dreamscape" | "emerald-liquid-glass";
+export type ThemeMode = "light" | "dark" | "lavender";
 
 /** How clock times are shown: "11:30 PM" or "23:30". */
 export type TimeFormat = "12h" | "24h";
@@ -927,6 +929,13 @@ export interface Profile {
    * so finishing it on the phone means the laptop doesn't show it again.
    */
   tourSeenAt?: ISODate;
+  /**
+   * Progress through each interactive walkthrough (lib/walkthroughs), one
+   * record per walkthrough, so finishing one never marks another as seen.
+   * Written only when one starts, is put off or is finished. Synced; when two
+   * devices disagree the merge keeps the further-along record.
+   */
+  walkthroughs?: WalkthroughRecords;
   /**
    * Whether the app sends a crash report on its own when something breaks.
    * Absent means yes. A report holds the error and the page's path, never

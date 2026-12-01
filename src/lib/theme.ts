@@ -16,10 +16,12 @@ import type { ThemeMode } from "./types";
    nearly solid, for anyone who finds see-through panels hard to read.
 
    Older versions also offered a separate Blue Glass theme, Auto, colour
-   palettes and a Liquid Glass material. Those are retired: Blue Glass
-   became Light, Auto resolves to whichever theme the device shows, and the
-   palette and material choices are dropped (`legacyThemeMode` and
-   `account/normalize.ts`).
+   palettes, a Liquid Glass material, and four more themes (Aurora Jade,
+   Royal Porcelain, Dreamscape and Emerald Liquid Glass, from 26 November
+   to 1 December 2026). Those are retired: Blue Glass became Light, Auto
+   resolves to whichever theme the device shows, the four themes open as
+   the default, Lavender, and the palette and material choices are dropped
+   (`legacyThemeMode` and `account/normalize.ts`).
 
    The colour values live as CSS variables in globals.css. The inline script
    in app/layout.tsx applies the saved theme before first paint, so a reload
@@ -33,10 +35,6 @@ export const THEME_SURFACES = {
   light: "white",
   dark: "black",
   lavender: "lavender",
-  "aurora-jade": "aurora-jade",
-  "royal-porcelain": "royal-porcelain",
-  dreamscape: "dreamscape",
-  "emerald-liquid-glass": "emerald-liquid-glass",
 } as const satisfies Record<ThemeMode, string>;
 
 export type Surface = (typeof THEME_SURFACES)[ThemeMode];
@@ -58,10 +56,6 @@ export const THEME_MODES: ThemeModeMeta[] = [
   { id: "light", label: "Light", hint: "Frosted glass on a soft sky blue" },
   { id: "dark", label: "Dark", hint: "Pure black, for the night" },
   { id: "lavender", label: "Lavender", hint: "Crisp white on a soft pastel glow" },
-  { id: "aurora-jade", label: "Aurora Jade", hint: "Mint glass and a fresh jade accent" },
-  { id: "royal-porcelain", label: "Royal Porcelain", hint: "Pearl white glass over warm champagne" },
-  { id: "dreamscape", label: "Dreamscape", hint: "Pink, orchid and periwinkle glass" },
-  { id: "emerald-liquid-glass", label: "Emerald Liquid Glass", hint: "Clear glass controls on pure white with emerald accents" },
 ];
 
 export function isThemeMode(v: unknown): v is ThemeMode {
@@ -81,8 +75,10 @@ export function systemPrefersDark(): boolean {
 /**
  * The theme a value saved by any version means today. Blue Glass was the
  * look Light now has; Auto becomes whichever theme this device shows; the
- * old five surfaces were one light and four dark ones. Nothing saved, or
- * something unrecognisable, is the default.
+ * old five surfaces were one light and four dark ones. The four retired
+ * themes ("aurora-jade", "royal-porcelain", "dreamscape",
+ * "emerald-liquid-glass"), nothing saved, or anything unrecognisable, is
+ * the default.
  */
 export function legacyThemeMode(saved: unknown, prefersDark = systemPrefersDark()): ThemeMode {
   if (isThemeMode(saved)) return saved;
@@ -98,8 +94,9 @@ export function themeModeFromSurface(surface: unknown): ThemeMode {
   return DEFAULT_THEME_MODE;
 }
 
+/** The surface a mode paints. A value no theme has (a retired one) paints the default's. */
 export function surfaceFor(mode: ThemeMode): Surface {
-  return THEME_SURFACES[mode];
+  return isThemeMode(mode) ? THEME_SURFACES[mode] : THEME_SURFACES[DEFAULT_THEME_MODE];
 }
 
 let easeTimer = 0;
@@ -132,14 +129,15 @@ export function applyTransparency(reduced: boolean, opts: { animate?: boolean } 
  * `animate` eases the change, for a switch the person just made.
  */
 export function applyThemeMode(mode: ThemeMode, opts: { animate?: boolean } = {}): Surface {
-  const surface = surfaceFor(mode);
+  const shown = isThemeMode(mode) ? mode : DEFAULT_THEME_MODE;
+  const surface = surfaceFor(shown);
   if (typeof document !== "undefined") {
     const root = document.documentElement;
     if (root.getAttribute("data-surface") !== surface) {
       if (opts.animate) easeAppearance(root);
       root.setAttribute("data-surface", surface);
     }
-    root.setAttribute("data-theme-mode", mode);
+    root.setAttribute("data-theme-mode", shown);
   }
   return surface;
 }

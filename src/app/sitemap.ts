@@ -1,33 +1,35 @@
 import type { MetadataRoute } from "next";
-import { absoluteUrl } from "@/lib/seo/config";
-import { ALL_PAGES, PAGES } from "@/lib/seo/pages";
-import { POSTS, postPath } from "@/content/blog";
-import { getPublicChangelog, getPublicReviews } from "@/lib/platform/public-content";
+import { sitemapEntries } from "@/lib/seo/sitemap";
+import { getAllPublicChangelog, getAllPublicReviews } from "@/lib/platform/public-content";
 
 /**
  * Every public, indexable page, at its canonical address, with the date its
- * content last changed. The app, the sign-in screens, the Admin Center and
- * the API are not listed: they are private and marked noindex. Published
- * changelog entries, and the reviews long enough to have a page of their own
- * (student stories), are read from the database (cached, see
- * lib/platform/public-content.ts); drafts and unpublished reviews never appear.
+ * content last changed (the rules are in lib/seo/sitemap.ts). The app, the
+ * sign-in screens, the Admin Center and the API are never listed.
  *
- * Built on each request rather than stored: Next 14 doesn't clear a stored
- * route (as opposed to a page) when a cache tag is revalidated, so a stored
- * sitemap could miss a new entry for five minutes. The database answer it
- * uses is still cached and tagged, so this costs no extra database calls.
+ * Built on each request rather than stored, so a newly published entry is
+ * listed at once. The database answers it uses are cached and tagged
+ * (lib/platform/public-content.ts): a sitemap request costs at most one
+ * call per page of results every five minutes, and while the database is
+ * unreachable Next keeps answering with the last results it had.
+ *
+ * The published changelog and reviews are the only part that needs the
+ * database. If it can't be read at all, the sitemap still lists every
+ * other page, and the failure is logged for Vercel's logs rather than
+ * turning the whole sitemap into an error.
  */
 export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [changelog, reviews] = await Promise.all([getPublicChangelog(100), getPublicReviews(200)]);
-  return [
-    ...ALL_PAGES.map((p) => ({ url: absoluteUrl(p.path), lastModified: p.updated })),
-    ...POSTS.map((p) => ({ url: absoluteUrl(postPath(p.slug)), lastModified: p.updated })),
-    ...changelog.items
-      .filter((e) => e.publishedAt)
-      .map((e) => ({ url: absoluteUrl(`${PAGES.changelog.path}/${e.slug}`), lastModified: e.publishedAt as string })),
-    ...reviews.items
-      .filter((r) => r.story)
-      .map((r) => ({ url: absoluteUrl(`${PAGES.reviews.path}/${r.slug}`), lastModified: r.responseAt && r.responseAt > r.publishedAt ? r.responseAt : r.publishedAt })),
-  ];
+  const [changelog, reviews] = await Promise.all([getAllPublicChangelog(), getAllPublicReviews()]);
+  for (const [name, list] of [["changelog", changelog], ["reviews", reviews]] as const) {
+    if (list.state !== "ok" && list.reason !== "Supabase is not configured") {
+      console.error(`[sitemap] ${name}: ${list.state} (${list.reason ?? "no reason"}); listed ${list.items.length} from it.`);
+    }
+  }
+  return sitemapEntries({
+    changelog: changelog.items,
+    changelogKnownEmpty: changelog.state === "ok" && changelog.items.length === 0,
+    reviews: reviews.items,
+  });
 }

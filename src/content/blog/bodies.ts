@@ -5,6 +5,7 @@ import * as revision from "./posts/upsc-revision-schedule-spaced-repetition";
 import * as mocks from "./posts/how-to-analyse-upsc-mock-test";
 import * as plan from "./posts/how-to-make-upsc-study-plan";
 import * as consistency from "./posts/consistency-in-upsc-preparation";
+import * as mistakes from "./posts/upsc-mistake-notebook";
 
 export interface PostBody {
   Body: ComponentType;
@@ -20,4 +21,5 @@ export const BODIES: Record<string, PostBody> = {
   "how-to-analyse-upsc-mock-test": { Body: mocks.default, toc: mocks.toc },
   "how-to-make-upsc-study-plan": { Body: plan.default, toc: plan.toc },
   "consistency-in-upsc-preparation": { Body: consistency.default, toc: consistency.toc },
+  "upsc-mistake-notebook": { Body: mistakes.default, toc: mistakes.toc },
 };

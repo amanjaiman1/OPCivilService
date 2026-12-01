@@ -21,7 +21,10 @@ export interface PublicPage {
   path: string;
   /** Short name for links and breadcrumbs. */
   label: string;
-  /** The <title>, before the " | DoOrDie" suffix (the home page has none). */
+  /**
+   * The <title>, before the " | DoOrDie" suffix. The home page has none, and
+   * neither does a title that already names DoOrDie ("About DoOrDie").
+   */
   title: string;
   description: string;
   primaryKeyword?: string;
@@ -35,12 +38,14 @@ export const PAGES = {
   home: {
     path: "/",
     label: "Home",
-    title: "Free UPSC Tracker for Syllabus, Revision & Mock Tests | DoOrDie",
+    // Brand first: "DoOrDie" is also a common phrase, a film and a band, so
+    // the name has to sit right beside "UPSC" for searches for it to land here.
+    title: "DoOrDie – Free UPSC Study Tracker & Preparation Planner",
     description:
-      "A free UPSC tracker for your whole preparation: daily study hours, topic-wise syllabus progress, spaced revision, mock test analytics and goals. No ads and no paid plan.",
-    primaryKeyword: "free UPSC tracker",
+      "DoOrDie is a free UPSC study tracker and preparation planner: log study hours, track the syllabus topic by topic, schedule spaced revision and analyse mock tests.",
+    primaryKeyword: "UPSC study tracker",
     kind: "home",
-    updated: "2026-11-19",
+    updated: "2026-12-01",
   },
   features: {
     path: "/features",
@@ -61,6 +66,16 @@ export const PAGES = {
     primaryKeyword: "UPSC syllabus tracker",
     kind: "feature",
     updated: "2026-11-19",
+  },
+  mocks: {
+    path: "/upsc-mock-test-tracker",
+    label: "Mock test tracker",
+    title: "Free UPSC Mock Test Tracker and Mistake Notebook",
+    description:
+      "A free UPSC mock test tracker: log Prelims and Mains mocks section by section, see accuracy, attempts and marks lost to negative marking, and review every mistake.",
+    primaryKeyword: "UPSC mock test tracker",
+    kind: "feature",
+    updated: "2026-12-01",
   },
   planner: {
     path: "/upsc-study-planner",
@@ -85,7 +100,7 @@ export const PAGES = {
   progress: {
     path: "/upsc-progress-tracker",
     label: "Progress tracker",
-    title: "Free UPSC Progress Tracker: Study Analytics & Mock Tests",
+    title: "Free UPSC Progress Tracker: Study Analytics & Mocks",
     description:
       "A free UPSC progress tracker that shows how preparation is going: hours by subject, syllabus coverage, mock score and accuracy trends, negative marking and weekly reviews.",
     primaryKeyword: "UPSC progress tracker",
@@ -131,6 +146,16 @@ export const PAGES = {
     kind: "resource",
     updated: LAUNCH,
   },
+  negativeMarking: {
+    path: "/resources/upsc-negative-marking-calculator",
+    label: "Negative marking calculator",
+    title: "UPSC Prelims Score and Negative Marking Calculator",
+    description:
+      "A free UPSC Prelims score and negative marking calculator: enter right and wrong answers for GS Paper I or CSAT to see your net score, marks lost and the CSAT 33% check.",
+    primaryKeyword: "UPSC negative marking calculator",
+    kind: "resource",
+    updated: "2026-12-01",
+  },
   weeklyReview: {
     path: "/resources/weekly-review-template",
     label: "Weekly review template",
@@ -166,7 +191,7 @@ export const PAGES = {
     description:
       "How to reach DoOrDie with a question, a bug report or a feature request, and how to manage your account and data yourself.",
     kind: "company",
-    updated: "2026-11-20",
+    updated: "2026-12-01",
   },
   privacy: {
     path: "/privacy-policy",
@@ -175,7 +200,7 @@ export const PAGES = {
     description:
       "What DoOrDie collects, why, where it is stored, who processes it, and how to export or delete your data.",
     kind: "legal",
-    updated: "2026-11-20",
+    updated: "2026-12-01",
   },
   terms: {
     path: "/terms",
@@ -202,7 +227,7 @@ export const PAGES = {
     description:
       "How DoOrDie works, who it is for, how each account's data is kept private, what is available today, how reviews are verified, and how to reach the team.",
     kind: "company",
-    updated: "2026-11-20",
+    updated: "2026-12-01",
   },
   demo: {
     path: "/demo",
@@ -242,8 +267,14 @@ export const FEATURE_PAGES: PublicPage[] = [
   PAGES.syllabus,
   PAGES.daily,
   PAGES.revision,
+  PAGES.mocks,
   PAGES.progress,
   PAGES.planner,
 ];
 
-export const RESOURCE_PAGES: PublicPage[] = [PAGES.countdown, PAGES.revisionCalculator, PAGES.weeklyReview];
+export const RESOURCE_PAGES: PublicPage[] = [
+  PAGES.countdown,
+  PAGES.revisionCalculator,
+  PAGES.negativeMarking,
+  PAGES.weeklyReview,
+];

@@ -535,11 +535,17 @@ async function apiScenarios(people) {
     check(!page.includes("FEEDBACK-E2E"), "without showing the request");
     await waitFor("the entry in the list", async () => (await pageText("/changelog")).text.includes(ENTRY_TITLE));
     await waitFor("the entry in the sitemap", async () => (await pageText("/sitemap.xml")).text.includes(`/changelog/${entry.slug}`));
+    // With an entry published, the changelog index is a real page, so the sitemap lists it.
+    // (This build is a local one, noindex everywhere, so only the sitemap is checked here;
+    // seo:audit:local checks the index's robots tag on an indexable build.)
+    check((await pageText("/sitemap.xml")).text.includes("/changelog</loc>"), "the index is in the sitemap once it has an entry");
     const mine = data(await api(s1.token, "GET", "/api/feedback")).items.find((f) => f.id === fb.id);
     check(mine.status === "resolved" && mine.changelog?.slug === entry.slug && mine.changelog.published, "the author sees it shipped");
 
     check(data(await api(admin.token, "POST", `/api/admin/changelog/${entry.id}/action`, { action: "unpublish" })).state === "draft", "unpublishing");
     await waitFor("the entry gone again", async () => (await pageText(`/changelog/${entry.slug}`)).status === 404);
+    // Nothing published again: the empty index leaves the sitemap (lib/seo/sitemap.ts).
+    await waitFor("the empty index out of the sitemap", async () => !(await pageText("/sitemap.xml")).text.includes("/changelog</loc>"));
   });
 
   await scenario("9. A suspension stops sign-in and is recorded; a role holder can't be suspended; restoring lifts it", async () => {
@@ -749,7 +755,10 @@ async function apiScenarios(people) {
     const to = new URL(reminder.headers.get("location") ?? "/", APP);
     check(reminder.status === 307 && to.pathname === "/performance-review" && to.searchParams.get("open") === "rv-1", "an old reminder link still opens the Performance Review");
     const map = (await pageText("/sitemap.xml")).text;
-    for (const path of ["/reviews", "/trust", "/demo", "/changelog"]) check(map.includes(`${path}</loc>`), `the sitemap lists ${path}`);
+    for (const path of ["/reviews", "/trust", "/demo"]) check(map.includes(`${path}</loc>`), `the sitemap lists ${path}`);
+    // The changelog index is listed only while it has a published entry.
+    const published = Number((await rpcAs(null, "platform_public_changelog", { p_limit: 1, p_offset: 0 })).body?.total ?? 0);
+    check(map.includes("/changelog</loc>") === published > 0, `the sitemap lists /changelog only with entries (${published} published)`);
     for (const path of ["/admin", "/performance-review", "/dashboard"]) check(!map.includes(`${path}</loc>`), `the sitemap leaves out ${path}`);
   });
 }
@@ -789,15 +798,21 @@ async function passSleepPromptIfShown(page) {
   await prompt.waitFor({ state: "detached" });
 }
 
+/**
+ * The interactive walkthroughs (which replaced the feature tour) don't open
+ * by themselves in the run: every context sets their auto-off seam. As a
+ * guard this still closes a walkthrough player or its offer card if one is
+ * somehow on screen.
+ */
 async function passTourIfShown(page) {
-  const tour = page.getByRole("dialog", { name: "DoOrDie feature tour" });
-  try {
-    await tour.waitFor({ timeout: 6000 });
-  } catch {
+  const player = page.locator(".walk-root").first();
+  if (await player.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
+    await page.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click().catch(() => {});
+    await player.waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
     return;
   }
-  await tour.getByRole("button", { name: "Skip tour", exact: true }).click();
-  await tour.waitFor({ state: "detached" });
+  const offer = page.getByRole("button", { name: /^Not now$/ }).first();
+  if (await offer.isVisible().catch(() => false)) await offer.click().catch(() => {});
 }
 
 /** The app's error screen, which the shell's banners would otherwise hide from a check. */
@@ -930,8 +945,9 @@ async function browserScenarios(browser, people) {
     await page.getByText("They open in half the time.").waitFor();
     await notCrashed(page, "the Announcements page");
     await page.screenshot({ path: join(SHOTS, "student-announcements.png") });
-    // The team's answer is in Help & feedback, behind the button at the bottom right.
-    await page.getByRole("button", { name: /^Help & feedback/ }).click();
+    // The team's answer is in Help & feedback, at the bottom of the dock's command wheel.
+    await page.getByTestId("quick-actions-plus").click();
+    await page.getByRole("menuitem", { name: /^Help & feedback/ }).click();
     const help = page.getByRole("dialog", { name: "Help & feedback" });
     await help.getByRole("button", { name: /^Your messages/ }).click();
     await help.getByText("Fixed in the next update. Thank you!").waitFor();
@@ -1221,7 +1237,7 @@ async function helpScenarios(browser, people) {
     check(log.map((e) => e.action).join(",") === "crash.resolved" && log[0].actor_id === owner.id, `resolving is audited: ${log.map((e) => e.action)}`);
   });
 
-  await scenario("24. Help & feedback: a dock action for signed-in students only, and a message goes straight to the Feedback Center", async () => {
+  await scenario("24. Help & feedback: on the dock's command wheel for signed-in students only, and a message goes straight to the Feedback Center", async () => {
     // Not for visitors, on the public site or in the demo.
     const visitor = await (await browser.newContext()).newPage();
     for (const path of ["/", "/reviews", "/login"]) {
@@ -1235,32 +1251,49 @@ async function helpScenarios(browser, people) {
     await visitor.waitForURL(`${APP}/dashboard`);
     await visitor.getByRole("button", { name: "Account: Meera. Demo." }).waitFor();
     await visitor.waitForTimeout(1_500);
+    // The demo's command wheel has Daily Capture at its centre, and no Help & feedback.
+    await visitor.getByTestId("quick-actions-plus").click();
+    await visitor.getByRole("menuitem", { name: "Log entry", exact: true }).waitFor();
     check(!(await visitor.getByTestId("help-feedback-button").count()), "the demo has the button");
+    await visitor.keyboard.press("Escape");
     await visitor.close();
 
-    // A signed-in student can reach all three actions from the same mobile dock.
+    // A signed-in student reaches Home from the mobile dock, and Daily Capture
+    // and Help & feedback from the command wheel its Plus opens.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await signInUi(page, s4.email, "/dashboard");
     await page.waitForURL(`${APP}/dashboard`);
     await intoApp(page, s4);
-    const dock = page.getByRole("navigation", { name: "Quick actions" });
-    const button = dock.getByTestId("help-feedback-button");
+    const dock = page.getByRole("navigation", { name: "Dock" });
+    const plus = dock.getByTestId("quick-actions-plus");
+    const button = page.getByTestId("help-feedback-button");
     const home = dock.getByRole("link", { name: "Home" });
-    const entry = dock.getByRole("button", { name: "Log entry", exact: true });
-    await entry.waitFor();
-    const [left, center, right] = await Promise.all([home.boundingBox(), entry.boundingBox(), button.boundingBox()]);
-    check(left && center && right && left.x >= 0 && right.x + right.width <= 390 &&
-      left.x + left.width <= center.x + 1 && center.x + center.width <= right.x + 1 &&
-      center.height > left.height && center.height > right.height, `dock layout: ${JSON.stringify({ left, center, right })}`);
+    const openHelp = async () => {
+      await plus.click();
+      await button.click();
+    };
+    await plus.waitFor();
+    const [left, right, capsule] = await Promise.all([home.boundingBox(), plus.boundingBox(), dock.locator("> div").last().boundingBox()]);
+    check(left && right && capsule && left.x >= 0 && right.x + right.width <= 390 && left.x + left.width <= right.x + 1 &&
+      Math.abs(capsule.x + capsule.width / 2 - 195) <= 1 && (await dock.locator("a, button").count()) === 2,
+      `dock layout: ${JSON.stringify({ left, right, capsule })}`);
+    await plus.click();
+    // Measured once it has risen into place.
+    await page.locator('[role="menu"][data-rest="open"]').waitFor();
+    const entry = page.getByRole("menuitem", { name: "Log entry", exact: true });
+    const [center, help1] = await Promise.all([entry.boundingBox(), button.boundingBox()]);
+    check(center && help1 && Math.abs(center.x + center.width / 2 - 195) <= 1 && center.y + center.height <= capsule.y,
+      `wheel layout: ${JSON.stringify({ center, help1 })}`);
+    await plus.click();
     await page.goto(`${APP}/journal`);
     await home.click();
     await page.waitForURL(`${APP}/dashboard`);
     check((await home.getAttribute("aria-current")) === "page", "Home is marked current in the dock");
     await page.goto(`${APP}/journal`);
-    await button.waitFor();
+    await plus.waitFor();
 
-    await button.click();
+    await openHelp();
     const help = page.getByRole("dialog", { name: "Help & feedback" });
     await help.waitFor();
     check(!(await help.getByText(/Include my email/i).count()) && !(await help.getByText(s4.email).count()), "the form offers no email");
@@ -1271,7 +1304,7 @@ async function helpScenarios(browser, people) {
     // Closing keeps the draft.
     await page.keyboard.press("Escape");
     await help.waitFor({ state: "detached" });
-    await button.click();
+    await openHelp();
     await help.waitFor();
     check((await help.getByLabel("Your message").inputValue()).startsWith(HELP_MARK), "the draft is kept while it's closed");
     await page.screenshot({ path: join(SHOTS, "help-phone-form.png") });
@@ -1288,38 +1321,48 @@ async function helpScenarios(browser, people) {
     await page.keyboard.press("Escape");
     await help.waitFor({ state: "detached" });
 
-    // The team answers in the Admin Center; the open app shows it on the button, and the panel opens on it.
+    // The team answers in the Admin Center. The open app shows it on the dock's
+    // Plus while the wheel is closed, then on Help once it's open, and the
+    // panel opens on the answer.
     check((await api(owner.token, "PUT", `/api/admin/feedback/${mine.id}/response`, { response: HELP_REPLY })).status === 200, "answering");
-    const answered = page.getByRole("button", { name: /^Help & feedback: the team answered/ });
-    await answered.waitFor({ timeout: 15_000 });
+    const waiting = page.getByRole("button", { name: /^Quick actions\. Help & feedback: the team answered/ });
+    await waiting.waitFor({ timeout: 15_000 });
+    check((await plus.innerText()).trim() === "1", `the Plus shows "${await plus.innerText()}"`);
+    await plus.click();
+    const answered = page.getByRole("menuitem", { name: /^Help & feedback: the team answered/ });
+    await answered.waitFor();
+    check((await plus.innerText()).trim() === "" && (await answered.innerText()).includes("1"), "the count didn't move from the Plus to Help");
     await answered.click();
     await help.getByText(HELP_REPLY).waitFor();
     await waitFor("the answer marked as read", async () => (await rpcAs(s4.token, "platform_my_announcements")).body.unseenResponses === 0);
     await page.keyboard.press("Escape");
+    await help.waitFor({ state: "detached" });
+    await waitFor("the count gone from the Plus", async () => (await plus.getAttribute("aria-label")) === "Quick actions" && !(await plus.innerText()).trim());
     await ctx.close();
 
-    // A laptop: the wider dock sits at the bottom center and opens the same feedback panel.
+    // A laptop: the wider dock sits at the bottom centre, and its wheel opens the same feedback panel.
     const wide = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const lap = await wide.newPage();
     await signInUi(lap, s4.email, "/dashboard");
     await lap.waitForURL(`${APP}/dashboard`);
     await intoApp(lap, s4);
-    const desktopDock = lap.getByRole("navigation", { name: "Quick actions" });
+    const desktopDock = lap.getByRole("navigation", { name: "Dock" });
     const desktopHome = desktopDock.getByRole("link", { name: "Home", exact: true });
-    const desktopEntry = desktopDock.getByRole("button", { name: "Log entry" });
-    const desktopHelp = desktopDock.getByTestId("help-feedback-button");
-    await desktopEntry.waitFor();
-    const [l, m, r] = await Promise.all([desktopHome.boundingBox(), desktopEntry.boundingBox(), desktopHelp.boundingBox()]);
-    check(l && m && r && center && m.height > center.height && l.x + l.width <= m.x + 1 &&
-      m.x + m.width <= r.x + 1 && Math.abs(m.x + m.width / 2 - 720) <= 1,
-      `desktop dock layout: ${JSON.stringify({ l, m, r })}`);
+    const desktopPlus = desktopDock.getByTestId("quick-actions-plus");
+    const desktopHelp = lap.getByTestId("help-feedback-button");
+    await desktopPlus.waitFor();
+    const [l, r, m] = await Promise.all([desktopHome.boundingBox(), desktopPlus.boundingBox(), desktopDock.locator("> div").last().boundingBox()]);
+    check(l && r && m && m.height > capsule.height && l.x + l.width <= r.x + 1 && Math.abs(m.x + m.width / 2 - 720) <= 1,
+      `desktop dock layout: ${JSON.stringify({ l, r, m })}`);
+    await desktopPlus.click();
     await desktopHelp.click();
     const panel = lap.getByRole("dialog", { name: "Help & feedback" });
     await panel.waitFor();
     await lap.screenshot({ path: join(SHOTS, "help-laptop.png") });
     await panel.getByRole("button", { name: "Close", exact: true }).click();
     await panel.waitFor({ state: "detached" });
-    check((await desktopHelp.getAttribute("aria-expanded")) === "false", "the dock action reflects that feedback closed");
+    check((await desktopPlus.getAttribute("aria-expanded")) === "false" && (await desktopPlus.evaluate((el) => document.activeElement === el)),
+      "the dock's Plus reflects that feedback closed, and has focus back");
     await wide.close();
 
     // The Admin Center has no button; its Feedback page has the message and the crash reports.
@@ -1334,7 +1377,7 @@ async function helpScenarios(browser, people) {
     await adminPage.getByText(CRASH_MARK, { exact: false }).first().click();
     await adminPage.getByRole("dialog", { name: "Crash report" }).getByText("I pressed Save twice.").waitFor();
     await adminPage.screenshot({ path: join(SHOTS, "admin-crash-report.png") });
-    check(!(await adminPage.getByTestId("help-feedback-button").count()), "the Admin Center has the button");
+    check(!(await adminPage.getByTestId("help-feedback-button").count()) && !(await adminPage.getByTestId("quick-actions-plus").count()), "the Admin Center has the button");
     await adminPage.close();
   });
 }
@@ -1833,6 +1876,22 @@ async function main() {
   rmSync(join(root, ".next", "cache", "fetch-cache"), { recursive: true, force: true });
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
+  // Keep the first-use interactive walkthroughs from opening by themselves
+  // during the run, as the accounts suite does: here they'd stand over the
+  // pages and forms the test drives. A test-only seam the walkthrough
+  // provider reads; real users never set it.
+  const openContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const ctx = await openContext(...args);
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem("doordie:walkthrough:auto", "off");
+      } catch {
+        // Storage blocked; passTourIfShown still closes one.
+      }
+    });
+    return ctx;
+  };
   try {
     const people = {
       owner: await signUpApi("Platform Owner", "owner@example.com"),

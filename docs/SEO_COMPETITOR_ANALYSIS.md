@@ -1,5 +1,9 @@
 # SEO competitor analysis
 
+> **Updated 1 December 2026:** the competitors who actually appeared for the
+> main searches that day, their titles, structured data and positioning, are in
+> [`seo-transformation/COMPETITOR_ANALYSIS.md`](seo-transformation/COMPETITOR_ANALYSIS.md).
+
 Who already answers the searches in [`SEO_KEYWORD_MAP.md`](SEO_KEYWORD_MAP.md),
 what they offer, and where DoOrDie can honestly compete.
 

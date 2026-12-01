@@ -29,6 +29,8 @@ export default async function ContactPage() {
       />
       <Band className="pt-0 sm:pt-0">
         <Container className="max-w-4xl">
+          {/* The cards are h3s; this keeps the outline h1 → h2 → h3 for screen readers. */}
+          <h2 className="sr-only">Ways to get help</h2>
           <div className={email ? "grid gap-4 md:grid-cols-3" : "grid gap-4 md:grid-cols-2"}>
             {email && (
               <FeatureCard icon={Mail} title="Email">
@@ -40,8 +42,8 @@ export default async function ContactPage() {
               </FeatureCard>
             )}
             <FeatureCard icon={LifeBuoy} title="From inside the app">
-              Signed in? The Help &amp; feedback button at the bottom right of the app sends a bug report, an idea or a
-              question straight to the team, with a screenshot if it helps. Their answer appears there too.
+              Signed in? Press + in the dock at the bottom of the app, then Help. Help &amp; feedback sends a bug report,
+              an idea or a question straight to the team, with a screenshot if it helps. Their answer appears there too.
             </FeatureCard>
             <FeatureCard icon={UserCog} title="Your account and data">
               You can download your data or delete your account yourself, any time, in Settings. If you can&apos;t sign

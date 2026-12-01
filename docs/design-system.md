@@ -134,7 +134,7 @@ on every component:
 | Layer | Matched by | Treatment |
 | --- | --- | --- |
 | backdrop | `.app-backdrop` | the theme's layered gradients, static |
-| shell | `.chrome-glass` (rail, sidebar, top bar, the phone's dock) | frosted, `blur(24px)` (18px on phones) |
+| shell | `.chrome-glass` (rail, sidebar, top bar) | frosted, `blur(24px)` (18px on phones) |
 | stage | `.app-stage`, from `lg` | the large translucent panel each page sits in |
 | panel | `bg-card` (and `/60` `/80` `/85` `/95`) | translucent tint, top sheen, corner glint, lit edge; no blur |
 | inner | a panel inside a panel or overlay, `.inset-panel`, `bg-card-2` | a lighter, flatter pane, so layers read as layers |
@@ -182,7 +182,7 @@ A selected chip keeps its accent wash under clear glass. A segmented
 control's track is a shallow groove (`.lg-track`) the tinted segment sits
 in. Switches stay switches, and cards, list rows and form fields are not
 buttons, so they keep their own materials. Navigation links (the sidebar,
-the rail's page shortcuts, the phone dock) stay navigation items, so actions
+the rail's page shortcuts) stay navigation items, so actions
 stand out from them; the rail's utilities (search, notifications,
 appearance, settings) are glass buttons. A button opts out of the automatic
 glass by having a resting `bg-` utility. With Reduce transparency the glass
@@ -259,11 +259,20 @@ dashboard's rows of three cards, wait for the `wide` breakpoint (1440px,
 defined in `tailwind.config.ts`) and use two columns until then.
 
 Below `lg` the layout changes rather than shrinks: a slim top bar (menu,
-search, notifications, account), the page edge to edge on the backdrop, a
-floating bottom dock with the four most used pages and More, and the full
-navigation in a drawer. Notifications and the account menu open from the rail on a
+search, notifications, account), the page edge to edge on the backdrop, the
+floating dock, and the full navigation in a drawer. Notifications and the account menu open from the rail on a
 desktop and from the top bar on a phone, where they become bottom sheets; only
 one instance of each is mounted (`useMatchMedia`).
+
+### The dock
+
+On every screen size a black capsule floats at the bottom centre: Home, and
+the Plus that opens the radial command wheel, with Daily Capture at its
+centre and Help & feedback in its bottom sector. It's the same deep black in
+every theme, with a hairline rim on Dark, and no glass. The page, the
+floating cards and the corner dialogs keep clear of it through
+`--bottom-nav-h`. The wheel's look, motion and accessibility are in
+[radial-command-dock.md](radial-command-dock.md).
 
 ## Wallpapers (retired)
 
@@ -380,26 +389,41 @@ figures. It counts days only: hours and minutes would be noise months out.
 Screen readers hear one sentence ("186 days to UPSC CSE 2027, on 24 May 2027"),
 and the tooltip adds how much of the preparation time has passed.
 
-## The feature tour
+## Interactive walkthroughs
 
-A full-screen walk through every page, opened by itself on a new account's first
-visit to the dashboard and from the **Tour** button in the top bar at any time.
-The full description, including when it opens and how to add a page to it, is in
-[`feature-tour.md`](feature-tour.md). For the look:
+Each entry form has an animated walkthrough that shows the real form filling
+itself in, a simulated save, and the connected modules the entry flows into,
+opened by itself on first use and from the contextual **HTF** ("How to fill")
+button at any time. The architecture is in
+[`interactive-walkthroughs.md`](interactive-walkthroughs.md). For the look:
 
-- **It stands on the theme's own backdrop**, lit by three soft glows that drift
-  to new places from chapter to chapter: violet, peach and mint on Lavender, sky
-  blues on Light, and a faint white on Dark, which has no colour anywhere.
-- **Every picture is drawn from tokens**: the accent, the chart palette and the
-  status colours, so each theme dresses it the same way it dresses the pages.
-  Choosing a theme inside the tour changes the real setting, and the tour with it.
-- **Motion is transform and opacity**, plus one animated custom property for the
-  light that runs round the picture in focus. Nothing in it blurs. With Reduce
-  motion every picture shows its finished state and nothing moves on by itself;
-  with Reduce transparency the stage behind the pictures turns solid.
-- **Pictures adapt to their own size**, not the window's: each tile is a size
-  container, and `.tour-hide-narrow`, `.tour-hide-short`, `.tour-only-roomy` and
-  `.tour-only-tall` decide what a small or a tall tile shows.
+- **The player stands on the theme's own backdrop**, lit by three soft glows
+  (reusing `.tour-glow`): violet, peach and mint on Lavender, sky blues on
+  Light, a faint white on Dark. The demonstrated form keeps the person's theme;
+  the instructional overlay uses a consistent cinematic treatment.
+- **The replica is drawn with the app's own form primitives** (`ui/form`) and
+  tokens, so each theme dresses it exactly as it dresses the real pages
+  (`[data-surface="black"] .walk-root` carries the Dark variant).
+- **Motion is transform and opacity**: the guided pointer glides on a transform
+  transition, values type into fields, light pulses down each connection.
+  Nothing blurs. With Reduce motion the pointer and typing stop, every value is
+  placed at once, autoplay is off, and the instructional content stays.
+- **It plays at half speed and closes itself.** Every step moves on by itself,
+  and the closing step shows "Closes in 12s" beside the chapter name in the
+  footer before it closes. Pause, on every step, holds it ("Paused"). The speed
+  control in the header steps 0.5×, 1×, 1.5×, 2×; the pointer's glide, its tap
+  and the reveal's connections all scale with it.
+- **The caption stays pinned** while the form scrolls under the focus camera, so
+  the explanation is always readable. Whatever the camera, a control the
+  pointer touches is brought onto the stage with room around it: a Save button
+  below a long form scrolls up before it's pressed.
+- **The HTF button's mark fills a form in on a loop**: two lines write
+  themselves, a tick lands in the accent, and it clears and starts again every
+  3.6 seconds. It's drawn with stroke dashes, so it's transform-free and cheap,
+  and it pauses while its walkthrough is open. With Reduce motion it shows the
+  filled form, still. Where the mark names the feature instead of opening it
+  (search, Settings, the offer card) it sits still in one colour
+  (`.htf-still`), since it often sits on an accent fill there.
 
 ## Text over media
 

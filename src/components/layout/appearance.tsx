@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Clock, Flower2, Gem, Leaf, Moon, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Check, Clock, Flower2, Moon, Sun } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
@@ -15,10 +15,6 @@ const MODE_ICON: Record<ThemeMode, typeof Sun> = {
   light: Sun,
   dark: Moon,
   lavender: Flower2,
-  "aurora-jade": Leaf,
-  "royal-porcelain": Gem,
-  dreamscape: Sparkles,
-  "emerald-liquid-glass": Gem,
 };
 
 /**
