@@ -41,9 +41,9 @@ by itself.
   an unsaved entry is open, during loading or error, after completion, after
   Learn later (quiet for 12 hours), or more than once a visit. Two walkthroughs
   never stack: forms win over pages, and the first eligible one wins.
-- **Any time**, from the contextual **Tour** button in the top bar, from
-  "Walkthrough for this page" in search (⌘K / Ctrl K), and from the library in
-  **Settings → Interactive walkthroughs**.
+- **Any time**, from the contextual **HTF** ("How to fill") button in the top
+  bar, from "Walkthrough for this page" in search (⌘K / Ctrl K), and from the
+  library in **Settings → Interactive walkthroughs**.
 
 ## Progress, per account and per walkthrough
 
@@ -118,7 +118,8 @@ distinguished, and a conditional link always states its condition.
 | Types | `src/lib/walkthroughs/types.ts` |
 | Always-loaded provider: first-use, progress, offer card, lazy loader | `src/components/walkthrough/walkthrough-provider.tsx` |
 | `useWalkthrough()` handle | `src/components/walkthrough/walkthrough-context.ts` |
-| The contextual Tour button and the form button | `src/components/walkthrough/walkthrough-button.tsx` |
+| The contextual HTF button and the form's HTF control | `src/components/walkthrough/walkthrough-button.tsx` |
+| The HTF mark: a form filling itself in on a loop | `src/components/walkthrough/htf-glyph.tsx` |
 | The player shell, timeline, controls, keyboard, focus trap | `src/components/walkthrough/player/player.tsx` |
 | The sandbox | `src/components/walkthrough/player/sandbox.tsx` |
 | The replica renderer | `src/components/walkthrough/player/replica.tsx` |
@@ -148,13 +149,27 @@ app already loads.
   own backdrop; the demonstrated form keeps the person's theme. Verified on
   Lavender, Light and Dark, with Reduce transparency and reduced motion.
 
-## Contextual Tour button
+## The HTF button
 
-The top-bar button opens the walkthrough for the page you're on — Goals on
-Goals, Revision on Revision — and carries a dot until that page's walkthrough is
-watched. A page with no walkthrough hides it, so it never launches something
-irrelevant. Daily Capture has its own Tour control inside the popup that opens
-the Daily Capture walkthrough.
+**HTF** stands for "How to fill". The top-bar button opens the walkthrough for
+the page you're on — Goals on Goals, Revision on Revision — and carries a dot
+until that page's walkthrough is watched. A page with no walkthrough hides it,
+so it never launches something irrelevant. Daily Capture has its own HTF
+control inside the popup that opens the Daily Capture walkthrough.
+
+Its mark shows what it does before it's read: a clipboard whose form fills
+itself in on a 3.6-second loop. The first line writes itself, then the second,
+then a tick lands in the accent, and the form clears and starts again — the
+same order a person fills a form in. The mark is an SVG
+(`src/components/walkthrough/htf-glyph.tsx`) and the motion is CSS
+(`.htf-glyph` in `globals.css`), drawing each stroke with a dash, so it costs no
+JavaScript while it plays. It pauses while the walkthrough it opened is
+showing. With Reduce motion it doesn't move and shows the filled form. Search,
+the Settings library and the offer card use the same mark, still.
+
+Its accessible name starts with the visible label, "HTF: how to fill the form
+on this page" (WCAG 2.5.3), and its tooltip spells the name out. Searching for
+"htf" or "how to fill" finds it in search.
 
 ## Adding a walkthrough
 

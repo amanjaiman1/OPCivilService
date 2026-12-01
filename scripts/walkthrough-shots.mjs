@@ -10,11 +10,12 @@ mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function newPage(browser, { width, height, dark, reduce }) {
+async function newPage(browser, { width, height, dark, reduce, scale = 1 }) {
   const context = await browser.newContext({
     viewport: { width, height },
     // 1x, like the rest of docs/**/evidence: legible, and a fraction of the size.
-    deviceScaleFactor: 1,
+    // Close-ups of a single control use more, since they're tiny.
+    deviceScaleFactor: scale,
     reducedMotion: reduce ? "reduce" : "no-preference",
   });
   await context.addInitScript(() => {
@@ -93,6 +94,50 @@ async function shoot(page, name) {
   console.log("shot", name);
 }
 
+async function onPageWithButton(page, path) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".app-root");
+  await sleep(1500);
+  await clearOverlays(page);
+  await page.locator("header [data-walkthrough-button]").first().waitFor({ state: "visible", timeout: 15000 });
+}
+
+// Holds the HTF mark's loop at `ms` into its cycle (Web Animations API), so a
+// frame shows an exact moment rather than wherever the clock happened to be.
+// It targets the mark inside `scope` as it is now, then checks that all three
+// strokes are held there, retrying if the button re-rendered in between.
+async function htfAt(page, scope, ms) {
+  const marks = `${scope} .htf-glyph .htf-fill`;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await page.evaluate(({ marks, t }) => {
+      for (const el of document.querySelectorAll(marks))
+        for (const a of el.getAnimations()) {
+          a.pause();
+          a.currentTime = t;
+        }
+    }, { marks, t: ms });
+    await sleep(150);
+    const held = await page.evaluate(({ marks, t }) => {
+      const all = [...document.querySelectorAll(marks)].flatMap((el) => el.getAnimations());
+      return all.length === 3 && all.every((a) => a.playState === "paused" && Math.abs(Number(a.currentTime) - t) < 1);
+    }, { marks, t: ms });
+    if (held) return;
+    await sleep(300);
+  }
+  throw new Error(`could not hold the HTF mark at ${ms}ms in ${scope}`);
+}
+
+async function closeUp(page, locator, name) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`no box for ${name}`);
+  const pad = 10;
+  await page.screenshot({
+    path: `${OUT}/${name}.png`,
+    clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + pad * 2, height: box.height + pad * 2 },
+  });
+  console.log("shot", name);
+}
+
 async function stepThrough(page, prefix, steps) {
   for (let i = 0; i < steps; i++) {
     await sleep(4200);
@@ -136,7 +181,7 @@ const run = async () => {
       const dlg = page.getByRole("dialog", { name: "Daily Capture" });
       await dlg.waitFor({ timeout: 15000 });
       await sleep(1200);
-      // The Tour control inside the Daily Capture dialog, not the top bar's.
+      // The HTF control inside the Daily Capture dialog, not the top bar's.
       const btn = dlg.locator("[data-walkthrough-button]").first();
       await btn.waitFor({ state: "visible", timeout: 15000 });
       await btn.click();
@@ -171,6 +216,47 @@ const run = async () => {
       const next = page.getByRole("button", { name: /^Next$/ });
       if (await next.isVisible().catch(() => false)) { await next.click(); await sleep(1200); await shoot(page, "life-reduced-2"); }
       await context.close();
+    });
+    // 6. The HTF ("How to fill") button, close up: its form at four moments
+    //    of the loop (empty, the first line, the second, the tick), at rest
+    //    under reduced motion, in Dark, on a phone, and in Daily Capture.
+    //    The loop is held at each moment, so the frames are exact.
+    await safe("htf", async () => {
+      const TOP = "header [data-walkthrough-button]";
+      const desk = await newPage(browser, { width: 1440, height: 900, scale: 3 });
+      await boot(desk.page);
+      await onPageWithButton(desk.page, "/goals");
+      for (const [i, ms] of [[1, 0], [2, 600], [3, 1350], [4, 2500]]) {
+        await htfAt(desk.page, TOP, ms);
+        await closeUp(desk.page, desk.page.locator(TOP).first(), `htf-desktop-${i}`);
+      }
+      await forceDark(desk.page);
+      await htfAt(desk.page, TOP, 2500);
+      await closeUp(desk.page, desk.page.locator(TOP).first(), "htf-dark");
+      await desk.context.close();
+
+      const form = await newPage(browser, { width: 1440, height: 900, scale: 3 });
+      await boot(form.page);
+      await form.page.goto(`${BASE}/journal?new=1`, { waitUntil: "domcontentloaded" });
+      const dlg = form.page.getByRole("dialog", { name: "Daily Capture" });
+      await dlg.waitFor({ timeout: 15000 });
+      await sleep(1200);
+      await htfAt(form.page, '[role="dialog"] [data-walkthrough-button]', 2500);
+      await closeUp(form.page, dlg.locator("[data-walkthrough-button]").first(), "htf-capture");
+      await form.context.close();
+
+      const still = await newPage(browser, { width: 1440, height: 900, scale: 3, reduce: true });
+      await boot(still.page);
+      await onPageWithButton(still.page, "/goals");
+      await closeUp(still.page, still.page.locator(TOP).first(), "htf-reduced");
+      await still.context.close();
+
+      const phone = await newPage(browser, { width: 390, height: 844, scale: 3 });
+      await boot(phone.page);
+      await onPageWithButton(phone.page, "/goals");
+      await htfAt(phone.page, TOP, 2500);
+      await closeUp(phone.page, phone.page.locator(TOP).first(), "htf-phone");
+      await phone.context.close();
     });
   } finally {
     await browser.close();

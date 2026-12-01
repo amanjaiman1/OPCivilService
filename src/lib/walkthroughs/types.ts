@@ -41,7 +41,7 @@ export type WalkthroughId =
  *
  * - `started`: opened and shown, not finished and not put off.
  * - `postponed`: the person chose "Learn later". It never opens by itself
- *   again; the Tour button keeps a dot until it is watched.
+ *   again; the HTF button keeps a dot until it is watched.
  * - `completed`: the last step was reached. Replays never undo it.
  */
 export interface WalkthroughRecord {

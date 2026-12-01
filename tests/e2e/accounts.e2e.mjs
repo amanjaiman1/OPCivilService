@@ -497,9 +497,9 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
     return JSON.stringify(clone);
   };
   const before = withoutWalkthroughs((await cloudOf(student.email))?.data);
-  // The contextual Tour button opens this page's interactive walkthrough. It
-  // runs entirely on synthetic data and must change no real record.
-  const tourButton = page.getByRole("button", { name: /Take the walkthrough for this page/ }).first();
+  // The contextual HTF ("How to fill") button opens this page's interactive
+  // walkthrough. It runs entirely on synthetic data and must change no real record.
+  const tourButton = page.getByRole("button", { name: /^HTF: how to fill the form on this page/ }).first();
   await tourButton.click();
   const walk = page.locator(".walk-root").first();
   await walk.waitFor();

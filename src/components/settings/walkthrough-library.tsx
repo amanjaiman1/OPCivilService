@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, Check, Compass } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useChronicle } from "@/lib/store";
 import { beginRouteTransition } from "@/components/layout/route-transition";
+import { HtfMark } from "@/components/walkthrough/htf-glyph";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { WALKTHROUGHS } from "@/lib/walkthroughs/registry";
 import { walkthroughStatus } from "@/lib/walkthroughs/progress";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 /* ════════════════════════════════════════════════════════════════
    INTERACTIVE WALKTHROUGHS — the library in Settings
    Every walkthrough in one place, so a person can replay any of them.
-   Each one plays where it belongs, so the Tour button on a page always
+   Each one plays where it belongs, so the HTF button on a page always
    opens the same thing; from here, a walkthrough whose page differs
    from the current one takes you there first.
    ════════════════════════════════════════════════════════════════ */
@@ -28,7 +29,7 @@ export function WalkthroughLibrary() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-paper/65">
-        {done} of {items.length} watched. Replay any of them, or use the <span className="font-medium text-paper">Tour</span> button at the top of each page.
+        {done} of {items.length} watched. Replay any of them, or use the <span className="font-medium text-paper">HTF</span> (How to fill) button at the top of each page.
       </p>
       <ul className="grid gap-2.5 sm:grid-cols-2">
         {items.map((w) => {
@@ -37,7 +38,7 @@ export function WalkthroughLibrary() {
           const Icon = w.icon;
           const route = w.routes[0]?.path;
           const launch = () => {
-            // A walkthrough tied to a page plays there, so its Tour button and
+            // A walkthrough tied to a page plays there, so its HTF button and
             // this always open the same thing; one without a page (Help,
             // reviews) plays in place, since its demonstration is self-contained.
             if (!route || (typeof window !== "undefined" && window.location.pathname === route)) {
@@ -71,7 +72,7 @@ export function WalkthroughLibrary() {
         })}
       </ul>
       <p className="flex items-start gap-2 text-[0.78rem] leading-relaxed text-paper/55">
-        <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+        <HtfMark className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
         Each walkthrough shows the real form filling itself in, a simulated save, and where the entry flows. Nothing it shows is ever saved to your records.
       </p>
     </div>

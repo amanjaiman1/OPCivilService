@@ -12,28 +12,28 @@ the reduced-motion path are covered by one responsive player, spot-checked with
 
 | Entry surface | Walkthrough | Form coverage | Scenes | Connected modules shown | Auto first-use | Replay |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Daily Capture popup** (`/journal?new=1`, the dock) | `daily-capture` | Study (subjects, hours, topics, revision tick), Weekly targets, Due revisions, Goals tab, Habits tab, Life tab, Save All Changes | 8 chapters: Understand · Study · Plan and revision · Goals · Habits · Life · Save + ecosystem · Ready | Subject Progress, Revision, My Habits, Short Term Goals, Roadmap, Performance Review, My Health, Daily Journal | Yes — first time the popup opens | Tour control in the popup; Settings library |
-| **Daily Journal** (`/journal`, composer) | `journal` | Date, study rows, topics, revision checkbox, highlight, reflection | Fill it in · Save · Connected · Ready | Subject Progress, Revision, My Habits, Short Term Goals | Yes — first visit to `/journal` | Tour button; search; Settings |
-| **Short Term Goals** (`/goals`) | `goals` | Name, priority, metric picker, target, unit, horizon, deadline, live reading | Create · Save · Connected · Ready | Short Term Goals, Home, Daily Capture (manual), Roadmap (link) | Yes — first visit to `/goals` | Tour button; search; Settings |
-| **My Habits** (`/habits`) | `habits` | Name, tracking (auto/hybrid/manual), source, metric, target, schedule, preview | Create · Save · Connected · Ready | My Habits (auto), Daily Capture (manual), Home & Study Coach | Yes — first visit to `/habits` | Tour button; search; Settings |
-| **Roadmap** (`/roadmap`) | `roadmap` | Week, title, focus, objectives, milestones | Plan · Save · Connected · Ready | Roadmap (weekly targets), Performance Review | Yes — first visit to `/roadmap` | Tour button; search; Settings |
-| **Subject Progress** (`/subjects`) | `subjects` | New subject (name, paper), add topic, status, confidence | Build it · Connected · Ready | Subject Progress, Revision (manual), Study Coach | Yes — first visit to `/subjects` | Tour button; search; Settings |
-| **Revision** (`/revision`) | `revision` | Due item, Recalled/Forgot, next due | Revise · Connected · Ready | Revision (ladder), Subject Progress, My Habits | Yes — first visit to `/revision` | Tour button; search; Settings |
-| **My Health** (`/wellbeing`) | `life` | Bedtime, wake-up, time asleep, quality, exercise, water | Log it · Connected · Ready | My Health, My Habits (conditional), Daily Journal | Yes — first visit to `/wellbeing` | Tour button; search; Settings |
-| **Sleep** (`/wellbeing/sleep`) | `sleep` | Bedtime, wake-up, time in bed, actual asleep | Record · Connected · Ready | My Health (timeline), My Habits, Daily Journal | Yes — first visit to `/wellbeing/sleep` | Tour button; search; Settings |
+| **Daily Capture popup** (`/journal?new=1`, the dock) | `daily-capture` | Study (subjects, hours, topics, revision tick), Weekly targets, Due revisions, Goals tab, Habits tab, Life tab, Save All Changes | 8 chapters: Understand · Study · Plan and revision · Goals · Habits · Life · Save + ecosystem · Ready | Subject Progress, Revision, My Habits, Short Term Goals, Roadmap, Performance Review, My Health, Daily Journal | Yes — first time the popup opens | HTF control in the popup; Settings library |
+| **Daily Journal** (`/journal`, composer) | `journal` | Date, study rows, topics, revision checkbox, highlight, reflection | Fill it in · Save · Connected · Ready | Subject Progress, Revision, My Habits, Short Term Goals | Yes — first visit to `/journal` | HTF button; search; Settings |
+| **Short Term Goals** (`/goals`) | `goals` | Name, priority, metric picker, target, unit, horizon, deadline, live reading | Create · Save · Connected · Ready | Short Term Goals, Home, Daily Capture (manual), Roadmap (link) | Yes — first visit to `/goals` | HTF button; search; Settings |
+| **My Habits** (`/habits`) | `habits` | Name, tracking (auto/hybrid/manual), source, metric, target, schedule, preview | Create · Save · Connected · Ready | My Habits (auto), Daily Capture (manual), Home & Study Coach | Yes — first visit to `/habits` | HTF button; search; Settings |
+| **Roadmap** (`/roadmap`) | `roadmap` | Week, title, focus, objectives, milestones | Plan · Save · Connected · Ready | Roadmap (weekly targets), Performance Review | Yes — first visit to `/roadmap` | HTF button; search; Settings |
+| **Subject Progress** (`/subjects`) | `subjects` | New subject (name, paper), add topic, status, confidence | Build it · Connected · Ready | Subject Progress, Revision (manual), Study Coach | Yes — first visit to `/subjects` | HTF button; search; Settings |
+| **Revision** (`/revision`) | `revision` | Due item, Recalled/Forgot, next due | Revise · Connected · Ready | Revision (ladder), Subject Progress, My Habits | Yes — first visit to `/revision` | HTF button; search; Settings |
+| **My Health** (`/wellbeing`) | `life` | Bedtime, wake-up, time asleep, quality, exercise, water | Log it · Connected · Ready | My Health, My Habits (conditional), Daily Journal | Yes — first visit to `/wellbeing` | HTF button; search; Settings |
+| **Sleep** (`/wellbeing/sleep`) | `sleep` | Bedtime, wake-up, time in bed, actual asleep | Record · Connected · Ready | My Health (timeline), My Habits, Daily Journal | Yes — first visit to `/wellbeing/sleep` | HTF button; search; Settings |
 
 ## The lighter entry surfaces (concise, one chapter)
 
 | Entry surface | Walkthrough | Form coverage | Connected modules shown | Auto first-use | Replay |
 | --- | --- | --- | --- | --- | --- |
-| **Mock Analytics** (`/mocks`) | `mocks` | Test name, type, attempted, correct, computed score | Mock Analytics, Short Term Goals, Study Coach | Yes | Tour button; Settings |
-| **Current Affairs** (`/current-affairs`) | `current-affairs` | Headline, summary, category, tags, Prelims flag | Current Affairs, Short Term Goals | Yes | Tour button; Settings |
-| **Library** (`/books`) | `library` | Title, author, total pages, current page | Library, Short Term Goals (conditional) | Yes | Tour button; Settings |
-| **Mistake Tracker** (`/mistakes`) | `mistakes` | Subject, error category, topic, correct answer, takeaway | Mistake Tracker, Short Term Goals (conditional) | Yes | Tour button; Settings |
-| **Personal Diary** (`/diary`) | `diary` | Title, body, tags, save-as-you-type | Nothing else (privacy), optional goal count | Yes | Tour button; Settings |
-| **Performance Review** (`/performance-review`) | `performance-review` | Gathered figures, two reflection answers | Performance Review, Roadmap | Yes | Tour button; Settings |
-| **Study Coach** (`/coach`) | `coach` | Evidence, proposed change, confirmed apply | Roadmap or Revision (manual), Study Coach | Yes | Tour button; Settings |
-| **Knowledge Graph** (`/knowledge-graph`) | `knowledge-graph` | Topic, search, linked topic | Knowledge Graph, Subject Progress (no change) | Yes | Tour button; Settings |
+| **Mock Analytics** (`/mocks`) | `mocks` | Test name, type, attempted, correct, computed score | Mock Analytics, Short Term Goals, Study Coach | Yes | HTF button; Settings |
+| **Current Affairs** (`/current-affairs`) | `current-affairs` | Headline, summary, category, tags, Prelims flag | Current Affairs, Short Term Goals | Yes | HTF button; Settings |
+| **Library** (`/books`) | `library` | Title, author, total pages, current page | Library, Short Term Goals (conditional) | Yes | HTF button; Settings |
+| **Mistake Tracker** (`/mistakes`) | `mistakes` | Subject, error category, topic, correct answer, takeaway | Mistake Tracker, Short Term Goals (conditional) | Yes | HTF button; Settings |
+| **Personal Diary** (`/diary`) | `diary` | Title, body, tags, save-as-you-type | Nothing else (privacy), optional goal count | Yes | HTF button; Settings |
+| **Performance Review** (`/performance-review`) | `performance-review` | Gathered figures, two reflection answers | Performance Review, Roadmap | Yes | HTF button; Settings |
+| **Study Coach** (`/coach`) | `coach` | Evidence, proposed change, confirmed apply | Roadmap or Revision (manual), Study Coach | Yes | HTF button; Settings |
+| **Knowledge Graph** (`/knowledge-graph`) | `knowledge-graph` | Topic, search, linked topic | Knowledge Graph, Subject Progress (no change) | Yes | HTF button; Settings |
 | **Help & feedback** (panel) | `feedback` | Topic, message, technical details | — | No¹ | Settings library |
 | **Review DoOrDie** (wizard) | `product-review` | Rating, headline, sharing permission | — | No² | Settings library |
 
@@ -54,6 +54,7 @@ library.
 | Desktop / mobile / tablet | One responsive player; captured at 1440×900, 390×844 and 1280×800 (`docs/walkthroughs/evidence/`). |
 | Themes | Lavender, Light, Dark via tokens plus `[data-surface="black"] .walk-root`; Dark captured in `subjects-dark-*`. |
 | Accessibility & reduced motion | Dialog role, inert background, focus trap and restoration, `aria-live` step announcements, keyboard controls; reduced motion places values at once and waits for Next (`life-reduced-*`). |
+| HTF button | Named "HTF: how to fill the form on this page", starting with its visible label; the mark's loop plays, pauses while its walkthrough is open, and is still under reduced motion. Close-ups hold the loop at four moments (`htf-desktop-1` to `-4`), plus Dark, reduced motion, a phone and Daily Capture (`htf-*`). |
 
 ## Remaining limitations
 

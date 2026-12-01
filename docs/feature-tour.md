@@ -12,11 +12,12 @@ for the coverage matrix.
 
 What changed:
 
-- The top bar's **Tour** button is now contextual: it opens the walkthrough for
-  the page you're on, and hides on a page that has none.
+- The top bar's Tour button is now **HTF** ("How to fill"), and contextual: it
+  opens the walkthrough for the page you're on, and hides on a page that has
+  none. Its mark is a form that fills itself in on a loop.
 - First use opens the relevant walkthrough by itself (a new account) or offers
   it (an existing one), per form, not one generic tour on the dashboard.
 - The static **Entry Guide** button and its text dialog are gone; Daily Capture
-  has a Tour control in the popup instead of the old in-form guide.
+  has an HTF control in the popup instead of the old in-form guide.
 - Completion is stored per account and per walkthrough in `profile.walkthroughs`,
   not a single `tourSeenAt` flag.

@@ -1,22 +1,25 @@
 "use client";
 
-import { Compass } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HtfGlyph } from "./htf-glyph";
 import { useWalkthrough } from "./walkthrough-context";
 
 /* ════════════════════════════════════════════════════════════════
-   INTERACTIVE WALKTHROUGHS — the contextual Tour button
+   INTERACTIVE WALKTHROUGHS — the HTF ("How to fill") button
    In the top bar of every entry page. It opens the walkthrough for the
-   page you're on, not a generic application tour: on Goals it opens the
-   Goals walkthrough, on Revision the Revision one. A page with no
-   walkthrough hides it, so it never launches something irrelevant.
+   page you're on, not a generic application tour: on Goals it shows how
+   to fill the goal form, on Revision how to mark a revision. A page with
+   no walkthrough hides it, so it never launches something irrelevant.
    Until that page's walkthrough has been watched it carries a dot.
+   Its mark (htf-glyph.tsx) is a form filling itself in, over and over,
+   so the button shows what it's for before it's read.
    ════════════════════════════════════════════════════════════════ */
 
 export function WalkthroughButton({ variant }: { variant: "pill" | "icon" }) {
   const { contextual, open, prepare, isOpen } = useWalkthrough();
   if (!contextual) return null;
-  const label = contextual.unwatched ? "Take the walkthrough for this page (new)" : "Take the walkthrough for this page";
+  // The accessible name starts with the visible "HTF" (WCAG 2.5.3), then says it.
+  const label = `HTF: how to fill the form on this page${contextual.unwatched ? " (new)" : ""}`;
 
   return (
     <div className="relative shrink-0">
@@ -27,7 +30,7 @@ export function WalkthroughButton({ variant }: { variant: "pill" | "icon" }) {
         onFocus={prepare}
         data-walkthrough-button=""
         aria-label={label}
-        title="Take the walkthrough for this page"
+        title="HTF · How to fill the form on this page"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         className={cn(
@@ -36,8 +39,8 @@ export function WalkthroughButton({ variant }: { variant: "pill" | "icon" }) {
           variant === "pill" ? "h-10 gap-2 px-3.5 text-[0.8rem] font-semibold tracking-snugg" : "h-10 w-10",
         )}
       >
-        <Compass className={cn(variant === "pill" ? "h-4 w-4" : "h-5 w-5", "tour-compass")} aria-hidden />
-        {variant === "pill" && <span aria-hidden>Tour</span>}
+        <HtfGlyph className={variant === "pill" ? "h-4 w-4" : "h-5 w-5"} />
+        {variant === "pill" && <span aria-hidden>HTF</span>}
         {contextual.unwatched && (
           <span aria-hidden className="absolute right-1 top-1 grid h-2.5 w-2.5 place-items-center">
             <span className="tour-new absolute inset-0 rounded-full bg-accent/60" />
@@ -50,11 +53,11 @@ export function WalkthroughButton({ variant }: { variant: "pill" | "icon" }) {
 }
 
 /**
- * A plain control for a form that opens its own walkthrough (Daily Capture's
- * header). It names the walkthrough it opens rather than the page's.
+ * The HTF control for a form that opens its own walkthrough (Daily Capture's
+ * header). It names the form it's in rather than the page.
  */
-export function FormWalkthroughButton({ id, label = "Tour" }: { id: Parameters<ReturnType<typeof useWalkthrough>["open"]>[0]; label?: string }) {
-  const { open, prepare } = useWalkthrough();
+export function FormWalkthroughButton({ id, label = "HTF" }: { id: Parameters<ReturnType<typeof useWalkthrough>["open"]>[0]; label?: string }) {
+  const { open, prepare, isOpen } = useWalkthrough();
   return (
     <button
       type="button"
@@ -63,10 +66,13 @@ export function FormWalkthroughButton({ id, label = "Tour" }: { id: Parameters<R
       onFocus={prepare}
       data-walkthrough-button=""
       aria-haspopup="dialog"
-      aria-label="Take the walkthrough for this form"
+      // Also pauses the mark's loop while the walkthrough covers the form.
+      aria-expanded={isOpen}
+      aria-label={`${label}: how to fill this form`}
+      title={`${label} · How to fill this form`}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-paper/75 hover:bg-paper/[0.05] hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent min-h-11"
     >
-      <Compass className="h-5 w-5 lg:h-4 lg:w-4" aria-hidden />
+      <HtfGlyph className="h-5 w-5 lg:h-4 lg:w-4" />
       <span>{label}</span>
     </button>
   );

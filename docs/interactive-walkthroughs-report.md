@@ -122,11 +122,13 @@ coverage is in
     walkthrough, so finishing Goals never marks Journal seen. The record is
     written only on start, postpone or finish — never per frame.
 
-13. **Replay is always available.** From the contextual Tour button in the top
-    bar, from "Walkthrough for this page" in search (⌘K / Ctrl K), and from the
-    library in Settings → Interactive walkthroughs
-    (`src/components/settings/walkthrough-library.tsx`). Daily Capture also has a
-    Tour control inside its popup.
+13. **Replay is always available.** From the contextual **HTF** ("How to fill")
+    button in the top bar, from "Walkthrough for this page" in search (⌘K /
+    Ctrl K), and from the library in Settings → Interactive walkthroughs
+    (`src/components/settings/walkthrough-library.tsx`). Daily Capture also has
+    an HTF control inside its popup. The button's mark is a form that fills
+    itself in on a loop (two lines, then a tick), so it shows what it does; it
+    pauses while its walkthrough is open and stays still with Reduce motion.
 
 14. **Progress persists and syncs.** It rides the profile through refresh,
     restart, sign-out/in, other devices and the installed PWA. When two devices

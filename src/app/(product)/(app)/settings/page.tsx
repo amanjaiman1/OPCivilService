@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Compass, Palette, Smartphone } from "lucide-react";
+import { Bell, Palette, Smartphone } from "lucide-react";
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import { withDefaults } from "@/lib/notifications";
 import { PageHeader } from "@/components/ui/page-header";
@@ -16,6 +16,7 @@ import { DataSettings } from "@/components/settings/data-settings";
 import { ReviewSettings } from "@/components/settings/review-settings";
 import { InstallCard } from "@/components/pwa/install-prompt";
 import { WalkthroughLibrary } from "@/components/settings/walkthrough-library";
+import { HtfMark } from "@/components/walkthrough/htf-glyph";
 
 const JUMPS = [
   { id: "profile", label: "Profile & exam" },
@@ -82,7 +83,7 @@ export default function SettingsPage() {
 
       <SettingsSection
         id="walkthroughs"
-        icon={Compass}
+        icon={HtfMark}
         title="Interactive walkthroughs"
         description="A guided demonstration for each entry form: the real form filling itself in, a simulated save, and where the entry flows. Replay any of them."
       >

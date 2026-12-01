@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Compass, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useChronicle, useHasHydrated } from "@/lib/store";
@@ -9,6 +9,7 @@ import { useAccount, useSyncStatus } from "@/components/account/account-session"
 import { beginRouteTransition } from "@/components/layout/route-transition";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
+import { HtfMark } from "./htf-glyph";
 import {
   walkthroughForForm,
   walkthroughForPath,
@@ -252,7 +253,7 @@ export function WalkthroughProvider({ children }: { children: React.ReactNode })
   );
 }
 
-/** Where a walkthrough opens from: the Tour button, else the middle. */
+/** Where a walkthrough opens from: the HTF button, else the middle. */
 function findOrigin(): { x: number; y: number } {
   const button = Array.from(document.querySelectorAll<HTMLElement>("[data-walkthrough-button]")).find((b) => b.getClientRects().length > 0);
   if (button) {
@@ -290,7 +291,7 @@ function OfferCard({ meta, onTake, onDismiss }: { meta: WalkthroughMeta; onTake:
                 onClick={onTake}
                 className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-[0.78rem] font-semibold text-accent-fg shadow-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
               >
-                <Compass className="h-3.5 w-3.5" aria-hidden /> Show me ({meta.minutes} min)
+                <HtfMark className="h-3.5 w-3.5" /> Show me ({meta.minutes} min)
               </button>
               <button
                 type="button"

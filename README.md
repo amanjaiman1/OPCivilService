@@ -27,7 +27,7 @@ their devices through Supabase and kept within Supabase's free plan.
   [the Study Coach](docs/study-coach.md).
 - **Interactive walkthroughs** (a per-form animated demonstration that shows the
   real form filling itself in, a simulated save and where the entry flows,
-  opened on first use and from the contextual Tour button):
+  opened on first use and from the contextual HTF, "How to fill", button):
   [`docs/interactive-walkthroughs.md`](docs/interactive-walkthroughs.md) and its
   [coverage matrix](docs/interactive-walkthroughs-coverage.md).
 - **The public site and SEO:** [below](#public-site-and-seo), and the setup steps

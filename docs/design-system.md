@@ -384,8 +384,8 @@ and the tooltip adds how much of the preparation time has passed.
 
 Each entry form has an animated walkthrough that shows the real form filling
 itself in, a simulated save, and the connected modules the entry flows into,
-opened by itself on first use and from the contextual **Tour** button at any
-time. The architecture is in
+opened by itself on first use and from the contextual **HTF** ("How to fill")
+button at any time. The architecture is in
 [`interactive-walkthroughs.md`](interactive-walkthroughs.md). For the look:
 
 - **The player stands on the theme's own backdrop**, lit by three soft glows
@@ -401,6 +401,13 @@ time. The architecture is in
   placed at once, autoplay is off, and the instructional content stays.
 - **The caption stays pinned** while the form scrolls under the focus camera, so
   the explanation is always readable.
+- **The HTF button's mark fills a form in on a loop**: two lines write
+  themselves, a tick lands in the accent, and it clears and starts again every
+  3.6 seconds. It's drawn with stroke dashes, so it's transform-free and cheap,
+  and it pauses while its walkthrough is open. With Reduce motion it shows the
+  filled form, still. Where the mark names the feature instead of opening it
+  (search, Settings, the offer card) it sits still in one colour
+  (`.htf-still`), since it often sits on an accent fill there.
 
 ## Text over media
 

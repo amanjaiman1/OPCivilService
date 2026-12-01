@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, CornerDownLeft, ArrowUp, ArrowDown, Compass, type LucideIcon } from "lucide-react";
+import { Search, CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
 import { searchableNavItems } from "@/lib/nav";
 import { allowedNav, useFeatureAccess } from "@/components/features/feature-access";
 import { cn } from "@/lib/utils";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { HtfMark } from "@/components/walkthrough/htf-glyph";
 import { beginRouteTransition } from "./route-transition";
 
 /** A page to go to, or this page's walkthrough. */
@@ -15,7 +16,7 @@ interface PaletteItem {
   key: string;
   label: string;
   short: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   /** What a search is matched against, each in lower case. */
   terms: string[];
   href?: string;
@@ -35,9 +36,9 @@ const ITEMS: PaletteItem[] = [
   {
     key: "walkthrough",
     label: "Walkthrough for this page",
-    short: "Watch this page's interactive demonstration",
-    icon: Compass,
-    terms: ["walkthrough", "tour", "demonstration", "help", "guide", "tutorial", "how to", "show me"],
+    short: "HTF: see how to fill this page's form",
+    icon: HtfMark,
+    terms: ["htf", "how to fill", "fill", "walkthrough", "tour", "demonstration", "help", "guide", "tutorial", "how to", "show me"],
     walkthrough: true,
   },
 ];
