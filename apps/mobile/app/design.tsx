@@ -3,6 +3,7 @@
  * for comparing against the web on a simulator or device. Not part of the
  * product; production builds never route here (app/index.tsx).
  */
+import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bell, CalendarClock, Compass, Menu, Plus, Search, Target, Trash2 } from "lucide-react-native";
@@ -11,8 +12,10 @@ import { Backdrop } from "~/components/Backdrop";
 import { Button, IconButton } from "~/components/Button";
 import { Card, Panel } from "~/components/Card";
 import { Material } from "~/components/Material";
+import { Progress } from "~/components/Progress";
+import { Segmented } from "~/components/Segmented";
 import { Text } from "~/components/Text";
-import { accentFill, clearGlass, field, innerPanel, navActive, segmentedTrack, selectedChip, shellGlass, tintedGlass } from "~/design/materials";
+import { accentFill, clearGlass, field, innerPanel, navActive, selectedChip, shellGlass } from "~/design/materials";
 import { accentText, paper, rgb } from "~/design/tokens";
 import { TEXT_ROLES, type TextRole } from "~/design/typography";
 import { useAppearance } from "~/theme/AppearanceProvider";
@@ -29,10 +32,17 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+const PERIODS = [
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+  { value: "year", label: "Year" },
+] as const;
+
 export default function DesignPreview() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { themeMode, setThemeMode, reduceTransparency, setReduceTransparency } = useAppearance();
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]["value"]>("month");
 
   return (
     <View style={styles.fill}>
@@ -122,20 +132,14 @@ export default function DesignPreview() {
           <Material spec={field(t, true)} radius={12} style={styles.field}>
             <Text variant="fieldText">A focused field</Text>
           </Material>
-          <Material spec={segmentedTrack(t)} radius={999} style={styles.track}>
-            <Material spec={tintedGlass(t, false)} radius={999} style={styles.segment}>
-              <Text variant="chip" tone="accentFg">
-                Study
-              </Text>
-            </Material>
-            {["Life", "Goals", "Habits"].map((s) => (
-              <View key={s} style={styles.segment}>
-                <Text variant="chip" alpha={0.65}>
-                  {s}
-                </Text>
-              </View>
-            ))}
-          </Material>
+          <Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} />
+          <View style={styles.bars}>
+            <Progress value={44} label="Study target" />
+            <Progress value={80} tone="positive" label="Positive" marker={{ at: 60, label: "Even pace" }} />
+            <Progress value={30} tone="warning" label="Warning" />
+            <Progress value={1} tone="danger" label="A sliver" />
+            <Progress value={60} tone="neutral" label="Neutral" />
+          </View>
           <View style={styles.wrap}>
             <Material spec={clearGlass(t, { bordered: true })} radius={999} style={styles.chip}>
               <Text variant="chip">Clear chip</Text>
@@ -186,8 +190,7 @@ const styles = StyleSheet.create({
   cardBody: { padding: 20, gap: 8 },
   inner: { padding: 14 },
   field: { minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center" },
-  track: { flexDirection: "row", padding: 4, gap: 4 },
-  segment: { flex: 1, height: 36, alignItems: "center", justifyContent: "center" },
+  bars: { gap: 14 },
   chip: { paddingHorizontal: 12, height: 32, justifyContent: "center" },
   navRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 8.8 },
   swatchWrap: { alignItems: "center", gap: 4, width: 64 },

@@ -112,7 +112,11 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has starte
   - `blur.ts`
   - `typography.ts`: bundled Poppins and Comfortaa, 26 text roles
 - **Theme:** `src/theme/ThemeProvider.tsx` combines the account's theme with the device's reduce-transparency, reduce-motion and width.
-- **Components:** `Material`, `Text`, `Button` (6 variants, 3 sizes), `IconButton`, `Card`, `Panel`, `Backdrop`.
+- **Components:**
+  - `Material`, `Text`, `Button` (6 variants, 3 sizes), `IconButton`, `Card`, `Panel`, `Backdrop`
+  - `Segmented`: the glass groove with a gliding tinted pill (300 ms); options are toggle buttons for screen readers
+  - `Progress`: the 6 px groove, a gradient fill per tone with its glow, the 0.9 s fill, one pass of light, the 6 px minimum and the marker line; a single progress-bar element to VoiceOver and TalkBack
+- **Box model:** `Material` keeps CSS's box model. A border takes layout space, and the background runs under it, so padding and content positions match the web to the pixel.
 - **Icons:** the app icon, Android adaptive icon and splash mark are drawn by the web's own icon renderer (`apps/mobile/scripts/generate-icons.py`), not Expo's placeholders. The themed Android icon still needs a mark-only drawing.
 - **Routes:** `app/design.tsx` is a development-only preview of every primitive. `app/index.tsx` opens it in development builds.
 
@@ -126,7 +130,7 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has starte
 | Admin e2e | 29 of 29, including the Help & Feedback dock |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 13 of 13, covering every saved theme value |
+| Native component tests (Jest) | 17 of 17, covering every saved theme value, the box model, `Progress` and `Segmented` |
 | `expo export` | iOS 5.9 MB and Android 5.8 MB Hermes bundles. The Android source map shows one React copy, nothing from the web's `node_modules`, and the shared modules from `src/lib` |
 
 Browser previews of the design screen in all three themes are in `evidence/native-web-preview/`. They are **not native evidence** and are not committed.
@@ -139,9 +143,13 @@ Browser previews of the design screen in all three themes are in `evidence/nativ
 Both type-check and lint, but no screen uses them yet, and Skia's rendering has not been seen on a device.
 
 **Still to do in 05B:**
-- Controls: segmented control, switch, select sheet, stepper, slider, date strip, progress bar and ring, skeleton, loading dots, toast, tooltip, sheet and scrim.
+- Controls: sheet and scrim, progress ring, switch, select sheet, stepper, slider, date strip, skeleton, loading dots, toast and tooltip.
 - `COMPONENT_PARITY.md`.
 - Blur intensity calibration on devices.
+
+**Watch: PR #89** ("Replace the tour and Entry Guide with per-form walkthroughs", opened 2026-12-01 by another session).
+- It is open, not approved. If it merges, it becomes the tutorial system the native app must reproduce in 05E.
+- It deletes `src/components/tour/demos.tsx`, which PR #88 edits. Resolve by keeping the deletion; the combination was checked locally: `tsc` passes, 390/390 unit tests.
 
 ## Answered on 2026-12-01
 
@@ -167,6 +175,6 @@ No questions are open.
 
 ## Next step
 
-1. Finish the 05B controls (list above). Start with the sheet and scrim, the segmented control and the progress ring, which Capture and Home need first.
+1. Finish the 05B controls (list above). Start with the sheet and scrim and the progress ring, which Capture and Home need first.
 2. Assemble the dock from `DockHouse` and `DockOutline`, with the lens and its tap preview. Then the top bar and the drawer.
 3. Keep running the web regression (both e2e suites and the navigation checks) whenever shared code that the web uses changes.

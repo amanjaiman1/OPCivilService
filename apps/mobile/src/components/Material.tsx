@@ -61,14 +61,26 @@ export function Material({ spec, radius, style, children, ...rest }: MaterialPro
     ...(spec.borderRightColor ? { borderRightWidth: 1, borderRightColor: spec.borderRightColor } : null),
   } as ViewStyle;
 
+  // The box model is CSS's: a border takes layout space, so the outer view
+  // reserves it with a transparent border of the same width, and the layers
+  // reach back under it (negative insets), so the background runs under the
+  // border as CSS paints it (`background-clip: border-box`).
+  const edge = spec.borderWidth ?? 0;
+  const rightEdge = spec.borderRightColor ? 1 : 0;
+  const reserve: ViewStyle | null =
+    edge > 0 ? { borderWidth: edge, borderColor: "transparent" }
+    : rightEdge > 0 ? { borderRightWidth: rightEdge, borderRightColor: "transparent" }
+    : null;
+  const under: ViewStyle = { position: "absolute", top: -edge, left: -edge, bottom: -edge, right: -(edge || rightEdge) };
+
   // The outer view is its own stacking context (zIndex 0) and the layers sit
   // at -1 inside it, so children always paint above them. React Native
   // paints later siblings on top anyway; in the browser preview, static
   // children such as an icon's <svg> would otherwise sit under the
   // absolutely placed layers.
   return (
-    <View style={[styles.stack, corners, outer ? ({ boxShadow: outer } as ViewStyle) : null, style]} {...rest}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, corners, styles.clip, styles.behind]}>
+    <View style={[styles.stack, corners, reserve, outer ? ({ boxShadow: outer } as ViewStyle) : null, style]} {...rest}>
+      <View pointerEvents="none" style={[under, corners, styles.clip, styles.behind]}>
         {spec.blur && CAN_BLUR ? (
           <BlurView
             intensity={blurIntensity(spec.blur.radius)}

@@ -116,4 +116,12 @@ export const MOTION = {
     flapReel: tween(900, [0.16, 1, 0.3, 1]),
     flapFirstRoll: tween(1500, [0.16, 1, 0.3, 1]),
   },
+  controls: {
+    /** A segmented control's pill gliding to the chosen option. */
+    segmentedGlide: tween(300),
+    /** A progress bar filling to its value once it's on screen. */
+    progressFill: tween(900),
+    /** One pass of light along the fill, after a short wait. */
+    progressSheen: tween(1500, EASE_OUT, 450),
+  },
 } as const;

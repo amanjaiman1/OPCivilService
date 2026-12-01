@@ -49,6 +49,10 @@ const SOURCES: [name: string, file: string, snippet: string][] = [
   ["feedback.themeSwitchWindowMs", "src/lib/theme.ts", `removeAttribute("data-appearance-switching"), ${MOTION.feedback.themeSwitchWindowMs});`],
   ["home.flapReel", "src/app/globals.css", `transition: transform ${MOTION.home.flapReel.duration / 1000}s cubic-bezier(0.16, 1, 0.3, 1);`],
   ["home.flapFirstRoll", "src/app/globals.css", `animation: flap-roll ${MOTION.home.flapFirstRoll.duration / 1000}s cubic-bezier(0.16, 1, 0.3, 1) both;`],
+  ["controls.segmentedGlide", "src/components/ui/misc.tsx", `transition-[transform,width] duration-${MOTION.controls.segmentedGlide.duration} ease-[cubic-bezier(0.22,1,0.36,1)]`],
+  ["controls.progressFill", "src/components/ui/progress.tsx", `transition: \`width ${MOTION.controls.progressFill.duration / 1000}s \${EASE}\``],
+  ["controls.progressFill curve", "src/components/ui/progress.tsx", `const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";`],
+  ["controls.progressSheen", "src/app/globals.css", `animation: progress-sheen ${MOTION.controls.progressSheen.duration / 1000}s cubic-bezier(0.22, 1, 0.36, 1) ${(MOTION.controls.progressSheen.delay ?? 0) / 1000}s 1 both;`],
 ];
 
 test("every motion value the native app copies is still the web's", () => {
