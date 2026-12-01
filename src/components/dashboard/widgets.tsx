@@ -635,7 +635,7 @@ export function GoalsPanel({ className }: { className?: string }) {
   return (
     <Panel
       className={className}
-      eyebrow="Goals"
+      eyebrow="Short Term Goals"
       title={activeCount ? `${activeCount} in motion` : "No active goals"}
       icon={Target}
       action={<PanelLink href="/goals">All goals</PanelLink>}

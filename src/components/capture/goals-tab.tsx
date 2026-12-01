@@ -139,7 +139,7 @@ export function GoalsTab({
           title={goals.length ? "No active goals" : "No goals yet"}
           description={
             goals.length
-              ? "Your goals are paused or finished. Start a new one, or reopen one on the Goals page."
+              ? "Your goals are paused or finished. Start a new one, or reopen one on the Short Term Goals page."
               : "Set a goal for study hours, topics, mocks or anything you track by hand, then record progress here each day."
           }
           action={
@@ -410,7 +410,7 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link href={`/goals?goal=${encodeURIComponent(g.id)}`} className="inline-flex items-center gap-1 text-[0.74rem] font-semibold text-paper/60 hover:text-paper">
-                    Open on Goals <ArrowUpRight className="h-3 w-3" aria-hidden />
+                    Open on Short Term Goals <ArrowUpRight className="h-3 w-3" aria-hidden />
                   </Link>
                   {draft && (
                     <button

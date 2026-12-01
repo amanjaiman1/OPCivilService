@@ -680,7 +680,7 @@ export function PlanView({
           <Card className="p-5">
             <Block
               title="Goals it works towards"
-              hint="Their progress comes from Goals and is never changed by this plan."
+              hint="Their progress comes from Short Term Goals and is never changed by this plan."
               action={
                 !archived && (
                   <Button variant="subtle" size="sm" onClick={() => onEditPlan(plan)}>
@@ -708,7 +708,7 @@ export function PlanView({
                         </Link>
                         <dl className="mt-2 space-y-1 text-[0.72rem]">
                           <div className="flex items-baseline justify-between gap-2">
-                            <dt className="text-paper/60">Goal achievement (from Goals)</dt>
+                            <dt className="text-paper/60">Goal achievement (from Short Term Goals)</dt>
                             <dd className="tabular font-semibold text-paper">
                               {g.status === "Completed" ? "Completed" : p.pct == null ? healthLabel(p.health) : `${p.pct}%`}
                             </dd>

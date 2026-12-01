@@ -754,7 +754,7 @@ export function evaluate(
         category: "life",
         priority: "normal",
         title: `Averaging ${Math.round(avgSleep * 10) / 10}h of sleep`,
-        body: `Across ${plural(recentSleep.length, "night")}. Review your recorded nights on the Life Dashboard.`,
+        body: `Across ${plural(recentSleep.length, "night")}. Review your recorded nights in My Health.`,
         href: "/wellbeing",
         cta: "Open wellbeing",
         dedupeKey: "sleep-debt",

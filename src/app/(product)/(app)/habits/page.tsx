@@ -112,7 +112,7 @@ export default function HabitsPage() {
       <PageHeader
         title="My Habits"
         tagline="You don't rise to your goals. You fall to your systems."
-        description="Connect a habit to the Daily Journal, Life Dashboard, Revision or Roadmap and it keeps itself from what you record there. The rest you tick off here."
+        description="Connect a habit to the Daily Journal, My Health, Revision or Roadmap and it keeps itself from what you record there. The rest you tick off here."
         actions={
           <Button onClick={() => openCreate()} hint="Choose what it tracks, what completes a day and when it's due.">
             <Plus className="h-4 w-4" aria-hidden /> Create a habit
@@ -124,7 +124,7 @@ export default function HabitsPage() {
         <EmptyState
           icon={<ListChecks className="h-5 w-5" />}
           title={archived.length ? "No active habits" : "No habits yet"}
-          description="Start with one that keeps itself: hours from your journal, a topic revised a day, or sleep from the Life Dashboard. You can change any of it later."
+          description="Start with one that keeps itself: hours from your journal, a topic revised a day, or sleep from My Health. You can change any of it later."
           action={
             <div className="flex max-w-xl flex-wrap justify-center gap-2">
               {presets.slice(0, 4).map((p) => (

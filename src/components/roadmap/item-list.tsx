@@ -206,7 +206,7 @@ export function ItemList({
                     <p className="mt-1 text-[0.68rem] text-info">
                       Done here. The goal&apos;s milestone “{goalMilestone.title}” is still open:{" "}
                       <Link href={`/goals?goal=${encodeURIComponent(goal.id)}`} className="font-semibold underline">
-                        tick it in Goals
+                        tick it in Short Term Goals
                       </Link>{" "}
                       if it&apos;s finished.
                     </p>

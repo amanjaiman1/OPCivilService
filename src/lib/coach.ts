@@ -721,7 +721,7 @@ export function buildAnalysis(data: CoachInput, today: ISODate = toISODate(new D
       findings: [
         {
           text: `${h(mean)} a night over ${plural(nights.length, "night")} recorded in the last 7 days.`,
-          evidence: [{ text: `Life Dashboard, ${span(from7, today)}`, from: from7, to: today, href: "/wellbeing/sleep" }],
+          evidence: [{ text: `My Health, ${span(from7, today)}`, from: from7, to: today, href: "/wellbeing/sleep" }],
           tone: mean < 6.5 ? "bad" : mean >= 7 ? "good" : undefined,
         },
       ],

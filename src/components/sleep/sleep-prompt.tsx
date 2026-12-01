@@ -58,7 +58,7 @@ export function SleepPrompt({ promptKey }: { promptKey: string }) {
           >
             Skip for today
           </button>
-          <p className="text-[0.7rem] text-paper/45">You can record or change it any time on the Life Dashboard.</p>
+          <p className="text-[0.7rem] text-paper/45">You can record or change it any time in My Health.</p>
         </div>
       </div>
     </FullScreen>

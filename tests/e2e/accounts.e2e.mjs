@@ -1204,7 +1204,7 @@ async function main() {
       await page.getByRole("button", { name: "Mark “Revise Polity notes” complete" }).click();
       await page.getByRole("button", { name: "Mark “Two Prelims mocks” complete" }).click();
       await page.getByText("Activities · 2 of 3 done").waitFor();
-      await page.getByText("Goal achievement (from Goals)").first().waitFor();
+      await page.getByText("Goal achievement (from Short Term Goals)").first().waitFor();
       await waitFor("two activities completed in A's cloud", async () => {
         const w = await weekOf(A.email);
         return w?.items?.filter((i) => i.status === "completed").length === 2;

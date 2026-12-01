@@ -333,7 +333,7 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
           />
           {goal && (goal.milestones?.length ?? 0) > 0 && (
             <div>
-              <Field label="One of its milestones" hint="Optional. Shown here for reference; it's still ticked off in Goals.">
+              <Field label="One of its milestones" hint="Optional. Shown here for reference; it's still ticked off in Short Term Goals.">
                 <Select value={draft.goalMilestoneId ?? ""} onChange={(e) => patch({ goalMilestoneId: e.target.value || undefined })}>
                   <option value="">None</option>
                   {goal.milestones!.map((m) => (
@@ -349,7 +349,7 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
           )}
           {goal && (
             <Link href={`/goals?goal=${encodeURIComponent(goal.id)}`} className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-accent hover:underline">
-              Open “{goal.title}” in Goals <ChevronRight className="h-3.5 w-3.5" />
+              Open “{goal.title}” in Short Term Goals <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           )}
         </div>

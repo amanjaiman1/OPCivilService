@@ -403,11 +403,11 @@ export function LifeReportPanel({
       {trackedSet.has("sleep") && <SleepRhythm lifeLog={lifeLog} span={span} format={timeFormat} target={sleepTarget} onEdit={onEdit} />}
       <Card className="p-4 sm:p-6">
         <h3 className="font-display text-lg font-bold text-paper">Logging consistency</h3>
-        <p className="mt-1 text-xs text-paper/65">{report.coverage.life} of {report.days} days with a Life Dashboard entry. See Daily detail below to review a date.</p>
+        <p className="mt-1 text-xs text-paper/65">{report.coverage.life} of {report.days} days with an entry in My Health. See Daily detail below to review a date.</p>
         <div className="mt-4" aria-hidden="true">
           <Heatmap cells={calendar} label="Days with a Life entry" legendLow="No entry" legendHigh="Entry" legendLevels={[0, 3]} formatTooltip={(day) => ({
             primary: formatDate(day.date),
-            secondary: day.hours ? "Life Dashboard entry" : "No entry",
+            secondary: day.hours ? "Entry recorded" : "No entry",
           })} />
         </div>
       </Card>
@@ -416,7 +416,7 @@ export function LifeReportPanel({
           <span className="tabular font-semibold text-paper">{report.coverage.journal}</span> of {report.days} days in the journal
         </span>
         <span>
-          <span className="tabular font-semibold text-paper">{report.coverage.life}</span> of {report.days} days on the Life Dashboard
+          <span className="tabular font-semibold text-paper">{report.coverage.life}</span> of {report.days} days in My Health
         </span>
         <span>
           <span className="tabular font-semibold text-paper">{goalsDone}</span> goal{goalsDone === 1 ? "" : "s"} completed

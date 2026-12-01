@@ -104,7 +104,7 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         id: "life",
-        name: "Life Dashboard",
+        name: "My Health",
         icon: HeartPulse,
         short: "Sleep and health, beside study",
         detail:
@@ -237,7 +237,7 @@ export const CHAPTERS: Chapter[] = [
     features: [
       {
         id: "goals",
-        name: "Goals",
+        name: "Short Term Goals",
         icon: Target,
         short: "Targets that track themselves",
         detail:

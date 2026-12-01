@@ -250,7 +250,7 @@ export default function LifeDashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Life Dashboard"
+        title="My Health"
         description="Record today’s wellbeing and explore patterns alongside your study activity."
         actions={
           <div className="flex flex-wrap gap-2">
