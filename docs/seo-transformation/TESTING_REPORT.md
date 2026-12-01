@@ -42,6 +42,14 @@ New unit tests:
 | `next.config.mjs` with `VERCEL_ENV=production NEXT_PUBLIC_SITE_URL=http://localhost:3000` | Throws: "This production build would publish the wrong canonical address" | – |
 | `next.config.mjs` with `VERCEL_ENV=production` and no `NEXT_PUBLIC_SITE_URL` | Warning printed; `www.itsdoordie.site` → `https://itsdoordie.site/:path*` (308); `*.vercel.app` noindex header | – |
 
+## Continuous integration (GitHub Actions, pull request #91)
+
+| Job | Trigger | Result |
+| --- | --- | --- |
+| `local-build` (type check, lint, `npm test`, `seo:audit:local`) | `pull_request` | Passed on `ubuntu-latest` in about 2.5 minutes ([run 46723336304](https://github.com/amanjaiman1/OPCivilService/actions/runs/46723336304)) |
+| `preview` (`seo:audit:preview` against the PR's Vercel preview) | `deployment_status` | Passed: the preview built on Vercel and is behind Vercel Authentication with `x-robots-tag: noindex` ([run 46723588751](https://github.com/amanjaiman1/OPCivilService/actions/runs/46723588751)) |
+| `production` | `schedule`, `workflow_dispatch` | Not yet run; runs daily from the first scheduled time after merge |
+
 ## Performance
 
 | Run | Result | Report |
