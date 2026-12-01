@@ -12,10 +12,7 @@
 }
 
 :global(html[data-surface="lavender"]) .wrap,
-:global(html[data-surface="white"]) .wrap,
-:global(html[data-surface="aurora-jade"]) .wrap,
-:global(html[data-surface="royal-porcelain"]) .wrap,
-:global(html[data-surface="dreamscape"]) .wrap {
+:global(html[data-surface="white"]) .wrap {
   --dock-bg: linear-gradient(160deg, rgb(var(--card)), color-mix(in srgb, rgb(var(--card)) 79%, rgb(var(--accent))));
   --dock-edge: color-mix(in srgb, rgb(var(--card)) 88%, rgb(var(--accent)));
   --dock-shadow: rgb(var(--accent) / 0.22);
@@ -34,57 +31,6 @@
   --dock-lens-glint: rgb(var(--card) / 0.95);
   --dock-lens-tint: rgb(var(--accent) / 0.3);
   --dock-lens-text: var(--dock-active);
-}
-
-:global(html[data-surface="emerald-liquid-glass"]) .wrap {
-  --dock-bg:
-    radial-gradient(90% 125% at 0% 0%, rgb(255 255 255 / 0.2), transparent 66%),
-    linear-gradient(152deg, rgb(255 255 255 / 0.11), rgb(0 0 0 / 0.045) 66%),
-    rgb(255 255 255 / 0.7);
-  --dock-edge: rgb(65 65 65 / 0.54);
-  --dock-shadow: rgb(0 0 0 / 0.38);
-  --dock-icon: rgb(22 22 22);
-  --dock-active: rgb(0 0 0);
-  --dock-badge-bg: rgb(30 30 30);
-  --dock-badge-text: rgb(var(--ink));
-  --dock-outline-track: rgb(32 32 32 / 0.11);
-  --dock-outline-glow: rgb(32 32 32 / 0.28);
-  --dock-outline-peak: rgb(40 40 40 / 0.56);
-  --dock-lens-rim: rgb(60 60 60 / 0.56);
-  --dock-lens-base: rgb(255 255 255 / 0.08);
-  --dock-lens-solid: #eee;
-  --dock-lens-core: rgb(0 0 0 / 0.09);
-  --dock-lens-glint: rgb(255 255 255 / 0.44);
-  --dock-lens-tint: rgb(255 255 255 / 0.12);
-  --dock-lens-text: rgb(0 0 0);
-}
-
-:global(html[data-surface="emerald-liquid-glass"]) .dock {
-  -webkit-backdrop-filter: blur(12px) saturate(1.08);
-  backdrop-filter: blur(12px) saturate(1.08);
-}
-
-:global(html[data-surface="emerald-liquid-glass"]) .dock::after {
-  /* The fixed rim stays lit. The lens supplies the motion. */
-  animation: none;
-}
-
-:global(html[data-surface="emerald-liquid-glass"]) .house path:first-child {
-  stroke: #fff;
-}
-
-:global(html[data-surface="emerald-liquid-glass"][data-transparency="reduced"]) .dock {
-  --dock-bg: #f8f8f8;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  :global(html[data-surface="emerald-liquid-glass"]) .dock {
-    --dock-bg: #f8f8f8;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 .dock {

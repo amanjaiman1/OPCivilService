@@ -1,0 +1,2987 @@
+{
+  "baseline": "24f1c3e776dba3f04cfeec4418df68703d189487",
+  "clock": "2026-12-01T10:00:00+05:30",
+  "timezone": "Asia/Kolkata",
+  "account": "demo sample account (made-up data)",
+  "devices": {
+    "phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "isMobile": true,
+      "hasTouch": true
+    },
+    "tablet": {
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "deviceScaleFactor": 1,
+      "isMobile": true,
+      "hasTouch": true
+    },
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 1
+    }
+  },
+  "images": [
+    {
+      "file": "desktop/lavender/announcements.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/announcements",
+      "state": "page",
+      "bytes": 69043
+    },
+    {
+      "file": "desktop/lavender/books.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/books",
+      "state": "page",
+      "bytes": 107452
+    },
+    {
+      "file": "desktop/lavender/capture-day.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study",
+      "bytes": 97214
+    },
+    {
+      "file": "desktop/lavender/coach.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/coach",
+      "state": "page",
+      "bytes": 126099
+    },
+    {
+      "file": "desktop/lavender/current-affairs.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/current-affairs",
+      "state": "page",
+      "bytes": 112574
+    },
+    {
+      "file": "desktop/lavender/dashboard.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page",
+      "bytes": 126370
+    },
+    {
+      "file": "desktop/lavender/diary.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/diary",
+      "state": "page",
+      "bytes": 96843
+    },
+    {
+      "file": "desktop/lavender/goals.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page",
+      "bytes": 97555
+    },
+    {
+      "file": "desktop/lavender/habits.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page",
+      "bytes": 107543
+    },
+    {
+      "file": "desktop/lavender/heatmap.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/heatmap",
+      "state": "page",
+      "bytes": 97124
+    },
+    {
+      "file": "desktop/lavender/journal__history.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal/history",
+      "state": "page",
+      "bytes": 100220
+    },
+    {
+      "file": "desktop/lavender/journal.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal",
+      "state": "page",
+      "bytes": 100220
+    },
+    {
+      "file": "desktop/lavender/knowledge-graph.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/knowledge-graph",
+      "state": "page",
+      "bytes": 104841
+    },
+    {
+      "file": "desktop/lavender/mistakes.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mistakes",
+      "state": "page",
+      "bytes": 111425
+    },
+    {
+      "file": "desktop/lavender/mocks.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page",
+      "bytes": 96258
+    },
+    {
+      "file": "desktop/lavender/performance-review.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/performance-review",
+      "state": "page",
+      "bytes": 106905
+    },
+    {
+      "file": "desktop/lavender/revision.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page",
+      "bytes": 100406
+    },
+    {
+      "file": "desktop/lavender/roadmap.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page",
+      "bytes": 115483
+    },
+    {
+      "file": "desktop/lavender/settings.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/settings",
+      "state": "page",
+      "bytes": 92835
+    },
+    {
+      "file": "desktop/lavender/subjects.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page",
+      "bytes": 116260
+    },
+    {
+      "file": "desktop/lavender/wellbeing__running.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/running",
+      "state": "page",
+      "bytes": 95493
+    },
+    {
+      "file": "desktop/lavender/wellbeing__screen.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/screen",
+      "state": "page",
+      "bytes": 101707
+    },
+    {
+      "file": "desktop/lavender/wellbeing__sleep.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/sleep",
+      "state": "page",
+      "bytes": 103852
+    },
+    {
+      "file": "desktop/lavender/wellbeing__weight.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/weight",
+      "state": "page",
+      "bytes": 93916
+    },
+    {
+      "file": "desktop/lavender/wellbeing.jpg",
+      "device": "desktop",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page",
+      "bytes": 102791
+    },
+    {
+      "file": "phone/dark-reduced/capture-day.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": true,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study",
+      "bytes": 100710
+    },
+    {
+      "file": "phone/dark-reduced/dashboard.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": true,
+      "route": "/dashboard",
+      "state": "page",
+      "bytes": 100665
+    },
+    {
+      "file": "phone/dark-reduced/overlay-drawer.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": true,
+      "route": "/dashboard",
+      "state": "drawer open",
+      "bytes": 76813
+    },
+    {
+      "file": "phone/dark/announcements.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/announcements",
+      "state": "page",
+      "bytes": 64907
+    },
+    {
+      "file": "phone/dark/books.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/books",
+      "state": "page",
+      "bytes": 93528
+    },
+    {
+      "file": "phone/dark/capture-day--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 1 of 6",
+      "bytes": 88190
+    },
+    {
+      "file": "phone/dark/capture-day--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 2 of 6",
+      "bytes": 91606
+    },
+    {
+      "file": "phone/dark/capture-day--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 3 of 6",
+      "bytes": 88075
+    },
+    {
+      "file": "phone/dark/capture-day--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 4 of 6",
+      "bytes": 76349
+    },
+    {
+      "file": "phone/dark/capture-day--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 5 of 6",
+      "bytes": 85625
+    },
+    {
+      "file": "phone/dark/capture-day--06.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 6 of 6",
+      "bytes": 84126
+    },
+    {
+      "file": "phone/dark/capture-goals--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 1 of 3",
+      "bytes": 97294
+    },
+    {
+      "file": "phone/dark/capture-goals--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 2 of 3",
+      "bytes": 112008
+    },
+    {
+      "file": "phone/dark/capture-goals--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 3 of 3",
+      "bytes": 101685
+    },
+    {
+      "file": "phone/dark/capture-habit--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=habit",
+      "state": "Daily Capture, Habits, screen 1 of 2",
+      "bytes": 98461
+    },
+    {
+      "file": "phone/dark/capture-habit--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=habit",
+      "state": "Daily Capture, Habits, screen 2 of 2",
+      "bytes": 97482
+    },
+    {
+      "file": "phone/dark/capture-life--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 1 of 4",
+      "bytes": 75784
+    },
+    {
+      "file": "phone/dark/capture-life--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 2 of 4",
+      "bytes": 61744
+    },
+    {
+      "file": "phone/dark/capture-life--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 3 of 4",
+      "bytes": 76364
+    },
+    {
+      "file": "phone/dark/capture-life--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 4 of 4",
+      "bytes": 77654
+    },
+    {
+      "file": "phone/dark/coach.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/coach",
+      "state": "page",
+      "bytes": 127338
+    },
+    {
+      "file": "phone/dark/current-affairs.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/current-affairs",
+      "state": "page",
+      "bytes": 111400
+    },
+    {
+      "file": "phone/dark/dashboard--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 1 of 8",
+      "bytes": 101024
+    },
+    {
+      "file": "phone/dark/dashboard--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 2 of 8",
+      "bytes": 87532
+    },
+    {
+      "file": "phone/dark/dashboard--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 3 of 8",
+      "bytes": 95366
+    },
+    {
+      "file": "phone/dark/dashboard--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 4 of 8",
+      "bytes": 77975
+    },
+    {
+      "file": "phone/dark/dashboard--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 5 of 8",
+      "bytes": 86132
+    },
+    {
+      "file": "phone/dark/dashboard--06.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 6 of 8",
+      "bytes": 105426
+    },
+    {
+      "file": "phone/dark/dashboard--07.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 7 of 8",
+      "bytes": 110364
+    },
+    {
+      "file": "phone/dark/dashboard--08.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 8 of 8",
+      "bytes": 102669
+    },
+    {
+      "file": "phone/dark/diary.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/diary",
+      "state": "page",
+      "bytes": 112859
+    },
+    {
+      "file": "phone/dark/goals--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 1 of 4",
+      "bytes": 110373
+    },
+    {
+      "file": "phone/dark/goals--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 2 of 4",
+      "bytes": 93143
+    },
+    {
+      "file": "phone/dark/goals--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 3 of 4",
+      "bytes": 93231
+    },
+    {
+      "file": "phone/dark/goals--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 4 of 4",
+      "bytes": 89078
+    },
+    {
+      "file": "phone/dark/habits--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 1 of 5",
+      "bytes": 112215
+    },
+    {
+      "file": "phone/dark/habits--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 2 of 5",
+      "bytes": 97678
+    },
+    {
+      "file": "phone/dark/habits--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 3 of 5",
+      "bytes": 98869
+    },
+    {
+      "file": "phone/dark/habits--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 4 of 5",
+      "bytes": 100093
+    },
+    {
+      "file": "phone/dark/habits--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 5 of 5",
+      "bytes": 85182
+    },
+    {
+      "file": "phone/dark/heatmap.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/heatmap",
+      "state": "page",
+      "bytes": 98230
+    },
+    {
+      "file": "phone/dark/journal__history.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal/history",
+      "state": "page",
+      "bytes": 100963
+    },
+    {
+      "file": "phone/dark/journal.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/journal",
+      "state": "page",
+      "bytes": 100963
+    },
+    {
+      "file": "phone/dark/knowledge-graph.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/knowledge-graph",
+      "state": "page",
+      "bytes": 107084
+    },
+    {
+      "file": "phone/dark/mistakes.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mistakes",
+      "state": "page",
+      "bytes": 100312
+    },
+    {
+      "file": "phone/dark/mocks--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 1 of 8",
+      "bytes": 100570
+    },
+    {
+      "file": "phone/dark/mocks--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 2 of 8",
+      "bytes": 61233
+    },
+    {
+      "file": "phone/dark/mocks--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 3 of 8",
+      "bytes": 73551
+    },
+    {
+      "file": "phone/dark/mocks--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 4 of 8",
+      "bytes": 93429
+    },
+    {
+      "file": "phone/dark/mocks--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 5 of 8",
+      "bytes": 110371
+    },
+    {
+      "file": "phone/dark/mocks--06.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 6 of 8",
+      "bytes": 87862
+    },
+    {
+      "file": "phone/dark/mocks--07.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 7 of 8",
+      "bytes": 90486
+    },
+    {
+      "file": "phone/dark/mocks--08.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 8 of 8",
+      "bytes": 83393
+    },
+    {
+      "file": "phone/dark/overlay-account-menu.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "account menu",
+      "bytes": 52030
+    },
+    {
+      "file": "phone/dark/overlay-appearance.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "Appearance",
+      "bytes": 86835
+    },
+    {
+      "file": "phone/dark/overlay-drawer-end.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "drawer open, scrolled to the end",
+      "bytes": 66258
+    },
+    {
+      "file": "phone/dark/overlay-drawer.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "drawer open",
+      "bytes": 63701
+    },
+    {
+      "file": "phone/dark/overlay-notifications.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "notification centre",
+      "bytes": 100805
+    },
+    {
+      "file": "phone/dark/overlay-search.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "command palette",
+      "bytes": 70499
+    },
+    {
+      "file": "phone/dark/performance-review.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/performance-review",
+      "state": "page",
+      "bytes": 126354
+    },
+    {
+      "file": "phone/dark/revision--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 1 of 8",
+      "bytes": 96141
+    },
+    {
+      "file": "phone/dark/revision--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 2 of 8",
+      "bytes": 69745
+    },
+    {
+      "file": "phone/dark/revision--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 3 of 8",
+      "bytes": 72375
+    },
+    {
+      "file": "phone/dark/revision--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 4 of 8",
+      "bytes": 64509
+    },
+    {
+      "file": "phone/dark/revision--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 5 of 8",
+      "bytes": 65457
+    },
+    {
+      "file": "phone/dark/revision--06.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 6 of 8",
+      "bytes": 91402
+    },
+    {
+      "file": "phone/dark/revision--07.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 7 of 8",
+      "bytes": 99094
+    },
+    {
+      "file": "phone/dark/revision--08.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 8 of 8",
+      "bytes": 101426
+    },
+    {
+      "file": "phone/dark/roadmap--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 1 of 3",
+      "bytes": 96732
+    },
+    {
+      "file": "phone/dark/roadmap--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 2 of 3",
+      "bytes": 99982
+    },
+    {
+      "file": "phone/dark/roadmap--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 3 of 3",
+      "bytes": 92404
+    },
+    {
+      "file": "phone/dark/settings.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/settings",
+      "state": "page",
+      "bytes": 91936
+    },
+    {
+      "file": "phone/dark/subjects--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 1 of 8",
+      "bytes": 93325
+    },
+    {
+      "file": "phone/dark/subjects--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 2 of 8",
+      "bytes": 90909
+    },
+    {
+      "file": "phone/dark/subjects--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 3 of 8",
+      "bytes": 83032
+    },
+    {
+      "file": "phone/dark/subjects--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 4 of 8",
+      "bytes": 93600
+    },
+    {
+      "file": "phone/dark/subjects--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 5 of 8",
+      "bytes": 103267
+    },
+    {
+      "file": "phone/dark/subjects--06.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 6 of 8",
+      "bytes": 98873
+    },
+    {
+      "file": "phone/dark/subjects--07.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 7 of 8",
+      "bytes": 86050
+    },
+    {
+      "file": "phone/dark/subjects--08.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 8 of 8",
+      "bytes": 88498
+    },
+    {
+      "file": "phone/dark/wellbeing__running.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing/running",
+      "state": "page",
+      "bytes": 95169
+    },
+    {
+      "file": "phone/dark/wellbeing__screen.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing/screen",
+      "state": "page",
+      "bytes": 90121
+    },
+    {
+      "file": "phone/dark/wellbeing__sleep.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing/sleep",
+      "state": "page",
+      "bytes": 95072
+    },
+    {
+      "file": "phone/dark/wellbeing__weight.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing/weight",
+      "state": "page",
+      "bytes": 100193
+    },
+    {
+      "file": "phone/dark/wellbeing--01.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 1 of 8",
+      "bytes": 94766
+    },
+    {
+      "file": "phone/dark/wellbeing--02.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 2 of 8",
+      "bytes": 91884
+    },
+    {
+      "file": "phone/dark/wellbeing--03.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 3 of 8",
+      "bytes": 92092
+    },
+    {
+      "file": "phone/dark/wellbeing--04.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 4 of 8",
+      "bytes": 102052
+    },
+    {
+      "file": "phone/dark/wellbeing--05.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 5 of 8",
+      "bytes": 86878
+    },
+    {
+      "file": "phone/dark/wellbeing--06.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 6 of 8",
+      "bytes": 94816
+    },
+    {
+      "file": "phone/dark/wellbeing--07.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 7 of 8",
+      "bytes": 94211
+    },
+    {
+      "file": "phone/dark/wellbeing--08.jpg",
+      "device": "phone",
+      "theme": "dark",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 8 of 8",
+      "bytes": 91176
+    },
+    {
+      "file": "phone/lavender-reduced/capture-day.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": true,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study",
+      "bytes": 98389
+    },
+    {
+      "file": "phone/lavender-reduced/dashboard.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": true,
+      "route": "/dashboard",
+      "state": "page",
+      "bytes": 103045
+    },
+    {
+      "file": "phone/lavender-reduced/overlay-drawer.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": true,
+      "route": "/dashboard",
+      "state": "drawer open",
+      "bytes": 78287
+    },
+    {
+      "file": "phone/lavender/announcements.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/announcements",
+      "state": "page",
+      "bytes": 65206
+    },
+    {
+      "file": "phone/lavender/books.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/books",
+      "state": "page",
+      "bytes": 93964
+    },
+    {
+      "file": "phone/lavender/capture-day--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 1 of 6",
+      "bytes": 89721
+    },
+    {
+      "file": "phone/lavender/capture-day--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 2 of 6",
+      "bytes": 93854
+    },
+    {
+      "file": "phone/lavender/capture-day--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 3 of 6",
+      "bytes": 95267
+    },
+    {
+      "file": "phone/lavender/capture-day--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 4 of 6",
+      "bytes": 75374
+    },
+    {
+      "file": "phone/lavender/capture-day--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 5 of 6",
+      "bytes": 89247
+    },
+    {
+      "file": "phone/lavender/capture-day--06.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 6 of 6",
+      "bytes": 87321
+    },
+    {
+      "file": "phone/lavender/capture-goals--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 1 of 3",
+      "bytes": 98863
+    },
+    {
+      "file": "phone/lavender/capture-goals--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 2 of 3",
+      "bytes": 110592
+    },
+    {
+      "file": "phone/lavender/capture-goals--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 3 of 3",
+      "bytes": 99732
+    },
+    {
+      "file": "phone/lavender/capture-habit--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=habit",
+      "state": "Daily Capture, Habits, screen 1 of 2",
+      "bytes": 101976
+    },
+    {
+      "file": "phone/lavender/capture-habit--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=habit",
+      "state": "Daily Capture, Habits, screen 2 of 2",
+      "bytes": 101243
+    },
+    {
+      "file": "phone/lavender/capture-life--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 1 of 4",
+      "bytes": 77918
+    },
+    {
+      "file": "phone/lavender/capture-life--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 2 of 4",
+      "bytes": 62944
+    },
+    {
+      "file": "phone/lavender/capture-life--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 3 of 4",
+      "bytes": 80486
+    },
+    {
+      "file": "phone/lavender/capture-life--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 4 of 4",
+      "bytes": 80829
+    },
+    {
+      "file": "phone/lavender/coach.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/coach",
+      "state": "page",
+      "bytes": 127321
+    },
+    {
+      "file": "phone/lavender/current-affairs.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/current-affairs",
+      "state": "page",
+      "bytes": 107092
+    },
+    {
+      "file": "phone/lavender/dashboard--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 1 of 8",
+      "bytes": 103006
+    },
+    {
+      "file": "phone/lavender/dashboard--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 2 of 8",
+      "bytes": 88861
+    },
+    {
+      "file": "phone/lavender/dashboard--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 3 of 8",
+      "bytes": 99825
+    },
+    {
+      "file": "phone/lavender/dashboard--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 4 of 8",
+      "bytes": 80329
+    },
+    {
+      "file": "phone/lavender/dashboard--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 5 of 8",
+      "bytes": 85796
+    },
+    {
+      "file": "phone/lavender/dashboard--06.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 6 of 8",
+      "bytes": 108897
+    },
+    {
+      "file": "phone/lavender/dashboard--07.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 7 of 8",
+      "bytes": 112069
+    },
+    {
+      "file": "phone/lavender/dashboard--08.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 8 of 8",
+      "bytes": 105339
+    },
+    {
+      "file": "phone/lavender/diary.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/diary",
+      "state": "page",
+      "bytes": 113830
+    },
+    {
+      "file": "phone/lavender/goals--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 1 of 4",
+      "bytes": 109524
+    },
+    {
+      "file": "phone/lavender/goals--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 2 of 4",
+      "bytes": 92183
+    },
+    {
+      "file": "phone/lavender/goals--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 3 of 4",
+      "bytes": 94318
+    },
+    {
+      "file": "phone/lavender/goals--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 4 of 4",
+      "bytes": 89721
+    },
+    {
+      "file": "phone/lavender/habits--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 1 of 5",
+      "bytes": 112624
+    },
+    {
+      "file": "phone/lavender/habits--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 2 of 5",
+      "bytes": 99021
+    },
+    {
+      "file": "phone/lavender/habits--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 3 of 5",
+      "bytes": 98522
+    },
+    {
+      "file": "phone/lavender/habits--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 4 of 5",
+      "bytes": 102180
+    },
+    {
+      "file": "phone/lavender/habits--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 5 of 5",
+      "bytes": 86387
+    },
+    {
+      "file": "phone/lavender/heatmap.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/heatmap",
+      "state": "page",
+      "bytes": 99269
+    },
+    {
+      "file": "phone/lavender/journal__history.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal/history",
+      "state": "page",
+      "bytes": 98235
+    },
+    {
+      "file": "phone/lavender/journal.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal",
+      "state": "page",
+      "bytes": 98235
+    },
+    {
+      "file": "phone/lavender/knowledge-graph.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/knowledge-graph",
+      "state": "page",
+      "bytes": 103174
+    },
+    {
+      "file": "phone/lavender/login.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/login",
+      "state": "signed out",
+      "bytes": 54311
+    },
+    {
+      "file": "phone/lavender/mistakes.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mistakes",
+      "state": "page",
+      "bytes": 97853
+    },
+    {
+      "file": "phone/lavender/mocks--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 1 of 8",
+      "bytes": 101533
+    },
+    {
+      "file": "phone/lavender/mocks--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 2 of 8",
+      "bytes": 60391
+    },
+    {
+      "file": "phone/lavender/mocks--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 3 of 8",
+      "bytes": 77158
+    },
+    {
+      "file": "phone/lavender/mocks--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 4 of 8",
+      "bytes": 97200
+    },
+    {
+      "file": "phone/lavender/mocks--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 5 of 8",
+      "bytes": 117092
+    },
+    {
+      "file": "phone/lavender/mocks--06.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 6 of 8",
+      "bytes": 92642
+    },
+    {
+      "file": "phone/lavender/mocks--07.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 7 of 8",
+      "bytes": 94931
+    },
+    {
+      "file": "phone/lavender/mocks--08.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 8 of 8",
+      "bytes": 87760
+    },
+    {
+      "file": "phone/lavender/overlay-account-menu.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "account menu",
+      "bytes": 55679
+    },
+    {
+      "file": "phone/lavender/overlay-appearance.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "Appearance",
+      "bytes": 89937
+    },
+    {
+      "file": "phone/lavender/overlay-drawer-end.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "drawer open, scrolled to the end",
+      "bytes": 67208
+    },
+    {
+      "file": "phone/lavender/overlay-drawer.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "drawer open",
+      "bytes": 65023
+    },
+    {
+      "file": "phone/lavender/overlay-notifications.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "notification centre",
+      "bytes": 105243
+    },
+    {
+      "file": "phone/lavender/overlay-search.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "command palette",
+      "bytes": 75258
+    },
+    {
+      "file": "phone/lavender/performance-review.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/performance-review",
+      "state": "page",
+      "bytes": 125277
+    },
+    {
+      "file": "phone/lavender/revision--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 1 of 8",
+      "bytes": 96942
+    },
+    {
+      "file": "phone/lavender/revision--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 2 of 8",
+      "bytes": 72111
+    },
+    {
+      "file": "phone/lavender/revision--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 3 of 8",
+      "bytes": 70601
+    },
+    {
+      "file": "phone/lavender/revision--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 4 of 8",
+      "bytes": 62060
+    },
+    {
+      "file": "phone/lavender/revision--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 5 of 8",
+      "bytes": 63866
+    },
+    {
+      "file": "phone/lavender/revision--06.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 6 of 8",
+      "bytes": 87310
+    },
+    {
+      "file": "phone/lavender/revision--07.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 7 of 8",
+      "bytes": 96367
+    },
+    {
+      "file": "phone/lavender/revision--08.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 8 of 8",
+      "bytes": 100561
+    },
+    {
+      "file": "phone/lavender/roadmap--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 1 of 3",
+      "bytes": 98162
+    },
+    {
+      "file": "phone/lavender/roadmap--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 2 of 3",
+      "bytes": 102193
+    },
+    {
+      "file": "phone/lavender/roadmap--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 3 of 3",
+      "bytes": 96229
+    },
+    {
+      "file": "phone/lavender/settings.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/settings",
+      "state": "page",
+      "bytes": 92157
+    },
+    {
+      "file": "phone/lavender/subjects--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 1 of 8",
+      "bytes": 93275
+    },
+    {
+      "file": "phone/lavender/subjects--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 2 of 8",
+      "bytes": 94535
+    },
+    {
+      "file": "phone/lavender/subjects--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 3 of 8",
+      "bytes": 86339
+    },
+    {
+      "file": "phone/lavender/subjects--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 4 of 8",
+      "bytes": 92032
+    },
+    {
+      "file": "phone/lavender/subjects--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 5 of 8",
+      "bytes": 98241
+    },
+    {
+      "file": "phone/lavender/subjects--06.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 6 of 8",
+      "bytes": 95959
+    },
+    {
+      "file": "phone/lavender/subjects--07.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 7 of 8",
+      "bytes": 84473
+    },
+    {
+      "file": "phone/lavender/subjects--08.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 8 of 8",
+      "bytes": 89927
+    },
+    {
+      "file": "phone/lavender/welcome.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/welcome",
+      "state": "signed out",
+      "bytes": 107992
+    },
+    {
+      "file": "phone/lavender/wellbeing__running.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/running",
+      "state": "page",
+      "bytes": 95397
+    },
+    {
+      "file": "phone/lavender/wellbeing__screen.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/screen",
+      "state": "page",
+      "bytes": 93727
+    },
+    {
+      "file": "phone/lavender/wellbeing__sleep.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/sleep",
+      "state": "page",
+      "bytes": 96203
+    },
+    {
+      "file": "phone/lavender/wellbeing__weight.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/weight",
+      "state": "page",
+      "bytes": 99786
+    },
+    {
+      "file": "phone/lavender/wellbeing--01.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 1 of 8",
+      "bytes": 91655
+    },
+    {
+      "file": "phone/lavender/wellbeing--02.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 2 of 8",
+      "bytes": 93636
+    },
+    {
+      "file": "phone/lavender/wellbeing--03.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 3 of 8",
+      "bytes": 93162
+    },
+    {
+      "file": "phone/lavender/wellbeing--04.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 4 of 8",
+      "bytes": 105284
+    },
+    {
+      "file": "phone/lavender/wellbeing--05.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 5 of 8",
+      "bytes": 88964
+    },
+    {
+      "file": "phone/lavender/wellbeing--06.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 6 of 8",
+      "bytes": 96969
+    },
+    {
+      "file": "phone/lavender/wellbeing--07.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 7 of 8",
+      "bytes": 98034
+    },
+    {
+      "file": "phone/lavender/wellbeing--08.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 8 of 8",
+      "bytes": 94713
+    },
+    {
+      "file": "phone/light-reduced/capture-day.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": true,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study",
+      "bytes": 105545
+    },
+    {
+      "file": "phone/light-reduced/dashboard.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": true,
+      "route": "/dashboard",
+      "state": "page",
+      "bytes": 111412
+    },
+    {
+      "file": "phone/light-reduced/overlay-drawer.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": true,
+      "route": "/dashboard",
+      "state": "drawer open",
+      "bytes": 81744
+    },
+    {
+      "file": "phone/light/announcements.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/announcements",
+      "state": "page",
+      "bytes": 66844
+    },
+    {
+      "file": "phone/light/books.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/books",
+      "state": "page",
+      "bytes": 99598
+    },
+    {
+      "file": "phone/light/capture-day--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 1 of 6",
+      "bytes": 96626
+    },
+    {
+      "file": "phone/light/capture-day--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 2 of 6",
+      "bytes": 104028
+    },
+    {
+      "file": "phone/light/capture-day--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 3 of 6",
+      "bytes": 106113
+    },
+    {
+      "file": "phone/light/capture-day--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 4 of 6",
+      "bytes": 85116
+    },
+    {
+      "file": "phone/light/capture-day--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 5 of 6",
+      "bytes": 95603
+    },
+    {
+      "file": "phone/light/capture-day--06.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study, screen 6 of 6",
+      "bytes": 95435
+    },
+    {
+      "file": "phone/light/capture-goals--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 1 of 3",
+      "bytes": 103893
+    },
+    {
+      "file": "phone/light/capture-goals--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 2 of 3",
+      "bytes": 119160
+    },
+    {
+      "file": "phone/light/capture-goals--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=goals",
+      "state": "Daily Capture, Goals, screen 3 of 3",
+      "bytes": 109565
+    },
+    {
+      "file": "phone/light/capture-habit--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=habit",
+      "state": "Daily Capture, Habits, screen 1 of 2",
+      "bytes": 107183
+    },
+    {
+      "file": "phone/light/capture-habit--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=habit",
+      "state": "Daily Capture, Habits, screen 2 of 2",
+      "bytes": 107890
+    },
+    {
+      "file": "phone/light/capture-life--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 1 of 4",
+      "bytes": 83166
+    },
+    {
+      "file": "phone/light/capture-life--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 2 of 4",
+      "bytes": 68325
+    },
+    {
+      "file": "phone/light/capture-life--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 3 of 4",
+      "bytes": 86659
+    },
+    {
+      "file": "phone/light/capture-life--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal?section=life",
+      "state": "Daily Capture, Life, screen 4 of 4",
+      "bytes": 88328
+    },
+    {
+      "file": "phone/light/coach.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/coach",
+      "state": "page",
+      "bytes": 128709
+    },
+    {
+      "file": "phone/light/current-affairs.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/current-affairs",
+      "state": "page",
+      "bytes": 113140
+    },
+    {
+      "file": "phone/light/dashboard--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 1 of 8",
+      "bytes": 111575
+    },
+    {
+      "file": "phone/light/dashboard--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 2 of 8",
+      "bytes": 93935
+    },
+    {
+      "file": "phone/light/dashboard--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 3 of 8",
+      "bytes": 105775
+    },
+    {
+      "file": "phone/light/dashboard--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 4 of 8",
+      "bytes": 87227
+    },
+    {
+      "file": "phone/light/dashboard--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 5 of 8",
+      "bytes": 89576
+    },
+    {
+      "file": "phone/light/dashboard--06.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 6 of 8",
+      "bytes": 112031
+    },
+    {
+      "file": "phone/light/dashboard--07.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 7 of 8",
+      "bytes": 116191
+    },
+    {
+      "file": "phone/light/dashboard--08.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page, screen 8 of 8",
+      "bytes": 109864
+    },
+    {
+      "file": "phone/light/diary.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/diary",
+      "state": "page",
+      "bytes": 117018
+    },
+    {
+      "file": "phone/light/goals--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 1 of 4",
+      "bytes": 114423
+    },
+    {
+      "file": "phone/light/goals--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 2 of 4",
+      "bytes": 96625
+    },
+    {
+      "file": "phone/light/goals--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 3 of 4",
+      "bytes": 99938
+    },
+    {
+      "file": "phone/light/goals--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page, screen 4 of 4",
+      "bytes": 94468
+    },
+    {
+      "file": "phone/light/habits--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 1 of 5",
+      "bytes": 115880
+    },
+    {
+      "file": "phone/light/habits--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 2 of 5",
+      "bytes": 104622
+    },
+    {
+      "file": "phone/light/habits--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 3 of 5",
+      "bytes": 104420
+    },
+    {
+      "file": "phone/light/habits--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 4 of 5",
+      "bytes": 106244
+    },
+    {
+      "file": "phone/light/habits--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page, screen 5 of 5",
+      "bytes": 91878
+    },
+    {
+      "file": "phone/light/heatmap.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/heatmap",
+      "state": "page",
+      "bytes": 106945
+    },
+    {
+      "file": "phone/light/journal__history.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal/history",
+      "state": "page",
+      "bytes": 104503
+    },
+    {
+      "file": "phone/light/journal.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/journal",
+      "state": "page",
+      "bytes": 104503
+    },
+    {
+      "file": "phone/light/knowledge-graph.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/knowledge-graph",
+      "state": "page",
+      "bytes": 109609
+    },
+    {
+      "file": "phone/light/mistakes.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mistakes",
+      "state": "page",
+      "bytes": 105399
+    },
+    {
+      "file": "phone/light/mocks--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 1 of 8",
+      "bytes": 104723
+    },
+    {
+      "file": "phone/light/mocks--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 2 of 8",
+      "bytes": 65379
+    },
+    {
+      "file": "phone/light/mocks--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 3 of 8",
+      "bytes": 83838
+    },
+    {
+      "file": "phone/light/mocks--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 4 of 8",
+      "bytes": 102433
+    },
+    {
+      "file": "phone/light/mocks--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 5 of 8",
+      "bytes": 121773
+    },
+    {
+      "file": "phone/light/mocks--06.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 6 of 8",
+      "bytes": 95158
+    },
+    {
+      "file": "phone/light/mocks--07.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 7 of 8",
+      "bytes": 97101
+    },
+    {
+      "file": "phone/light/mocks--08.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page, screen 8 of 8",
+      "bytes": 90261
+    },
+    {
+      "file": "phone/light/overlay-account-menu.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "account menu",
+      "bytes": 58319
+    },
+    {
+      "file": "phone/light/overlay-appearance.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "Appearance",
+      "bytes": 92547
+    },
+    {
+      "file": "phone/light/overlay-drawer-end.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "drawer open, scrolled to the end",
+      "bytes": 68572
+    },
+    {
+      "file": "phone/light/overlay-drawer.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "drawer open",
+      "bytes": 65952
+    },
+    {
+      "file": "phone/light/overlay-notifications.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "notification centre",
+      "bytes": 111399
+    },
+    {
+      "file": "phone/light/overlay-search.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "command palette",
+      "bytes": 77343
+    },
+    {
+      "file": "phone/light/performance-review.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/performance-review",
+      "state": "page",
+      "bytes": 132429
+    },
+    {
+      "file": "phone/light/revision--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 1 of 8",
+      "bytes": 102607
+    },
+    {
+      "file": "phone/light/revision--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 2 of 8",
+      "bytes": 78405
+    },
+    {
+      "file": "phone/light/revision--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 3 of 8",
+      "bytes": 75836
+    },
+    {
+      "file": "phone/light/revision--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 4 of 8",
+      "bytes": 68072
+    },
+    {
+      "file": "phone/light/revision--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 5 of 8",
+      "bytes": 68713
+    },
+    {
+      "file": "phone/light/revision--06.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 6 of 8",
+      "bytes": 96454
+    },
+    {
+      "file": "phone/light/revision--07.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 7 of 8",
+      "bytes": 105900
+    },
+    {
+      "file": "phone/light/revision--08.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page, screen 8 of 8",
+      "bytes": 109382
+    },
+    {
+      "file": "phone/light/roadmap--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 1 of 3",
+      "bytes": 101698
+    },
+    {
+      "file": "phone/light/roadmap--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 2 of 3",
+      "bytes": 108282
+    },
+    {
+      "file": "phone/light/roadmap--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page, screen 3 of 3",
+      "bytes": 100120
+    },
+    {
+      "file": "phone/light/settings.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/settings",
+      "state": "page",
+      "bytes": 95583
+    },
+    {
+      "file": "phone/light/subjects--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 1 of 8",
+      "bytes": 99060
+    },
+    {
+      "file": "phone/light/subjects--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 2 of 8",
+      "bytes": 99349
+    },
+    {
+      "file": "phone/light/subjects--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 3 of 8",
+      "bytes": 91084
+    },
+    {
+      "file": "phone/light/subjects--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 4 of 8",
+      "bytes": 99673
+    },
+    {
+      "file": "phone/light/subjects--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 5 of 8",
+      "bytes": 108873
+    },
+    {
+      "file": "phone/light/subjects--06.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 6 of 8",
+      "bytes": 104649
+    },
+    {
+      "file": "phone/light/subjects--07.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 7 of 8",
+      "bytes": 91735
+    },
+    {
+      "file": "phone/light/subjects--08.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page, screen 8 of 8",
+      "bytes": 94442
+    },
+    {
+      "file": "phone/light/wellbeing__running.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing/running",
+      "state": "page",
+      "bytes": 100911
+    },
+    {
+      "file": "phone/light/wellbeing__screen.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing/screen",
+      "state": "page",
+      "bytes": 98680
+    },
+    {
+      "file": "phone/light/wellbeing__sleep.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing/sleep",
+      "state": "page",
+      "bytes": 102412
+    },
+    {
+      "file": "phone/light/wellbeing__weight.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing/weight",
+      "state": "page",
+      "bytes": 105078
+    },
+    {
+      "file": "phone/light/wellbeing--01.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 1 of 8",
+      "bytes": 100192
+    },
+    {
+      "file": "phone/light/wellbeing--02.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 2 of 8",
+      "bytes": 97813
+    },
+    {
+      "file": "phone/light/wellbeing--03.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 3 of 8",
+      "bytes": 99833
+    },
+    {
+      "file": "phone/light/wellbeing--04.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 4 of 8",
+      "bytes": 108139
+    },
+    {
+      "file": "phone/light/wellbeing--05.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 5 of 8",
+      "bytes": 94719
+    },
+    {
+      "file": "phone/light/wellbeing--06.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 6 of 8",
+      "bytes": 105017
+    },
+    {
+      "file": "phone/light/wellbeing--07.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 7 of 8",
+      "bytes": 104038
+    },
+    {
+      "file": "phone/light/wellbeing--08.jpg",
+      "device": "phone",
+      "theme": "light",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page, screen 8 of 8",
+      "bytes": 101364
+    },
+    {
+      "file": "tablet/lavender/announcements.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/announcements",
+      "state": "page",
+      "bytes": 37327
+    },
+    {
+      "file": "tablet/lavender/books.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/books",
+      "state": "page",
+      "bytes": 87779
+    },
+    {
+      "file": "tablet/lavender/capture-day.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal?section=day",
+      "state": "Daily Capture, Study",
+      "bytes": 85774
+    },
+    {
+      "file": "tablet/lavender/coach.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/coach",
+      "state": "page",
+      "bytes": 95540
+    },
+    {
+      "file": "tablet/lavender/current-affairs.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/current-affairs",
+      "state": "page",
+      "bytes": 103527
+    },
+    {
+      "file": "tablet/lavender/dashboard.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/dashboard",
+      "state": "page",
+      "bytes": 84518
+    },
+    {
+      "file": "tablet/lavender/diary.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/diary",
+      "state": "page",
+      "bytes": 65530
+    },
+    {
+      "file": "tablet/lavender/goals.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/goals",
+      "state": "page",
+      "bytes": 82629
+    },
+    {
+      "file": "tablet/lavender/habits.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/habits",
+      "state": "page",
+      "bytes": 90165
+    },
+    {
+      "file": "tablet/lavender/heatmap.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/heatmap",
+      "state": "page",
+      "bytes": 70670
+    },
+    {
+      "file": "tablet/lavender/journal__history.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal/history",
+      "state": "page",
+      "bytes": 87988
+    },
+    {
+      "file": "tablet/lavender/journal.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/journal",
+      "state": "page",
+      "bytes": 87988
+    },
+    {
+      "file": "tablet/lavender/knowledge-graph.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/knowledge-graph",
+      "state": "page",
+      "bytes": 87535
+    },
+    {
+      "file": "tablet/lavender/mistakes.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mistakes",
+      "state": "page",
+      "bytes": 79601
+    },
+    {
+      "file": "tablet/lavender/mocks.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/mocks",
+      "state": "page",
+      "bytes": 69591
+    },
+    {
+      "file": "tablet/lavender/performance-review.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/performance-review",
+      "state": "page",
+      "bytes": 86933
+    },
+    {
+      "file": "tablet/lavender/revision.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/revision",
+      "state": "page",
+      "bytes": 69249
+    },
+    {
+      "file": "tablet/lavender/roadmap.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/roadmap",
+      "state": "page",
+      "bytes": 85333
+    },
+    {
+      "file": "tablet/lavender/settings.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/settings",
+      "state": "page",
+      "bytes": 80442
+    },
+    {
+      "file": "tablet/lavender/subjects.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/subjects",
+      "state": "page",
+      "bytes": 79700
+    },
+    {
+      "file": "tablet/lavender/wellbeing__running.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/running",
+      "state": "page",
+      "bytes": 63473
+    },
+    {
+      "file": "tablet/lavender/wellbeing__screen.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/screen",
+      "state": "page",
+      "bytes": 71366
+    },
+    {
+      "file": "tablet/lavender/wellbeing__sleep.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/sleep",
+      "state": "page",
+      "bytes": 71360
+    },
+    {
+      "file": "tablet/lavender/wellbeing__weight.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing/weight",
+      "state": "page",
+      "bytes": 63554
+    },
+    {
+      "file": "tablet/lavender/wellbeing.jpg",
+      "device": "tablet",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/wellbeing",
+      "state": "page",
+      "bytes": 71262
+    }
+  ]
+}

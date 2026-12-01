@@ -4,40 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, CornerDownLeft, ArrowUp, ArrowDown, Compass, type LucideIcon } from "lucide-react";
-import { searchableNavItems } from "@/lib/nav";
-import { allowedNav, useFeatureAccess } from "@/components/features/feature-access";
+import { NAV_ICONS } from "@/lib/nav";
+import { paletteResults, type PaletteEntry } from "@/lib/palette";
+import { useFeatureAccess } from "@/components/features/feature-access";
 import { cn } from "@/lib/utils";
 import { useTour } from "@/components/tour/tour-context";
 import { beginRouteTransition } from "./route-transition";
 
-/** A page to go to, or the feature tour. */
-interface PaletteItem {
-  key: string;
-  label: string;
-  short: string;
-  icon: LucideIcon;
-  /** What a search is matched against, each in lower case. */
-  terms: string[];
-  href?: string;
-}
+/** The palette's entries and matching are shared with the native app (lib/palette.ts). */
+type PaletteItem = PaletteEntry;
 
-const ITEMS: PaletteItem[] = [
-  ...searchableNavItems.map((i) => ({
-    key: i.href,
-    label: i.label,
-    short: i.short,
-    icon: i.icon,
-    terms: [i.label, i.short, i.href].map((t) => t.toLowerCase()),
-    href: i.href,
-  })),
-  {
-    key: "tour",
-    label: "Feature tour",
-    short: "A short look at what every page does",
-    icon: Compass,
-    terms: ["feature tour", "a short look at what every page does", "help", "guide", "tutorial", "walkthrough", "what's new"],
-  },
-];
+const iconFor = (item: PaletteItem): LucideIcon => (item.icon === "Compass" ? Compass : NAV_ICONS[item.icon]);
 
 export function CommandPalette({
   open,
@@ -52,13 +29,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const access = useFeatureAccess();
-  const results = useMemo(() => {
-    // Entries without an address (the tour) aren't pages, so they always stay.
-    const items = ITEMS.filter((i) => !i.href || allowedNav([{ href: i.href }], access).length > 0);
-    const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((i) => i.terms.some((t) => t.includes(q)));
-  }, [query, access]);
+  const results = useMemo(() => paletteResults(query, access), [query, access]);
 
   useEffect(() => {
     if (open) {
@@ -146,7 +117,7 @@ export function CommandPalette({
                 </p>
               )}
               {results.map((item, i) => {
-                const Icon = item.icon;
+                const Icon = iconFor(item);
                 return (
                   <button
                     key={item.key}

@@ -26,16 +26,10 @@ import type { CaptureTarget } from "@/lib/capture-routing";
 import { useMatchMedia, useToday } from "@/lib/hooks";
 import { habitContext, habitsMovedOn, movedSummary, summarizeToday, todayHabits } from "@/lib/habit-engine";
 import { shiftDay, trackedFields } from "@/lib/life";
-import { entryFromDraft } from "@/lib/life-entry";
 import {
-  applyGoalDraft,
-  applyGoalLinks,
-  applyHabitDrafts,
   goalChanges,
-  goalUpdatedOn,
   habitChanges,
   hasGoalChanges,
-  lifeRecorded,
   linkChanges,
   parseCaptureDate,
   previewHabits,
@@ -51,7 +45,6 @@ import { Modal } from "@/components/ui/modal";
 import { emptyEntry } from "@/components/journal/constants";
 import {
   JournalFields,
-  commitJournalEntry,
   prepareJournalEntry,
   useJournalEditor,
 } from "@/components/journal/journal-editor";
@@ -62,44 +55,27 @@ import { GuideExample } from "@/components/tour/guide-example";
 import { GoalsTab } from "./goals-tab";
 import { HabitTab } from "./habit-tab";
 import { draftDates, readDraft, writeDraft } from "./draft-store";
-import { cn, formatDate, formatHours, toISODate } from "@/lib/utils";
+import { cn, formatDate, toISODate } from "@/lib/utils";
+import {
+  CAPTURE_LABEL,
+  CAPTURE_TABS,
+  captureViews,
+  longDate,
+  saveCaptureSections,
+  saveStatusFor,
+  saveToastFor,
+  type SaveOutcome,
+  type SectionResult,
+  type SectionState,
+  type SectionView,
+} from "@/lib/capture-workspace";
 
-const SECTIONS: { id: CaptureSection; label: string; icon: LucideIcon }[] = [
-  { id: "day", label: "Study", icon: NotebookPen },
-  { id: "life", label: "Life", icon: Activity },
-  { id: "goals", label: "Goals", icon: Target },
-  { id: "habit", label: "Habits", icon: CircleCheck },
-];
-const LABEL = Object.fromEntries(SECTIONS.map((s) => [s.id, s.label])) as Record<CaptureSection, string>;
+/* The sections, their tabs, the save order and the status line are shared
+   with the native app: lib/capture-workspace.ts. */
+const ICONS: Record<(typeof CAPTURE_TABS)[number]["icon"], LucideIcon> = { NotebookPen, Activity, Target, CircleCheck };
+const SECTIONS = CAPTURE_TABS.map((t) => ({ id: t.id, label: t.label, icon: ICONS[t.icon] }));
+const LABEL = CAPTURE_LABEL;
 
-type SectionState = "empty" | "progress" | "complete" | "unsaved" | "error" | "na";
-interface SectionView {
-  state: SectionState;
-  /** The tab's figure: "3h 30m", "5/9", "2", "1/4". */
-  badge: string;
-  /** 0–1, from the records: hours against the target, readings, goals touched, habits done. */
-  progress: number;
-  text: string;
-  /** Counts towards the day's capture; null when the section has nothing to do. */
-  done: boolean | null;
-}
-
-
-interface SectionResult {
-  ok: boolean;
-  message?: string;
-}
-interface SaveOutcome {
-  at: Date;
-  results: Partial<Record<CaptureSection, SectionResult>>;
-  goalErrors: Record<string, string>;
-  /** Where the saved changes are: in the account, still on their way, or kept on this device. */
-  cloud: "synced" | "pending" | "device" | "memory" | null;
-}
-
-const message = (e: unknown) => (e instanceof Error && e.message ? e.message : "Something went wrong while saving.");
-const sameRecord = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const longDate = (d: ISODate) => format(new Date(`${d}T00:00:00`), "EEEE, d MMMM yyyy");
 const byDate = <T extends { date: string }>(a: T, b: T) => a.date.localeCompare(b.date);
 
 /**
@@ -319,58 +295,25 @@ export function CaptureWorkspace({
   const tracked = useMemo(() => trackedFields(profile.lifeFields, lifeLog), [profile.lifeFields, lifeLog]);
   const target = profile.dailyHourTarget;
   const liveHours = useMemo(() => blocks.reduce((a, b) => a + (Number(b.hours) || 0), 0), [blocks]);
-  const views = useMemo<Record<CaptureSection, SectionView>>(() => {
-    const failed = (s: CaptureSection) => Boolean(outcome?.results[s] && !outcome.results[s]!.ok);
-    const lead = (s: CaptureSection, text: string) => (failed(s) && dirty[s] ? `Not saved · ${text}` : dirty[s] ? `Unsaved · ${text}` : text);
-    const editing = (s: CaptureSection): SectionState | null => (failed(s) && dirty[s] ? "error" : dirty[s] ? "unsaved" : null);
-
-    const hours = savedEntry?.totalHours ? formatHours(savedEntry.totalHours) : null;
-    const day: SectionView = {
-      state: editing("day") ?? (savedEntry ? "complete" : "empty"),
-      badge: dirty.day ? "Edited" : savedEntry ? (hours ?? "Saved") : "New",
-      progress: target > 0 ? Math.min(1, liveHours / target) : savedEntry ? 1 : 0,
-      text: dirty.day ? lead("day", savedEntry ? "edited" : "new entry") : savedEntry ? (hours ? `Saved · ${hours}` : "Saved") : "Not started",
-      done: Boolean(savedEntry) && !dirty.day,
-    };
-
-    const recorded = lifeRecorded(dirty.life ? lifeEd.entry : lifeEd.saved, tracked);
-    const life: SectionView = {
-      state: editing("life") ?? (lifeEd.saved ? "complete" : "empty"),
-      badge: `${recorded}/${tracked.length}`,
-      progress: tracked.length ? recorded / tracked.length : 0,
-      text: lead("life", `${recorded}/${tracked.length} recorded`),
-      done: Boolean(lifeEd.saved) && !dirty.life,
-    };
-
-    const active = goals.filter((g) => g.status === "Active").length;
-    const updated = goals.filter((g) => goalUpdatedOn(g, date)).length;
-    const pending = new Set([...goalIdsChanged, ...linkDiff.map((g) => g.id)]).size;
-    const touched = new Set([...goals.filter((g) => goalUpdatedOn(g, date)).map((g) => g.id), ...goalIdsChanged, ...linkDiff.map((g) => g.id)]).size;
-    const goalsView: SectionView =
-      !dirty.goals && !active && !updated
-        ? { state: "na", badge: "–", progress: 0, text: "No active goals", done: null }
-        : {
-            state: editing("goals") ?? (updated ? "complete" : "empty"),
-            badge: dirty.goals ? `${pending}` : `${updated}`,
-            progress: active ? Math.min(1, touched / active) : 1,
-            text: dirty.goals ? lead("goals", `${pending} to save`) : updated ? `${updated} updated` : "None updated",
-            done: updated > 0 && !dirty.goals,
-          };
-
-    const { due, done } = habitSummary;
-    const habit: SectionView = !due
-      ? { state: editing("habit") ?? "na", badge: "–", progress: 0, text: lead("habit", "Nothing due"), done: null }
-      : {
-          state: editing("habit") ?? (done === due ? "complete" : done ? "progress" : "empty"),
-          badge: `${done}/${due}`,
-          progress: done / due,
-          text: lead("habit", `${done}/${due} done`),
-          done: done === due && !dirty.habit,
-        };
-    return { day, life, goals: goalsView, habit };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outcome, dirty.day, dirty.life, dirty.goals, dirty.habit, savedEntry, lifeEd.entry, lifeEd.saved, tracked, goals, date, goalIdsChanged, linkDiff, habitSummary, liveHours, target]);
-
+  const views = useMemo<Record<CaptureSection, SectionView>>(
+    () =>
+      captureViews({
+        outcome,
+        dirty: { day: dirty.day, life: dirty.life, goals: dirty.goals, habit: dirty.habit },
+        savedEntry,
+        lifeEntry: lifeEd.entry,
+        lifeSaved: lifeEd.saved,
+        tracked,
+        goals,
+        date,
+        goalIdsChanged,
+        linkDiff,
+        habitSummary,
+        liveHours,
+        target,
+      }),
+    [outcome, dirty.day, dirty.life, dirty.goals, dirty.habit, savedEntry, lifeEd.entry, lifeEd.saved, tracked, goals, date, goalIdsChanged, linkDiff, habitSummary, liveHours, target],
+  );
 
   /* ── Save All Changes ───────────────────────────────────────── */
 
@@ -383,101 +326,30 @@ export function CaptureWorkspace({
     savingRef.current = true;
     setSaving(true);
     const s = () => useChronicle.getState();
-    const results: SaveOutcome["results"] = {};
-    const goalErrors: Record<string, string> = {};
-    let journalSaved = false;
 
     try {
       if (waitingForStorage) useChronicle.setState({});
       if (anyDirty) persistRef.current();
-      // 1. The journal entry, with its goal links, files, topics and revisions.
-      if (dirty.day) {
-        try {
-          if (!journalEd.entryDirty) {
-            s().completeWeeklyTargets(date, journalEd.weeklyTargets);
-            results.day = { ok: true };
-          } else {
-            const prepared = prepareJournalEntry({ ...journalEd.draft, date }, today);
-            if (!prepared.entry) throw new Error(prepared.error);
-            const latest = s().journal.find((j) => j.date === date) ?? null;
-            if (!sameRecord(latest, baseRef.current.journal)) {
-              const ok = await confirm({
-                title: "This day's entry changed elsewhere",
-                description: `${formatDate(date)} was updated on another device or tab after you started. Saving replaces that version with yours.`,
-                confirmLabel: "Save mine",
-                cancelLabel: "Not now",
-              });
-              if (!ok) throw new Error("Not saved, so the other version stays. Review the entry and save again.");
-            }
-            commitJournalEntry(journalEd, prepared.entry, { isEdit: Boolean(latest) });
-            journalSaved = true;
-            results.day = { ok: true };
-          }
-        } catch (e) {
-          results.day = { ok: false, message: message(e) };
-          journalEd.setError(message(e));
-        }
-      }
-
-      // 2. The life entry. It mirrors bedtime and wake-up onto the journal, so it goes second.
-      if (dirty.life) {
-        try {
-          lifeEd.setTouched(true);
-          const latest = s().lifeLog.find((l) => l.date === date) ?? null;
-          const { entry, errors } = entryFromDraft(lifeEd.draft, today, latest ?? undefined);
-          if (Object.keys(errors).length) throw new Error("Some readings need fixing. They're marked in the form.");
-          if (!sameRecord(latest, baseRef.current.life)) {
-            const ok = await confirm({
-              title: "This day's readings changed elsewhere",
-              description: `${formatDate(date)} was updated on another device or tab after you started. Saving replaces those readings with yours.`,
-              confirmLabel: "Save mine",
-              cancelLabel: "Not now",
-            });
-            if (!ok) throw new Error("Not saved, so the other readings stay. Review them and save again.");
-          }
-          if (entry) s().upsertLifeEntry(entry);
-          else if (latest) s().deleteLifeEntry(date);
-          results.life = { ok: true };
-        } catch (e) {
-          results.life = { ok: false, message: message(e) };
-        }
-      }
-
-      // 3. Goals: each update goes to the original goal.
-      if (dirty.goals) {
-        const done: string[] = [];
-        for (const id of goalIdsChanged) {
-          try {
-            applyGoalDraft(s, id, goalDrafts[id], date);
-            done.push(id);
-          } catch (e) {
-            goalErrors[id] = message(e);
-          }
-        }
-        if (done.length)
-          setGoalDrafts((d) => {
-            const next = { ...d };
-            for (const id of done) delete next[id];
-            return next;
-          });
-        if (linkDiff.length && !journalSaved) {
-          if (s().journal.some((j) => j.date === date)) applyGoalLinks(s, journalEd.goalIds, date);
-          else goalErrors.__links = "Goal links need a Day Update for this day. Save the Day Update and they'll be linked.";
-        }
-        const failures = Object.keys(goalErrors).length;
-        results.goals = failures ? { ok: false, message: `${failures === 1 ? "One update" : `${failures} updates`} didn't save.` } : { ok: true };
-      }
-
-      // 4. Manual check-ins. Connected habits read the records saved above.
-      if (dirty.habit) {
-        try {
-          applyHabitDrafts(s, habitDrafts, date);
-          setHabitDrafts({});
-          results.habit = { ok: true };
-        } catch (e) {
-          results.habit = { ok: false, message: message(e) };
-        }
-      }
+      const { results, goalErrors, goalsSaved, habitsSaved } = await saveCaptureSections({
+        dirty: { day: dirty.day, life: dirty.life, goals: dirty.goals, habit: dirty.habit },
+        date,
+        today,
+        journalEd,
+        lifeEd,
+        base: baseRef.current,
+        goalIdsChanged,
+        goalDrafts,
+        linkDiff,
+        habitDrafts,
+        confirm,
+      });
+      if (goalsSaved.length)
+        setGoalDrafts((d) => {
+          const next = { ...d };
+          for (const id of goalsSaved) delete next[id];
+          return next;
+        });
+      if (habitsSaved) setHabitDrafts({});
 
       // Saved sections now show what was saved; failed ones keep their edits.
       const after = s();
@@ -505,19 +377,8 @@ export function CaptureWorkspace({
       }
 
       const failedNames = list.filter(([, r]) => !r.ok).map(([k]) => LABEL[k]);
-      if (!failedNames.length) {
-        const moved = movedSummary(habitsMovedOn(after.habits, habitContext(after, today), date, ["journal", "life", "revision", "roadmap"]));
-        toast({
-          title: cloud === "pending" ? "Saved on this device · sync pending" : `${formatDate(date)} saved`,
-          description: [list.length ? list.map(([k]) => LABEL[k]).join(", ") + " saved." : undefined, moved].filter(Boolean).join(" "),
-        });
-      } else {
-        toast({
-          title: okCount ? "Some changes didn't save" : "Nothing was saved",
-          description: `${failedNames.join(", ")} didn't save. Your edits are still here to fix and save again.`,
-          tone: "error",
-        });
-      }
+      const moved = failedNames.length ? undefined : movedSummary(habitsMovedOn(after.habits, habitContext(after, today), date, ["journal", "life", "revision", "roadmap"]));
+      toast(saveToastFor(results, cloud, date, moved));
       if (!failedNames.length) {
         // Everything is saved: the form closes, as every entry form does.
         skipPersist.current = true;
@@ -756,6 +617,21 @@ const SaveAllButton = forwardRef<
   );
 });
 
+const STATUS_TONE: Record<ReturnType<typeof saveStatusFor>["tone"], string> = {
+  quiet: "text-paper/60",
+  danger: "text-danger",
+  accent: "text-accent",
+  positive: "text-positive",
+  warning: "text-warning",
+};
+const STATUS_ICON: Record<ReturnType<typeof saveStatusFor>["icon"], React.ReactNode> = {
+  check: <Check className="h-3.5 w-3.5" aria-hidden />,
+  spinner: <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />,
+  alert: <AlertTriangle className="h-3.5 w-3.5" aria-hidden />,
+  dot: <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />,
+  "cloud-off": <CloudOff className="h-3.5 w-3.5" aria-hidden />,
+};
+
 function SaveStatus({
   saving,
   anyDirty,
@@ -773,47 +649,11 @@ function SaveStatus({
   sync: ReturnType<typeof useSyncStatus>["sync"];
   onRetry: () => void;
 }) {
-  let tone = "text-paper/60";
-  let icon: React.ReactNode = <Check className="h-3.5 w-3.5" aria-hidden />;
-  let text: React.ReactNode;
-  let retry = false;
-
-  if (saving) {
-    icon = <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />;
-    text = outcome ? "Saving to your account…" : "Saving…";
-  } else if (outcome?.cloud === "memory") {
-    tone = "text-danger";
-    icon = <AlertTriangle className="h-3.5 w-3.5" aria-hidden />;
-    text = "Couldn’t save to this device or account";
-    retry = true;
-  } else if (failures.length) {
-    tone = "text-danger";
-    icon = <AlertTriangle className="h-3.5 w-3.5" aria-hidden />;
-    const all = failures.length === Object.keys(outcome?.results ?? {}).length;
-    text = `${all ? "Couldn't save" : "Partly saved"}: ${failures.map(([k]) => LABEL[k]).join(", ")} ${failures.length === 1 ? "needs" : "need"} another look`;
-    retry = anyDirty;
-  } else if (anyDirty) {
-    tone = "text-accent";
-    icon = <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />;
-    text = "Unsaved changes";
-  } else if (outcome) {
-    const time = format(outcome.at, "HH:mm");
-    const offline = sync.status === "offline" || sync.status === "error";
-    if (mode !== "cloud") text = `Saved at ${time} on this device`;
-    else if (outcome.cloud === "synced" && !sync.pending) text = `Saved at ${time} · synced to your account`;
-    else if (offline) {
-      tone = "text-warning";
-      icon = <CloudOff className="h-3.5 w-3.5" aria-hidden />;
-      text = `Saved at ${time} on this device · syncs when you're back online`;
-      retry = true;
-    } else {
-      icon = <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />;
-      text = `Saved at ${time} · syncing to your account…`;
-    }
-    if (tone === "text-paper/60" && !offline) tone = "text-positive";
-  } else {
-    text = "Everything's saved";
-  }
+  const status = saveStatusFor({ saving, anyDirty, outcome, failures, mode, sync });
+  const tone = STATUS_TONE[status.tone];
+  const icon = STATUS_ICON[status.icon];
+  const text = status.text;
+  const retry = status.retry;
 
   return (
     <p className={cn("flex min-h-[1.25rem] flex-wrap items-center gap-1.5 text-[0.76rem] font-medium", tone)} role="status" aria-live="polite">

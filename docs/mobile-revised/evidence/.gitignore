@@ -1,0 +1,28 @@
+# Screenshots in git: only the references the 05C design gate is judged
+# against (decided on 2026-12-01). That is every Home, Daily Capture,
+# drawer and overlay screen in Lavender, the default theme, and the
+# signed-out welcome and sign-in screens (added with sign-in); the first
+# screens in Light and Dark; and reduced transparency in all three.
+#
+# The rest of the library (about 31 MB, every page at phone, tablet and
+# desktop sizes) stays out of git. scripts/mobile-parity/ makes every image
+# again exactly; see web/README.md. Native screenshots follow the same rule
+# once they exist.
+*.jpg
+*.png
+*.mov
+*.mp4
+!web/phone/lavender/dashboard--*.jpg
+!web/phone/lavender/capture-*.jpg
+!web/phone/lavender/overlay-*.jpg
+!web/phone/lavender/welcome.jpg
+!web/phone/lavender/login.jpg
+!web/phone/light/dashboard--0[12].jpg
+!web/phone/light/capture-*--01.jpg
+!web/phone/light/overlay-drawer.jpg
+!web/phone/light/overlay-appearance.jpg
+!web/phone/dark/dashboard--0[12].jpg
+!web/phone/dark/capture-*--01.jpg
+!web/phone/dark/overlay-drawer.jpg
+!web/phone/dark/overlay-appearance.jpg
+!web/phone/*-reduced/*.jpg

@@ -9,6 +9,7 @@
     "lint": "eslint src",
     "icons": "python3 scripts/generate-icons.py",
     "check:classes": "node scripts/check-opacity-utilities.mjs",
+    "design:tokens": "node --import tsx scripts/design/extract-tokens.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:db": "node scripts/test-db.mjs",
     "mock:supabase": "node scripts/mock-supabase.mjs",

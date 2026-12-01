@@ -881,6 +881,43 @@ export function buildInbox(
   };
 }
 
+/** The records the rules read, as the app's store holds them. */
+export type RuleSlices = Pick<
+  ChronicleData,
+  "profile" | "subjects" | "journal" | "mocks" | "revisions" | "currentAffairs" | "mistakes" | "habits" | "sleep" | "lifeLog" | "goals" | "books" | "reflections" | "reviews"
+>;
+
+/**
+ * The data `evaluate` is given in the app. The slices no rule reads are
+ * passed as empty, so pinning a milestone or drawing a graph edge doesn't
+ * re-evaluate every rule. A new rule that needs one of them must add it to
+ * RuleSlices, or it would quietly see nothing. The web and the native app
+ * both build it here.
+ */
+export function rulesData(slices: RuleSlices): ChronicleData {
+  return {
+    ...slices,
+    accomplished: [],
+    exercise: [],
+    milestones: [],
+    topicLinks: [],
+    selection: [],
+    files: [],
+    plans: [],
+    coach: { decisions: [], briefings: [] },
+  };
+}
+
+/** Anything critical or high unread turns the bell's count from informational to urgent. */
+export function inboxUrgent(inbox: Pick<Inbox, "items">): boolean {
+  return inbox.items.some((i) => !i.read && (i.priority === "critical" || i.priority === "high"));
+}
+
+/** The bell's count: "9+" past nine. */
+export function bellCount(unread: number): string {
+  return unread > 9 ? "9+" : String(unread);
+}
+
 /**
  * Stored ids that no live notice claims any more. Read/dismiss state for a
  * notice that stopped being true is dead weight in the persisted snapshot, so

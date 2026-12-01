@@ -217,8 +217,3 @@ function CrashReportsSetting() {
     </section>
   );
 }
-
-export function helpButtonLabel(unseen: number) {
-  if (!unseen) return "Help & feedback";
-  return `Help & feedback: the team answered ${unseen === 1 ? "a message" : `${unseen} messages`}`;
-}

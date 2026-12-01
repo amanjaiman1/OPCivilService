@@ -158,9 +158,10 @@ export function hoursBySubject(
   journal: JournalEntry[],
   subjects: Subject[],
   withinDays?: number,
+  now: Date = new Date(),
 ): SubjectHours[] {
   const cutoff = withinDays
-    ? toISODate(new Date(Date.now() - withinDays * 86400000))
+    ? toISODate(new Date(now.getTime() - withinDays * 86400000))
     : null;
   const totals = new Map<string, number>();
   for (const e of journal) {
@@ -202,8 +203,8 @@ export function mockSeries(
     }));
 }
 
-export function avgMood(journal: JournalEntry[], withinDays = 30): number {
-  const cutoff = toISODate(new Date(Date.now() - withinDays * 86400000));
+export function avgMood(journal: JournalEntry[], withinDays = 30, now: Date = new Date()): number {
+  const cutoff = toISODate(new Date(now.getTime() - withinDays * 86400000));
   const recent = journal.filter((e) => e.date >= cutoff);
   return Math.round(avg(recent.map((e) => e.mood)) * 10) / 10;
 }

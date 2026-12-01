@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ArrowRight, Plus, Route } from "lucide-react";
 import { useChronicle } from "@/lib/store";
-import { activePlans, activitiesOf, currentPlans, formatDayShort, isOverdue, ownCounts, planName, weekStartOf } from "@/lib/roadmap";
+import { formatDayShort, isOverdue, planName, weekStartOf } from "@/lib/roadmap";
+import { roadmapWeekFigures } from "@/lib/home";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { ExecutionBar, roadmapHref, useToday, useWeekStart } from "./shared";
@@ -16,14 +17,9 @@ export function RoadmapWeekCard() {
   const plans = useChronicle((s) => s.plans);
   const today = useToday();
   const weekStart = useWeekStart();
-  if (activePlans(plans).length === 0) return null;
-  const { week } = currentPlans(plans, today);
-  const counts = week ? ownCounts(plans, week, today) : null;
-  const open = week
-    ? activitiesOf(week)
-        .filter((i) => i.status === "notStarted" || i.status === "inProgress")
-        .slice(0, 3)
-    : [];
+  const figures = roadmapWeekFigures(plans, today);
+  if (!figures) return null;
+  const { week, counts, open } = figures;
 
   return (
     <Card className="p-5 sm:p-6">

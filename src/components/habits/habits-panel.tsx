@@ -4,12 +4,10 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { ListChecks, Plus } from "lucide-react";
 import { useChronicle } from "@/lib/store";
-import { summarizeToday, todayHabits } from "@/lib/habit-engine";
+import { HABITS_SHOWN as SHOWN, habitsFigures } from "@/lib/home";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { RadialProgress } from "@/components/ui/progress";
 import { TodayRow, useHabitContext } from "./habit-ui";
-
-const SHOWN = 5;
 
 /**
  * The dashboard's habits: today's due habits with how far each has got, the
@@ -19,28 +17,15 @@ const SHOWN = 5;
 export function HabitsPanel({ className }: { className?: string }) {
   const habits = useChronicle((s) => s.habits);
   const ctx = useHabitContext();
-  const list = useMemo(() => {
-    // Open ones first, so what's left to do is on top.
-    const all = todayHabits(habits, ctx);
-    return [...all].sort((a, b) => Number(a.done) - Number(b.done) || b.progress - a.progress);
-  }, [habits, ctx]);
-  const summary = summarizeToday(list);
-  const hasHabits = habits.some((h) => !h.archived);
+  // Open ones first, so what's left to do is on top.
+  const { list, summary, hasHabits, title, description } = useMemo(() => habitsFigures(habits, ctx), [habits, ctx]);
 
   return (
     <Panel
       className={className}
       eyebrow="My Habits"
-      title={summary.due ? `${summary.done} of ${summary.due} done today` : hasHabits ? "Nothing due today" : "No habits yet"}
-      description={
-        summary.due
-          ? summary.pending
-            ? `${summary.pending} pending · ${summary.percent}% done`
-            : "Everything due today is done"
-          : hasHabits
-            ? "Rest days never break a streak"
-            : undefined
-      }
+      title={title}
+      description={description}
       icon={ListChecks}
       action={<PanelLink href="/habits">View all habits</PanelLink>}
     >

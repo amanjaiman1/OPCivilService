@@ -1,0 +1,15 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      // Shared product logic, imported exactly as the web imports it.
+      "@/*": ["../../src/*"],
+      // The native app's own code.
+      "~/*": ["./src/*"]
+    },
+    "types": ["jest"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", "expo-env.d.ts"],
+  "exclude": ["node_modules", "dist", "android", "ios"]
+}

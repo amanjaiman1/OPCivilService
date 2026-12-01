@@ -1,2 +1,5 @@
 # The promo film sources and its exports are not part of the site build.
 /promo-film
+
+# The native app (apps/mobile) is built with Expo, not by Vercel.
+/apps

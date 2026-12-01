@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { CalendarClock, Command, Palette, PanelLeftClose, Search } from "lucide-react";
 import { isActivePath, navGroups, type NavItem } from "@/lib/nav";
 import { useVisibleNavGroups } from "@/components/features/feature-access";
-import { cn, daysBetween } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { examCountdown, revisionsDue } from "@/lib/shell-figures";
 import { useChronicle } from "@/lib/store";
 import { useMounted, useToday } from "@/lib/hooks";
 import { Avatar } from "@/components/ui/avatar";
@@ -77,12 +78,12 @@ export function Sidebar({
   const mounted = useMounted();
   const day = useToday();
   const today = mounted ? day : null;
-  const daysLeft = today ? daysBetween(today, profile.examDate) : null;
-  const journey = today ? daysBetween(profile.startDate, today) : 0;
-  const elapsed =
-    daysLeft !== null && journey + daysLeft > 0 ? Math.max(0, Math.min(100, (journey / (journey + Math.max(0, daysLeft))) * 100)) : 0;
+  // Shared with the native drawer (lib/shell-figures.ts).
+  const countdown = today ? examCountdown(profile, today) : null;
+  const daysLeft = countdown ? countdown.daysLeft : null;
+  const elapsed = countdown ? countdown.elapsed : 0;
   // A count only where something is actually waiting: revisions due today or earlier.
-  const due = today ? revisions.filter((r) => r.nextDue <= today).length : 0;
+  const due = today ? revisionsDue(revisions, today) : 0;
   const drawer = variant === "drawer";
   const visibleGroups = useVisibleNavGroups(navGroups);
   const groups = drawer ? visibleGroups : visibleGroups
