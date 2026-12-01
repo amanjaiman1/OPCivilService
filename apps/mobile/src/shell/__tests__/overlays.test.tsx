@@ -3,8 +3,9 @@
  * Appearance, search and the notification centre, opened as a phone opens
  * them, and each change checked in the shared store the web reads.
  */
+import type { ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { View } from "react-native";
+import { DeviceEventEmitter, Pressable, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { setActiveAccount } from "@/lib/account/scope";
 import { buildSampleChronicle } from "@/lib/demo/sample-chronicle";
@@ -15,6 +16,7 @@ import { blankChronicleState, useChronicle } from "@/lib/store";
 import { PREVIEW_NOW } from "~/dev/preview-data";
 import { FixedClock } from "~/lib/clock";
 import { AppShell } from "~/shell/AppShell";
+import { useShell } from "~/shell/ShellContext";
 import { AppearanceProvider } from "~/theme/AppearanceProvider";
 
 // Skia has no JavaScript renderer under Jest; these are drawn on devices.
@@ -24,7 +26,7 @@ jest.mock("~/components/EditOutline", () => ({ EditOutline: () => null }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
-async function renderShell() {
+async function renderShell(page: ReactNode = <View />) {
   const navigate = jest.fn();
   const onTour = jest.fn();
   await render(
@@ -32,7 +34,7 @@ async function renderShell() {
       <AppearanceProvider>
         <FixedClock at={PREVIEW_NOW}>
           <AppShell pathname="/dashboard" onNavigate={navigate} account={{ signedIn: false, status: "Sample account, nothing is saved", tone: "muted" }} actions={{ onTour }}>
-            <View />
+            {page}
           </AppShell>
         </FixedClock>
       </AppearanceProvider>
@@ -227,5 +229,58 @@ describe("The notification centre", () => {
 
     await press("Back to notifications");
     expect(screen.getByRole("header", { name: "Notifications" })).toBeTruthy();
+  });
+});
+
+describe("Links that open Daily Capture on the web", () => {
+  /** A page's link, through the shell, as Home's and the notification centre's links go. */
+  function Link({ href }: { href: string }) {
+    const { navigate } = useShell();
+    return <Pressable accessibilityRole="link" accessibilityLabel={href} onPress={() => navigate(href)} />;
+  }
+
+  it("open it at the section and date they name, over the page, without leaving it", async () => {
+    const { navigate } = await renderShell(
+      <>
+        <Link href="/journal?new=1&section=life" />
+        <Link href="/journal?section=goals&date=2026-11-30" />
+        <Link href="/journal" />
+      </>,
+    );
+    await press("/journal?new=1&section=life", "link");
+    expect(screen.getByText("Daily Capture")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Life,/ }).props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByText("Tuesday, 1 December 2026 · Today")).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("open another day when they name one, and leave a plain link to the journal alone", async () => {
+    const { navigate } = await renderShell(
+      <>
+        <Link href="/journal?section=goals&date=2026-11-30" />
+        <Link href="/journal" />
+      </>,
+    );
+    await press("/journal", "link");
+    expect(navigate).toHaveBeenCalledWith("/journal");
+    expect(screen.queryByText("Daily Capture")).toBeNull();
+    await press("/journal?section=goals&date=2026-11-30", "link");
+    expect(screen.getByRole("tab", { name: /^Goals,/ }).props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByText(/^Monday, 30 November 2026/)).toBeTruthy();
+  });
+});
+
+describe("The dock", () => {
+  it("hides while the keyboard is up, and comes back when it goes", async () => {
+    await renderShell();
+    expect(screen.getByRole("button", { name: "Log entry" })).toBeTruthy();
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardWillShow", { endCoordinates: { height: 336, screenY: 508 } });
+    });
+    expect(screen.queryByRole("button", { name: "Log entry" })).toBeNull();
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardWillHide", { endCoordinates: { height: 0, screenY: 844 } });
+    });
+    expect(screen.getByRole("button", { name: "Log entry" })).toBeTruthy();
   });
 });

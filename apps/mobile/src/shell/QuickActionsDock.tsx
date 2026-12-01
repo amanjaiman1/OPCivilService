@@ -8,9 +8,14 @@
  * theme, resolved by the token generator (DESIGN_TOKENS.dockRules), so a
  * change to bottom-nav.module.css reaches this dock with the next token run.
  * The timings are the web's too (lib/design/motion.ts).
+ *
+ * Sheets and panels are drawn over it, and hide it from screen readers, as
+ * the web's do. While the keyboard is up it hides: on the web it stays at
+ * the bottom of the page, behind the keyboard, where Android's shrinking
+ * window would otherwise lift it above the keyboard.
  */
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions, type ViewStyle } from "react-native";
+import { Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type AnimatedStyle } from "react-native-reanimated";
 import { BlurView } from "expo-blur";
@@ -142,8 +147,24 @@ export interface QuickActionsDockProps {
   helpUnseen?: number;
 }
 
+/** Whether the keyboard is up (on iOS from the moment it starts to rise). */
+function useKeyboardShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setShown(true));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setShown(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return shown;
+}
+
 export function QuickActionsDock({ homeActive, onHome, onCapture, onHelp, helpUnseen = 0 }: QuickActionsDockProps) {
   const t = useTheme();
+  const keyboard = useKeyboardShown();
   const insets = useSafeAreaInsets();
   const { width: screen } = useWindowDimensions();
   const { dock: r, trigger: tr } = t.dockRules;
@@ -195,7 +216,7 @@ export function QuickActionsDock({ homeActive, onHome, onCapture, onHelp, helpUn
     press.set(withTiming(to, { duration: MOTION.dock.press.duration, easing: easing(MOTION.dock.press.ease) }));
   };
 
-  if (!onHome && !onCapture && !onHelp) return null;
+  if (keyboard || (!onHome && !onCapture && !onHelp)) return null;
 
   const rest = rule(r, ".action", "color");
   const active = rule(r, '.action[aria-current="page"]', "color");

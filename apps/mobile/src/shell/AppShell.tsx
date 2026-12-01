@@ -17,11 +17,17 @@
  * It opens the shell's own overlays, as the web's shell does: search (from
  * the bar and the drawer), Appearance (from the drawer) and the
  * notification centre (from the bell). Opening one closes the drawer.
+ *
+ * Links that open Daily Capture on the web (`/journal?new=1`,
+ * `?section=`, `?date=`, read by the web's own lib/capture-routing.ts)
+ * open it here over the page they're followed from, until the Daily
+ * Journal page is built natively and they can open it over that.
  */
 import { useCallback, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView } from "expo-blur";
+import { captureLink } from "@/lib/capture-routing";
 import { entryGuideForPath } from "@/lib/entry-guides";
 import { isActivePath } from "@/lib/nav-spec";
 import { inboxUrgent } from "@/lib/notifications";
@@ -41,6 +47,7 @@ import { AppearanceSheet } from "./AppearanceSheet";
 import { Drawer } from "./Drawer";
 import { useDockSpace } from "./dockSpace";
 import { QuickActionsDock } from "./QuickActionsDock";
+import { NATIVE_PAGES } from "./routes";
 import { SearchPalette } from "./SearchPalette";
 import { ShellProvider } from "./ShellContext";
 import { TOP_BAR_GAP, TOP_BAR_HEIGHT, TopBar, type SyncTone } from "./TopBar";
@@ -102,9 +109,20 @@ export function AppShell(props: AppShellProps) {
 
 type ShellOverlay = "search" | "appearance" | "notifications";
 
-function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {}, capture: session, children, blurTarget }: AppShellProps & { blurTarget: RefObject<ComponentRef<typeof View> | null> }) {
+function ShellFrame({ pathname, onNavigate: navigateTo, account, helpUnseen = 0, actions = {}, capture: session, children, blurTarget }: AppShellProps & { blurTarget: RefObject<ComponentRef<typeof View> | null> }) {
   const clock = useClock();
   const capture = useCapture();
+  // A link that opens Daily Capture on the web opens it here, as a link does there: over whatever is open.
+  const { available: captureAvailable, open: openCaptureAt } = capture;
+  const onNavigate = useCallback(
+    (href: string) => {
+      const [path, query = ""] = href.split("#")[0].split("?");
+      const target = NATIVE_PAGES.has("/journal") ? null : captureLink(path, new URLSearchParams(query), clock.today);
+      if (target && captureAvailable) openCaptureAt(target, true);
+      else navigateTo(href);
+    },
+    [navigateTo, captureAvailable, openCaptureAt, clock.today],
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const [overlay, setOverlay] = useState<ShellOverlay | null>(null);

@@ -82,7 +82,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 ## Status on 2026-12-01
 
-Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell with its overlays (search, Appearance, notifications, the account menu), Home, Daily Capture, sign-in and the encrypted local copy are built but not yet seen on a device. What's left of 05C is in "Next step" below.
+Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell with its overlays (search, Appearance, notifications, the account menu), Home, Daily Capture, sign-in and the encrypted local copy are built but not yet seen on a device. 05C's phone scope is built; "Next step" below says what comes before the design gate.
 
 ### 05B status
 
@@ -178,7 +178,8 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - All four tabs: Study, Life (with the time picker and the tracked-fields sheet), Goals and Habits, each with its example under it and the outline around the part just changed (`lib/entry-edit-outline.ts`, now shared too).
 - Saving: Save All Changes in the web's order, a result per section, the toast, the sheet closing when everything saved. Closing over unsaved changes asks; the edits wait as a draft for that day and come back on reopening, with Discard them. Moving to another day keeps today's edits under today.
 - Measured against the web: `scripts/mobile-parity/measure-capture.mjs` finds every labelled line of each tab in the web's sheet and in the browser preview. All are within 1.1 px, and the text widths agree. Two web layout quirks are copied: an inline button's line keeps 6 px below it ("Add a subject"), and a textarea keeps 7 px below it.
-- Not built: attachments and the file linker (05F; the demo has none and says so), the goal form behind "New goal" (05D), the entry guide (05E), `?section=` deep links, the tablet layout, Ctrl+S and the 1–4 keys. The register lists the deviations.
+- Links that open it on the web (`/journal?new=1`, `?section=`, `?date=`, read by the shared `lib/capture-routing.ts`) open it from anywhere in the shell: Home, the notification centre, any page's link. Until the Daily Journal page exists natively, over the page they're followed from.
+- Not built: attachments and the file linker (05F; the demo has none and says so), the goal form behind "New goal" (05D), the entry guide (05E), the tablet layout, Ctrl+S and the 1–4 keys. The register lists the deviations.
 
 **Accounts** (05C step 5), on the web's own code:
 - **Moved to `src/lib`, used by both apps:** signing in and out (`lib/auth/controller.ts`, from the web's AuthProvider), an account's session with its hydration gate, sync and sign-out (`lib/account/session-controller.ts`, from the web's AccountSession), the sync wording (`lib/account/sync-label.ts`) and the Super Admin check (`lib/platform/account-kind.ts`). The sign-out marker and the device label now go through the shared device storage. The web's components are thin wrappers; its 24 student and 29 admin e2e scenarios and 23 navigation checks pass after the move.
@@ -193,13 +194,14 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - **Search** (`src/shell/SearchPalette.tsx`): every page the account may open and the feature tour, matched as the web matches them. The list and the matching moved to `src/lib/palette.ts`, which the web's palette now uses.
 - **The notification centre** (`src/notifications/`): the web's inbox logic moved to `src/lib/notifications-source.ts`, so both apps evaluate the rules on the same minute clock and tidy read state on the same daily rule. Read, snooze, dismiss and Mark all as read, then the settings behind the gear (delivery, categories, each rule). The bell's count reads the same inbox.
 - **Measured against the web:** the web's computed styles were read for each element of the three overlays, and the browser previews compared with the corrected references in all three themes.
-- **Tests:** `src/shell/__tests__/overlays.test.tsx` (10): the theme, switch and clock in the store; search's entries, matching, keyboard and tour; the inbox against the shared rules, each action in the store, a notice's link, and the settings.
+- **Tests:** `src/shell/__tests__/overlays.test.tsx` (13): the theme, switch and clock in the store; search's entries, matching, keyboard and tour; the inbox against the shared rules, each action in the store, a notice's link, and the settings; links that open Daily Capture; the dock and the keyboard.
 - **Not built:** "From the team" in the centre, system notifications and push, and the tour behind search's last entry (05E). The deviations are in the parity register.
+
+**The dock** hides while the keyboard is up. Sheets and panels are drawn over it and hide it from screen readers, as the web's do.
 
 **Not built yet in the shell:**
 - The entry guide and the tour its buttons open (05E).
 - The tablet rail and sidebar, and the days-left chip (768 px and wider).
-- Hiding the dock behind the keyboard and under sheets.
 
 **Seen so far:** browser previews (React Native Web) of Home match the web references screen by screen in all three themes: positions, sizes, colours and every figure. The remaining differences are the browser's, such as Chromium not kerning small text and not drawing Skia. They are **not native evidence**. Skia, the blur and the shadows have not been seen on a device.
 
@@ -219,7 +221,7 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 54 of 54 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
+| Native component tests (Jest) | 57 of 57 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
 | Native accounts end to end (`native-accounts.e2e.mjs`, browser preview against the mock Supabase) | 5 of 5 |
 | `expo export` | iOS and Android Hermes bundles of 8.6 MB each, and the preview web export |
 | Daily Capture measured against the web (`measure-capture.mjs`, Lavender) | Every labelled line of the four tabs within 1.1 px |
@@ -262,6 +264,6 @@ No questions are open.
 
 ## Next step
 
-1. What's left of 05C: Capture's `?section=` deep links, hiding the dock under sheets and the keyboard, and the day-accomplished celebration (row 33).
+1. 05C's phone scope is built. The day-accomplished celebration moves to 05D with the Journal day page, which is what opens it on the web.
 2. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate after 05C needs this, and the encrypted database is only checked with Jest's fakes until then.
 3. Before merging: both web e2e suites and the navigation checks again.
