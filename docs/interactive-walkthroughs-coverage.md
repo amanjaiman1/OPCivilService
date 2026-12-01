@@ -53,7 +53,9 @@ library.
 | First-use & replay | `tests/walkthroughs.test.ts` covers the launch/offer/none decision, per-account per-walkthrough progress, postponement, version changes and no-stacking. |
 | Desktop / mobile / tablet | One responsive player; captured at 1440×900, 390×844 and 1280×800 (`docs/walkthroughs/evidence/`). |
 | Themes | Lavender, Light, Dark via tokens plus `[data-surface="black"] .walk-root`; Dark captured in `subjects-dark-*`. |
-| Accessibility & reduced motion | Dialog role, inert background, focus trap and restoration, `aria-live` step announcements, keyboard controls; reduced motion places values at once and waits for Next (`life-reduced-*`). |
+| Accessibility & reduced motion | Dialog role, inert background, focus trap and restoration, `aria-live` step announcements (the closing step's says it will close and how to keep it open), keyboard controls; reduced motion places values at once and nothing moves on or closes by itself (`life-reduced-*`). |
+| Playback | Half speed by default; every step moves on by itself, and the closing step counts down, then closes the walkthrough as watched; Pause holds any step. `tests/walkthroughs.test.ts` checks the speeds, how long the reveal stays, that every walkthrough ends on its closing step and that no step waits for Next. In a browser: Goals starts at 0.5×, plays every step and closes itself (53.6 s), with focus back on the HTF button; its first step takes 1.86× as long at 0.5× as at 1×; the closing step gives 12 s, says so to screen readers, stays open while paused and closes after Play; with reduced motion there's no speed control, Pause or countdown, and it stays open. The `goals-desktop-*`, `capture-desktop-*`, `revision-mobile-*` and `subjects-dark-*` frames come from walkthroughs left to play: each step at its last moment, then the closing step counting down. |
+| Camera | Whatever the step's camera, a control the pointer touches is brought onto the stage with room around it. Checked in a browser for every walkthrough with a simulated save (Daily Capture, Journal, Goals, Habits, Roadmap), at 1440×900 and 390×844, at 2× and at the default 0.5×: the Save button shows "Saved (example)" on the stage, at least 24 px from its edge. |
 | HTF button | Named "HTF: how to fill the form on this page", starting with its visible label; the mark's loop plays, pauses while its walkthrough is open, and is still under reduced motion. Close-ups hold the loop at four moments (`htf-desktop-1` to `-4`), plus Dark, reduced motion, a phone and Daily Capture (`htf-*`). |
 
 ## Remaining limitations
@@ -66,3 +68,7 @@ library.
 - The screenshot harness (`scripts/walkthrough-shots.mjs`) drives the public
   demo, which pins its own theme; Dark is captured by setting the surface on the
   open player. This is a harness limitation, not a product one.
+- The capture machine has no font with "→", which Poppins' Latin subset leaves
+  to the system, so `subjects-dark-3` shows a box in "untouched → mastered".
+  Phones and computers draw the arrow from their own fonts, as they do for the
+  arrows elsewhere in the app.

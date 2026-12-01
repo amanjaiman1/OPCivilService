@@ -399,8 +399,15 @@ button at any time. The architecture is in
   transition, values type into fields, light pulses down each connection.
   Nothing blurs. With Reduce motion the pointer and typing stop, every value is
   placed at once, autoplay is off, and the instructional content stays.
+- **It plays at half speed and closes itself.** Every step moves on by itself,
+  and the closing step shows "Closes in 12s" beside the chapter name in the
+  footer before it closes. Pause, on every step, holds it ("Paused"). The speed
+  control in the header steps 0.5×, 1×, 1.5×, 2×; the pointer's glide, its tap
+  and the reveal's connections all scale with it.
 - **The caption stays pinned** while the form scrolls under the focus camera, so
-  the explanation is always readable.
+  the explanation is always readable. Whatever the camera, a control the
+  pointer touches is brought onto the stage with room around it: a Save button
+  below a long form scrolls up before it's pressed.
 - **The HTF button's mark fills a form in on a loop**: two lines write
   themselves, a tick lands in the accent, and it clears and starts again every
   3.6 seconds. It's drawn with stroke dashes, so it's transform-free and cheap,

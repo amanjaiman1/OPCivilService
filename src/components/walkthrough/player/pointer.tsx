@@ -14,14 +14,20 @@ import { useSandbox } from "./sandbox";
    viewport space (the player is a full-screen portal) from the target's
    own rectangle, and follows the stage as it scrolls, so it stays on
    the control even when the camera moves. Movement is a CSS transition
-   on transform; with reduced motion it jumps.
+   on transform, at the playback speed; with reduced motion it jumps.
    ════════════════════════════════════════════════════════════════ */
 
-export function GuidedPointer({ stageRef, reduce }: { stageRef: React.RefObject<HTMLElement>; reduce: boolean }) {
+/** The glide and the tap pulse at 1×, in seconds; the playback speed scales both. */
+const GLIDE_S = 0.55;
+const TAP_S = 0.42;
+
+export function GuidedPointer({ stageRef, reduce, speed = 1 }: { stageRef: React.RefObject<HTMLElement>; reduce: boolean; speed?: number }) {
   const active = useSandbox().active;
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [tapping, setTapping] = useState(false);
   const prev = useRef<string | null>(null);
+  const rate = speed > 0 ? speed : 1;
+  const tapMs = Math.round((TAP_S / rate) * 1000);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -42,7 +48,7 @@ export function GuidedPointer({ stageRef, reduce }: { stageRef: React.RefObject<
     // A changed scene needs a frame to lay out; a tap pulse marks the move.
     if (prev.current && prev.current !== active) {
       setTapping(true);
-      window.setTimeout(() => setTapping(false), 420);
+      window.setTimeout(() => setTapping(false), tapMs);
     }
     prev.current = active;
     raf = window.requestAnimationFrame(() => window.requestAnimationFrame(place));
@@ -56,7 +62,9 @@ export function GuidedPointer({ stageRef, reduce }: { stageRef: React.RefObject<
       stage.removeEventListener("scroll", follow);
       window.removeEventListener("resize", follow);
     };
-  }, [active, stageRef]);
+    // A speed change re-runs this without a move (`active` is unchanged), so
+    // there's no tap; the glide and the next tap use the new speed.
+  }, [active, stageRef, tapMs]);
 
   if (!pos) return null;
   return (
@@ -65,10 +73,10 @@ export function GuidedPointer({ stageRef, reduce }: { stageRef: React.RefObject<
       className="walk-pointer pointer-events-none fixed left-0 top-0 z-40"
       style={{
         transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
-        transition: reduce ? "none" : "transform 0.55s cubic-bezier(0.5, 0, 0.1, 1)",
+        transition: reduce ? "none" : `transform ${GLIDE_S / rate}s cubic-bezier(0.5, 0, 0.1, 1)`,
       }}
     >
-      <span className={cn("walk-pointer-dot", tapping && !reduce && "walk-pointer-tap")} />
+      <span className={cn("walk-pointer-dot", tapping && !reduce && "walk-pointer-tap")} style={tapping && !reduce ? { animationDuration: `${tapMs}ms` } : undefined} />
       <MousePointer2 className="relative h-5 w-5 -translate-x-[3px] -translate-y-[2px] fill-paper text-ink drop-shadow" />
     </div>
   );

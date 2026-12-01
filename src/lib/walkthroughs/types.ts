@@ -127,9 +127,13 @@ export interface FormScene {
   /** Applied the moment the scene starts, before its actions (a view change, say). */
   set?: DemoPatch;
   actions: DemoAction[];
-  /** "focus" moves the camera close to each control; "fit" keeps the whole form in view. */
+  /**
+   * "focus" brings each control the scene touches to the middle of the stage;
+   * "fit" (or none) leaves the form where it is, scrolling only to bring a
+   * touched control into view.
+   */
   camera?: "fit" | "focus";
-  /** Seconds to read before moving on, or "manual" to wait for Next. */
+  /** Seconds to read before moving on, or "manual" to wait for Next (none of the walkthroughs do). */
   hold?: number | "manual";
 }
 

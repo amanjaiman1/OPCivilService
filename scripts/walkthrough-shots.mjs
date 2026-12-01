@@ -2,7 +2,7 @@
 // public demo (no account, no writes), opens walkthroughs and captures frames.
 // Run against a dev server on $BASE (default http://localhost:3100).
 import { chromium } from "playwright";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 const BASE = process.env.BASE || "http://localhost:3100";
 const OUT = "docs/walkthroughs/evidence";
@@ -23,6 +23,12 @@ async function newPage(browser, { width, height, dark, reduce, scale = 1 }) {
       sessionStorage.setItem("doordie-demo", "1");
       localStorage.setItem("doordie:walkthrough:auto", "off");
     } catch {}
+    // The dev server's Next.js badge isn't part of the app; keep it out of frames.
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal { display: none !important; }";
+      document.head.appendChild(style);
+    });
   });
   const page = await context.newPage();
   return { context, page, dark };
@@ -138,22 +144,56 @@ async function closeUp(page, locator, name) {
   console.log("shot", name);
 }
 
-async function stepThrough(page, prefix, steps) {
-  for (let i = 0; i < steps; i++) {
-    await sleep(4200);
-    // A reveal's connections arrive one by one; let them all land first.
-    if (await page.locator(".walk-root ul.space-y-2\\.5 > li").count()) await sleep(2200);
-    await shoot(page, `${prefix}-${i + 1}`);
-    const next = page.getByRole("button", { name: /^Next$/ });
-    const done = page.getByRole("button", { name: /^Done$/ });
-    if (await next.isVisible().catch(() => false)) await next.click().catch(() => {});
-    else if (await done.isVisible().catch(() => false)) { await done.click().catch(() => {}); break; }
-    else break;
+// Every step moves on by itself at the player's own speed, so the walkthrough
+// plays untouched and each step is shot at its last moment: the form filled in,
+// the reveal with every connection arrived. The closing step closes the
+// walkthrough by itself, so it's shot once it has risen in, and then the
+// close is waited for. Frames are named by step: `${prefix}-${step}`.
+async function playThrough(page, prefix) {
+  // The step on screen, from the player's own announcement ("Step 2 of 4: …";
+  // nothing is announced on opening, which is step 1), or null once closed.
+  const where = () =>
+    page.evaluate(() => {
+      const root = document.querySelector(".walk-root");
+      if (!root) return null;
+      const said = root.querySelector("p.sr-only[aria-live]")?.textContent ?? "";
+      const m = /^Step (\d+) of (\d+)/.exec(said);
+      return m ? { step: Number(m[1]), of: Number(m[2]) } : { step: 1, of: 0 };
+    });
+  const started = Date.now();
+  let at = await where();
+  let frame = null;
+  while (at) {
+    if (at.of && at.step === at.of) {
+      // Past the confetti (about 2.2s), with the countdown running.
+      await sleep(3000);
+      await shoot(page, `${prefix}-${at.step}`);
+      await page.locator(".walk-root").first().waitFor({ state: "detached", timeout: 120000 });
+      console.log(`${prefix}: played all ${at.of} steps and closed by itself after ${((Date.now() - started) / 1000).toFixed(1)}s`);
+      return;
+    }
+    const before = await where();
+    const shot = await page.screenshot();
+    const after = await where();
+    if (after?.step !== at.step) {
+      // It moved on: keep the last frame taken wholly on the step before.
+      if (frame) {
+        writeFileSync(`${OUT}/${prefix}-${at.step}.png`, frame);
+        console.log("shot", `${prefix}-${at.step}`);
+      }
+      frame = null;
+      at = after;
+      continue;
+    }
+    if (before?.step === at.step) frame = shot;
+    await sleep(200);
   }
+  throw new Error(`${prefix}: the walkthrough closed before its closing step`);
 }
 
+// ONLY=goals,capture runs just those blocks.
 const safe = async (name, fn) => {
-  if (process.env.ONLY && process.env.ONLY !== name) return;
+  if (process.env.ONLY && !process.env.ONLY.split(",").includes(name)) return;
   try {
     await fn();
   } catch (e) {
@@ -169,7 +209,7 @@ const run = async () => {
       const { context, page } = await newPage(browser, { width: 1440, height: 900 });
       await boot(page);
       await openOnPage(page, "/goals");
-      await stepThrough(page, "goals-desktop", 6);
+      await playThrough(page, "goals-desktop");
       await context.close();
     });
     // 2. Daily Capture, desktop — the flagship, via the deep link that opens it.
@@ -187,7 +227,7 @@ const run = async () => {
       await btn.click();
       await page.locator(".walk-root").first().waitFor({ timeout: 15000 });
       await sleep(900);
-      await stepThrough(page, "capture-desktop", 10);
+      await playThrough(page, "capture-desktop");
       await context.close();
     });
     // 3. Revision, mobile, Lavender.
@@ -195,7 +235,7 @@ const run = async () => {
       const { context, page } = await newPage(browser, { width: 390, height: 844 });
       await boot(page);
       await openOnPage(page, "/revision");
-      await stepThrough(page, "revision-mobile", 4);
+      await playThrough(page, "revision-mobile");
       await context.close();
     });
     // 4. Subjects, desktop, Dark.
@@ -203,7 +243,7 @@ const run = async () => {
       const { context, page } = await newPage(browser, { width: 1440, height: 900, dark: true });
       await boot(page);
       await openOnPage(page, "/subjects", { dark: true });
-      await stepThrough(page, "subjects-dark", 4);
+      await playThrough(page, "subjects-dark");
       await context.close();
     });
     // 5. Life, desktop, reduced motion (static instructional state).

@@ -13,6 +13,7 @@ import type { DemoAction, FinaleScene, Scene } from "@/lib/walkthroughs/types";
 import type { WalkthroughMeta } from "@/lib/walkthroughs/registry";
 import type { ReplicaSchema } from "@/lib/walkthroughs/schema";
 import type { Definition } from "@/lib/walkthroughs/definitions";
+import { DEFAULT_SPEED, FINALE_HOLD_MS, atSpeed, nextSpeed, revealDwellMs } from "@/lib/walkthroughs/playback";
 import { Replica } from "./replica";
 import { Ecosystem } from "./ecosystem";
 import { GuidedPointer } from "./pointer";
@@ -27,8 +28,11 @@ import { SandboxProvider, useSandbox } from "./sandbox";
 
    The app behind it is inert while it's open, focus is trapped and
    restored, each step is announced, and playback can be paused, stepped
-   and replayed. With reduced motion every value is placed at once and
-   the walkthrough waits for Next rather than moving on by itself.
+   and replayed. It plays at half speed by default; every step moves on
+   by itself and the closing step counts down, then closes the
+   walkthrough, unless it's paused (lib/walkthroughs/playback.ts). With
+   reduced motion every value is placed at once and the walkthrough
+   waits for Next rather than moving on or closing by itself.
    ════════════════════════════════════════════════════════════════ */
 
 const GLOW: GlowSpot[] = [
@@ -73,7 +77,9 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
   const [index, setIndex] = useState(0);
   const [replayNonce, setReplayNonce] = useState(0);
   const [playing, setPlaying] = useState(!reduce);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
+  // Real seconds until the closing step closes the walkthrough by itself.
+  const [closingIn, setClosingIn] = useState<number | null>(null);
   const [caption, setCaption] = useState("");
   const [announce, setAnnounce] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -83,6 +89,8 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
   const step = steps[index];
   const chapter = definition.chapters[step.chapter];
   const atLast = index === steps.length - 1;
+  // Names the step's own stage content, apart from the one still leaving.
+  const sceneKey = `${index}:${replayNonce}`;
 
   const pausedRef = useRef(!playing);
   pausedRef.current = !playing || reduce;
@@ -106,25 +114,28 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
     (to: number) => {
       const target = Math.max(0, Math.min(steps.length - 1, to));
       setIndex(target);
-      setAnnounce(`Step ${target + 1} of ${steps.length}: ${steps[target].s.title}`);
+      // The closing step closes the walkthrough by itself, so say so.
+      const closes =
+        !reduce && steps[target].s.kind === "finale"
+          ? ` It closes by itself in ${Math.round(atSpeed(FINALE_HOLD_MS, speedRef.current) / 1000)} seconds. Press Pause to keep it open.`
+          : "";
+      setAnnounce(`Step ${target + 1} of ${steps.length}: ${steps[target].s.title}.${closes}`);
     },
-    [steps],
+    [steps, reduce],
   );
 
-  // Run the active scene's timeline. Each scene re-applies its `set`, then
-  // plays its actions; a form with reduced motion places everything at once.
+  // Run the active scene's timeline, then move on by itself. A form re-applies
+  // its `set` and plays its actions; the reveal waits for its connections to
+  // arrive and be read; the closing step counts down, then closes the
+  // walkthrough as watched. All of it runs at the chosen speed and stops while
+  // paused. With reduced motion a form places everything at once, and nothing
+  // moves on or closes by itself: the person steps with Next.
   useEffect(() => {
     token.current += 1;
     const myToken = token.current;
     const scene = step.s;
     setCaption("");
-    if (scene.kind !== "form") {
-      // Ecosystem and finale are self-animating; nothing to drive.
-      return;
-    }
-    sandbox.setActive(null);
-    sandbox.setSaved(false);
-    if (scene.set) sandbox.set({ ...scene.set });
+    setClosingIn(null);
 
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
@@ -142,23 +153,45 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
       });
 
     const run = async () => {
-      // Reduced motion: apply every change at once, show a summary caption, wait for Next.
-      if (reduce) {
-        for (const a of scene.actions) applyInstant(a, sandbox);
-        const said = scene.actions.map((a) => ("say" in a ? a.say : undefined)).find(Boolean);
-        setCaption(said ?? "");
+      if (scene.kind === "form") {
+        sandbox.setActive(null);
+        sandbox.setSaved(false);
+        if (scene.set) sandbox.set({ ...scene.set });
+        // Reduced motion: apply every change at once, show a summary caption, wait for Next.
+        if (reduce) {
+          for (const a of scene.actions) applyInstant(a, sandbox);
+          const said = scene.actions.map((a) => ("say" in a ? a.say : undefined)).find(Boolean);
+          setCaption(said ?? "");
+          return;
+        }
+        await sleep(300);
+        for (const a of scene.actions) {
+          if (token.current !== myToken) return;
+          await playAction(a, sandbox, { setCaption, sleep });
+        }
+        sandbox.setActive(null);
+        if (scene.hold === "manual") return;
+        await sleep((scene.hold ?? 1.6) * 1000);
+      } else if (reduce) {
         return;
+      } else if (scene.kind === "ecosystem") {
+        await sleep(revealDwellMs(scene.links.length));
+      } else {
+        // The closing step: a countdown in real seconds, which follows a speed
+        // change at the next second and freezes while paused.
+        let left = FINALE_HOLD_MS;
+        while (left > 0) {
+          if (token.current !== myToken) return;
+          setClosingIn(Math.max(1, Math.ceil(atSpeed(left, speedRef.current) / 1000)));
+          const slice = Math.min(left, 1000 * speedRef.current);
+          await sleep(slice);
+          left -= slice;
+        }
       }
-      await sleep(300);
-      for (const a of scene.actions) {
-        if (token.current !== myToken) return;
-        await playAction(a, sandbox, { setCaption, sleep });
-      }
-      sandbox.setActive(null);
-      const holdMs = scene.hold === "manual" ? 0 : (scene.hold ?? 1.6) * 1000;
-      if (scene.hold !== "manual") await sleep(holdMs);
-      if (token.current !== myToken) return;
-      if (!pausedRef.current && scene.hold !== "manual" && !atLast) go(index + 1);
+      if (token.current !== myToken || pausedRef.current) return;
+      // Reaching the end of the last step is finishing it.
+      if (atLast) finish({ completed: true });
+      else go(index + 1);
     };
     void run();
     return () => {
@@ -167,13 +200,25 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, replayNonce, reduce]);
 
-  // Camera: bring the touched control into the middle of the stage when the
-  // scene asks for focus.
+  // Camera: keep the touched control on the stage. A scene that asks for focus
+  // brings it into the middle; any other scrolls only when it's out of view,
+  // as a Save button below a long form is once the form has changed. The step
+  // before may still be leaving (AnimatePresence lets it finish first), so it
+  // waits for this step's own control rather than move to the old one's.
   useEffect(() => {
-    if (step.s.kind !== "form" || step.s.camera !== "focus" || !sandbox.active) return;
-    const el = stageRef.current?.querySelector<HTMLElement>(`[data-demo="${sandbox.active.replace(/["\\]/g, "\\$&")}"]`);
-    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-  }, [sandbox.active, step.s, reduce]);
+    if (step.s.kind !== "form" || !sandbox.active) return;
+    const target = `[data-walk-scene="${sceneKey}"] [data-demo="${sandbox.active.replace(/["\\]/g, "\\$&")}"]`;
+    const block = step.s.camera === "focus" ? "center" : "nearest";
+    let raf = 0;
+    let frames = 0;
+    const bring = () => {
+      const el = stageRef.current?.querySelector<HTMLElement>(target);
+      if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block });
+      else if (frames++ < 60) raf = window.requestAnimationFrame(bring);
+    };
+    bring();
+    return () => window.cancelAnimationFrame(raf);
+  }, [sandbox.active, step.s, reduce, sceneKey]);
 
   useKeys({
     next: () => go(index + 1),
@@ -230,7 +275,8 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
         <div ref={stageRef} className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 sm:px-7">
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${index}:${replayNonce}`}
+              key={sceneKey}
+              data-walk-scene={sceneKey}
               initial={reduce ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -241,13 +287,13 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
               {step.s.kind === "form" ? (
                 <Replica schema={schema} />
               ) : step.s.kind === "ecosystem" ? (
-                <Ecosystem scene={step.s} />
+                <Ecosystem scene={step.s} speed={speed} />
               ) : (
                 <Finale scene={step.s} cta={meta.cta.label} onFinish={() => { onFinish(); finish({ completed: true }); }} />
               )}
             </motion.div>
           </AnimatePresence>
-          {step.s.kind === "form" && <GuidedPointer stageRef={stageRef} reduce={reduce} />}
+          {step.s.kind === "form" && <GuidedPointer stageRef={stageRef} reduce={reduce} speed={speed} />}
         </div>
       </div>
 
@@ -256,7 +302,9 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
           <ArrowLeft className="h-4 w-4" />
           <span className="hidden sm:inline">Back</span>
         </Button>
-        {!reduce && step.s.kind === "form" && (
+        {/* Every step moves on by itself, and the last closes the walkthrough,
+            so Pause is offered on every step, not only while a form fills in. */}
+        {!reduce && (
           <Button variant="ghost" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause" : "Play"} className="h-11 w-11 shrink-0 px-0 sm:w-auto sm:px-4">
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span className="hidden sm:inline">{playing ? "Pause" : "Play"}</span>
@@ -269,6 +317,12 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
         )}
         <p className="flex-1 text-center text-[0.74rem] font-medium text-paper/55">
           {chapter.label} · {step.chapter + 1} of {definition.chapters.length}
+          {closingIn !== null && (
+            <span data-walkthrough-closing="" className="block font-semibold text-paper/75 sm:inline">
+              <span aria-hidden className="hidden sm:inline"> · </span>
+              {playing ? `Closes in ${closingIn}s` : "Paused"}
+            </span>
+          )}
         </p>
         <Button onClick={() => (atLast ? (onFinish(), finish({ completed: true })) : go(index + 1))} className="h-11 shrink-0 px-5">
           {atLast ? "Done" : "Next"}
@@ -335,7 +389,8 @@ function ChapterBar({ chapters, current, onPick }: { chapters: Definition["chapt
 
 function SpeedControl({ speed, onChange, reduce }: { speed: number; onChange: (n: number) => void; reduce: boolean }) {
   if (reduce) return null;
-  const next = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
+  // 0.5× (the default), 1×, 1.5×, 2×, then round again.
+  const next = nextSpeed(speed);
   return (
     <button
       type="button"

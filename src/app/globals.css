@@ -1470,6 +1470,12 @@ button > .tour-autoplay {
   --tour-shine-a: 0;
 }
 
+/* Room around a control the camera scrolls to, so one brought up from below
+   the stage (a Save button under a long form) isn't left on its very edge. */
+.walk-root [data-demo] {
+  scroll-margin-block: 1.5rem;
+}
+
 /* The guided pointer: a soft disc with the cursor over it. */
 .walk-pointer {
   will-change: transform;

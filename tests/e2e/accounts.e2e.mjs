@@ -503,8 +503,9 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   await tourButton.click();
   const walk = page.locator(".walk-root").first();
   await walk.waitFor();
-  // Step to the connected-ecosystem reveal; it labels automatic connections.
-  for (let i = 0; i < 2; i++) await walk.getByRole("button", { name: /^Next$/ }).click().catch(() => {});
+  // One step on is the connected-ecosystem reveal, which labels automatic
+  // connections. (A second Next would pass it for the closing step.)
+  await walk.getByRole("button", { name: /^Next$/ }).click();
   await walk.getByText("Automatic").first().waitFor({ timeout: 8000 });
   if (evidence) await walk.screenshot({ path: join(evidence, "after-walkthrough.png") });
   await walk.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click();

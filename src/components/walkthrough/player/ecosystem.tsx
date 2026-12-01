@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Connection, ConnectionKind, EcosystemScene } from "@/lib/walkthroughs/types";
+import { REVEAL_ROW } from "@/lib/walkthroughs/playback";
 import { EASE_OUT, useReducedMotion } from "@/components/tour/kit";
 import { demoIcon } from "./icons";
 
@@ -26,9 +27,10 @@ const KIND_META: Record<ConnectionKind, { label: string; tone: string }> = {
   manual: { label: "Your next step", tone: "bg-paper/[0.06] text-paper/65 border-line" },
 };
 
-export function Ecosystem({ scene }: { scene: EcosystemScene }) {
+export function Ecosystem({ scene, speed = 1 }: { scene: EcosystemScene; speed?: number }) {
   const reduce = useReducedMotion();
   const SourceIcon = demoIcon(scene.source.icon);
+  const rate = speed > 0 ? speed : 1;
   return (
     <div className="mx-auto w-full max-w-5xl">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-8">
@@ -36,7 +38,7 @@ export function Ecosystem({ scene }: { scene: EcosystemScene }) {
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE_OUT }}
+          transition={{ duration: 0.5 / rate, ease: EASE_OUT }}
           className="lg:sticky lg:top-2"
         >
           <div className="relative overflow-hidden rounded-3xl border border-accent/30 bg-card p-5 shadow-soft">
@@ -61,7 +63,7 @@ export function Ecosystem({ scene }: { scene: EcosystemScene }) {
         {/* The modules it reaches. */}
         <ul className="space-y-2.5">
           {scene.links.map((c, i) => (
-            <ConnectionRow key={`${c.module}:${c.after}`} c={c} index={i} reduce={reduce} />
+            <ConnectionRow key={`${c.module}:${c.after}`} c={c} index={i} reduce={reduce} rate={rate} />
           ))}
         </ul>
       </div>
@@ -69,15 +71,16 @@ export function Ecosystem({ scene }: { scene: EcosystemScene }) {
   );
 }
 
-function ConnectionRow({ c, index, reduce }: { c: Connection; index: number; reduce: boolean }) {
+function ConnectionRow({ c, index, reduce, rate }: { c: Connection; index: number; reduce: boolean; rate: number }) {
   const Icon = demoIcon(c.icon);
   const meta = KIND_META[c.kind];
-  const delay = reduce ? 0 : 0.25 + index * 0.14;
+  // The connections arrive one by one at the playback speed (lib/walkthroughs/playback.ts).
+  const delay = reduce ? 0 : (REVEAL_ROW.first + index * REVEAL_ROW.gap) / rate;
   return (
     <motion.li
       initial={reduce ? false : { opacity: 0, x: 18 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay, duration: 0.5, ease: EASE_OUT }}
+      transition={{ delay, duration: REVEAL_ROW.duration / rate, ease: EASE_OUT }}
       className="relative overflow-hidden rounded-2xl border border-line bg-card p-3.5 shadow-soft"
     >
       {/* The pulse of light that runs in when the row arrives. */}
@@ -87,7 +90,7 @@ function ConnectionRow({ c, index, reduce }: { c: Connection; index: number; red
           className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-accent/25 to-transparent"
           initial={{ x: "-6rem", opacity: 0 }}
           animate={{ x: ["-6rem", "120%"], opacity: [0, 0.9, 0] }}
-          transition={{ delay: delay + 0.1, duration: 0.9, ease: EASE_OUT }}
+          transition={{ delay: delay + REVEAL_ROW.pulseDelay / rate, duration: REVEAL_ROW.pulse / rate, ease: EASE_OUT }}
         />
       )}
       <div className="relative flex items-start gap-3">

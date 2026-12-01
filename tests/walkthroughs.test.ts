@@ -26,6 +26,7 @@ import type {
 } from "@/lib/walkthroughs/types";
 import { demoWorld, type DemoWorld } from "@/lib/walkthroughs/fixtures";
 import { buildDefinition } from "@/lib/walkthroughs/definitions";
+import { DEFAULT_SPEED, PLAYBACK_SPEEDS, REVEAL_ROW, atSpeed, nextSpeed, revealDwellMs } from "@/lib/walkthroughs/playback";
 import {
   goalsOutcomes,
   lifeOutcomes,
@@ -324,4 +325,41 @@ test("dated examples move with today instead of naming a fixed date", () => {
   assert.notEqual(coach(TODAY), coach(later));
   // The journal form shows the entry's own date, which is today in the example.
   assert.equal(finalValues("journal", demoWorld(TODAY))["journal.date"], TODAY);
+});
+
+/* ── playback: half speed by default, and every step moves on ── */
+
+test("playback starts at half speed and the control steps 0.5×, 1×, 1.5×, 2×, then round", () => {
+  assert.equal(DEFAULT_SPEED, 0.5);
+  assert.deepEqual([...PLAYBACK_SPEEDS], [0.5, 1, 1.5, 2]);
+  const seen = [DEFAULT_SPEED as number];
+  for (let i = 0; i < PLAYBACK_SPEEDS.length; i++) seen.push(nextSpeed(seen[seen.length - 1]));
+  assert.deepEqual(seen, [0.5, 1, 1.5, 2, 0.5]);
+  // Half speed takes twice as long as 1×.
+  assert.equal(atSpeed(6000, DEFAULT_SPEED), 12000);
+});
+
+test("the reveal stays until its last connection has arrived, then gives each one time", () => {
+  for (const n of [1, 3, 10]) {
+    const arrived = (REVEAL_ROW.first + (n - 1) * REVEAL_ROW.gap + REVEAL_ROW.pulseDelay + REVEAL_ROW.pulse) * 1000;
+    assert.ok(revealDwellMs(n) > arrived, `${n} connections: ${revealDwellMs(n)}ms`);
+  }
+  assert.ok(revealDwellMs(10) > revealDwellMs(3));
+  // Every walkthrough's reveal gets at least a second of reading per connection.
+  const w = demoWorld(TODAY);
+  for (const meta of WALKTHROUGHS) {
+    for (const s of scenesOf(meta.id, w)) {
+      if (s.kind === "ecosystem") assert.ok(revealDwellMs(s.links.length) >= 1000 * s.links.length, meta.id);
+    }
+  }
+});
+
+test("every walkthrough ends on its closing step, which closes it by itself", () => {
+  const w = demoWorld(TODAY);
+  for (const meta of WALKTHROUGHS) {
+    const scenes = scenesOf(meta.id, w);
+    assert.equal(scenes[scenes.length - 1].kind, "finale", `${meta.id} doesn't end on its closing step`);
+    // No step waits for Next with motion on, so playing through reaches the end.
+    for (const s of scenes) if (s.kind === "form") assert.notEqual(s.hold, "manual", `${meta.id}: "${s.title}" waits for Next`);
+  }
 });

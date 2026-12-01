@@ -23,9 +23,31 @@ sync, upload or send a notification.
    a clear action ("Create my goal", "Log my study", "Start my entry").
 
 Playback is under the person's control throughout: Back, Next, Pause, Replay,
-chapter navigation, a speed control, and Learn later. With reduced motion every
-value is placed at once and the walkthrough waits for Next rather than moving on
-by itself.
+chapter navigation, a speed control, and Learn later.
+
+## Playback
+
+- **Half speed by default.** A walkthrough plays at 0.5×, so each value can be
+  followed as it's filled in. The speed control steps through 0.5×, 1×, 1.5×
+  and 2×, and the pointer's glide and the reveal's connections follow it.
+- **Every step moves on by itself.** A form step moves on once it's filled in
+  and has had a moment to be read. The connected-ecosystem reveal moves on once
+  its last connection has arrived, after 2 seconds plus 1.5 seconds for each
+  connection (times at 1×, doubled at half speed).
+- **The closing step closes the walkthrough.** It counts down ("Closes in 12s"
+  at half speed), then closes and records the walkthrough as watched. Screen
+  readers hear "It closes by itself in 12 seconds. Press Pause to keep it
+  open." It never takes the closing action for the person: "Create my goal"
+  stays a button, and focus goes back to where it was.
+- **Pause holds any step**, the countdown included, which then reads "Paused".
+  Next, Back and Done work at any moment.
+- **With reduced motion nothing moves on or closes by itself.** Every value is
+  placed at once, there's no speed control or Pause, and the walkthrough waits
+  for Next and Done.
+
+At half speed, measured in a browser, Revision plays through in 40 seconds,
+Subjects in 46, Goals in 53 and Daily Capture, the longest, in 128. The timing
+rules are pure and tested, in `src/lib/walkthroughs/playback.ts`.
 
 ## When one opens
 
@@ -113,6 +135,7 @@ distinguished, and a conditional link always states its condition.
 | The example world (pure) | `src/lib/walkthroughs/fixtures.ts` |
 | Connected-ecosystem outcomes (pure, via real domain functions) | `src/lib/walkthroughs/outcomes.ts` |
 | The chapters and scene scripts (pure) | `src/lib/walkthroughs/definitions.ts` |
+| Playback timing: the default speed, how long each step stays, the closing countdown (pure) | `src/lib/walkthroughs/playback.ts` |
 | The form replicas, as data | `src/lib/walkthroughs/schema.ts` |
 | Field contracts with the real forms | `src/lib/walkthroughs/contracts.ts` |
 | Types | `src/lib/walkthroughs/types.ts` |
@@ -142,9 +165,12 @@ app already loads.
   focus is restored to the opener on close; each step is announced (`aria-live`).
 - Keyboard: arrows move between steps, Space pauses, Escape closes; the app's own
   shortcuts (⌘K) wait until it's closed.
-- Reduced motion: no pointer travel or typing, every value placed at once, no
-  autoplay, playback controls that only drive motion are hidden — the
-  instructional content and every connection explanation stay.
+- Reduced motion: no pointer travel or typing, every value placed at once, and
+  nothing moves on or closes by itself. The speed control and Pause, which only
+  drive motion, are hidden; the instructional content and every connection
+  explanation stay.
+- The closing step's countdown is announced when it arrives, so a screen reader
+  user knows the walkthrough will close and how to keep it open.
 - The instructional overlay uses a consistent cinematic treatment on the theme's
   own backdrop; the demonstrated form keeps the person's theme. Verified on
   Lavender, Light and Dark, with Reduce transparency and reduced motion.
@@ -181,7 +207,9 @@ on this page" (WCAG 2.5.3), and its tooltip spells the name out. Searching for
    real form.
 4. If it reveals a connected ecosystem, compute its outcomes in `outcomes.ts`
    using the real domain functions — never a hardcoded result.
-5. Add the chapters and scene script to `definitions.ts`.
+5. Add the chapters and scene script to `definitions.ts`. End on a closing
+   step, and don't make a step wait for Next, so playing it through reaches the
+   close (`tests/walkthroughs.test.ts` checks both).
 6. Register its page route (`walkthroughForPath`) and/or its form (the form
    calls `registerForm`).
 7. Look at it in Lavender, Light and Dark, on desktop, tablet and phone, and with

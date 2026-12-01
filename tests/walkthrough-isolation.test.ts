@@ -44,7 +44,7 @@ const SANDBOX_FILES = [
   "src/components/walkthrough/player/player.tsx",
 ];
 
-/** The pure content layer: fixtures, outcomes, definitions, schema, types. */
+/** The pure content layer: fixtures, outcomes, definitions, schema, types, playback timing. */
 const LIB_FILES = [
   "src/lib/walkthroughs/fixtures.ts",
   "src/lib/walkthroughs/outcomes.ts",
@@ -53,6 +53,7 @@ const LIB_FILES = [
   "src/lib/walkthroughs/types.ts",
   "src/lib/walkthroughs/registry.ts",
   "src/lib/walkthroughs/progress.ts",
+  "src/lib/walkthroughs/playback.ts",
 ];
 
 function imports(source: string): string[] {

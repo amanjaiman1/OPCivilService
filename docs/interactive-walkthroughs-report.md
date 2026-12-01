@@ -18,9 +18,11 @@ coverage is in
 | --- | --- |
 | `tsc --noEmit` | exit 0 |
 | `npm run lint` | clean |
-| `npm run check:classes` | clean, 390 files |
-| `npm test` | **390 pass, 0 fail** (32 walkthrough-specific) |
+| `npm run check:classes` | clean, 392 files |
+| `npm test` | **393 pass, 0 fail** (35 walkthrough-specific) |
 | `npm run build` | success; first-load JS shared by all **104 kB**, unchanged |
+| Playback in a browser | 17 of 17 checks pass (half speed, plays through and closes itself, Pause, reduced motion) |
+| Save on the stage | 11 of 11 checks pass (five walkthroughs, desktop and phone, 2× and 0.5×) |
 
 ## The twenty points
 
@@ -106,7 +108,12 @@ coverage is in
     Pause, Replay, chapter navigation, a speed control, Learn later and Close,
     plus arrow/Space/Escape keys. The dialog traps Tab, restores focus to the
     opener on close, and a replay opened over a live form leaves that form's
-    values, draft and date untouched.
+    values, draft and date untouched. It plays at half speed by default (the
+    control steps 0.5×, 1×, 1.5×, 2×), every step moves on by itself, and the
+    closing step counts down ("Closes in 12s"), then closes the walkthrough as
+    watched without taking its closing action. Pause holds any step, the
+    countdown included. The timings are pure, in
+    `src/lib/walkthroughs/playback.ts`.
 
 11. **It launches by itself on first use.** The first time a new account reaches
     an entry page or opens an entry form, its walkthrough rises full-screen with
@@ -146,10 +153,13 @@ coverage is in
 
 16. **Accessible, to WCAG 2.2 AA, with reduced motion honoured.** A labelled
     dialog, the app behind it inert, Tab trapped, focus restored, each step
-    announced via `aria-live`, and keyboard control throughout. With reduced
-    motion there is no pointer travel or typing and no autoplay: every value is
-    placed at once and playback waits for Next, while all instructional content
-    and every connection explanation stay. Captured in `life-reduced-*`.
+    announced via `aria-live`, and keyboard control throughout. The closing
+    step's announcement says it will close by itself and that Pause keeps it
+    open. With reduced motion there is no pointer travel or typing and no
+    autoplay: every value is placed at once, nothing moves on or closes by
+    itself, and there's no speed control or Pause, while all instructional
+    content and every connection explanation stay. Captured in
+    `life-reduced-*`.
 
 17. **Theme-compatible.** The instructional overlay uses a consistent cinematic
     treatment on the theme's own backdrop while the demonstrated form keeps the
@@ -167,17 +177,20 @@ coverage is in
     the player never enters the shared baseline. It reuses `framer-motion` and
     the existing tour kit, adding no new animation dependency.
 
-20. **Tested, documented and verified.** 390 unit tests pass with zero failures,
-    32 of them walkthrough-specific: 23 content/decision/outcome tests
+20. **Tested, documented and verified.** 393 unit tests pass with zero failures,
+    35 of them walkthrough-specific: 26 content/decision/outcome/playback tests
     (`tests/walkthroughs.test.ts`), 6 isolation tests
     (`tests/walkthrough-isolation.test.ts`) and 3 contract tests
     (`tests/walkthroughs-contract.test.ts`). The e2e suite
     (`tests/e2e/accounts.e2e.mjs`) is updated to open the Revision walkthrough
     and assert that no account record changes beyond its own progress and that
     focus is restored; it needs a Supabase project and a production server, so
-    it has not been run for this change. Documentation is the architecture
+    it has not been run for this change. Playback and the camera were checked
+    in a browser against a dev server with one-off scripts (17 and 11 checks,
+    all passing; see the coverage matrix). Documentation is the architecture
     guide, the coverage matrix and this report, with visual evidence captured
-    by `scripts/walkthrough-shots.mjs`.
+    by `scripts/walkthrough-shots.mjs`, which lets each walkthrough play by
+    itself and keeps every step's last frame.
 
 ## What a reviewer can run
 
@@ -185,12 +198,12 @@ coverage is in
 npx tsc --noEmit          # types
 npm run lint              # eslint src
 npm run check:classes     # opacity-scale guard
-npm test                  # 390 unit tests, incl. walkthroughs/isolation/contract
+npm test                  # 393 unit tests, incl. walkthroughs/isolation/contract
 npm run build             # production build; check shared JS stays ~104 kB
 
 # visual evidence against a dev server (optional):
 PORT=3100 npx next dev -p 3100            # in one shell
-node scripts/walkthrough-shots.mjs        # ONLY=<goals|capture|revision|subjects|life-reduced>
+node scripts/walkthrough-shots.mjs        # ONLY=goals,capture,revision,subjects,life-reduced,htf (any of them)
 ```
 
 ## Deliberately out of scope
