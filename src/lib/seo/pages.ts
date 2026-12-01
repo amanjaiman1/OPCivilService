@@ -149,7 +149,7 @@ export const PAGES = {
   negativeMarking: {
     path: "/resources/upsc-negative-marking-calculator",
     label: "Negative marking calculator",
-    title: "UPSC Negative Marking Calculator: GS and CSAT",
+    title: "UPSC Prelims Score and Negative Marking Calculator",
     description:
       "A free UPSC Prelims score and negative marking calculator: enter right and wrong answers for GS Paper I or CSAT to see your net score, marks lost and the CSAT 33% check.",
     primaryKeyword: "UPSC negative marking calculator",
