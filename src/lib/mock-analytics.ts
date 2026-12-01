@@ -1,4 +1,4 @@
-import type { MockTest, MockType } from "./types";
+import type { MockSection, MockTest, MockType } from "./types";
 import { avg, round, fromISODate, dateFormat } from "./utils";
 
 /* ════════════════════════════════════════════════════════════════
@@ -7,6 +7,56 @@ import { avg, round, fromISODate, dateFormat } from "./utils";
    candlesticks, subject accuracy, time allocation, trend attribution
    ("why are marks moving?") and AI-style recommendations.
    ════════════════════════════════════════════════════════════════ */
+
+/** The kinds of test the mock form offers, in its order. */
+export const MOCK_TYPES: MockType[] = ["Prelims GS", "Prelims CSAT", "Mains GS", "Mains Essay", "Mains Optional", "Sectional"];
+
+/** Marks for a right answer and the penalty for a wrong one. */
+export function mockMarks(type: MockType): { mark: number; neg: number } {
+  if (type === "Prelims CSAT") return { mark: 2.5, neg: 0.83 };
+  return { mark: 2, neg: 0.66 };
+}
+
+export const isMainsType = (t: MockType) => t.startsWith("Mains");
+
+/**
+ * Sections as the mock form saves them: unnamed ones dropped; for objective
+ * papers the score and maximum worked out from questions, attempts and
+ * correct answers, with negative marking; Mains sections kept as typed.
+ */
+export function normalizeMockSections(sections: MockSection[], type: MockType): MockSection[] {
+  const { mark, neg } = mockMarks(type);
+  const mains = isMainsType(type);
+  return sections
+    .filter((s) => s.name.trim())
+    .map((s) => {
+      if (mains) {
+        return {
+          ...s,
+          attempted: 0,
+          correct: 0,
+          wrong: 0,
+          score: Number(s.score) || 0,
+          max: Number(s.max) || 0,
+          timeSpent: Number(s.timeSpent) || 0,
+        };
+      }
+      const questions = Number(s.questions) || 0;
+      const attempted = Number(s.attempted) || 0;
+      const correct = Math.min(Number(s.correct) || 0, attempted);
+      const wrong = Math.max(0, attempted - correct);
+      return {
+        ...s,
+        questions,
+        attempted,
+        correct,
+        wrong,
+        score: round(correct * mark - wrong * neg, 1),
+        max: questions * mark,
+        timeSpent: Number(s.timeSpent) || 0,
+      };
+    });
+}
 
 function shortLabel(iso: string): string {
   return dateFormat("gb-dd-mmm", "en-GB", {

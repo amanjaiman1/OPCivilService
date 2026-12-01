@@ -15,6 +15,13 @@ const config = [
     ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "promo-film/**", "public/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    // An underscore prefix marks an argument kept for a shared signature but
+    // deliberately unused (e.g. a connection builder that ignores the world).
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+    },
+  },
 ];
 
 export default config;

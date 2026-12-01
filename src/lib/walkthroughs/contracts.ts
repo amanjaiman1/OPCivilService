@@ -1,0 +1,120 @@
+import type { WalkthroughId } from "./types";
+
+/* ════════════════════════════════════════════════════════════════
+   INTERACTIVE WALKTHROUGHS — the field contracts
+   For each walkthrough, a few labels or option strings that its replica
+   shows and that must still exist, word for word, in the real form it
+   teaches. A contract test (tests/walkthroughs-contract) reads each
+   source file and fails if a label has gone, so a form that is renamed
+   or restructured makes the walkthrough's test fail rather than letting
+   the demonstration drift quietly out of date.
+
+   These are deliberately a representative sample, not every string: enough
+   that a meaningful change to the form breaks the test and prompts an
+   update to the walkthrough.
+   ════════════════════════════════════════════════════════════════ */
+
+export interface FieldContract {
+  /** A visible string the real form renders. */
+  label: string;
+  /** The file that renders it. */
+  source: string;
+}
+
+export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
+  "daily-capture": [
+    { label: "Save All Changes", source: "src/components/capture/capture-workspace.tsx" },
+    { label: "Topics completed", source: "src/components/journal/journal-editor.tsx" },
+    { label: "Put ", source: "src/components/journal/journal-editor.tsx" }, // "Put this topic on the revision queue."
+    { label: "Your weekly targets", source: "src/components/journal/weekly-targets.tsx" },
+    { label: "Choose a subject", source: "src/components/journal/journal-editor.tsx" },
+  ],
+  journal: [
+    { label: "Save entry", source: "src/components/journal/composer.tsx" },
+    { label: "One line that captures the day", source: "src/components/journal/journal-editor.tsx" },
+    { label: "How did today really go?", source: "src/components/journal/journal-editor.tsx" },
+  ],
+  goals: [
+    { label: "What feeds it", source: "src/components/goals/goal-form.tsx" },
+    { label: "Target", source: "src/components/goals/goal-form.tsx" },
+    { label: "Horizon", source: "src/components/goals/goal-form.tsx" },
+    { label: "Add goal", source: "src/components/goals/goal-form.tsx" },
+    { label: "Hours studied", source: "src/lib/goals.ts" },
+  ],
+  habits: [
+    { label: "Name the habit", source: "src/components/habits/habit-form.tsx" },
+    { label: "Every day", source: "src/components/habits/habit-form.tsx" },
+    { label: "Create habit", source: "src/components/habits/habit-form.tsx" },
+    { label: "Hours studied", source: "src/lib/habit-engine.ts" },
+  ],
+  roadmap: [
+    { label: "First day of the week", source: "src/components/roadmap/plan-form.tsx" },
+    { label: "Objectives", source: "src/components/roadmap/plan-form.tsx" },
+    { label: "Create plan", source: "src/components/roadmap/plan-form.tsx" },
+  ],
+  subjects: [
+    { label: "Add a topic", source: "src/app/(product)/(app)/subjects/page.tsx" },
+    { label: "Add subject", source: "src/app/(product)/(app)/subjects/page.tsx" },
+    { label: "General Studies I", source: "src/lib/subjects.ts" },
+  ],
+  revision: [
+    { label: "Recalled", source: "src/app/(product)/(app)/revision/page.tsx" },
+    { label: "Add item", source: "src/app/(product)/(app)/revision/page.tsx" },
+  ],
+  life: [
+    { label: "Went to bed", source: "src/components/sleep/sleep-editor.tsx" },
+    { label: "Woke up", source: "src/components/sleep/sleep-editor.tsx" },
+    { label: "How well you slept", source: "src/components/sleep/sleep-editor.tsx" },
+    { label: "Log the day", source: "src/components/life/life-form.tsx" },
+  ],
+  sleep: [
+    { label: "Last night · Went to bed", source: "src/components/sleep/sleep-editor.tsx" },
+    { label: "Save and start my day", source: "src/components/sleep/sleep-editor.tsx" },
+    { label: "Actual time asleep", source: "src/components/sleep/sleep-editor.tsx" },
+  ],
+  mocks: [
+    { label: "Test name", source: "src/components/mocks/composer.tsx" },
+    { label: "Attempted", source: "src/components/mocks/composer.tsx" },
+    { label: "Save mock", source: "src/components/mocks/composer.tsx" },
+  ],
+  "current-affairs": [
+    { label: "Headline", source: "src/app/(product)/(app)/current-affairs/page.tsx" },
+    { label: "What happened?", source: "src/app/(product)/(app)/current-affairs/page.tsx" },
+    { label: "Prelims", source: "src/app/(product)/(app)/current-affairs/page.tsx" },
+  ],
+  library: [
+    { label: "Title", source: "src/app/(product)/(app)/books/page.tsx" },
+    { label: "Current page", source: "src/app/(product)/(app)/books/page.tsx" },
+    { label: "e.g. Indian Polity", source: "src/app/(product)/(app)/books/page.tsx" },
+  ],
+  mistakes: [
+    { label: "Error category", source: "src/app/(product)/(app)/mistakes/page.tsx" },
+    { label: "Correct answer", source: "src/app/(product)/(app)/mistakes/page.tsx" },
+    { label: "Save mistake", source: "src/app/(product)/(app)/mistakes/page.tsx" },
+  ],
+  diary: [
+    { label: "Title (optional)", source: "src/components/diary/diary-editor.tsx" },
+    { label: "Write whatever is on your mind. Only you can read this.", source: "src/components/diary/diary-editor.tsx" },
+  ],
+  "performance-review": [
+    { label: "What went well?", source: "src/lib/performance.ts" },
+    { label: "Complete review", source: "src/components/reviews/review-editor.tsx" },
+  ],
+  coach: [
+    { label: "The evidence", source: "src/components/coach/coach-views.tsx" },
+    { label: "Apply changes", source: "src/components/coach/coach-views.tsx" },
+  ],
+  "knowledge-graph": [
+    { label: "Create link", source: "src/components/graph/node-detail.tsx" },
+    { label: "Search topics to link", source: "src/components/graph/node-detail.tsx" },
+  ],
+  feedback: [
+    { label: "Bug report", source: "src/lib/report.ts" },
+    { label: "Send to the team", source: "src/components/help/feedback-form.tsx" },
+    { label: "Include technical details", source: "src/components/help/feedback-form.tsx" },
+  ],
+  "product-review": [
+    { label: "A headline", source: "src/components/settings/review-wizard.tsx" },
+    { label: "Public student testimonial", source: "src/components/settings/review-wizard.tsx" },
+  ],
+};

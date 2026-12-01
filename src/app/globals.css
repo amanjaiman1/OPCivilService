@@ -1167,8 +1167,8 @@ button > .tour-autoplay {
   }
 }
 
-/* The Tour button's dot, for an account that hasn't seen the tour: a few
-   pulses when the page opens, then it rests. */
+/* The HTF button's dot, for an account that hasn't watched the page's
+   walkthrough: a few pulses when the page opens, then it rests. */
 .tour-new {
   animation: tour-new 1.4s cubic-bezier(0, 0, 0.2, 1) 5 forwards;
 }
@@ -1180,12 +1180,188 @@ button > .tour-autoplay {
   }
 }
 
-/* The Tour button's compass swings round when you point at it. */
-.tour-compass {
-  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+/* The HTF ("How to fill") mark: a clipboard whose fields fill in on a loop.
+   The first line writes itself, then the second, then a tick lands in the
+   accent; it holds, clears, and starts again (3.6s). Each stroke is drawn
+   with a dash the length of its path (pathLength="1"). The resting state,
+   outside the motion query, is the filled form, so Reduce motion shows a
+   finished form, still. It pauses while its walkthrough is open. */
+.htf-glyph .htf-fill {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
 }
-:is(button:hover, button:focus-visible) > .tour-compass {
-  transform: rotate(-40deg);
+.htf-glyph .htf-tick {
+  stroke: rgb(var(--accent));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .htf-glyph .htf-line-1 {
+    animation: htf-line-1 3.6s ease-in-out infinite;
+  }
+  .htf-glyph .htf-line-2 {
+    animation: htf-line-2 3.6s ease-in-out infinite;
+  }
+  .htf-glyph .htf-tick {
+    animation: htf-tick 3.6s ease-out infinite;
+  }
+  [aria-expanded="true"] > .htf-glyph .htf-fill {
+    animation-play-state: paused;
+  }
+}
+/* At rest elsewhere (Settings, search, the offer card): filled, one colour,
+   since it often sits on an accent fill there. */
+.htf-glyph.htf-still .htf-fill {
+  animation: none;
+}
+.htf-glyph.htf-still .htf-tick {
+  stroke: currentColor;
+}
+@media (forced-colors: active) {
+  .htf-glyph .htf-tick {
+    stroke: currentColor;
+  }
+}
+@keyframes htf-line-1 {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  22%,
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  94%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes htf-line-2 {
+  0%,
+  26% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  44%,
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  94%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes htf-tick {
+  0%,
+  50% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  62%,
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  94%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   INTERACTIVE WALKTHROUGHS
+   The full-screen player stands on the theme's own backdrop, lit by the
+   same three drifting glows the feature tour used (reused `.tour-glow`
+   and `.tour-shine`). Its own pieces: the guided pointer, the caret the
+   demonstration types with, and the glass the replica sits on. Motion is
+   transform and opacity; the reduced-motion block at the end of this
+   file stills the pointer, the caret and the pulses.
+   ─────────────────────────────────────────────────────────────────── */
+
+.walk-root {
+  --lg-blur: none;
+  --tour-glow-1: 186 160 255;
+  --tour-glow-2: 255 186 160;
+  --tour-glow-3: 130 226 212;
+  --tour-glow-a: 0.4;
+  --tour-shine-a: 0.42;
+  background-color: rgb(var(--ink));
+  background-image: var(--backdrop);
+  color: rgb(var(--paper));
+  isolation: isolate;
+}
+[data-surface="white"] .walk-root {
+  --tour-glow-1: 100 188 235;
+  --tour-glow-2: 140 206 246;
+  --tour-glow-3: 168 226 250;
+  --tour-glow-a: 0.36;
+}
+[data-surface="black"] .walk-root {
+  --tour-glow-1: 255 255 255;
+  --tour-glow-2: 255 255 255;
+  --tour-glow-3: 255 255 255;
+  --tour-glow-a: 0.05;
+  --tour-shine-a: 0;
+}
+
+/* Room around a control the camera scrolls to, so one brought up from below
+   the stage (a Save button under a long form) isn't left on its very edge. */
+.walk-root [data-demo] {
+  scroll-margin-block: 1.5rem;
+}
+
+/* The guided pointer: a soft disc with the cursor over it. */
+.walk-pointer {
+  will-change: transform;
+}
+.walk-pointer-dot {
+  position: absolute;
+  left: -0.5rem;
+  top: -0.5rem;
+  height: 1.75rem;
+  width: 1.75rem;
+  border-radius: 9999px;
+  background: rgb(var(--accent) / 0.22);
+  box-shadow: 0 0 0 1px rgb(var(--accent) / 0.35);
+}
+.walk-pointer-tap {
+  animation: walk-tap 0.42s ease-out;
+}
+@keyframes walk-tap {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+}
+
+/* The caret the demonstration types with, in the field it's filling. */
+.walk-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: rgb(var(--accent));
+  animation: walk-blink 1.05s steps(1, end) infinite;
+}
+@keyframes walk-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
 }
 
 /* ── Base ─────────────────────────────────────────────────────────── */
@@ -2067,8 +2243,10 @@ button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full).place-items-cent
 }
 
 
+/* The dock's height and its distance from the bottom: what the page, the
+   floating cards and the corner dialogs leave clear (`--bottom-nav-h`). */
 :root {
-  --quick-actions-height: 5rem;
+  --quick-actions-height: 3.125rem;
   --quick-actions-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
@@ -2078,7 +2256,7 @@ html[data-quick-actions-dock] {
 
 @media (min-width: 1024px) {
   :root {
-    --quick-actions-height: 5.625rem;
+    --quick-actions-height: 3.625rem;
     --quick-actions-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }

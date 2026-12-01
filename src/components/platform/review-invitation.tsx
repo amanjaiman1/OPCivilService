@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { hasOpenOverlay, Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import { useTour } from "@/components/tour/tour-context";
+import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { useCapture } from "@/components/capture/capture-provider";
 
 const ReviewWizard = lazy(() => import("@/components/settings/review-wizard").then((m) => ({ default: m.ReviewWizard })));
@@ -21,7 +21,7 @@ async function invitation(action: string, id: string) {
 
 export function ReviewInvitation({ userId, blocked }: { userId: string; blocked: boolean }) {
   const capture = useCapture();
-  const tour = useTour();
+  const tour = useWalkthrough();
   const busyOverlay = useRef(false);
   busyOverlay.current = blocked || capture.opened || tour.isOpen;
   const name = useChronicle((s) => s.profile.name);

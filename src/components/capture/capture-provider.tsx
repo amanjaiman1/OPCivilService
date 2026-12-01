@@ -8,7 +8,7 @@ import { canAccessFeature } from "@/lib/features";
 import { captureLink, withoutCaptureParams, type CaptureTarget } from "@/lib/capture-routing";
 import { toISODate } from "@/lib/utils";
 import { hasOpenOverlay } from "@/components/ui/modal";
-import { useTour } from "@/components/tour/tour-context";
+import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 
 const loadCapture = () => import("./capture-workspace");
 const Workspace = lazy(() => loadCapture().then((module) => ({ default: module.CaptureWorkspace })));
@@ -50,7 +50,7 @@ export function CaptureProvider({ children }: { children: React.ReactNode }) {
   const access = useFeatureAccess();
   const hydrated = useHasHydrated();
   const available = hydrated && canAccessFeature(access, "journal");
-  const { isOpen: tourOpen } = useTour();
+  const { isOpen: tourOpen } = useWalkthrough();
   const pathname = usePathname();
   const [active, setActive] = useState<ActiveCapture | null>(null);
   const current = useRef<ActiveCapture | null>(null);

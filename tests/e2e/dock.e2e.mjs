@@ -1,0 +1,529 @@
+#!/usr/bin/env node
+/**
+ * The dock and its radial command wheel in a real browser, against the local
+ * mock Supabase, signed in, so Daily Capture and Help & feedback are both on
+ * the wheel.
+ *
+ *     npx playwright install chromium     # once
+ *     npm run test:e2e:dock                # builds against the mock, then runs
+ *     npm run test:e2e:dock -- --no-build  # reuse the last build
+ *
+ * Every account here is local and thrown away at the end. The build points at
+ * the mock, so run `npm run build` again before using the app for real.
+ */
+import { spawn, execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const APP = "http://localhost:3100";
+const MOCK = "http://localhost:54321";
+const PASSWORD = `Dock-${Date.now()}!`;
+const RUN = Date.now().toString(36);
+
+const mockEnv = Object.fromEntries(
+  execFileSync("node", ["scripts/mock-supabase.mjs", "--print-env"], { cwd: root, encoding: "utf8" })
+    .trim()
+    .split("\n")
+    .map((line) => line.split(/=(.*)/s).slice(0, 2)),
+);
+const env = { ...process.env, ...mockEnv, NEXT_TELEMETRY_DISABLED: "1", MOCK_APP_URL: APP };
+const ANON = mockEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+/* ── processes ─────────────────────────────────────────────────── */
+
+const children = [];
+function start(cmd, args, ready) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
+    children.push(child);
+    let out = "";
+    const onData = (d) => {
+      out += d;
+      if (out.includes(ready)) resolve(child);
+    };
+    child.stdout.on("data", onData);
+    child.stderr.on("data", onData);
+    child.on("exit", (code) => reject(new Error(`${cmd} ${args.join(" ")} exited (${code}):\n${out.slice(-2000)}`)));
+  });
+}
+const stopAll = () => children.forEach((c) => c.kill("SIGTERM"));
+
+/* ── checks ────────────────────────────────────────────────────── */
+
+let passed = 0;
+async function scenario(name, fn) {
+  process.stdout.write(`• ${name} … `);
+  await fn();
+  passed++;
+  console.log("✓");
+}
+function check(cond, message) {
+  if (!cond) throw new Error(message);
+}
+async function waitFor(what, test, timeout = 15_000) {
+  const until = Date.now() + timeout;
+  for (;;) {
+    const value = await test();
+    if (value) return value;
+    if (Date.now() > until) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ── the mock and the app's API ────────────────────────────────── */
+
+async function signUpApi(name, email) {
+  const res = await fetch(`${MOCK}/auth/v1/signup`, {
+    method: "POST",
+    headers: { "content-type": "application/json", apikey: ANON },
+    body: JSON.stringify({ email, password: PASSWORD, data: { name } }),
+  });
+  const j = await res.json();
+  check(res.ok && j.access_token, `couldn't sign up ${email}: ${JSON.stringify(j)}`);
+  return { name, email, id: j.user.id, token: j.access_token };
+}
+
+async function sql(query) {
+  const res = await fetch(`${MOCK}/__mock/sql`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sql: query }) });
+  check(res.ok, `sql: ${await res.text()}`);
+}
+
+async function api(token, method, path, body) {
+  const headers = { origin: APP, authorization: `Bearer ${token}` };
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const res = await fetch(`${APP}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const json = await res.json().catch(() => null);
+  check(res.ok, `${method} ${path}: ${res.status} ${JSON.stringify(json)}`);
+  return json?.data ?? json;
+}
+
+/** The setup guide's own statement makes the owner a Super Admin. */
+async function makeOwner(owner) {
+  const guide = readFileSync(join(root, "docs", "ADMIN_SETUP.md"), "utf8");
+  const block = /<!-- bootstrap-sql:start -->\s*```sql\n([\s\S]*?)```/.exec(guide)?.[1];
+  check(block, "the setup guide has the bootstrap SQL");
+  await sql(block.replace("00000000-0000-0000-0000-000000000000", owner.id));
+}
+
+/* ── in the browser ────────────────────────────────────────────── */
+
+async function signInUi(page, who) {
+  await page.goto(`${APP}/login?next=%2Fdashboard`);
+  await page.getByLabel("Email").fill(who.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const field = page.getByLabel("What should we call you?");
+  if (await field.waitFor({ timeout: 10_000 }).then(() => true, () => false)) {
+    if (!(await field.inputValue())) await field.fill(who.name);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByText("Which attempt are you preparing for?").waitFor();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Start my chronicle" }).click();
+  }
+  const prompt = page.getByTestId("sleep-prompt");
+  if (await prompt.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+    await prompt.getByRole("button", { name: "Skip for today" }).click();
+    await prompt.waitFor({ state: "detached" });
+  }
+  await page.getByRole("button", { name: /^Account:/ }).waitFor({ timeout: 30_000 });
+  await plus(page).waitFor();
+}
+
+async function newContext(browser, opts = {}) {
+  const ctx = await browser.newContext(opts);
+  // The first-use walkthroughs stay away: they'd stand over what's tested.
+  await ctx.addInitScript(() => {
+    try {
+      localStorage.setItem("doordie:walkthrough:auto", "off");
+    } catch {}
+  });
+  return ctx;
+}
+
+const dock = (page) => page.getByRole("navigation", { name: "Dock" });
+const plus = (page) => page.getByTestId("quick-actions-plus");
+const wheel = (page) => page.getByRole("menu", { name: /^Quick actions/ });
+const logEntry = (page) => wheel(page).getByRole("menuitem", { name: "Log entry" });
+const helpItem = (page) => wheel(page).getByRole("menuitem", { name: /^Help & feedback/ });
+const capture = (page) => page.getByRole("dialog", { name: "Daily Capture", exact: true });
+const helpPanel = (page) => page.getByRole("dialog", { name: "Help & feedback" });
+const expanded = async (page) => (await plus(page).getAttribute("aria-expanded")) === "true";
+const focusedTestId = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName);
+
+/** The wheel as it stands: open and usable, or closed and gone from view. */
+const wheelState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('[role="menu"][data-wheel]');
+    if (!el) return { mounted: false, count: 0 };
+    const style = getComputedStyle(el);
+    return {
+      mounted: true,
+      count: document.querySelectorAll('[role="menu"][data-wheel]').length,
+      state: el.getAttribute("data-state"),
+      rest: el.getAttribute("data-rest"),
+      visible: style.visibility !== "hidden" && Number(style.opacity) > 0.01,
+      inert: el.hasAttribute("inert"),
+      opacity: Number(style.opacity),
+      transform: style.transform,
+    };
+  });
+
+async function openWheel(page) {
+  await plus(page).click();
+  await logEntry(page).waitFor();
+  await waitFor("the wheel to settle", async () => {
+    const s = await wheelState(page);
+    return s.rest === "open" && s.opacity === 1;
+  });
+}
+
+async function closedAndGone(page, why) {
+  await waitFor(`the wheel to close (${why})`, async () => {
+    const s = await wheelState(page);
+    return !s.mounted || (s.state === "closed" && !s.visible && s.inert);
+  });
+  check(!(await expanded(page)), `the Plus still says it's open (${why})`);
+}
+
+/* ── the scenarios ─────────────────────────────────────────────── */
+
+async function scenarios(browser, { student, waiting, owner }) {
+  const desk = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+  const page = await desk.newPage();
+  await signInUi(page, student);
+
+  await scenario("the dock holds exactly Home and the Plus, centred, as a black capsule", async () => {
+    const controls = dock(page).locator("a, button");
+    check((await controls.count()) === 2, `the dock has ${await controls.count()} controls`);
+    check((await dock(page).getByRole("link", { name: "Home", exact: true }).count()) === 1, "no Home in the dock");
+    check(!(await dock(page).getByTestId("help-feedback-button").count()), "Help & feedback is still in the dock");
+    check(!(await page.locator("[data-dock-lens]").count()), "the sliding lens is still there");
+    const box = await dock(page).locator("> div").last().boundingBox();
+    check(Math.abs(box.width - 180) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
+    check(Math.abs(box.x + box.width / 2 - 720) <= 1, "the dock isn't centred");
+    const bg = await dock(page).locator("> div").last().evaluate((el) => getComputedStyle(el).backgroundColor);
+    check(bg === "rgb(5, 5, 5)", `the dock is ${bg}, not black`);
+    check((await plus(page).getAttribute("aria-haspopup")) === "menu" && !(await expanded(page)), "the Plus isn't a closed menu button");
+  });
+
+  await scenario("the Plus opens the wheel above the dock with focus on Log entry, and closes it again", async () => {
+    await openWheel(page);
+    check(await expanded(page), "aria-expanded isn't true");
+    check((await focusedTestId(page)) === "wheel-log-entry", `focus is on ${await focusedTestId(page)}`);
+    const w = await wheel(page).boundingBox();
+    const d = await dock(page).locator("> div").last().boundingBox();
+    check(Math.abs(w.width - 290) <= 1 && Math.abs(w.height - 290) <= 1, `the wheel is ${w.width}×${w.height}`);
+    check(w.y + w.height <= d.y && Math.abs(w.x + w.width / 2 - 720) <= 1, `the wheel isn't centred above the dock: ${JSON.stringify({ w, d })}`);
+    await plus(page).click();
+    await closedAndGone(page, "the Plus again");
+    check((await focusedTestId(page)) === "quick-actions-plus", "focus didn't stay on the Plus");
+  });
+
+  await scenario("rapid presses leave one wheel, in the state of the last press, and nothing stuck over the page", async () => {
+    for (let i = 0; i < 7; i++) await plus(page).click({ delay: 0 });
+    await waitFor("one open wheel", async () => {
+      const s = await wheelState(page);
+      return s.count === 1 && s.state === "open" && s.opacity === 1 && !s.inert;
+    });
+    check(await expanded(page), "seven presses should leave it open");
+    for (let i = 0; i < 5; i++) await plus(page).click({ delay: 0 });
+    await closedAndGone(page, "five more presses");
+    check((await wheelState(page)).count === 1, "more than one wheel");
+    // The page under it takes a press again: search opens from the top bar.
+    await page.getByRole("button", { name: /^Search/ }).first().click();
+    const search = page.getByRole("textbox", { name: "Search pages" });
+    await search.waitFor();
+    await page.keyboard.press("Escape");
+    await search.waitFor({ state: "detached" });
+  });
+
+  await scenario("the three reserved sectors are drawn, not controls: nothing to press, focus or hear", async () => {
+    await openWheel(page);
+    const items = wheel(page).getByRole("menuitem");
+    check((await items.count()) === 2, `${await items.count()} menu items`);
+    const w = await wheel(page).boundingBox();
+    const cx = w.x + w.width / 2;
+    const cy = w.y + w.height / 2;
+    for (const [name, x, y] of [["top", cx, w.y + w.height * 0.18], ["right", w.x + w.width * 0.82, cy], ["left", w.x + w.width * 0.18, cy]]) {
+      const hit = await page.evaluate(([px, py]) => {
+        const el = document.elementFromPoint(px, py);
+        return { button: Boolean(el?.closest("button, a, [role=menuitem]")), inWheel: Boolean(el?.closest('[role="menu"]')) };
+      }, [x, y]);
+      check(hit.inWheel && !hit.button, `the ${name} sector holds a control: ${JSON.stringify(hit)}`);
+      await page.mouse.click(x, y);
+      check((await wheelState(page)).state === "open" && page.url().endsWith("/dashboard"), `pressing the ${name} sector did something`);
+    }
+    // The keys go round the actions only.
+    await logEntry(page).focus();
+    const seen = new Set();
+    for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowDown", "Home", "End"]) {
+      await page.keyboard.press(key);
+      seen.add(await focusedTestId(page));
+    }
+    check([...seen].every((id) => id === "wheel-log-entry" || id === "help-feedback-button"), `focus reached ${[...seen]}`);
+    await plus(page).click();
+    await closedAndGone(page, "the Plus");
+  });
+
+  await scenario("the keyboard: Enter opens it, Down reaches Help, Up returns, Tab closes and moves on", async () => {
+    await plus(page).focus();
+    await page.keyboard.press("Enter");
+    await logEntry(page).waitFor();
+    await waitFor("focus on Log entry", async () => (await focusedTestId(page)) === "wheel-log-entry");
+    await page.keyboard.press("ArrowDown");
+    check((await focusedTestId(page)) === "help-feedback-button", "Down didn't reach Help");
+    await page.keyboard.press("ArrowUp");
+    check((await focusedTestId(page)) === "wheel-log-entry", "Up didn't return to Log entry");
+    // The ring eases in; once it has, it's a solid white circle round the centre.
+    check(await logEntry(page).evaluate((el) => el.matches(":focus-visible")), "Log entry isn't focus-visible from the keyboard");
+    await waitFor("a visible focus ring on Log entry", () =>
+      logEntry(page).evaluate((el) => getComputedStyle(el).boxShadow.includes("rgb(255, 255, 255) 0px 0px 0px 4px")), 3000);
+    await page.keyboard.press("Tab");
+    await closedAndGone(page, "Tab");
+    check((await focusedTestId(page)) !== "wheel-log-entry", "Tab left focus in the closed wheel");
+    await plus(page).focus();
+    await page.keyboard.press("Space");
+    await logEntry(page).waitFor();
+    await page.keyboard.press("Escape");
+    await closedAndGone(page, "Escape");
+    check((await focusedTestId(page)) === "quick-actions-plus", "Escape didn't return focus to the Plus");
+  });
+
+  await scenario("a tap outside closes it without pressing what's underneath", async () => {
+    await openWheel(page);
+    const search = await page.getByRole("button", { name: /^Search/ }).first().boundingBox();
+    await page.mouse.click(search.x + search.width / 2, search.y + search.height / 2);
+    await closedAndGone(page, "a tap outside");
+    check(!(await page.getByRole("textbox", { name: "Search pages" }).count()), "the tap outside also opened search");
+  });
+
+  await scenario("Home and another page close it; Home still goes home", async () => {
+    // Within the app, so the dock stays the same one throughout.
+    await page.evaluate(() => (window.__sameDocument = true));
+    await page.getByRole("link", { name: "Daily Journal", exact: true }).first().click();
+    await page.getByRole("heading", { name: "Daily Journal", exact: true }).waitFor();
+    await openWheel(page);
+    await dock(page).getByRole("link", { name: "Home", exact: true }).click();
+    await page.waitForURL(`${APP}/dashboard`);
+    await closedAndGone(page, "Home");
+    check((await dock(page).getByRole("link", { name: "Home", exact: true }).getAttribute("aria-current")) === "page", "Home isn't marked current");
+    // Back to the journal while it's open: the page changes under it.
+    await openWheel(page);
+    await page.goBack();
+    await page.waitForURL(`${APP}/journal`);
+    await closedAndGone(page, "Back to another page");
+    check(await page.evaluate(() => window.__sameDocument === true), "the page reloaded instead of moving within the app");
+    await page.goto(`${APP}/dashboard`);
+  });
+
+  await scenario("Log entry opens the existing Daily Capture, unblocked, and focus comes back to the Plus", async () => {
+    await page.goto(`${APP}/subjects`);
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
+    const address = page.url();
+    await openWheel(page);
+    await logEntry(page).click();
+    await capture(page).waitFor();
+    await closedAndGone(page, "Log entry");
+    check(page.url() === address, "opening Daily Capture changed the page");
+    await waitFor("focus in Daily Capture", () => capture(page).evaluate((el) => el.contains(document.activeElement)));
+    // It's the real form: its tabs, its save, its own walkthrough.
+    for (const tab of [/^Study/, /^Life/, /^Goals/, /^Habits/]) check(await capture(page).getByRole("tab", { name: tab }).count(), `Daily Capture has no ${tab} tab`);
+    check(await capture(page).getByRole("button", { name: "Save All Changes", exact: true }).count(), "no Save All Changes");
+    check(await capture(page).getByRole("button", { name: /^HTF: how to fill this form/ }).count(), "no HTF in Daily Capture");
+    await capture(page).getByRole("button", { name: "Close", exact: true }).first().click();
+    await capture(page).waitFor({ state: "detached" });
+    check((await focusedTestId(page)) === "quick-actions-plus", "closing Daily Capture didn't return focus to the Plus");
+  });
+
+  await scenario("Alt+N still opens Daily Capture directly, and closes the wheel if it's open", async () => {
+    await page.keyboard.press("Alt+n");
+    await capture(page).waitFor();
+    check(!(await wheelState(page)).visible, "Alt+N opened the wheel");
+    await capture(page).getByRole("button", { name: "Close", exact: true }).first().click();
+    await capture(page).waitFor({ state: "detached" });
+    await openWheel(page);
+    await page.keyboard.press("Alt+n");
+    await capture(page).waitFor();
+    await closedAndGone(page, "Alt+N");
+    check((await capture(page).count()) === 1, "two Daily Captures");
+    await capture(page).getByRole("button", { name: "Close", exact: true }).first().click();
+    await capture(page).waitFor({ state: "detached" });
+    check((await focusedTestId(page)) === "quick-actions-plus", "focus didn't come back to the Plus after Alt+N from the wheel");
+  });
+
+  await scenario("search (Ctrl+K) opens over it and closes it", async () => {
+    await openWheel(page);
+    await page.keyboard.press("Control+k");
+    const search = page.getByRole("textbox", { name: "Search pages" });
+    await search.waitFor();
+    await closedAndGone(page, "Ctrl+K");
+    await page.keyboard.press("Escape");
+    await search.waitFor({ state: "detached" });
+  });
+
+  await scenario("Help opens the existing Help & feedback panel from the bottom sector", async () => {
+    await openWheel(page);
+    const item = helpItem(page);
+    const box = await item.boundingBox();
+    const w = await wheel(page).boundingBox();
+    // Its button is the box round the bottom quarter of the ring, below the centre.
+    check(box && Math.abs(box.width - w.width * 0.7071) <= 2 && Math.abs(box.y + box.height - (w.y + w.height)) <= 2 && box.y > w.y + w.height / 2,
+      `the sector's button isn't its quarter of the ring: ${JSON.stringify({ box, w })}`);
+    // Pressed in its own quarter: below the centre.
+    await page.mouse.click(w.x + w.width / 2, w.y + w.height * 0.84);
+    await helpPanel(page).waitFor();
+    await closedAndGone(page, "Help");
+    check(await helpPanel(page).getByRole("button", { name: "Send to the team" }).count(), "it isn't the feedback form");
+    await helpPanel(page).getByRole("button", { name: "Close", exact: true }).click();
+    await helpPanel(page).waitFor({ state: "detached" });
+    check((await focusedTestId(page)) === "quick-actions-plus", "closing Help didn't return focus to the Plus");
+  });
+
+  await scenario("reduced motion: a short fade, with no size, turn or travel", async () => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await plus(page).click();
+    const frames = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const out = [];
+          const started = performance.now();
+          const tick = () => {
+            const el = document.querySelector('[role="menu"][data-wheel]');
+            if (el) out.push({ t: performance.now() - started, transform: getComputedStyle(el).transform, opacity: Number(getComputedStyle(el).opacity) });
+            if (performance.now() - started < 400) requestAnimationFrame(tick);
+            else resolve(out);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    check(frames.length > 5, "no frames");
+    check(frames.every((f) => f.transform === "none" || f.transform === "matrix(1, 0, 0, 1, 0, 0)"), `it moved: ${frames.map((f) => f.transform).join(" ")}`);
+    check(frames.at(-1).opacity === 1, "it didn't finish fading in");
+    check(frames.filter((f) => f.opacity === 1).length > 0 && frames.find((f) => f.opacity === 1).t < 260, "the fade took too long");
+    await plus(page).click();
+    await closedAndGone(page, "the Plus, reduced motion");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // With motion, it rises: smaller to start with than it ends.
+    await plus(page).click();
+    const first = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(getComputedStyle(document.querySelector('[role="menu"][data-wheel]')).transform))));
+    check(first !== "none" && first !== "matrix(1, 0, 0, 1, 0, 0)", `with motion it didn't scale: ${first}`);
+    await plus(page).click();
+    await closedAndGone(page, "the Plus");
+  });
+  await desk.close();
+
+  await scenario("what's waiting shows on the Plus while it's closed and moves to Help as it opens", async () => {
+    const sent = await api(waiting.token, "POST", "/api/feedback", {
+      category: "general",
+      message: `DOCK-${RUN}: where did the Help button go?`,
+      includeDetails: false,
+      context: {},
+      screenshot: null,
+    });
+    await api(owner.token, "PUT", `/api/admin/feedback/${sent.id}/response`, { response: `It's in the Plus now (${RUN}).` });
+    const ctx = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await signInUi(p, waiting);
+    const named = p.getByRole("button", { name: /^Quick actions\. Help & feedback: the team answered a message$/ });
+    await named.waitFor({ timeout: 20_000 });
+    check((await plus(p).innerText()).trim() === "1", `the Plus shows "${await plus(p).innerText()}"`);
+    await openWheel(p);
+    check((await plus(p).innerText()).trim() === "", "the Plus kept the count with the wheel open");
+    check((await helpItem(p).innerText()).includes("1"), "Help doesn't show the count");
+    check((await helpItem(p).getAttribute("aria-label")) === "Help & feedback: the team answered a message", "Help's name doesn't say so");
+    await helpItem(p).tap();
+    await helpPanel(p).getByText(`It's in the Plus now (${RUN}).`).waitFor();
+    await waitFor("the answer marked as read", async () => !(await plus(p).innerText()).trim());
+    await helpPanel(p).getByRole("button", { name: "Close", exact: true }).tap();
+    await helpPanel(p).waitFor({ state: "detached" });
+    check((await plus(p).getAttribute("aria-label")) === "Quick actions", "the Plus still says something's waiting");
+    await openWheel(p);
+    check(!(await helpItem(p).innerText()).match(/\d/), "Help still shows a count");
+    await ctx.close();
+  });
+
+  await scenario("on every screen, the wheel fits above the dock, centred, with nothing running off the side", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await signInUi(p, student);
+    for (const [w, h, size] of [[320, 640, 250], [375, 812, 250], [390, 844, 250], [430, 932, 250], [768, 1024, 250], [1024, 768, 290], [1440, 900, 290], [1920, 1080, 290], [844, 390, 0], [568, 320, 0]]) {
+      await p.setViewportSize({ width: w, height: h });
+      await sleep(250);
+      await openWheel(p);
+      const wb = await wheel(p).boundingBox();
+      const db = await dock(p).locator("> div").last().boundingBox();
+      check(wb.x >= 0 && wb.x + wb.width <= w && wb.y >= 0, `${w}×${h}: the wheel runs off the screen: ${JSON.stringify(wb)}`);
+      check(wb.y + wb.height <= db.y, `${w}×${h}: the wheel overlaps the dock`);
+      check(Math.abs(wb.x + wb.width / 2 - w / 2) <= 1, `${w}×${h}: the wheel isn't centred`);
+      if (size) check(Math.abs(wb.width - size) <= 1, `${w}×${h}: the wheel is ${wb.width}px, not ${size}`);
+      else check(wb.width >= 180, `${w}×${h}: the wheel shrank to ${wb.width}px`);
+      check(Math.abs(db.width - (w >= 1024 ? 180 : 156)) <= 1, `${w}×${h}: the dock is ${db.width}px`);
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      check(!overflow, `${w}×${h}: the page scrolls sideways`);
+      // Every action has a comfortable target.
+      for (const item of [logEntry(p), helpItem(p)]) {
+        const b = await item.boundingBox();
+        check(b.width >= 44 && b.height >= 44, `${w}×${h}: a target is ${b.width}×${b.height}`);
+      }
+      await plus(p).click();
+      await closedAndGone(p, `${w}×${h}`);
+    }
+    await ctx.close();
+  });
+
+  await scenario("signing out in another tab closes it: the account changed", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+    const a = await ctx.newPage();
+    await signInUi(a, student);
+    const b = await ctx.newPage();
+    await b.goto(`${APP}/dashboard`);
+    await b.getByRole("button", { name: /^Account:/ }).waitFor();
+    await openWheel(a);
+    await b.getByRole("button", { name: /^Account:/ }).click();
+    await b.getByRole("button", { name: "Sign out" }).click();
+    await b.waitForURL((url) => !url.pathname.startsWith("/dashboard"), { timeout: 20_000 });
+    await waitFor("the wheel gone from the other tab", async () => {
+      const s = await wheelState(a);
+      return !s.mounted || !s.visible;
+    }, 20_000);
+    await ctx.close();
+  });
+}
+
+/* ── run ───────────────────────────────────────────────────────── */
+
+async function main() {
+  console.log("Starting the mock Supabase…");
+  await start("node", ["scripts/mock-supabase.mjs"], "Mock Supabase on");
+  if (!process.argv.includes("--no-build")) {
+    console.log("Building the app against it (a minute or two)…");
+    execFileSync("npx", ["next", "build"], { cwd: root, env, stdio: "ignore" });
+  }
+  await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
+  const browser = await chromium.launch();
+  try {
+    const owner = await signUpApi("Dock Owner", `dock-owner-${RUN}@example.com`);
+    await makeOwner(owner);
+    const student = await signUpApi("Asha Rao", `dock-student-${RUN}@example.com`);
+    const waiting = await signUpApi("Vikram Iyer", `dock-waiting-${RUN}@example.com`);
+    await scenarios(browser, { student, waiting, owner });
+    console.log(`\nAll ${passed} scenarios passed.`);
+  } catch (e) {
+    console.log("✗");
+    console.error(`\n${e.stack ?? e}`);
+    process.exitCode = 1;
+  } finally {
+    await browser.close().catch(() => {});
+    stopAll();
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  stopAll();
+  process.exit(1);
+});

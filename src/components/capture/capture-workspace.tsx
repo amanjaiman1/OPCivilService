@@ -56,9 +56,8 @@ import {
   useJournalEditor,
 } from "@/components/journal/journal-editor";
 import { LifeFields, TrackedFieldsDialog, useLifeEditor } from "@/components/life/life-form";
-import { EntryGuideButton } from "@/components/tour/entry-guide-button";
-import { entryGuideForSection } from "@/lib/entry-guides";
-import { GuideExample } from "@/components/tour/guide-example";
+import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
+import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { GoalsTab } from "./goals-tab";
 import { HabitTab } from "./habit-tab";
 import { draftDates, readDraft, writeDraft } from "./draft-store";
@@ -129,6 +128,11 @@ export function CaptureWorkspace({
   const confirm = useConfirm();
   const toast = useToast();
   const today = useToday();
+  const { registerForm } = useWalkthrough();
+
+  // Tell the walkthrough provider Daily Capture is open, so it can offer or
+  // launch the Daily Capture walkthrough on first use.
+  useEffect(() => registerForm("daily-capture", true), [registerForm]);
 
   const [date, setDate] = useState<ISODate>(() => parseCaptureDate(initialTarget.date, toISODate(new Date())));
   const [section, setSection] = useState<CaptureSection>(() => initialTarget.section ?? "day");
@@ -687,7 +691,7 @@ export function CaptureWorkspace({
             <WeekStrip date={date} today={today} logged={loggedDays} waiting={waitingDays} onPick={changeDate} />
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5">
               <SaveStatus saving={saving} anyDirty={anyDirty} outcome={outcome} failures={failures} mode={mode} sync={sync} onRetry={() => (anyDirty || waitingForStorage ? void saveAll() : syncNow())} />
-              <EntryGuideButton guide={entryGuideForSection(section)} inCapture />
+              <FormWalkthroughButton id="daily-capture" />
             </div>
           </div>
 
@@ -732,7 +736,6 @@ export function CaptureWorkspace({
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {panel(s.id)}
-                    <SectionGuide section={s.id} />
                   </motion.div>
                 )}
               </div>,
@@ -1021,26 +1024,6 @@ function CaptureTabs({
         );
       })}
     </div>
-  );
-}
-
-/**
- * Beside the form itself: an example entry for this section and what saving
- * it does elsewhere, folded away until asked for. The same words as the
- * Entry guide's last step (lib/entry-guides.ts); text only, never a record.
- */
-function SectionGuide({ section }: { section: CaptureSection }) {
-  const guide = entryGuideForSection(section);
-  return (
-    <details className="group mt-5 rounded-2xl border border-line bg-paper/[0.02] px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
-      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-lg text-[0.8rem] font-semibold text-paper/75 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45">
-        <ChevronRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
-        Example entry and what saving does
-      </summary>
-      <div className="pb-1 pt-3">
-        <GuideExample guide={guide} />
-      </div>
-    </details>
   );
 }
 

@@ -5,6 +5,8 @@
    knowledge graph, habits and goals.
    ════════════════════════════════════════════════════════════════ */
 
+import type { WalkthroughRecords } from "./walkthroughs/types";
+
 export type ISODate = string; // "yyyy-mm-dd"
 export type Theme = "dark" | "light";
 
@@ -927,6 +929,13 @@ export interface Profile {
    * so finishing it on the phone means the laptop doesn't show it again.
    */
   tourSeenAt?: ISODate;
+  /**
+   * Progress through each interactive walkthrough (lib/walkthroughs), one
+   * record per walkthrough, so finishing one never marks another as seen.
+   * Written only when one starts, is put off or is finished. Synced; when two
+   * devices disagree the merge keeps the further-along record.
+   */
+  walkthroughs?: WalkthroughRecords;
   /**
    * Whether the app sends a crash report on its own when something breaks.
    * Absent means yes. A report holds the error and the page's path, never
