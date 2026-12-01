@@ -43,7 +43,7 @@ const feature = (id: PageId, file: string, kicker: string, heading: string, shot
   kicker,
   heading,
   visual: { shot },
-  alt: `DoOrDie ${kicker.toLowerCase()}: "${heading}", beside a screenshot of ${shows} for a sample account`,
+  alt: `${heading}: DoOrDie's ${kicker.replace(/^Free /, "free ")}, beside a screenshot of ${shows} for a sample account`,
 });
 
 const tool = (id: PageId, file: string, heading: string, figure: string, caption: string): SocialCard => ({
