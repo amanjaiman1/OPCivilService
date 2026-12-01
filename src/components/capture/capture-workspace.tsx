@@ -595,7 +595,7 @@ export function CaptureWorkspace({
             <PanelIntro
               title="Life readings"
               text="Leave a field empty when you have no reading."
-              link={{ href: "/wellbeing", label: "Life Dashboard" }}
+              link={{ href: "/wellbeing", label: "My Health" }}
             />
             {lifeEd.touched && !lifeEd.valid && <Notice tone="danger">Fix the highlighted fields to save.</Notice>}
             {outcome?.results.life && !outcome.results.life.ok && dirty.life && lifeEd.valid && (

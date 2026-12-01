@@ -52,7 +52,7 @@ export function GoalPicker({
         <p className="rounded-xl border border-dashed border-paper/15 px-3.5 py-3 text-[0.75rem] text-paper/60">
           No goals yet. Goals live on the{" "}
           <Link href="/goals" className="font-semibold text-accent hover:underline">
-            Goals page
+            Short Term Goals page
           </Link>
           ; once you have some, you can link them here.
         </p>

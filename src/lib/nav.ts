@@ -41,38 +41,45 @@ export interface NavGroup {
 }
 
 /**
- * The four sections used every day. They lead the sidebar as tiles and make
- * up the frequently used destinations in the sidebar.
+ * The first section: the five pages used every day, in the order the
+ * sidebar, the phone's menu and search list them. They are also the pages
+ * the app warms up in idle time (components/layout/app-shell.tsx).
  */
 export const essentialNavItems: NavItem[] = [
+  { label: "Roadmap", href: "/roadmap", icon: Route, short: "Yearly, monthly and weekly plans", tab: "Roadmap" },
+  { label: "Short Term Goals", href: "/goals", icon: Target, short: "What you're chasing", tab: "Goals" },
+  { label: "My Habits", href: "/habits", icon: ListChecks, short: "Track your habits", tab: "Habits" },
+  { label: "My Health", href: "/wellbeing", icon: HeartPulse, short: "Sleep, movement, reports & patterns", tab: "Health" },
   { label: "Daily Journal", href: "/journal", icon: NotebookPen, short: "Browse daily records, topics and analysis", tab: "Journal" },
-  { label: "Goals", href: "/goals", icon: Target, short: "What you're chasing", tab: "Goals" },
-  {
-    label: "Life Dashboard",
-    href: "/wellbeing",
-    icon: HeartPulse,
-    short: "Sleep, movement, reports & patterns",
-    tab: "Life",
-  },
-  { label: "Revision", href: "/revision", icon: Repeat, short: "Spaced repetition", tab: "Revision" },
 ];
 
+/** The second section: mock tests, the mistakes they turn up, and the news. */
+export const practiceNavItems: NavItem[] = [
+  { label: "Mock Analytics", href: "/mocks", icon: BarChart3, short: "Test performance" },
+  { label: "Mistake Tracker", href: "/mistakes", icon: TriangleAlert, short: "Learn from errors" },
+  { label: "Current Affairs", href: "/current-affairs", icon: Newspaper, short: "News vault" },
+];
+
+/**
+ * Every page in the navigation, section by section. Keep each page in
+ * exactly one section, so highlighting and the browser tab's title always
+ * find one entry.
+ */
 export const navGroups: NavGroup[] = [
   { label: "Essentials", items: essentialNavItems, prominent: true },
+  { label: "Practice and current affairs", items: practiceNavItems },
   {
     label: "Home and planning",
     items: [
       { label: "Home", href: "/dashboard", icon: LayoutDashboard, short: "Daily priorities and overview" },
-      { label: "Roadmap", href: "/roadmap", icon: Route, short: "Yearly, monthly and weekly plans" },
       { label: "Study Coach", href: "/coach", icon: Sparkles, short: "Briefing and suggestions" },
     ],
   },
   {
     label: "Study tools",
     items: [
+      { label: "Revision", href: "/revision", icon: Repeat, short: "Spaced repetition", tab: "Revision" },
       { label: "Subject Progress", href: "/subjects", icon: Layers, short: "Syllabus mastery" },
-      { label: "Current Affairs", href: "/current-affairs", icon: Newspaper, short: "News vault" },
-      { label: "Mistake Tracker", href: "/mistakes", icon: TriangleAlert, short: "Learn from errors" },
       { label: "Library", href: "/books", icon: BookOpen, short: "Book progress" },
       { label: "Knowledge Graph", href: "/knowledge-graph", icon: Network, short: "Connected concepts" },
     ],
@@ -80,7 +87,6 @@ export const navGroups: NavGroup[] = [
   {
     label: "Habits and personal",
     items: [
-      { label: "My Habits", href: "/habits", icon: ListChecks, short: "Track your habits" },
       { label: "Personal Diary", href: "/diary", icon: BookLock, short: "Private writing" },
     ],
   },
@@ -88,7 +94,6 @@ export const navGroups: NavGroup[] = [
     label: "Analytics and reviews",
     items: [
       { label: "Study Heatmap", href: "/heatmap", icon: Flame, short: "Consistency map" },
-      { label: "Mock Analytics", href: "/mocks", icon: BarChart3, short: "Test performance" },
       { label: "Performance Review", href: "/performance-review", icon: CalendarCheck, short: "Review a study period" },
     ],
   },

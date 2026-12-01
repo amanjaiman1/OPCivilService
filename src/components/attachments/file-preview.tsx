@@ -161,7 +161,7 @@ export function FilePreview({
               {(refs?.life ?? []).map((d) => (
                 <li key={`l-${d}`}>
                   <Link href={`/wellbeing?date=${d}`} onClick={onClose} className="inline-flex items-center gap-2 text-paper/80 hover:text-accent">
-                    <HeartPulse className="h-3.5 w-3.5 text-paper/45" /> Life Dashboard · {formatDate(d)}
+                    <HeartPulse className="h-3.5 w-3.5 text-paper/45" /> My Health · {formatDate(d)}
                   </Link>
                 </li>
               ))}

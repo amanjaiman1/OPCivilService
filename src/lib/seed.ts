@@ -177,9 +177,9 @@ export const HABIT_TEMPLATES: HabitTemplate[] = [
   { id: "news", name: "Read the newspaper", icon: "newspaper", config: { category: "Study" }, hint: "You tick it off" },
   { id: "answer", name: "Answer writing", icon: "pen", config: { category: "Study" }, hint: "You tick it off" },
   { id: "revise", name: "Revise every day", icon: "repeat", config: { category: "Revision", source: "revision", metric: "revisionPasses", target: 1 }, hint: "Fills in from Revision" },
-  { id: "wake", name: "Wake up early", icon: "sunrise", config: { category: "Sleep", source: "life", metric: "wakeBy", target: 6 * 60 + 30 }, hint: "Up by 6:30, from the Life Dashboard" },
+  { id: "wake", name: "Wake up early", icon: "sunrise", config: { category: "Sleep", source: "life", metric: "wakeBy", target: 6 * 60 + 30 }, hint: "Up by 6:30, from My Health" },
   { id: "nosocial", name: "No social media", icon: "shield", config: { category: "Mind" }, hint: "You tick it off" },
-  { id: "meditate", name: "Meditate 10 min", icon: "lotus", config: { category: "Mind", source: "life", metric: "meditationMinutes", target: 10 }, hint: "Fills in from the Life Dashboard" },
+  { id: "meditate", name: "Meditate 10 min", icon: "lotus", config: { category: "Mind", source: "life", metric: "meditationMinutes", target: 10 }, hint: "Fills in from My Health" },
 ];
 
 export const DEFAULT_HABIT_IDS = ["study", "news", "revise"];

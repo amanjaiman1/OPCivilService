@@ -78,7 +78,7 @@ test("references list every journal day, goal and life day using a file", () => 
   assert.deepEqual(refs.get("f1")?.goals, [{ id: "g1", title: "Goal g1" }]);
   assert.deepEqual(refs.get("f2")?.life, ["2026-11-12"]);
   assert.equal(describeLinks(refs.get("f1")!), "the goal “Goal g1”");
-  assert.equal(describeLinks({ goals: [], life: ["a", "b"] }), "2 Life Dashboard days");
+  assert.equal(describeLinks({ goals: [], life: ["a", "b"] }), "2 days in My Health");
 });
 
 test("a file lives while a journal day holds it; links elsewhere don't keep it alive", () => {

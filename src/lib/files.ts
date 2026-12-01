@@ -215,13 +215,13 @@ export function fileRefs(data: RefData, fileId: string): FileRefs {
   return buildFileRefs(data).get(fileId) ?? { journal: [], goals: [], life: [], diary: [] };
 }
 
-/** "Goal ‘Finish Polity’ and 2 Life Dashboard days" — for a confirmation. */
+/** "Goal ‘Finish Polity’ and 2 days in My Health" — for a confirmation. */
 export function describeLinks(refs: Pick<FileRefs, "goals" | "life">): string | null {
   const parts: string[] = [];
   if (refs.goals.length === 1) parts.push(`the goal “${refs.goals[0].title}”`);
   else if (refs.goals.length > 1) parts.push(`${refs.goals.length} goals`);
-  if (refs.life.length === 1) parts.push("1 Life Dashboard day");
-  else if (refs.life.length > 1) parts.push(`${refs.life.length} Life Dashboard days`);
+  if (refs.life.length === 1) parts.push("1 day in My Health");
+  else if (refs.life.length > 1) parts.push(`${refs.life.length} days in My Health`);
   return parts.length ? parts.join(" and ") : null;
 }
 

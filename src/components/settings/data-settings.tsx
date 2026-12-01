@@ -92,7 +92,7 @@ export function DataSettings() {
           <p className="mt-1 text-xs leading-relaxed text-paper/55">
             {files.length === 0
               ? "No files attached yet. Files you attach to journal days are kept in private storage that only your account can open."
-              : `${files.length} file${files.length === 1 ? "" : "s"}, ${formatBytes(fileBytes)} of your ${formatBytes(ACCOUNT_FILE_QUOTA)}. Each file is stored once, however many days, goals or Life Dashboard days use it.`}
+              : `${files.length} file${files.length === 1 ? "" : "s"}, ${formatBytes(fileBytes)} of your ${formatBytes(ACCOUNT_FILE_QUOTA)}. Each file is stored once, however many days, goals or My Health days use it.`}
           </p>
           {files.length > 0 && (
             <Progress

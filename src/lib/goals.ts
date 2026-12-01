@@ -109,9 +109,9 @@ export const GOAL_METRICS: MetricDef[] = [
     label: "Deep-work hours",
     unit: "hrs",
     kind: "sum",
-    source: "Life Dashboard",
+    source: "My Health",
     href: "/wellbeing",
-    hint: "Deep-work hours recorded in the life dashboard.",
+    hint: "Deep-work hours recorded in My Health.",
   },
   {
     id: "topicsCompleted",

@@ -83,7 +83,7 @@ const lifeGuide: EntryGuide = {
     ],
   },
   effects: [
-    { module: "Life Dashboard", text: "Reports, the sleep timeline and the metric pages include the day.", kind: "automatic" },
+    { module: "My Health", text: "Reports, the sleep timeline and the metric pages include the day.", kind: "automatic" },
     { module: "My Habits", text: "Habits that count sleep, bedtime, waking, exercise, walking, running, meditation, water or screen time count it.", kind: "automatic" },
   ],
   note: "A blank field stays unrecorded and never counts as zero. A zero you enter does count.",
@@ -105,7 +105,7 @@ const goalsGuide: EntryGuide = {
     ],
   },
   effects: [
-    { module: "Goals", text: "A measured goal fills in from your records. One you track yourself waits for your readings.", kind: "automatic" },
+    { module: "Short Term Goals", text: "A measured goal fills in from your records. One you track yourself waits for your readings.", kind: "automatic" },
     { module: "Home", text: "The goal’s progress and whether it is on track show on Home.", kind: "automatic" },
     { module: "Daily Capture", text: "Record a reading or tick a milestone for the day from the Goals tab.", kind: "next" },
     { module: "Roadmap", text: "Link the goal from a plan to see them together. The goal itself doesn’t change.", kind: "optional" },
@@ -150,7 +150,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
     },
     effects: [
       { module: "Study Coach", text: "The briefing’s syllabus figures and the suggestions use the new status.", kind: "automatic" },
-      { module: "Goals", text: "A goal measuring the subject’s mastery moves with it.", kind: "automatic" },
+      { module: "Short Term Goals", text: "A goal measuring the subject’s mastery moves with it.", kind: "automatic" },
       { module: "Revision", text: "Send a shaky topic to the revision queue when you want it scheduled.", kind: "next" },
     ],
   },
@@ -189,7 +189,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
       { module: "Daily Capture", text: "This week’s open items appear under Your weekly targets.", kind: "automatic" },
       { module: "My Habits", text: "A habit that counts planned activities counts each one you complete.", kind: "automatic" },
       { module: "Performance Review", text: "A review of the period includes the plan’s completed work.", kind: "automatic" },
-      { module: "Goals", text: "A linked goal shows beside the plan. Its progress is unchanged.", kind: "optional" },
+      { module: "Short Term Goals", text: "A linked goal shows beside the plan. Its progress is unchanged.", kind: "optional" },
     ],
   },
   habits: habitsGuide,
@@ -207,7 +207,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
     },
     effects: [
       { module: "Mock Analytics", text: "Score and accuracy trends, and the marks lost to negative marking, include it.", kind: "automatic" },
-      { module: "Goals", text: "Goals measuring mocks attempted or the average score move.", kind: "automatic" },
+      { module: "Short Term Goals", text: "Goals measuring mocks attempted or the average score move.", kind: "automatic" },
       { module: "Study Coach", text: "The coach reads your recent mocks when it suggests what to work on.", kind: "automatic" },
     ],
   },
@@ -225,7 +225,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
     },
     effects: [
       { module: "Current Affairs", text: "Search and the filters find it by headline, tag or category.", kind: "automatic" },
-      { module: "Goals", text: "A goal counting current affairs logged counts it.", kind: "automatic" },
+      { module: "Short Term Goals", text: "A goal counting current affairs logged counts it.", kind: "automatic" },
     ],
   },
   library: {
@@ -242,7 +242,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
     },
     effects: [
       { module: "Library", text: "Progress follows the page you reach. Reaching the last page marks it finished.", kind: "automatic" },
-      { module: "Goals", text: "A goal counting books finished counts it once you finish.", kind: "automatic" },
+      { module: "Short Term Goals", text: "A goal counting books finished counts it once you finish.", kind: "automatic" },
     ],
   },
   mistakes: {
@@ -260,7 +260,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
     effects: [
       { module: "Mistake Tracker", text: "Each review you get right pushes the next one further out: 3, 7, 16, then 35 days. A miss brings it back tomorrow.", kind: "automatic" },
       { module: "Mistake Tracker", text: "Three right in a row marks it mastered.", kind: "automatic" },
-      { module: "Goals", text: "A goal counting mistakes mastered counts it then.", kind: "automatic" },
+      { module: "Short Term Goals", text: "A goal counting mistakes mastered counts it then.", kind: "automatic" },
     ],
   },
   knowledgeGraph: {
@@ -290,7 +290,7 @@ const guides: Partial<Record<FeatureKey, EntryGuide>> = {
       ],
     },
     effects: [
-      { module: "Goals", text: "Only a goal you set to count diary entries counts it, as a number.", kind: "optional" },
+      { module: "Short Term Goals", text: "Only a goal you set to count diary entries counts it, as a number.", kind: "optional" },
     ],
     note: "Nothing else reads your diary: not your reviews, the coach, your habits or reminders.",
   },

@@ -10,7 +10,7 @@ test("nested pages, metric pages and pages outside the navigation are named too"
   assert.equal(appPageTitle("/journal/history"), "Daily Journal · DoOrDie");
   assert.equal(appPageTitle("/journal/2026-11-30"), "Daily Journal · DoOrDie");
   assert.equal(appPageTitle("/wellbeing/sleep"), "Sleep · DoOrDie");
-  assert.equal(appPageTitle("/wellbeing"), "Life Dashboard · DoOrDie");
+  assert.equal(appPageTitle("/wellbeing"), "My Health · DoOrDie");
   assert.equal(appPageTitle("/announcements"), "Announcements · DoOrDie");
   assert.equal(appPageTitle("/somewhere-else"), "DoOrDie");
 });

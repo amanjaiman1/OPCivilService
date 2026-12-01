@@ -457,7 +457,7 @@ export function JournalDayView() {
               </SectionCard>
             )}
             {life && (
-              <SectionCard icon={HeartPulse} title="Life Dashboard">
+              <SectionCard icon={HeartPulse} title="My Health">
                 <ul className="space-y-1.5 text-sm text-paper/75">
                   {life.sleepHours ? <li>Slept {formatHours(life.sleepHours)}</li> : null}
                   {life.exerciseMinutes ? (

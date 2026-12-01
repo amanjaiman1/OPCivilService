@@ -306,8 +306,8 @@ async function signedInState(browser, profile, dataset) {
 const ROUTES = [
   ["/dashboard", "Home"],
   ["/journal", "Daily Journal"],
-  ["/wellbeing", "Life Dashboard"],
-  ["/goals", "Goals"],
+  ["/wellbeing", "My Health"],
+  ["/goals", "Short Term Goals"],
   ["/roadmap", "Roadmap"],
   ["/habits", "My Habits"],
   ["/revision", "Revision"],
@@ -380,7 +380,7 @@ async function measureNav(browser, profile, state) {
   await page.waitForTimeout(PROFILES[profile].settleMs);
   const mobile = PROFILES[profile].isMobile;
   const targets = mobile
-    ? [["/journal", "Journal"], ["/goals", "Goals"], ["/wellbeing", "Life"], ["/revision", "Revision"]]
+    ? [["/journal", "Journal"], ["/goals", "Goals"], ["/wellbeing", "Health"], ["/revision", "Revision"]]
     : ROUTES.filter(([p]) => p !== "/knowledge-graph").map(([p, label]) => [p, label]);
   const passes = [];
   for (let pass = 0; pass < 2; pass++) {

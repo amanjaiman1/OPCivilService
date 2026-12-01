@@ -17,8 +17,8 @@
 
 export const FEATURES = {
   journal: { label: "Daily Journal", routes: ["/journal"] },
-  goals: { label: "Goals", routes: ["/goals"] },
-  life: { label: "Life Dashboard", routes: ["/wellbeing"] },
+  goals: { label: "Short Term Goals", routes: ["/goals"] },
+  life: { label: "My Health", routes: ["/wellbeing"] },
   revision: { label: "Revision", routes: ["/revision"] },
   dashboard: { label: "Home", routes: ["/dashboard"] },
   roadmap: { label: "Roadmap", routes: ["/roadmap"] },

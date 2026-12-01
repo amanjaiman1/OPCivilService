@@ -391,7 +391,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 0.5,
     min: 3,
     max: 12,
-    explain: "Reads the sleep you record on the Life Dashboard, for the night that ended that morning.",
+    explain: "Reads the sleep you record in My Health, for the night that ended that morning.",
     example: "Enter 7 for seven hours of sleep.",
     noun: "of sleep",
   },
@@ -406,7 +406,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 15,
     min: 0,
     max: 1439,
-    explain: "Counts a night when the bedtime you record on the Life Dashboard is at or before this time.",
+    explain: "Counts a night when the bedtime you record in My Health is at or before this time.",
     example: "Pick 11:00 PM to be in bed by eleven.",
     noun: "",
   },
@@ -436,7 +436,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 5,
     min: 5,
     max: 240,
-    explain: "Reads the exercise minutes you record on the Life Dashboard.",
+    explain: "Reads the exercise minutes you record in My Health.",
     example: "Enter 30 for half an hour.",
     noun: "of exercise",
   },
@@ -451,7 +451,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 0.5,
     min: 0.5,
     max: 50,
-    explain: "Reads the distance walked you record on the Life Dashboard.",
+    explain: "Reads the distance walked you record in My Health.",
     example: "Enter 3 for three kilometres.",
     noun: "walked",
   },
@@ -466,7 +466,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 0.5,
     min: 0.5,
     max: 50,
-    explain: "Reads the distance run you record on the Life Dashboard.",
+    explain: "Reads the distance run you record in My Health.",
     example: "Enter 5 for five kilometres.",
     noun: "run",
   },
@@ -481,7 +481,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 5,
     min: 5,
     max: 120,
-    explain: "Reads the meditation minutes you record on the Life Dashboard.",
+    explain: "Reads the meditation minutes you record in My Health.",
     example: "Enter 10 for ten minutes.",
     noun: "of meditation",
   },
@@ -496,7 +496,7 @@ export const HABIT_METRICS: MetricDef[] = [
     step: 0.25,
     min: 0.5,
     max: 8,
-    explain: "Reads the water you record on the Life Dashboard.",
+    explain: "Reads the water you record in My Health.",
     example: "Enter 2.5 for two and a half litres.",
     noun: "of water",
   },
@@ -569,7 +569,7 @@ const METRIC_BY_ID = new Map(HABIT_METRICS.map((m) => [m.id, m]));
 export const SOURCE_LABEL: Record<HabitSource, string> = {
   manual: "Your check-in",
   journal: "Daily Journal",
-  life: "Life Dashboard",
+  life: "My Health",
   revision: "Revision",
   roadmap: "Roadmap",
 };
@@ -1200,14 +1200,14 @@ export function suggestConnection(h: Habit): { source: HabitSource; metric: Habi
   const n = h.name.toLowerCase();
   if (/revis/.test(n)) return { source: "revision", metric: "revisionPasses", reason: "Topics you revise on the Revision page or in the journal can tick it off for you." };
   if (/\bstud(y|ying|ied)\b|hours? of study/.test(n)) return { source: "journal", metric: "studyHours", reason: "The hours you log in the Daily Journal can tick it off for you." };
-  if (/\b(bed|bedtime)\b|sleep early/.test(n)) return { source: "life", metric: "bedtimeBy", reason: "The bedtime you record on the Life Dashboard can tick it off for you." };
-  if (/sleep/.test(n)) return { source: "life", metric: "sleepHours", reason: "The sleep you record on the Life Dashboard can tick it off for you." };
-  if (/\bwake|up early|early ris/.test(n)) return { source: "life", metric: "wakeBy", reason: "The wake-up time you record on the Life Dashboard can tick it off for you." };
-  if (/meditat/.test(n)) return { source: "life", metric: "meditationMinutes", reason: "The meditation you record on the Life Dashboard can tick it off for you." };
-  if (/exercis|workout|\bgym\b|yoga/.test(n)) return { source: "life", metric: "exerciseMinutes", reason: "The exercise you record on the Life Dashboard can tick it off for you." };
-  if (/\bwalk/.test(n)) return { source: "life", metric: "walkKm", reason: "The distance you record on the Life Dashboard can tick it off for you." };
-  if (/\brun(ning)?\b/.test(n)) return { source: "life", metric: "runKm", reason: "The distance you record on the Life Dashboard can tick it off for you." };
-  if (/water/.test(n)) return { source: "life", metric: "waterLiters", reason: "The water you record on the Life Dashboard can tick it off for you." };
+  if (/\b(bed|bedtime)\b|sleep early/.test(n)) return { source: "life", metric: "bedtimeBy", reason: "The bedtime you record in My Health can tick it off for you." };
+  if (/sleep/.test(n)) return { source: "life", metric: "sleepHours", reason: "The sleep you record in My Health can tick it off for you." };
+  if (/\bwake|up early|early ris/.test(n)) return { source: "life", metric: "wakeBy", reason: "The wake-up time you record in My Health can tick it off for you." };
+  if (/meditat/.test(n)) return { source: "life", metric: "meditationMinutes", reason: "The meditation you record in My Health can tick it off for you." };
+  if (/exercis|workout|\bgym\b|yoga/.test(n)) return { source: "life", metric: "exerciseMinutes", reason: "The exercise you record in My Health can tick it off for you." };
+  if (/\bwalk/.test(n)) return { source: "life", metric: "walkKm", reason: "The distance you record in My Health can tick it off for you." };
+  if (/\brun(ning)?\b/.test(n)) return { source: "life", metric: "runKm", reason: "The distance you record in My Health can tick it off for you." };
+  if (/water/.test(n)) return { source: "life", metric: "waterLiters", reason: "The water you record in My Health can tick it off for you." };
   return null;
 }
 

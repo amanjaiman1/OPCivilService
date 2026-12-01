@@ -64,7 +64,7 @@ export function isBlankSnapshot(snap: Snapshot): boolean {
 /** Display names for the lists, for the messages that mention them. */
 export const LIST_LABELS: Record<CountedList, string> = {
   journal: "journal days",
-  lifeLog: "Life Dashboard days",
+  lifeLog: "My Health days",
   goals: "goals",
   habits: "habits",
   reflections: "diary entries",

@@ -188,7 +188,7 @@ export function MetricPage() {
           className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-paper/70 transition-colors hover:text-paper"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Life dashboard
+          My Health
         </Link>
         <PageHeader
           eyebrow={`${series.recordedDays} of ${series.windowDays} days recorded`}
@@ -209,7 +209,7 @@ export function MetricPage() {
         <EmptyState
           icon={<metric.icon className="h-5 w-5" />}
           title={`No ${metric.label.toLowerCase()} recorded in this window`}
-          description="Log a day in the life dashboard and it will show up here."
+          description="Log a day in My Health and it will show up here."
         />
       ) : (
         <>

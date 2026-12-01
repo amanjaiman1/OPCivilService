@@ -539,7 +539,7 @@ const SPECS: MetricSpec[] = [
       const s = sumOf(v);
       return [s == null ? null : round(s, 1), v.length];
     },
-    basis: (rec) => `Focused hours recorded in the Life Dashboard, added up, over ${daysWord(rec)}.`,
+    basis: (rec) => `Focused hours recorded in My Health, added up, over ${daysWord(rec)}.`,
   },
   {
     id: "mood",
