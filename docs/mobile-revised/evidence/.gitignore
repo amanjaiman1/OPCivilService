@@ -1,0 +1,9 @@
+# The screenshots are not committed yet: the web reference library alone is
+# about 31 MB, and how to store it (in git, Git LFS, or a smaller committed
+# set) is waiting for the product owner (IMPLEMENTATION_PROGRESS.md,
+# question 3). Every image can be made again exactly with the scripts in
+# scripts/mobile-parity/. Delete this file once the decision is made.
+*.jpg
+*.png
+*.mov
+*.mp4

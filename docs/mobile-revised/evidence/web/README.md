@@ -1,0 +1,49 @@
+# Web reference library
+
+These screenshots of the approved web app (`d6489259`) are the visual specification for the native screens. They were made with `scripts/mobile-parity/capture-web-references.mjs`.
+
+The images themselves are not in git yet. They take about 31 MB, and how to store them is waiting for the product owner (`IMPLEMENTATION_PROGRESS.md`, question 3). `manifest.json` lists every image, and the script makes the same images again from the same build, clock and sample account.
+
+## How they were made
+
+- **Build.** A production build against the mock backend. **Account.** The demo's sample account (made-up data). The demo's own bar and guide are hidden.
+- **Clock.** Fixed at 2026-12-01 10:00 India time, so dates and numbers repeat exactly on every run.
+- **Format.** JPEG at quality 78. `manifest.json` lists every image with its route, state, device, theme and size.
+- **Motion.** Reduced motion was on, so every shot shows the settled state. Motion is compared from recordings instead; see `ANIMATION_PARITY.md`.
+
+| Folder | Device | Contents |
+| --- | --- | --- |
+| `phone/lavender`, `phone/light`, `phone/dark` | 390 × 844 at 2x | 89 images each (see below) |
+| `phone/<theme>-reduced` | 390 × 844 at 2x | Home, the drawer and Capture's Study section with reduced transparency |
+| `tablet/lavender` | 820 × 1180 | Every app page and Capture |
+| `desktop/lavender` | 1440 × 900 | Every app page and Capture |
+
+Each phone theme folder holds:
+
+- every app page
+- long pages screen by screen: `--01`, `--02`, …
+- the drawer, at its top and its end
+- Appearance, search, the account menu and the notification centre
+- Daily Capture's four sections, screen by screen
+
+There are 326 images, about 31 MB in total.
+
+## Names
+
+- `dashboard--03.jpg`: Home, third screen down.
+- `wellbeing__sleep.jpg`: `/wellbeing/sleep`.
+- `capture-goals--02.jpg`: Daily Capture, Goals section, second screen.
+- `overlay-drawer.jpg`: the navigation drawer over Home.
+
+## Not covered yet
+
+These states need something the demo cannot show. Each will be captured when its module is migrated (milestone in brackets):
+
+- **Help & Feedback and the dock's Help button.** Signed-in accounts only. Needs a mock-backend account (05C for the dock, 05E for the sheet).
+- **Empty states.** Need a new account with no records (per module, 05C onward).
+- **Loading, error and offline states.** Need throttled or blocked requests (05C onward).
+- **Editing, selection and validation states inside forms.** Per form (05C onward).
+- **The feature tour and entry guides** (05E).
+- **The review invitation**, which needs real use over days (05E).
+
+To regenerate, see the header of the capture script. Use `--clean` for a fresh library, or `--only`, `--theme` and `--routes` to replace part of it.

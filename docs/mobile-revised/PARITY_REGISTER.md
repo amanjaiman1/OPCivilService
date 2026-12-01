@@ -1,0 +1,215 @@
+# Parity register
+
+This register has one row per web page or overlay. It tracks visual and functional parity separately: passing one never marks the other done. Web baseline: `d6489259`. Native routes reuse the web paths, so notification links and deep links work unchanged on both platforms.
+
+**Statuses:** Not started · Partially implemented · Implemented but unverified · Verified · Blocked · Intentionally web-only · Approved platform adaptation.
+
+**Themes:** every row needs Light, Dark and Lavender. **Typography:** Poppins for text, Comfortaa for the wordmark and display text, unless a row says otherwise.
+
+## Summary
+
+| # | Module | Web route | Native route | Milestone | Native | Visual | Functional | Accessibility |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` | 05C | Not started | Not started | Not started | Not started |
+| 2 | Quick actions dock and lens | (layout) | shell | 05C | Not started | Not started | Not started | Not started |
+| 3 | Home | `/dashboard` | `/dashboard` | 05C | Not started | Not started | Not started | Not started |
+| 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay | 05C | Not started | Not started | Not started | Not started |
+| 5 | Roadmap | `/roadmap` | `/roadmap` | 05D | Not started | Not started | Not started | Not started |
+| 6 | Short Term Goals | `/goals` | `/goals` | 05D | Not started | Not started | Not started | Not started |
+| 7 | My Habits | `/habits` | `/habits` | 05D | Not started | Not started | Not started | Not started |
+| 8 | My Health | `/wellbeing` | `/wellbeing` | 05D | Not started | Not started | Not started | Not started |
+| 9 | My Health metric pages | `/wellbeing/[metric]` | `/wellbeing/[metric]` | 05D | Not started | Not started | Not started | Not started |
+| 10 | Daily Journal | `/journal`, `/journal/history` | same | 05D | Not started | Not started | Not started | Not started |
+| 11 | Journal day | `/journal/[date]` | same | 05D | Not started | Not started | Not started | Not started |
+| 12 | Mock Analytics | `/mocks` | `/mocks` | 05D | Not started | Not started | Not started | Not started |
+| 13 | Mistake Tracker | `/mistakes` | `/mistakes` | 05D | Not started | Not started | Not started | Not started |
+| 14 | Current Affairs | `/current-affairs` | `/current-affairs` | 05D | Not started | Not started | Not started | Not started |
+| 15 | Study Coach | `/coach` | `/coach` | 05D | Not started | Not started | Not started | Not started |
+| 16 | Revision | `/revision` | `/revision` | 05D | Not started | Not started | Not started | Not started |
+| 17 | Subject Progress | `/subjects` | `/subjects` | 05D | Not started | Not started | Not started | Not started |
+| 18 | Library | `/books` | `/books` | 05D | Not started | Not started | Not started | Not started |
+| 19 | Knowledge Graph | `/knowledge-graph` | `/knowledge-graph` | 05E | Not started | Not started | Not started | Not started |
+| 20 | Personal Diary | `/diary` | `/diary` | 05D | Not started | Not started | Not started | Not started |
+| 21 | Study Heatmap | `/heatmap` | `/heatmap` | 05E | Not started | Not started | Not started | Not started |
+| 22 | Performance Review | `/performance-review` | `/performance-review` | 05D | Not started | Not started | Not started | Not started |
+| 23 | Announcements | `/announcements` | `/announcements` | 05D | Not started | Not started | Not started | Not started |
+| 24 | Settings (profile, account, data, notifications, reviews, install) | `/settings` | `/settings` | 05D | Not started | Not started | Not started | Not started |
+| 25 | Appearance | overlay | overlay | 05B | Not started | Not started | Not started | Not started |
+| 26 | Command palette (search) | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
+| 27 | Notification centre | overlay | overlay | 05D | Not started | Not started | Not started | Not started |
+| 28 | Account menu | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
+| 29 | Help & Feedback | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
+| 30 | Review invitation and review wizard | overlay, Settings | overlay, Settings | 05E | Not started | Not started | Not started | Not started |
+| 31 | Feature tour | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
+| 32 | Entry guides | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
+| 33 | Day accomplished celebration | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
+| 34 | Sign in, sign up, verify, reset, callback, welcome | `/login`, `/signup`, `/auth/verify`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/welcome` | same | 05C (sign in), 05D (rest) | Not started | Not started | Not started | Not started |
+| 35 | Onboarding | `components/account/onboarding.tsx` (gate) | gate | 05D | Not started | Not started | Not started | Not started |
+| 36 | Sync safety and recovery banners | `components/account/sync-safety.tsx` | shell | 05F | Not started | Not started | Not started | Not started |
+| 37 | Attachments (pick, upload, preview, link) | `components/attachments/*` | native pickers | 05E | Not started | Not started | Not started | Not started |
+| 38 | Admin Center | `/admin/*` | none | n/a | Intentionally web-only | n/a | n/a | n/a |
+| 39 | Marketing, SEO and public pages | `(marketing)` | none | n/a | Intentionally web-only | n/a | n/a | n/a |
+| 40 | Web-only themes (Aurora Jade, Royal Porcelain, Dreamscape, Emerald Liquid Glass) | Appearance | none | n/a | Intentionally web-only (product owner, 2026-12-01) | n/a | n/a | n/a |
+
+## Module details
+
+Line counts show the size of the web page file and help order the work. "Logic" names the shared modules the native screen must call instead of reimplementing.
+
+### 3. Home (`src/app/(product)/(app)/dashboard/page.tsx`, 85 lines)
+- **Phone order (source order):**
+  1. `WelcomePanel`
+  2. `MetricGrid`
+  3. `FirstStudyEntry` (cloud accounts only, while the "first-study-entry" rule is in the inbox)
+  4. `TodayPanel`
+  5. `RevisionPanel`
+  6. `ActivityPanel`
+  7. `TrendPanel`
+  8. `FocusPanel`
+  9. `MockPanel`
+  10. `GoalsPanel`
+  11. `RoadmapWeekCard` (only with active plans)
+  12. `HabitsPanel`
+  13. `CoachNudge`
+- **Layout:** 16 px gap. The tablet uses the `md` and `wide` 12-column orders.
+- **Sources:**
+  - `components/dashboard/widgets.tsx` (755 lines), `dashboard/exam-countdown.tsx`
+  - `roadmap/dashboard-card.tsx`, `habits/habits-panel.tsx`
+  - Charts: `charts/heatmap.tsx`, `charts/bar-chart.tsx`, `charts/donut.tsx`, `charts/sparkline.tsx`
+- **Logic:** `lib/selectors`, `lib/roadmap` (`activePlans`), `lib/goals`, `lib/habit-engine`, `lib/revision`, `lib/mock-analytics`, `lib/coach`, `lib/notifications`.
+- **States:** `Loading` until the store hydrates. Each panel has its own empty state.
+
+### 4. Daily Capture (`src/components/capture/*`, `src/lib/daily-capture.ts`, `src/lib/capture-routing.ts`)
+- **Sections:** `day` (Study, labelled "Day Update"), `life`, `goals`, `habit`, in the order of `CAPTURE_SECTIONS`.
+- **Opened from:**
+  - the dock's Log entry button (Alt+N on desktop)
+  - section buttons on pages
+  - `/journal?new=1`, `?section=`, `?date=`
+- **Not opened from:** plain `/journal`, which shows the journal list and must not open Capture.
+- **Sources:**
+  - `capture-workspace.tsx`, `capture-provider.tsx`, `capture-trigger.tsx`
+  - `goals-tab.tsx`, `habit-tab.tsx`, `draft-store.ts`
+  - `journal/journal-editor.tsx` (the Day Update form), `life/life-form.tsx`, `journal/feeling-sliders.*`, `sleep/*`
+- **Drafts:** session drafts per account and date (`draft-store.ts`, key prefix `upsc-capture-draft:`).
+- **Saving:** Save All Changes, with a result per section. Unsaved changes are protected on close.
+- **Logic:** `lib/daily-capture`, `lib/topics`, `lib/revision`, `lib/goals`, `lib/weekly-goal-items`, `lib/habit-engine`, `lib/life-entry`, `lib/sleep`, `lib/roadmap`.
+- **Detailed specification:** written at the start of 05C. The field-by-field inventory is a 05C entry task.
+
+### 5. Roadmap (`/roadmap`, 154-line page plus `components/roadmap/*`)
+- **Covers:** plans for a year, a month and a week; objectives, activities and milestones; search.
+- **Dialogs:** plan form ("Create a plan", "New …"), item form ("New …"), "Carry forward", "Delete …", "Duplicate …".
+- **Links:** to goals, by reference only.
+- **Logic:** `lib/roadmap`.
+
+### 6. Short Term Goals (`/goals`, 482 lines)
+- **Components:** `goals/goal-form` ("New goal" / "Edit goal"), `goal-card`, `goal-detail` (dialog), `weekly-goal-list`.
+- **Logic:** `lib/goals`, `lib/weekly-goal-items`, `lib/features`.
+
+### 7. My Habits (`/habits`, 470 lines)
+- **Components:** `habits/habit-form` ("Edit “…”" / new), `habit-detail`, `habit-ui` (animated check).
+- **Logic:** `lib/habit-engine`, `lib/roadmap`.
+
+### 8–9. My Health (`/wellbeing`, 373 lines) and metric pages (`/wellbeing/[metric]`, 627 lines)
+- **Overview:** `life/life-form` ("Log the day" / "Edit the day", "What you track"), `life/life-report`, `sleep/sleep-card` ("Sleep goal and clock"), `charts/sparkline`.
+- **Metric pages:** `charts/bar-chart`, `charts/line-chart`, `charts/heatmap`, `sleep/sleep-history` ("Record or edit a night"), `sleep/time-field`.
+- **Logic:** `lib/life`, `lib/metrics`, `lib/metric-series`, `lib/sleep`, `lib/goals`.
+
+### 10–11. Daily Journal (`/journal`, `/journal/history`, `/journal/[date]`, 700 lines with `day-view.tsx`)
+- **Components:** `journal/journal-list`, `journal/composer` ("New entry" / "Edit entry"), `attachments/file-tile`, `file-preview`.
+- **Logic:** `lib/topics`, `lib/files`, `lib/subjects`, `lib/sleep`, `lib/roadmap`.
+
+### 12. Mock Analytics (`/mocks`, 564 lines)
+- **Charts:** `charts/line-chart`, `charts/bar-chart`, `mocks/candle-chart` (SVG).
+- **Dialog:** `mocks/composer` ("Log a mock test").
+- **Logic:** `lib/mock-analytics`.
+
+### 13. Mistake Tracker (`/mistakes`, 765 lines)
+- **Charts:** `charts/heatmap`, `charts/matrix`, `charts/bar-chart`.
+- **Dialog:** "Log a mistake".
+- **Logic:** `lib/mistakes`, `lib/selectors`.
+
+### 14. Current Affairs (`/current-affairs`, 437 lines)
+- **Dialogs:** note reader, "Add a current affairs note" / "Edit note".
+- Self-contained page.
+
+### 15. Study Coach (`/coach`, 844 lines)
+- **Components:** `coach/coach-views`, including the "Apply these changes?" dialog; `charts/sparkline`.
+- **Logic:** `lib/coach`, `lib/mentor`.
+
+### 16. Revision (`/revision`, 655 lines)
+- **Chart:** `charts/bar-chart`.
+- **Dialog:** "Add to the revision queue" / "Edit revision item".
+- **Logic:** `lib/revision`, `lib/habit-engine`.
+
+### 17. Subject Progress (`/subjects`, 1095 lines)
+- **Dialog:** "New subject" / "Edit subject".
+- **Logic:** `lib/subjects`, `lib/revision`, `lib/selectors`.
+- The largest page.
+
+### 18. Library (`/books`, 296 lines)
+- **Dialog:** "Add a book".
+
+### 19. Knowledge Graph (`/knowledge-graph`, 213 lines)
+- **Components:** `graph/force-graph` (SVG with `d3-force`), `graph/node-detail`, `graph/analytics`.
+- **Logic:** `lib/graph`.
+- `d3-force` is plain JavaScript and runs on native.
+
+### 20. Personal Diary (`/diary`, 436 lines)
+- **Component:** `diary/diary-editor`.
+- **Logic:** `lib/diary`.
+- Private; it feeds nothing else.
+
+### 21. Study Heatmap (`/heatmap`, 175 lines)
+- **Charts:** `charts/heatmap`, `charts/bar-chart`.
+- **Logic:** `lib/selectors`.
+
+### 22. Performance Review (`/performance-review`, 536 lines)
+- **Components:** `reviews/review-editor` (dialog), "Two reviews side by side", `charts/bar-chart`.
+- **Logic:** `lib/performance`, `lib/roadmap`, `lib/download`.
+
+### 23. Announcements (`/announcements`, 92 lines)
+- **Components:** `platform/announcement-card`, `platform/inbox`.
+- Read state is kept per account.
+
+### 24. Settings (`/settings`, 115-line page plus sections)
+- **Sections:**
+  - `settings/profile-settings`
+  - `account-settings` ("Delete your account?")
+  - `data-settings` (backup, restore, export)
+  - `review-settings` and `review-wizard`
+  - `notifications/settings-pane`
+  - `pwa/install-prompt`, which is web-only and not needed natively
+  - tour context
+
+### 29. Help & Feedback (`components/help/help-feedback.tsx`)
+- **Dialog:** "Help & feedback", opened from the dock.
+- **Behaviour:** unseen badge; conversations with administrators' answers.
+
+### 31–32. Feature tour and entry guides (`components/tour/*`, `lib/entry-guides.ts`)
+- The current tour is the approved one. The enhanced walkthroughs (PR #85) were closed without merging, so they are a dependency, not a requirement yet.
+
+### 34. Authentication (`src/app/(auth)/*` and `components/auth/*`)
+- **Flows:** email and password sign-in, sign-up, verification, password reset, callback.
+- **Native:** the same Supabase project, with a native callback scheme. The PKCE helper from PR #77 is to be retained (see `PREVIOUS_NATIVE_REVIEW.md`).
+
+## Charts used across modules
+
+All charts are hand-built. There is no chart library: SVG for line, sparkline, donut, candle and graph; CSS grids for bar, heatmap and matrix. The native versions will use `react-native-svg` and plain views with the same geometry and colours. The web's layout maths will move into shared functions where it is not already in `lib/`.
+
+| Chart | Web file | Used by |
+| --- | --- | --- |
+| Heatmap | `charts/heatmap.tsx` (245 lines) | Home, Mistakes, Heatmap, metric pages, Life report |
+| Bar chart | `charts/bar-chart.tsx` (113 lines) | Home, Heatmap, Mistakes, Mocks, Revision, Performance Review, metric pages |
+| Line chart | `charts/line-chart.tsx` (180 lines) | Mocks, metric pages |
+| Sparkline | `charts/sparkline.tsx` (73 lines) | Coach, My Health |
+| Donut | `charts/donut.tsx` (120 lines) | Home |
+| Matrix | `charts/matrix.tsx` (111 lines) | Mistakes |
+| Candle chart | `mocks/candle-chart.tsx` (208 lines) | Mocks |
+| Force graph | `graph/force-graph.tsx` (409 lines) | Knowledge Graph |
+
+## Known deviations
+
+| Deviation | Reason | Approval |
+| --- | --- | --- |
+| Four web themes are not built natively; accounts using one see Lavender, and their stored choice is left unchanged | Product owner decision, 2026-12-01 | Theme scope approved. The display-and-keep rule is awaiting confirmation |
+| No install prompt on native | A native app is already installed | Needs approval |
+| No Admin Center on native | The brief keeps administrators on the web | Approved by the brief |
