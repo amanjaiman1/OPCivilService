@@ -106,8 +106,8 @@ export default function HeatmapPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Study Heatmap"
-        title="Consistency, made visible."
+        title="Study Heatmap"
+        tagline="Consistency, made visible."
         description="Discipline compounds. Each square is a day; the brighter it glows, the deeper you went. The streak is the story."
       />
 

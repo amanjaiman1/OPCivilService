@@ -199,8 +199,8 @@ export default function CoachPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="UPSC Study Coach"
-        title="A mentor who has read every page of your journal."
+        title="Study Coach"
+        tagline="A mentor who has read every page of your journal."
         description="It reads your hours, plan, revision, habits, goals, mocks and sleep, shows the records behind every suggestion, and changes nothing until you confirm. Fixed rules, no AI model. Your Personal Diary is never read."
       />
 

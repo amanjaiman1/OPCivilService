@@ -137,8 +137,8 @@ export default function DiaryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Personal Diary"
-        title="Yours alone."
+        title="Personal Diary"
+        tagline="Yours alone."
         description="Write freely. Entries save as you type and stay private: nothing here is read by your reviews, the coach, your habits or reminders."
         actions={
           <>

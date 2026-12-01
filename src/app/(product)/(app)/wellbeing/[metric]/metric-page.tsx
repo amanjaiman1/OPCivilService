@@ -191,8 +191,9 @@ export function MetricPage() {
           Life dashboard
         </Link>
         <PageHeader
-          eyebrow={`${metric.label} · ${series.recordedDays} of ${series.windowDays} days recorded`}
-          title={metric.title}
+          eyebrow={`${series.recordedDays} of ${series.windowDays} days recorded`}
+          title={metric.label}
+          tagline={metric.title}
           description={metric.description}
           actions={
             <Segmented

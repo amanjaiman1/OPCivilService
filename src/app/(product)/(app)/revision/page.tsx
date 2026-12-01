@@ -273,8 +273,8 @@ export default function RevisionPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Revision Tracker"
-        title="The exam is won in revision."
+        title="Revision"
+        tagline="The exam is won in revision."
         description="Spaced repetition turns fragile memory into permanent recall. Tick items off here, or straight from the day's journal entry — either way the next pass reschedules itself."
         actions={
           <Button onClick={openAdd}>

@@ -698,8 +698,8 @@ export default function SubjectsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Subject Progress"
-        title="The syllabus, mastered piece by piece."
+        title="Subject Progress"
+        tagline="The syllabus, mastered piece by piece."
         description="Every subject from untouched to mastered. Add and edit topics, set confidence directly, and send anything shaky straight to the revision queue."
         actions={
           <Button onClick={openAdd}>

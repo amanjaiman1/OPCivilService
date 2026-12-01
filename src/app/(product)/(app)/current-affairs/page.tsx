@@ -110,8 +110,8 @@ export default function CurrentAffairsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Current Affairs Vault"
-        title="The news, distilled and never lost."
+        title="Current Affairs"
+        tagline="The news, distilled and never lost."
         description="A searchable archive of everything that matters — tagged, categorised, and linked to the syllabus."
         actions={
           <Button

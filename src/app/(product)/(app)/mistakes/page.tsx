@@ -270,8 +270,8 @@ export default function MistakesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Mistake Tracker"
-        title="Every mistake, a learning asset."
+        title="Mistake Tracker"
+        tagline="Every mistake, a learning asset."
         description="Toppers don't make fewer mistakes — they never repeat them. Capture the question, your answer and the correction; the system schedules reviews and surfaces the patterns you keep falling for."
         actions={
           <Button

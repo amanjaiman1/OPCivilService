@@ -107,8 +107,7 @@ function Roadmap() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Roadmap"
-        title="My Roadmap"
+        title="Roadmap"
         description="Plan your preparation year by year, month by month and week by week."
         actions={
           <Button onClick={() => setForm({ level: "week", chooseLevel: true })}>

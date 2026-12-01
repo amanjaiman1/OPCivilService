@@ -55,8 +55,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Settings"
-        title="Your chronicle, your way."
+        title="Settings"
+        tagline="Your chronicle, your way."
         description="Your profile, your look, your notifications and your data. All of it belongs to your account alone."
       />
 

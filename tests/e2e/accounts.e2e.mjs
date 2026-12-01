@@ -1103,7 +1103,7 @@ async function main() {
       check((await plansOf(A.email)).length === 0, "A's roadmap didn't start empty");
       await page.goto(`${APP}/roadmap`);
       await passSleepPromptIfShown(page);
-      await page.getByRole("heading", { name: "My Roadmap" }).waitFor();
+      await page.getByRole("heading", { name: "Roadmap", exact: true, level: 1 }).waitFor();
       await page.getByText("Your roadmap starts empty.").waitFor();
       const html = await page.content();
       for (const old of ["Foundation & Notes", "Prelims Grind", "Mains Intensive"]) check(!html.includes(old), `the retired plan shows: ${old}`);

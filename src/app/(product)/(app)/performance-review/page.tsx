@@ -178,8 +178,8 @@ export default function ReviewsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Performance Review"
-        title="Zoom out. See the arc."
+        title="Performance Review"
+        tagline="Zoom out. See the arc."
         description="Choose a week, a month or any dates. The figures are gathered from your journal, roadmap, goals, revision, habits and life records; you answer six questions. Your Personal Diary is never read."
         actions={
           type !== "Custom" && nextPeriod ? (
