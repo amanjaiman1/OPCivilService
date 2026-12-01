@@ -44,11 +44,9 @@ There are 328 images, about 30 MB in total.
 - **Hover states.** The pointer used to rest where the demo guide's "Hide the guide" button had been, so `dashboard--01` showed the Total hours card lifted and outlined, `dashboard--04` showed a bar's tooltip, and the reduced-transparency Home did too. A phone never shows these. The pointer now moves to the corner first.
 - **Home is unchanged.** After Home's figures moved to `src/lib/home.ts`, and before the pointer fix, a recapture produced every Home screen byte for byte the same in all three themes: the check that the web dashboard still draws exactly what it did.
 
-## Known capture issues
+## Overlays corrected on 2026-12-01
 
-The drawer references (`overlay-drawer.jpg` in each theme) show the page beside the drawer undimmed. The live web does dim it: on Lavender the scrim is `rgba(20, 16, 40, 0.5)` with a 2px blur. I checked this on 2026-12-01 at 390 px, with and without reduced motion and with the capture's fixed clock. The cause in the capture script hasn't been found. Until it is, judge the native scrim against the live web, not these images.
-
-The account menu references (`overlay-account-menu.jpg`) show Home with no menu open. The cause isn't found yet. Until it is, judge the native panel against the web's code (`components/account/account-menu.tsx`) and the live web with a signed-in account.
+Taken after the long page pass in the same browser tab, the overlay references were wrong: `overlay-appearance`, `overlay-search` and `overlay-account-menu` were all Home itself, byte for byte, and the drawer was drawn without its scrim. Each overlay, the drawer included, is now captured in a fresh browser context on Home, and the script fails unless the overlay is on screen. The images in git are the corrected ones; the drawer now shows the page beside it dimmed, as the live web does.
 
 ## Names
 

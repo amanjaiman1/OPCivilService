@@ -187,47 +187,65 @@ async function phonePass(browser, theme) {
     });
   }
 
-  // The shell's overlays, on Home.
-  await page.goto(`${APP}/dashboard`);
-  await settle(page);
-  await applyTheme(page, theme, false);
-  await attempt(`phone ${theme.id} drawer`, async () => {
-    await page.getByRole("button", { name: "Open menu" }).click();
-    await page.locator("#app-sidebar").waitFor();
-    await page.waitForTimeout(700);
-    await shot(page, { device: "phone", theme, route: "/dashboard", name: "overlay-drawer", state: "drawer open" });
-    const nav = page.locator("#app-sidebar nav[aria-label='Main']");
-    await nav.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" }));
-    await page.waitForTimeout(300);
-    await shot(page, { device: "phone", theme, route: "/dashboard", name: "overlay-drawer-end", state: "drawer open, scrolled to the end" });
-    await page.getByRole("button", { name: "Appearance" }).click();
-    await page.getByRole("dialog", { name: "Appearance" }).waitFor();
-    await page.waitForTimeout(600);
-    await shot(page, { device: "phone", theme, route: "/dashboard", name: "overlay-appearance", state: "Appearance" });
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(400);
-  });
-  await attempt(`phone ${theme.id} search`, async () => {
-    await page.getByRole("button", { name: "Search", exact: true }).click();
-    await page.waitForTimeout(700);
-    await shot(page, { device: "phone", theme, route: "/dashboard", name: "overlay-search", state: "command palette" });
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(400);
-  });
-  await attempt(`phone ${theme.id} account menu`, async () => {
-    await page.getByRole("button", { name: /^Account: / }).click();
-    await page.waitForTimeout(700);
-    await shot(page, { device: "phone", theme, route: "/dashboard", name: "overlay-account-menu", state: "account menu" });
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(400);
-  });
-  await attempt(`phone ${theme.id} notifications`, async () => {
-    await page.locator("header").getByRole("button", { name: /notification/i }).first().click();
-    await page.waitForTimeout(800);
-    await shot(page, { device: "phone", theme, route: "/dashboard", name: "overlay-notifications", state: "notification centre" });
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(400);
-  });
+  // The drawer, in a fresh browser context on Home (see the overlays below).
+  {
+    const fresh = await newPage(browser, "phone");
+    await attempt(`phone ${theme.id} drawer`, async () => {
+      const pg = fresh.page;
+      await pg.goto(`${APP}/dashboard`);
+      await settle(pg);
+      await applyTheme(pg, theme, false);
+      await pg.getByRole("button", { name: "Open menu" }).click();
+      await pg.locator("#app-sidebar").waitFor();
+      await pg.waitForTimeout(700);
+      await shot(pg, { device: "phone", theme, route: "/dashboard", name: "overlay-drawer", state: "drawer open" });
+      const nav = pg.locator("#app-sidebar nav[aria-label='Main']");
+      await nav.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" }));
+      await pg.waitForTimeout(300);
+      await shot(pg, { device: "phone", theme, route: "/dashboard", name: "overlay-drawer-end", state: "drawer open, scrolled to the end" });
+    });
+    await fresh.context.close();
+  }
+
+  // The overlays, each in a fresh browser context on Home, as Capture's
+  // sections are. Taken after the page pass, in the same tab, the first runs
+  // of 1 December 2026 filed Home itself under Appearance, search and the
+  // account menu, and drew the drawer without its scrim. Each one now fails
+  // unless its dialog is on screen.
+  const overlays = [
+    {
+      name: "overlay-appearance", state: "Appearance", dialog: { name: "Appearance" },
+      open: async (pg) => {
+        await pg.getByRole("button", { name: "Open menu" }).click();
+        await pg.locator("#app-sidebar").waitFor();
+        await pg.getByRole("button", { name: "Appearance" }).click();
+      },
+    },
+    // The palette is a panel with a search box, not a dialog.
+    { name: "overlay-search", state: "command palette", find: (pg) => pg.getByLabel("Search pages"), open: (pg) => pg.getByRole("button", { name: "Search", exact: true }).click() },
+    { name: "overlay-account-menu", state: "account menu", dialog: { name: "Account" }, open: (pg) => pg.getByRole("button", { name: /^Account: / }).click() },
+    {
+      name: "overlay-notifications", state: "notification centre", dialog: { name: /notification/i },
+      open: (pg) => pg.locator("header").getByRole("button", { name: /notification/i }).first().click(),
+    },
+  ];
+  for (const o of overlays) {
+    const fresh = await newPage(browser, "phone");
+    await attempt(`phone ${theme.id} ${o.state}`, async () => {
+      const pg = fresh.page;
+      await pg.goto(`${APP}/dashboard`);
+      await settle(pg);
+      await applyTheme(pg, theme, false);
+      await o.open(pg);
+      const dialog = o.find ? o.find(pg) : pg.getByRole("dialog", o.dialog).last();
+      await dialog.waitFor({ timeout: 10_000 });
+      await pg.waitForTimeout(700);
+      const box = await dialog.boundingBox();
+      if (!box || box.height < 20 || !(await dialog.isVisible())) throw new Error(`${o.state} isn't on screen`);
+      await shot(pg, { device: "phone", theme, route: "/dashboard", name: o.name, state: o.state });
+    });
+    await fresh.context.close();
+  }
 
   // Daily Capture, section by section, opened the way a deep link opens it,
   // each in a fresh browser context: after the overlays above, the sheet

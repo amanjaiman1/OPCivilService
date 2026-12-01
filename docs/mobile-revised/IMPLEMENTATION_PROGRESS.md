@@ -197,7 +197,7 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 
 **Web references corrected:** the Capture references in git all showed the Journal page, because the sheet had closed before the screenshots. They are recaptured, and two Home references no longer show a hover state a phone can't have. See `evidence/web/README.md`.
 
-**Known capture issue:** the web references of the open drawer show the page behind it undimmed. The live web does dim it, and the native drawer copies the live web. The cause is not found yet; see `evidence/web/README.md`.
+**Overlay references corrected:** Appearance, search and the account menu were filed as Home itself, and the drawer was drawn without its scrim, because they were taken in the tab the long page pass had used. Each overlay is now captured in a fresh browser context on Home, and the script fails unless the overlay is on screen. See `evidence/web/README.md`.
 
 **Checks on the current working branch:**
 
