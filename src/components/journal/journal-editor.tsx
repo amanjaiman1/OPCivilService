@@ -1,23 +1,36 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Sunrise, Moon, ChevronDown, AlertTriangle, Target, Check, GraduationCap, BookOpenCheck, PenLine, Paperclip, RotateCcw, Smile } from "lucide-react";
-import type { Goal, ISODate, JournalEntry, LifeEntry, StudyBlock, Subject, TopicCompletion } from "@/lib/types";
-import { useChronicle, type JournalSaveResult } from "@/lib/store";
+import type { JournalEntry, StudyBlock, Subject } from "@/lib/types";
+import { useChronicle } from "@/lib/store";
+import {
+  recordedSleepFor,
+  useJournalEditor as useSharedJournalEditor,
+  type JournalEditor,
+} from "@/lib/journal-editor";
 import { Field, Input, Textarea, Select, ListEditor } from "@/components/ui/form";
 import { RadialProgress } from "@/components/ui/progress";
 import { RevisionPicker } from "./revision-picker";
-import type { WeeklyTargetIntent } from "@/lib/roadmap";
 import { WeeklyTargets } from "./weekly-targets";
 import { TopicPicker } from "./topic-picker";
-import { AttachmentTray, type SessionFile } from "@/components/attachments/attachment-tray";
+import { AttachmentTray } from "@/components/attachments/attachment-tray";
 import { removeStoredPaths } from "@/lib/file-storage";
-import { toDraft, mergeByKey } from "./constants";
+import { mergeByKey } from "./constants";
 import { FeelingSliders } from "./feeling-sliders";
 import { useEntryEditOutline } from "@/components/ui/entry-edit-outline";
 import { round, formatHours, cn, toISODate, formatDate } from "@/lib/utils";
-import { accomplishedStreak } from "@/lib/selectors";
 import { formatClock, timeFormatOf } from "@/lib/sleep";
+
+export {
+  commitJournalEntry,
+  linkedGoalIds,
+  prepareJournalEntry,
+  recordedSleepFor,
+  type JournalCelebration,
+  type JournalDraftSnapshot,
+  type JournalEditor,
+} from "@/lib/journal-editor";
 
 /**
  * The journal form, shared by the entry dialog (`composer.tsx`) and the Daily
@@ -260,233 +273,9 @@ function StudyCard({
   );
 }
 
-/**
- * Wake-up and bedtime come from the morning check-in (kept on the Life
- * Dashboard). The form shows them for whichever day it points at and saves
- * those values, so it can neither change nor drop them.
- */
-export function recordedSleepFor(date: ISODate, journal: JournalEntry[], lifeLog: LifeEntry[]) {
-  const day = journal.find((j) => j.date === date);
-  const life = lifeLog.find((l) => l.date === date);
-  return {
-    wakeTime: life?.wakeTime || day?.wakeTime || undefined,
-    sleepTime: life?.bedtime || day?.sleepTime || undefined,
-  };
-}
-
-export function linkedGoalIds(goals: Goal[], date: ISODate): string[] {
-  return goals.filter((g) => g.journalDates?.includes(date)).map((g) => g.id);
-}
-
-function hasMore(d: JournalEntry): boolean {
-  return Boolean(
-    d.wins?.length ||
-      d.failures?.length ||
-      d.lessons?.length ||
-      d.booksStudied?.length ||
-      d.currentAffairs?.length ||
-      d.mocksAttempted?.length ||
-      d.tags?.length,
-  );
-}
-
-/** Everything an unsaved edit holds, as plain data (kept as a draft across reloads). */
-export interface JournalDraftSnapshot {
-  draft: JournalEntry;
-  sessionFiles: SessionFile[];
-  replaced: Record<string, string>;
-  goalIds: string[];
-  scheduleRevision: boolean;
-  weeklyTargets?: WeeklyTargetIntent[];
-}
-
-export interface JournalEditor {
-  /** The entry the edit started from. */
-  base: JournalEntry;
-  draft: JournalEntry;
-  patch: (p: Partial<JournalEntry>) => void;
-  sessionFiles: SessionFile[];
-  replaced: Record<string, string>;
-  uploading: boolean;
-  goalIds: string[];
-  setGoalIds: React.Dispatch<React.SetStateAction<string[]>>;
-  scheduleRevision: boolean;
-  setScheduleRevision: (v: boolean) => void;
-  weeklyTargets: WeeklyTargetIntent[];
-  setWeeklyTargets: (changes: WeeklyTargetIntent[]) => void;
-  entryDirty: boolean;
-  more: boolean;
-  setMore: React.Dispatch<React.SetStateAction<boolean>>;
-  error: string | null;
-  setError: (e: string | null) => void;
-  /** The entry itself changed (goal links are reported separately). */
-  dirty: boolean;
-  reset: (initial: JournalEntry, restore?: JournalDraftSnapshot) => void;
-  snapshot: () => JournalDraftSnapshot;
-  onBusyChange: (busy: boolean) => void;
-  onSessionFile: (f: SessionFile) => void;
-  onReplace: (from: string, to: string) => void;
-  /** Deletes what this edit uploaded and isn't keeping. */
-  discardUploads: (keep: Set<string>) => void;
-}
-
+/** The editor's state (the draft, what it changes, saving it) is shared with the native app: lib/journal-editor.ts. */
 export function useJournalEditor(initial: JournalEntry): JournalEditor {
-  const [base, setBase] = useState<JournalEntry>(initial);
-  const [draft, setDraft] = useState<JournalEntry>(() => toDraft(initial));
-  const [sessionFiles, setSessionFiles] = useState<SessionFile[]>([]);
-  const [replaced, setReplaced] = useState<Record<string, string>>({});
-  const [uploading, setUploading] = useState(false);
-  const [goalIds, setGoalIds] = useState<string[]>(() => linkedGoalIds(useChronicle.getState().goals, initial.date));
-  const [scheduleRevision, setScheduleRevision] = useState(true);
-  const [weeklyTargets, setWeeklyTargets] = useState<WeeklyTargetIntent[]>([]);
-  const [more, setMore] = useState(() => hasMore(initial));
-  const [error, setError] = useState<string | null>(null);
-
-  const patch = useCallback((p: Partial<JournalEntry>) => {
-    setDraft((d) => ({ ...d, ...p }));
-    setError(null);
-  }, []);
-
-  const reset = useCallback((next: JournalEntry, restore?: JournalDraftSnapshot) => {
-    const d = restore?.draft ?? toDraft(next);
-    setBase(next);
-    setDraft(d);
-    setSessionFiles(restore?.sessionFiles ?? []);
-    setReplaced(restore?.replaced ?? {});
-    setGoalIds(restore?.goalIds ?? linkedGoalIds(useChronicle.getState().goals, next.date));
-    setScheduleRevision(restore?.scheduleRevision ?? true);
-    setWeeklyTargets(restore?.weeklyTargets ?? []);
-    setMore(hasMore(d));
-    setError(null);
-  }, []);
-
-  const onBusyChange = useCallback((b: boolean) => setUploading(b), []);
-  const onSessionFile = useCallback((f: SessionFile) => setSessionFiles((list) => [...list, f]), []);
-  const onReplace = useCallback(
-    (from: string, to: string) =>
-      setReplaced((m) => {
-        // A replacement of a replacement still traces back to the original.
-        const origin = Object.entries(m).find(([, v]) => v === from)?.[0] ?? from;
-        return { ...m, [origin]: to };
-      }),
-    [],
-  );
-
-  /** Uploaded this session but not kept: delete what this session created. */
-  const discardUploads = useCallback(
-    (keep: Set<string>) => {
-      const stored = new Set(useChronicle.getState().files.map((f) => f.path));
-      const paths = sessionFiles
-        .filter((s) => s.created && !keep.has(s.record.id) && !stored.has(s.record.path))
-        .map((s) => s.record.path);
-      if (paths.length) void removeStoredPaths(paths);
-    },
-    [sessionFiles],
-  );
-
-  const baseJson = useMemo(() => JSON.stringify(toDraft(base)), [base]);
-  const entryDirty = useMemo(() => JSON.stringify(draft) !== baseJson || sessionFiles.length > 0, [draft, baseJson, sessionFiles]);
-  const dirty = entryDirty || weeklyTargets.length > 0;
-  const snapshot = useCallback(
-    () => ({ draft, sessionFiles, replaced, goalIds, scheduleRevision, weeklyTargets }),
-    [draft, sessionFiles, replaced, goalIds, scheduleRevision, weeklyTargets],
-  );
-
-  return useMemo(
-    () => ({
-      base,
-      draft,
-      patch,
-      sessionFiles,
-      replaced,
-      uploading,
-      goalIds,
-      setGoalIds,
-      scheduleRevision,
-      setScheduleRevision,
-      weeklyTargets,
-      setWeeklyTargets,
-      entryDirty,
-      more,
-      setMore,
-      error,
-      setError,
-      dirty,
-      reset,
-      snapshot,
-      onBusyChange,
-      onSessionFile,
-      onReplace,
-      discardUploads,
-    }),
-    [base, draft, patch, sessionFiles, replaced, uploading, goalIds, scheduleRevision, weeklyTargets, entryDirty, more, error, dirty, reset, snapshot, onBusyChange, onSessionFile, onReplace, discardUploads],
-  );
-}
-
-/** Checks the draft and builds the entry to save, or says what to fix. */
-export function prepareJournalEntry(
-  draft: JournalEntry,
-  today: ISODate,
-): { entry: JournalEntry; error?: undefined } | { entry?: undefined; error: string } {
-  const blocks = draft.blocks
-    .map((b) => ({ ...b, hours: Math.max(0, Number(b.hours) || 0) }))
-    .filter((b) => b.subjectId && b.hours > 0);
-  const totalHours = round(blocks.reduce((a, b) => a + b.hours, 0), 1);
-  if (totalHours > 24) return { error: `That adds up to ${formatHours(totalHours)}. A day can't hold more than 24 hours.` };
-  if (!draft.date || draft.date > today) return { error: "Pick today or an earlier day." };
-  const s = useChronicle.getState();
-  // Read at save time, so a check-in saved a moment ago is the one kept.
-  const sleep = recordedSleepFor(draft.date, s.journal, s.lifeLog);
-  const topics: TopicCompletion[] = (draft.completedTopics ?? []).filter((c) => c.name.trim());
-  return {
-    entry: {
-      ...draft,
-      blocks,
-      totalHours,
-      completedTopics: topics,
-      wakeTime: sleep.wakeTime,
-      sleepTime: sleep.sleepTime,
-      highlights: draft.highlights?.trim() || undefined,
-      reflection: draft.reflection?.trim() || undefined,
-    },
-  };
-}
-
-export interface JournalCelebration {
-  date: ISODate;
-  hours: number;
-  streak: number;
-  total: number;
-}
-
-/**
- * Saves a prepared entry with everything the day implies (files, goal links,
- * syllabus topics, revisions) and marks a first entry for the day accomplished.
- */
-export function commitJournalEntry(
-  editor: Pick<JournalEditor, "sessionFiles" | "replaced" | "goalIds" | "scheduleRevision" | "weeklyTargets" | "discardUploads">,
-  entry: JournalEntry,
-  opts: { previousDate?: ISODate; isEdit: boolean },
-): { result: JournalSaveResult; celebration: JournalCelebration | null } {
-  const s = useChronicle.getState();
-  const kept = new Set(entry.fileIds ?? []);
-  const result = s.saveJournalEntry({
-    entry,
-    previousDate: opts.previousDate,
-    newFiles: editor.sessionFiles.filter((f) => kept.has(f.record.id)).map((f) => f.record),
-    goalIds: editor.goalIds,
-    scheduleRevision: editor.scheduleRevision,
-    weeklyTargets: editor.weeklyTargets,
-    replaced: editor.replaced,
-  });
-  editor.discardUploads(kept);
-  let celebration: JournalCelebration | null = null;
-  if (result.isNewDay && !opts.isEdit && s.markAccomplished(entry.date)) {
-    // Read back rather than reusing an earlier copy, so the streak counts the day just added.
-    const marked = useChronicle.getState().accomplished ?? [];
-    celebration = { date: entry.date, hours: entry.totalHours, streak: accomplishedStreak(marked), total: marked.length };
-  }
-  return { result, celebration };
+  return useSharedJournalEditor(initial, { removeStoredPaths });
 }
 
 /**

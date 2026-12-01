@@ -29,6 +29,7 @@ export const SOURCES = {
   dock: "src/components/layout/bottom-nav.module.css",
   captureTrigger: "src/components/capture/capture-trigger.module.css",
   editOutline: "src/components/ui/entry-edit-outline.module.css",
+  feeling: "src/components/journal/feeling-sliders.module.css",
   tailwind: "tailwind.config.ts",
   layout: "src/app/layout.tsx",
 };
@@ -258,6 +259,23 @@ function moduleRules(css, state, scope) {
   return out;
 }
 
+/** A CSS module's own custom properties for one theme and condition, as written. */
+function moduleOwnVars(css, state) {
+  const own = {};
+  css.walkRules((rule) => {
+    for (let node = rule.parent; node && node.type !== "root"; node = node.parent) {
+      if (node.type !== "atrule") return;
+      if (node.name === "media") { if (!mediaMatches(node.params, state)) return; }
+      else if (node.name !== "supports") return;
+    }
+    if (!rule.selectors.some((sel) => localSelector(sel, state.surface, state.reduced))) return;
+    rule.walkDecls((decl) => {
+      if (decl.prop.startsWith("--")) own[decl.prop] = decl.value.replace(/\s+/g, " ").trim();
+    });
+  });
+  return own;
+}
+
 /** The dock's conditions: below 1024px and from it, each with reduced transparency. */
 const DOCK_CONDITIONS = { narrow: "phone", narrowReduced: "phoneReduced", wide: "wide", wideReduced: "wideReduced" };
 
@@ -374,11 +392,13 @@ export async function extractTokens() {
   const globals = postcss.parse(read(SOURCES.globals));
   const dockCss = postcss.parse(read(SOURCES.dock));
   const triggerCss = postcss.parse(read(SOURCES.captureTrigger));
+  const feelingCss = postcss.parse(read(SOURCES.feeling));
   const tw = await tailwindTheme();
   const themes = {};
   const dock = {};
   const dockRules = {};
   const recipes = {};
+  const modules = {};
   const shadows = {};
   for (const [themeId, surface] of Object.entries(NATIVE_THEMES)) {
     themes[themeId] = {};
@@ -399,6 +419,15 @@ export async function extractTokens() {
       const scope = { ...htmlVariables(globals, state), ...dockOwnVars(dockCss, surface, state.width) };
       dockRules[themeId][name] = { dock: moduleRules(dockCss, state, scope), trigger: moduleRules(triggerCss, state, scope) };
     }
+    // The feeling sliders' CSS module, with the module's own variables;
+    // `--feeling-position` is set per slider, so rules that need it are
+    // left to the native slider.
+    modules[themeId] = {};
+    for (const conditionName of ["phone", "phoneReduced"]) {
+      const state = { ...CONDITIONS[conditionName], surface, themeId };
+      const scope = { ...htmlVariables(globals, state), ...moduleOwnVars(feelingCss, state) };
+      modules[themeId][conditionName] = { feeling: moduleRules(feelingCss, state, scope) };
+    }
     recipes[themeId] = {};
     for (const [name, conditionName] of Object.entries(RECIPE_CONDITIONS)) {
       const state = { ...CONDITIONS[conditionName], surface, themeId };
@@ -417,6 +446,7 @@ export async function extractTokens() {
     dock,
     dockRules,
     recipes,
+    modules,
     shadows,
     tailwind: {
       screens: tw.screens,

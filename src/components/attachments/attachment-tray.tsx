@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CloudOff, Loader2, Paperclip, Replace, RotateCcw, Trash2, Upload, X } from "lucide-react";
 import type { FileRecord, ISODate } from "@/lib/types";
+import type { SessionFile } from "@/lib/journal-editor";
 import { useChronicle } from "@/lib/store";
 import {
   ACCOUNT_FILE_QUOTA,
@@ -39,11 +40,8 @@ interface Pending {
 }
 
 /** A file uploaded while the composer was open: not saved to the journal yet. */
-export interface SessionFile {
-  record: FileRecord;
-  /** True when this upload created the stored object (so cancelling may delete it). */
-  created: boolean;
-}
+/** A file uploaded during this edit (lib/journal-editor.ts, shared with the native app). */
+export type { SessionFile };
 
 /**
  * The composer's attachments: add, preview, replace and remove files on a

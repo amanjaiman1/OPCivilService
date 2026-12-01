@@ -101,6 +101,18 @@ test("component recipes in globals.css are resolved per theme, with each theme's
   assert.match(DESIGN_TOKENS.recipes.dark.phone.bootRing[".boot-ring"].background, /^conic-gradient\(/);
 });
 
+test("the feeling sliders' CSS module is resolved per theme, with its own variables", () => {
+  const lavender = DESIGN_TOKENS.modules.lavender.phone.feeling;
+  // `--feeling-thumb: 3rem` reaches the rules that use it.
+  assert.equal(lavender[".travel"].inset, "0 24px");
+  assert.equal(lavender[".fill"].inset, "0 auto 0 -24px");
+  // Dark has its own fill and its own text colour on the lit side.
+  assert.match(DESIGN_TOKENS.modules.dark.phone.feeling[".fill"].background, /0\.55\), rgba\([^)]*0\.8\)\)$/);
+  assert.ok(DESIGN_TOKENS.modules.dark.phone.feeling['.status[data-side="start"]'].color);
+  // Reduced transparency: the lens loses its blur.
+  assert.equal(DESIGN_TOKENS.modules.lavender.phoneReduced.feeling[".lens"]["backdrop-filter"], "none");
+});
+
 /* ── The CSS value helpers ───────────────────────────────────────── */
 
 test("var() uses the variable, its fallback only when missing, and refuses loops", () => {

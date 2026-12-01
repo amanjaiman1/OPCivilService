@@ -2,20 +2,16 @@
 
 import { useEntryEditOutline } from "@/components/ui/entry-edit-outline";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Moon, Activity, Droplets, BrainCircuit, SlidersHorizontal, X } from "lucide-react";
-import type { ISODate, LifeEntry, LifeField } from "@/lib/types";
+import type { ISODate, LifeField } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import { LIFE_FIELDS, trackedFields } from "@/lib/life";
 import {
   EXERCISE_TYPES,
   LIFE_INPUTS,
-  draftFromEntry,
-  draftsDiffer,
-  entryFromDraft,
   inputDef,
   type LifeDraft,
-  type LifeDraftErrors,
   type LifeNumberKey,
 } from "@/lib/life-entry";
 import { Modal } from "@/components/ui/modal";
@@ -25,7 +21,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { habitContext, habitsMovedOn, movedSummary } from "@/lib/habit-engine";
 import { FileLinker } from "@/components/attachments/file-linker";
-import { cn, formatDate, toISODate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { timeFormatOf } from "@/lib/sleep";
 import { SleepTimes } from "@/components/sleep/sleep-editor";
 import { shiftDay } from "@/lib/life";
@@ -64,46 +60,9 @@ const GROUPS: { title: string; icon: typeof Moon; fields: LifeField[] }[] = [
   { title: "Focus", icon: BrainCircuit, fields: ["deepWork"] },
 ];
 
-export interface LifeEditor {
-  draft: LifeDraft;
-  setDraft: React.Dispatch<React.SetStateAction<LifeDraft>>;
-  /** What's saved for the draft's day, as a draft. */
-  base: LifeDraft;
-  touched: boolean;
-  setTouched: (v: boolean) => void;
-  /** Opens a day: what's saved for it, or `restore` (an unsaved draft kept from before). */
-  load: (day: ISODate, restore?: LifeDraft) => void;
-  dirty: boolean;
-  entry: LifeEntry | null;
-  errors: LifeDraftErrors;
-  valid: boolean;
-  /** The saved record for the draft's day. */
-  saved?: LifeEntry;
-}
-
-/** A draft of one day's Life Dashboard readings. Nothing is saved until the caller saves `entry`. */
-export function useLifeEditor(date: ISODate): LifeEditor {
-  const lifeLog = useChronicle((s) => s.lifeLog);
-  const [draft, setDraft] = useState<LifeDraft>(() => draftFromEntry(date, lifeLog.find((l) => l.date === date)));
-  const [base, setBase] = useState<LifeDraft>(draft);
-  const [touched, setTouched] = useState(false);
-  const saved = lifeLog.find((l) => l.date === draft.date);
-
-  const load = useCallback((day: ISODate, restore?: LifeDraft) => {
-    const fresh = draftFromEntry(day, useChronicle.getState().lifeLog.find((l) => l.date === day));
-    setDraft(restore && restore.date === day ? restore : fresh);
-    setBase(fresh);
-    setTouched(false);
-  }, []);
-
-  const dirty = draftsDiffer(draft, base);
-  const { entry, errors } = useMemo(() => entryFromDraft(draft, toISODate(new Date()), saved), [draft, saved]);
-  const valid = Object.keys(errors).length === 0;
-  return useMemo(
-    () => ({ draft, setDraft, base, touched, setTouched, load, dirty, entry, errors, valid, saved }),
-    [draft, base, touched, load, dirty, entry, errors, valid, saved],
-  );
-}
+/** A draft of one day's readings: lib/life-editor.ts, shared with the native app. */
+export { useLifeEditor, type LifeEditor } from "@/lib/life-editor";
+import { useLifeEditor, type LifeEditor } from "@/lib/life-editor";
 
 /**
  * The readings themselves: only the fields you track are shown, every box
