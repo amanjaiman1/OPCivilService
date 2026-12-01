@@ -1,9 +1,9 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryStorage } from "./memory-storage";
-import { readKey, setActiveAccount, setStorageBackend } from "@/lib/account/scope";
+import { readKey, setActiveAccount, setStorageBackend, writeKey } from "@/lib/account/scope";
 import { normalizeSnapshot } from "@/lib/account/normalize";
-import { useChronicle, blankChronicleState, readCloudSnapshot } from "@/lib/store";
+import { useChronicle, blankChronicleState, readCloudSnapshot, STORE_VERSION } from "@/lib/store";
 import { DEFAULT_THEME_MODE, THEME_MODES, isThemeMode, legacyThemeMode, surfaceFor } from "@/lib/theme";
 
 const store = () => useChronicle.getState();
@@ -14,15 +14,17 @@ beforeEach(() => {
   useChronicle.setState(blankChronicleState());
 });
 
-test("there are seven themes and Lavender is the default", () => {
+const RETIRED_THEMES = ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"];
+
+test("there are three themes and Lavender is the default", () => {
   assert.deepEqual(
     THEME_MODES.map((m) => m.label),
-    ["Light", "Dark", "Lavender", "Aurora Jade", "Royal Porcelain", "Dreamscape", "Emerald Liquid Glass"],
+    ["Light", "Dark", "Lavender"],
   );
   assert.equal(DEFAULT_THEME_MODE, "lavender");
   assert.equal(store().themeMode, "lavender");
   for (const { id } of THEME_MODES) assert.equal(isThemeMode(id), true);
-  for (const retired of ["blue", "system", "ocean"]) assert.equal(isThemeMode(retired), false);
+  for (const retired of ["blue", "system", "ocean", ...RETIRED_THEMES]) assert.equal(isThemeMode(retired), false);
   assert.equal(surfaceFor("light"), "white");
   assert.equal(surfaceFor("dark"), "black");
   assert.equal(surfaceFor("lavender"), "lavender");
@@ -46,17 +48,32 @@ test("Lavender is kept as it is: chosen, synced, painted before load, and read b
   assert.equal(after.themeMode, "lavender");
 });
 
-test("new palette modes persist and round-trip through the account snapshot", () => {
-  setActiveAccount("account-a");
-  for (const mode of ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"] as const) {
-    store().setThemeMode(mode);
-    assert.equal(surfaceFor(mode), mode);
-    assert.equal(legacyThemeMode(mode), mode);
-    assert.equal(readKey("upsc-chronicle-theme:account-a"), mode);
-    assert.equal(normalizeSnapshot(readCloudSnapshot()).themeMode, mode);
+test("the four retired themes open as Lavender, from the cloud, an upgrade or this device's own copy", async () => {
+  const migrate = useChronicle.persist.getOptions().migrate!;
+  for (const mode of RETIRED_THEMES) {
+    // Read anywhere, the value means the default and paints its surface.
+    assert.equal(legacyThemeMode(mode), "lavender", mode);
+    assert.equal(surfaceFor(mode as never), "lavender", mode);
+
+    // From another device, through the cloud.
+    assert.equal(normalizeSnapshot({ themeMode: mode as never }).themeMode, "lavender", mode);
     useChronicle.setState(blankChronicleState());
-    store().applyCloudSnapshot({ themeMode: mode });
-    assert.equal(store().themeMode, mode);
+    store().applyCloudSnapshot({ themeMode: mode as never });
+    assert.equal(store().themeMode, "lavender", mode);
+
+    // From a store saved by an older version.
+    const upgraded = migrate({ themeMode: mode, journal: [] }, 15) as unknown as Record<string, unknown>;
+    assert.equal(upgraded.themeMode, "lavender", mode);
+
+    // From this device's copy, saved by the version before this one: the
+    // store itself changes, so the picker and the next sync say Lavender.
+    setActiveAccount("account-a");
+    writeKey(
+      "upsc-chronicle-store:account-a",
+      JSON.stringify({ state: { ...blankChronicleState(), themeMode: mode }, version: STORE_VERSION }),
+    );
+    await useChronicle.persist.rehydrate();
+    assert.equal(store().themeMode, "lavender", mode);
   }
 });
 
