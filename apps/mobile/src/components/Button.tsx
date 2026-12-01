@@ -49,6 +49,12 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   iconAfter?: ComponentType<LucideProps>;
   /** Inside the top bar or a sheet header, where clear glass keeps its blur. */
   inShell?: boolean;
+  /** A height other than the size's, where the web sets one (`min-h-11` on Capture's buttons). */
+  height?: number;
+  /** The trailing icon's colour, where the web dims it (`text-paper/60`). */
+  iconAfterColor?: string;
+  /** The space between the icon and the label, where the web sets another than 8px (`gap-1.5`). */
+  gap?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -59,13 +65,16 @@ export function Button({
   icon: Icon,
   iconAfter: IconAfter,
   inShell = false,
+  height,
+  iconAfterColor,
+  gap,
   disabled,
   style,
   ...rest
 }: ButtonProps) {
   const t = useTheme();
   const press = usePressScale(0.97);
-  const dims = SIZES[size];
+  const dims = { ...SIZES[size], ...(height ? { height } : null) };
 
   let spec: MaterialSpec;
   let color: string;
@@ -95,12 +104,12 @@ export function Button({
       {...rest}
     >
       <Animated.View style={press.style}>
-        <Material spec={spec} radius={dims.height / 2} style={[styles.row, { height: dims.height, paddingHorizontal: dims.paddingX }]}>
+        <Material spec={spec} radius={dims.height / 2} style={[styles.row, { height: dims.height, paddingHorizontal: dims.paddingX }, gap !== undefined && { gap }]}>
           {Icon ? <Icon size={dims.icon} color={color} strokeWidth={2} /> : null}
           <Text variant={dims.role} color={color} numberOfLines={1}>
             {label}
           </Text>
-          {IconAfter ? <IconAfter size={dims.icon} color={color} strokeWidth={2} /> : null}
+          {IconAfter ? <IconAfter size={dims.icon} color={iconAfterColor ?? color} strokeWidth={2} /> : null}
         </Material>
       </Animated.View>
     </Pressable>

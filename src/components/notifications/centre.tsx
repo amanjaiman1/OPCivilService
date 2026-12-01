@@ -19,6 +19,8 @@ import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import {
   PRIORITY_LABEL,
+  bellCount,
+  inboxUrgent,
   type NoticeView,
   type Priority,
 } from "@/lib/notifications";
@@ -333,9 +335,7 @@ export function NotificationCentre({
    */
   const unread = mounted ? inbox.unread + teamUnread : 0;
   /** Anything critical or high changes the badge from informational to urgent. */
-  const urgent = inbox.items.some(
-    (i) => !i.read && (i.priority === "critical" || i.priority === "high"),
-  );
+  const urgent = inboxUrgent(inbox);
 
   return (
     <>
@@ -365,7 +365,7 @@ export function NotificationCentre({
               urgent ? "bg-danger text-ink" : "bg-accent text-accent-fg",
             )}
           >
-            {unread > 9 ? "9+" : unread}
+            {bellCount(unread)}
           </span>
         )}
       </button>

@@ -1,16 +1,17 @@
 /*
- * The app's first route. During milestone 05B only the design preview
- * exists, so development builds open it. The shell and Home replace this in
- * 05C; until then a non-development build has no screen to show and says so
- * plainly rather than pretending to be the product.
+ * The app's first route. Development and preview builds open Home with the
+ * demo's sample account. Sign-in comes later in 05C; until then a non-development
+ * build has no account to show and says so plainly rather than pretending
+ * to be the product.
  */
 import { Redirect } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Backdrop } from "~/components/Backdrop";
 import { Text } from "~/components/Text";
+import { PREVIEW_BUILD } from "~/dev/preview-data";
 
 export default function Index() {
-  if (__DEV__) return <Redirect href="/design" />;
+  if (PREVIEW_BUILD) return <Redirect href="/dashboard" />;
   return (
     <View style={styles.fill}>
       <Backdrop />

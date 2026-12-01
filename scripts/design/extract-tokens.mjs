@@ -261,6 +261,85 @@ function moduleRules(css, state, scope) {
 /** The dock's conditions: below 1024px and from it, each with reduced transparency. */
 const DOCK_CONDITIONS = { narrow: "phone", narrowReduced: "phoneReduced", wide: "wide", wideReduced: "wideReduced" };
 
+/* ── Component recipes written in globals.css ────────────────────── */
+
+/**
+ * The globals.css rules native components draw, by component. Custom
+ * properties set in any of a component's rules are visible to all of them,
+ * as an element's are to its pseudo-elements and children.
+ */
+export const RECIPES = {
+  flap: [".flap", ".flap::before", ".flap::after", ".flap-reel", ".flap-reel > span", ".flap-lead .flap-reel"],
+  progress: [".progress-disc", ".progress-track", ".progress-sheen::after"],
+  loadingDots: [".loading-dots", ".loading-dots > span"],
+  bootRing: [".boot-ring"],
+};
+
+/** The recipes' conditions: the phone below 640px, and the tablet from it. */
+const RECIPE_CONDITIONS = { phone: "phone", tablet: "tablet" };
+
+/**
+ * A globals.css selector for one theme. A `[data-surface]` or
+ * `[data-transparency]` ancestor, with or without `html`, is dropped when
+ * it matches and the rule skipped when it doesn't; `spec` counts it, so a
+ * theme's rule outranks the plain one, as in the browser.
+ */
+function themedSelector(raw, surface, reduced) {
+  const s = raw.trim();
+  const m = s.match(/^(?:html|:root)?((?:\[[^\]]+\])+)\s+(.+)$/);
+  if (!m) return { sel: s, spec: 0 };
+  let spec = 0;
+  for (const [, name, value] of m[1].matchAll(/\[([a-z-]+)(?:="([^"]*)")?\]/g)) {
+    if (name === "data-surface") { if (value !== undefined && value !== surface) return null; }
+    else if (name === "data-transparency") { if (!(value === "reduced" && reduced)) return null; }
+    else return null;
+    spec += 1;
+  }
+  return { sel: m[2].trim(), spec };
+}
+
+/** Each recipe's declarations for one theme and condition, resolved, by selector. */
+function recipeRules(css, state, htmlVars) {
+  const out = {};
+  for (const [name, wanted] of Object.entries(RECIPES)) {
+    const decls = [];
+    let order = 0;
+    css.walkRules((rule) => {
+      let layered = false;
+      for (let node = rule.parent; node && node.type !== "root"; node = node.parent) {
+        if (node.type !== "atrule") return;
+        if (node.name === "media") { if (!mediaMatches(node.params, state)) return; }
+        else if (node.name === "supports") { if (!supportsMatches(node.params, state)) return; }
+        else if (node.name === "layer") layered = true;
+        else return;
+      }
+      for (const raw of rule.selectors) {
+        const t = themedSelector(raw, state.surface, state.reduced);
+        if (!t || !wanted.includes(t.sel)) continue;
+        rule.each((node) => {
+          if (node.type !== "decl") return;
+          decls.push({ sel: t.sel, prop: node.prop, value: node.value, important: node.important ? 1 : 0, unlayered: layered ? 0 : 1, spec: t.spec, order: order++ });
+        });
+      }
+    });
+    decls.sort((a, b) => a.important - b.important || a.unlayered - b.unlayered || a.spec - b.spec || a.order - b.order);
+    const own = {};
+    for (const d of decls) if (d.prop.startsWith("--")) own[d.prop] = d.value.replace(/\s+/g, " ").trim();
+    const scope = { ...htmlVars, ...own };
+    const rules = {};
+    for (const d of decls) {
+      if (d.prop.startsWith("--")) continue;
+      const value = resolveCssValue(d.value.replace(/\s+/g, " ").trim(), scope);
+      if (value !== null) (rules[d.sel] ??= {})[d.prop] = value;
+    }
+    for (const sel of wanted) {
+      if (!rules[sel]) throw new Error(`globals.css has no rule for ${sel} (recipe "${name}")`);
+    }
+    out[name] = rules;
+  }
+  return out;
+}
+
 /* ── Tailwind and fonts ──────────────────────────────────────────── */
 
 async function tailwindTheme() {
@@ -299,6 +378,7 @@ export async function extractTokens() {
   const themes = {};
   const dock = {};
   const dockRules = {};
+  const recipes = {};
   const shadows = {};
   for (const [themeId, surface] of Object.entries(NATIVE_THEMES)) {
     themes[themeId] = {};
@@ -319,6 +399,11 @@ export async function extractTokens() {
       const scope = { ...htmlVariables(globals, state), ...dockOwnVars(dockCss, surface, state.width) };
       dockRules[themeId][name] = { dock: moduleRules(dockCss, state, scope), trigger: moduleRules(triggerCss, state, scope) };
     }
+    recipes[themeId] = {};
+    for (const [name, conditionName] of Object.entries(RECIPE_CONDITIONS)) {
+      const state = { ...CONDITIONS[conditionName], surface, themeId };
+      recipes[themeId][name] = recipeRules(globals, state, htmlVariables(globals, state));
+    }
     shadows[themeId] = Object.fromEntries(
       Object.entries(tw.boxShadow).map(([name, value]) => [name, resolveCssValue(value, phoneRaw)]),
     );
@@ -331,6 +416,7 @@ export async function extractTokens() {
     themes,
     dock,
     dockRules,
+    recipes,
     shadows,
     tailwind: {
       screens: tw.screens,

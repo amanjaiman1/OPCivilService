@@ -43,6 +43,7 @@ import {
   type HabitToday,
 } from "@/lib/habit-engine";
 import type { Habit, HabitSource } from "@/lib/types";
+import { HABIT_ICON_CHOICES, SOURCE_ICON_NAMES, habitIconName, type HabitIconName } from "@/lib/habit-icons";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -52,43 +53,41 @@ import { Progress } from "@/components/ui/progress";
    and the dashboard's "Today's habits".
    ════════════════════════════════════════════════════════════════ */
 
-/** The icons a habit can wear. */
-export const HABIT_ICONS: { id: string; icon: LucideIcon; label: string }[] = [
-  { id: "check", icon: CircleCheck, label: "Tick" },
-  { id: "book", icon: BookOpen, label: "Book" },
-  { id: "newspaper", icon: Newspaper, label: "Newspaper" },
-  { id: "pen", icon: PenLine, label: "Pen" },
-  { id: "repeat", icon: Repeat, label: "Revision" },
-  { id: "target", icon: Target, label: "Target" },
-  { id: "route", icon: Route, label: "Plan" },
-  { id: "moon", icon: Moon, label: "Moon" },
-  { id: "sunrise", icon: Sunrise, label: "Sunrise" },
-  { id: "dumbbell", icon: Dumbbell, label: "Exercise" },
-  { id: "footprints", icon: Footprints, label: "Walk" },
-  { id: "droplets", icon: Droplets, label: "Water" },
-  { id: "lotus", icon: Flower2, label: "Meditation" },
-  { id: "brain", icon: Brain, label: "Mind" },
-  { id: "heart", icon: HeartPulse, label: "Health" },
-  { id: "shield", icon: ShieldCheck, label: "Shield" },
-  { id: "smartphone", icon: Smartphone, label: "Phone" },
-  { id: "flame", icon: Flame, label: "Flame" },
-];
-
-const BY_ID = new Map(HABIT_ICONS.map((i) => [i.id, i.icon]));
-const SOURCE_ICON: Record<HabitSource, LucideIcon> = {
-  manual: CircleCheck,
-  journal: BookOpen,
-  life: HeartPulse,
-  revision: Repeat,
-  roadmap: Route,
+/** Lucide's component for each icon name in lib/habit-icons.ts, which the native app maps too. */
+const LUCIDE: Record<HabitIconName, LucideIcon> = {
+  CircleCheck,
+  BookOpen,
+  Newspaper,
+  PenLine,
+  Repeat,
+  Target,
+  Route,
+  Moon,
+  Sunrise,
+  Dumbbell,
+  Footprints,
+  Droplets,
+  Flower2,
+  Brain,
+  HeartPulse,
+  ShieldCheck,
+  Smartphone,
+  Flame,
 };
 
+/** The icons a habit can wear. */
+export const HABIT_ICONS: { id: string; icon: LucideIcon; label: string }[] = HABIT_ICON_CHOICES.map((c) => ({
+  id: c.id,
+  icon: LUCIDE[c.icon],
+  label: c.label,
+}));
+
 export function habitIcon(h: Pick<Habit, "icon" | "source">): LucideIcon {
-  return (h.icon && BY_ID.get(h.icon)) || SOURCE_ICON[h.source ?? "manual"] || CircleCheck;
+  return LUCIDE[habitIconName(h)];
 }
 
 export function sourceIcon(source: HabitSource): LucideIcon {
-  return SOURCE_ICON[source];
+  return LUCIDE[SOURCE_ICON_NAMES[source]];
 }
 
 /** The Habit Engine's view of this account's records, kept current. */

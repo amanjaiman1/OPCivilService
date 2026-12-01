@@ -12,8 +12,8 @@ import { IconButton } from "~/components/Button";
 import { Logo } from "~/components/Logo";
 import { Material } from "~/components/Material";
 import { Text } from "~/components/Text";
-import { accentFill, shellGlass } from "~/design/materials";
-import { rgb, v, wash } from "~/design/tokens";
+import { accentFill, clearGlass, shellGlass } from "~/design/materials";
+import { rgb, wash } from "~/design/tokens";
 import { useTheme } from "~/theme/ThemeProvider";
 
 /** The bar's height and the space above it (`h-14`, `pt-3`). */
@@ -121,14 +121,14 @@ export function TopBar({
             )
           }
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Account: ${account.name}. ${account.status}.`}
-          onPress={onOpenAccount}
-          style={({ pressed }) => [styles.account, pressed ? { backgroundColor: v(t, "--nav-hover") } : null]}
-        >
-          <Avatar name={account.name} size="sm" />
-          <View style={[styles.statusDot, { backgroundColor: dot, boxShadow: ring } as ViewStyle]} />
+        {/* A round button with no fill of its own, so the web draws it in clear glass (globals.css, "Quiet icon buttons"). */}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Account: ${account.name}. ${account.status}.`} onPress={onOpenAccount}>
+          {({ pressed }) => (
+            <Material spec={clearGlass(t, { inShell: true, lit: pressed })} radius={20} style={styles.account}>
+              <Avatar name={account.name} size="sm" />
+              <View style={[styles.statusDot, { backgroundColor: dot, boxShadow: ring } as ViewStyle]} />
+            </Material>
+          )}
         </Pressable>
       </Material>
     </View>
@@ -142,7 +142,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   guide: { width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   tourDot: { position: "absolute", top: 5, right: 5, width: 8, height: 8, borderRadius: 4 },
-  count: { position: "absolute", top: 4, right: 4, height: 16, minWidth: 16, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  // `h-4 min-w-4 rounded-full px-1`.
+  count: { position: "absolute", top: 4, right: 4, height: 16, minWidth: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
   account: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   statusDot: { position: "absolute", bottom: 4, right: 4, width: 10, height: 10, borderRadius: 5 },
 });

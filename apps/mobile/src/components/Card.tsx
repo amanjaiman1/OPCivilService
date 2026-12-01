@@ -1,13 +1,15 @@
 /*
  * The web's Card (src/components/ui/card.tsx: `rounded-2xl border
- * border-line bg-card shadow-soft`) and Panel (ui/panel.tsx: a card with
- * `p-5`, an optional icon tile, eyebrow, title, description and action).
+ * border-line bg-card shadow-soft`), Panel (ui/panel.tsx: a card with
+ * `p-5`, an optional icon tile, eyebrow, title, description and action),
+ * PanelLink (the quiet "Full view ›" in a panel's header) and MetricCard
+ * (a headline number).
  */
 import { type ComponentType, type ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import type { LucideProps } from "lucide-react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { ChevronRight, type LucideProps } from "lucide-react-native";
 import { panel, type Depth } from "~/design/materials";
-import { accentText, rgb } from "~/design/tokens";
+import { accentText, paper, rgb, v } from "~/design/tokens";
 import { useTheme } from "~/theme/ThemeProvider";
 import { Material } from "./Material";
 import { Text } from "./Text";
@@ -35,7 +37,8 @@ export interface PanelProps {
 
 export function Panel({ title, eyebrow, description, icon: Icon, action, children, style }: PanelProps) {
   const t = useTheme();
-  const hasHeader = Boolean(title || eyebrow || description || Icon || action);
+  // As on the web: a header only with a title, an eyebrow or an action.
+  const hasHeader = Boolean(title || eyebrow || action);
   return (
     <Card style={[styles.panel, style]}>
       {hasHeader ? (
@@ -64,10 +67,106 @@ export function Panel({ title, eyebrow, description, icon: Icon, action, childre
               ) : null}
             </View>
           </View>
-          {action ? <View>{action}</View> : null}
+          {action ? <View style={styles.action}>{action}</View> : null}
         </View>
       ) : null}
       {children}
+    </Card>
+  );
+}
+
+/** The quiet "Full view ›" link in a panel's header: `px-2 py-1 text-[0.75rem] font-medium text-paper/65`. */
+export function PanelLink({ label, onPress }: { label: string; onPress?: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
+      {({ pressed }) => (
+        <View style={[styles.panelLink, pressed && { backgroundColor: v(t, "--nav-hover") }]}>
+          <Text size={12} weight={500} leading={1.5} color={pressed ? paper(t) : paper(t, 0.65)}>
+            {label}
+          </Text>
+          <ChevronRight size={14} color={pressed ? paper(t) : paper(t, 0.65)} strokeWidth={2} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+export type DeltaTone = "up" | "down" | "neutral";
+
+export interface MetricCardProps {
+  label: string;
+  value: string | number;
+  unit?: string;
+  hint?: string;
+  icon?: ComponentType<LucideProps>;
+  /** A sparkline or similar. On a phone the figure gets the width, so it shows from 640px, as on the web. */
+  chart?: ReactNode;
+  delta?: { text: string; tone: DeltaTone; label?: string };
+  /** The whole card opens a page. */
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function MetricCard({ label, value, unit, hint, icon: Icon, chart, delta, onPress, style }: MetricCardProps) {
+  const t = useTheme();
+  const deltaColour = delta?.tone === "up" ? rgb(t, "--positive") : delta?.tone === "down" ? rgb(t, "--danger") : paper(t, 0.6);
+  const body = (
+    <>
+      <View style={styles.metricTop}>
+        <View style={styles.eyebrowRow}>
+          {Icon ? <Icon size={14} color={accentText(t)} strokeWidth={2} /> : null}
+          <Text variant="eyebrow" numberOfLines={1} style={styles.shrink}>
+            {label}
+          </Text>
+        </View>
+        {chart && t.layout !== "phone" ? <View style={styles.chart}>{chart}</View> : null}
+      </View>
+      <View style={styles.metricBottom}>
+        <View style={styles.valueRow}>
+          <Text variant="metricValue" tabular>
+            {value}
+          </Text>
+          {/* `leading-none` on the figure carries to its unit. */}
+          {unit ? (
+            <Text variant="metricUnit" leading={1}>
+              {unit}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.hintRow}>
+          {hint ? (
+            <Text size={12} leading={1.5} alpha={0.6} numberOfLines={1} style={styles.shrink}>
+              {hint}
+            </Text>
+          ) : (
+            <View />
+          )}
+          {delta ? (
+            <Text
+              size={12}
+              leading={1.5}
+              weight={600}
+              tabular
+              color={deltaColour}
+              accessibilityLabel={delta.label ? `${delta.text} ${delta.label}` : delta.text}
+            >
+              {delta.text}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </>
+  );
+  return (
+    <Card style={[styles.metric, style]}>
+      {onPress ? (
+        <Pressable accessibilityRole="link" onPress={onPress} style={styles.fill}>
+          {body}
+        </Pressable>
+      ) : (
+        body
+      )}
     </Card>
   );
 }
@@ -78,8 +177,19 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 16 },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 12, flexShrink: 1, minWidth: 0 },
   headingText: { flexShrink: 1, minWidth: 0 },
+  action: { flexShrink: 0 },
   // `rounded-xl`, which the web's Tailwind config sets to 1rem.
   iconTile: { width: 36, height: 36, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   eyebrowGap: { marginBottom: 4 },
   description: { marginTop: 2 },
+  panelLink: { flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  metric: { padding: 20 },
+  fill: { flex: 1 },
+  metricTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
+  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
+  shrink: { flexShrink: 1, minWidth: 0 },
+  chart: { marginRight: -4, marginTop: -4, flexShrink: 0 },
+  metricBottom: { marginTop: "auto", paddingTop: 16 },
+  valueRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },
+  hintRow: { marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
 });

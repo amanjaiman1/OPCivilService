@@ -65,7 +65,7 @@ export function ThemeProvider({
     const reducedTransparency = reduceTransparency || deviceTransparency;
     const condition = tokenCondition(layout, reducedTransparency, CAN_BLUR);
     return {
-      ...tokensFor(theme, condition, layout === "wide"),
+      ...tokensFor(theme, condition, layout === "wide", layout !== "phone"),
       layout,
       reducedTransparency,
       reducedMotion,

@@ -16,6 +16,9 @@ export type ThemeVars = Readonly<Record<string, string>>;
 /** A CSS module's declarations for one theme, by selector, resolved. */
 export type RuleSet = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
+/** The component recipes written in globals.css (the flap board, the ring's disc, the loaders), by component. */
+export type Recipes = Readonly<Record<"flap" | "progress" | "loadingDots" | "bootRing", RuleSet>>;
+
 export interface Tokens {
   theme: NativeTheme;
   condition: TokenCondition;
@@ -23,10 +26,12 @@ export interface Tokens {
   dock: Readonly<Record<string, string>>;
   /** What bottom-nav.module.css and capture-trigger.module.css paint for this theme. */
   dockRules: { dock: RuleSet; trigger: RuleSet };
+  /** What globals.css paints for the components that keep their look there. */
+  recipes: Recipes;
   shadows: Readonly<Record<string, string | null>>;
 }
 
-export function tokensFor(theme: NativeTheme, condition: TokenCondition, wide: boolean): Tokens {
+export function tokensFor(theme: NativeTheme, condition: TokenCondition, wide: boolean, tablet = wide): Tokens {
   const reduced = condition.endsWith("Reduced");
   const dockCondition = wide ? (reduced ? "wideReduced" : "wide") : reduced ? "narrowReduced" : "narrow";
   return {
@@ -35,6 +40,7 @@ export function tokensFor(theme: NativeTheme, condition: TokenCondition, wide: b
     vars: DESIGN_TOKENS.themes[theme][condition] as ThemeVars,
     dock: DESIGN_TOKENS.dock[theme][wide ? "wide" : "narrow"],
     dockRules: DESIGN_TOKENS.dockRules[theme][dockCondition] as Tokens["dockRules"],
+    recipes: DESIGN_TOKENS.recipes[theme][tablet ? "tablet" : "phone"] as Recipes,
     shadows: DESIGN_TOKENS.shadows[theme],
   };
 }

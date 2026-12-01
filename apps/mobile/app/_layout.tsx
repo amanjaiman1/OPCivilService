@@ -7,7 +7,7 @@
 import "react-native-url-polyfill/auto";
 import { useEffect } from "react";
 import { StyleSheet } from "react-native";
-import { Stack } from "expo-router";
+import { DefaultTheme, Slot, ThemeProvider as NavigationTheme } from "expo-router";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -18,6 +18,13 @@ import { AppearanceProvider } from "~/theme/AppearanceProvider";
 import { useTheme } from "~/theme/ThemeProvider";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/**
+ * The navigator paints nothing of its own: pages stand on the theme's
+ * backdrop, which the shell draws behind them, as the web's pages stand on
+ * `.app-backdrop`. React Navigation's default would paint a grey sheet.
+ */
+const NAVIGATION_THEME = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: "transparent", card: "transparent" } };
 
 function ThemedStatusBar() {
   const { theme } = useTheme();
@@ -38,7 +45,11 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <AppearanceProvider>
           <ThemedStatusBar />
-          <Stack screenOptions={{ headerShown: false, contentStyle: styles.transparent, animation: "fade" }} />
+          {/* One navigator, the shell's (app/(app)/_layout.tsx): a stack here
+              would push a fresh shell, and a fresh account, on every link. */}
+          <NavigationTheme value={NAVIGATION_THEME}>
+            <Slot />
+          </NavigationTheme>
         </AppearanceProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -47,5 +58,4 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  transparent: { backgroundColor: "transparent" },
 });

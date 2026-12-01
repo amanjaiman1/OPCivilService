@@ -21,24 +21,30 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useChronicle } from "@/lib/store";
-import {
-  avgMood,
-  buildHeatmap,
-  currentStreak,
-  hoursBySubject,
-  isAccomplished,
-  lastNDaysHours,
-  longestStreak,
-  mockSeries,
-  studyDays,
-  todayEntry,
-  totalHours,
-} from "@/lib/selectors";
-import { daysBetween, formatDate, formatHours, relativeDay, toISODate, weekday } from "@/lib/utils";
+import { formatDate, formatHours, relativeDay, toISODate } from "@/lib/utils";
 import { useMounted, useToday } from "@/lib/hooks";
-import { activePlans, planName } from "@/lib/roadmap";
-import { byUrgency, computeGoalProgress, type GoalData } from "@/lib/goals";
-import { buildRecommendations, visibleRecommendations } from "@/lib/coach";
+import { planName } from "@/lib/roadmap";
+import type { GoalData } from "@/lib/goals";
+import {
+  GOAL_HEALTH,
+  MOOD_LABELS,
+  activityFigures,
+  activityStats,
+  coachIdleLine,
+  coachTop,
+  focusFigures,
+  goalProgressLine,
+  goalTone,
+  goalsFigures,
+  greetingFor,
+  metricFigures,
+  mockFigures,
+  moodHint,
+  revisionFigures,
+  todayFigures,
+  trendFigures,
+  welcomeFigures,
+} from "@/lib/home";
 import { Card } from "@/components/ui/card";
 import { Panel, PanelLink, MetricCard } from "@/components/ui/panel";
 import { Avatar } from "@/components/ui/avatar";
@@ -51,26 +57,7 @@ import { Sparkline } from "@/components/charts/sparkline";
 import { ExamCountdown } from "./exam-countdown";
 import { cn } from "@/lib/utils";
 
-const MOOD = ["", "Drained", "Low", "Steady", "Good", "In flow"];
-const QUOTES = [
-  "Discipline is choosing between what you want now and what you want most.",
-  "The scoreboard is quiet on the days that matter most.",
-  "Slow is smooth, smooth is fast.",
-  "You are not behind. You are exactly one focused day ahead of yesterday.",
-  "Revision is where the exam is actually won.",
-  "Show up. The mood will follow the motion.",
-];
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 5) return "Burning the midnight oil";
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  if (h < 21) return "Good evening";
-  return "Good night";
-}
-
-const round1 = (n: number) => Math.round(n * 10) / 10;
+/* Every figure on Home comes from lib/home.ts, which the native Home reads too. */
 
 /* ── Welcome ──────────────────────────────────────────────────── */
 
@@ -83,13 +70,7 @@ export function WelcomePanel({ className }: { className?: string }) {
   const profile = useChronicle((s) => s.profile);
   const mounted = useMounted();
   const now = new Date();
-  const today = toISODate(now);
-  const daysLeft = daysBetween(today, profile.examDate);
-  const journeyDay = Math.max(1, daysBetween(profile.startDate, today));
-  const firstName = profile.name.split(" ")[0] || "there";
-  const quote = QUOTES[journeyDay % QUOTES.length];
-  const elapsed =
-    journeyDay + daysLeft > 0 ? Math.max(0, Math.min(100, (journeyDay / (journeyDay + Math.max(0, daysLeft))) * 100)) : 0;
+  const { daysLeft, journeyDay, firstName, quote, elapsed } = welcomeFigures(profile, now);
 
   return (
     <Card className={cn("relative isolate overflow-hidden p-6 sm:p-7", className)}>
@@ -123,7 +104,7 @@ export function WelcomePanel({ className }: { className?: string }) {
 
         <h1 className="mt-5 text-xs font-semibold text-paper/65">Home</h1>
         <p className="mt-1 text-[1.7rem] font-semibold leading-[1.15] tracking-[-0.035em] text-paper sm:text-[2rem]">
-          {greeting()}, {firstName}.
+          {greetingFor(now.getHours())}, {firstName}.
         </p>
         <p className="mt-1.5 text-[0.88rem] text-paper/65">
           Day <span className="tabular font-semibold text-paper">{journeyDay}</span> of your preparation for{" "}
@@ -184,30 +165,7 @@ function DayDots({ days }: { days: { date: string; hours: number }[] }) {
  */
 export function MetricGrid({ className }: { className?: string }) {
   const journal = useChronicle((s) => s.journal);
-  const m = useMemo(() => {
-    const days14 = lastNDaysHours(journal, 14);
-    const last7 = round1(days14.slice(7).reduce((a, d) => a + d.hours, 0));
-    const prev7 = round1(days14.slice(0, 7).reduce((a, d) => a + d.hours, 0));
-    const active30 = lastNDaysHours(journal, 30).filter((d) => d.hours > 0).length;
-    const since = days14[0]?.date ?? "";
-    const moods = journal
-      .filter((e) => e.date >= since && e.totalHours > 0 && e.mood > 0)
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((e) => e.mood);
-    const change = prev7 > 0 ? Math.round(((last7 - prev7) / prev7) * 100) : null;
-    return {
-      days14,
-      last7,
-      change,
-      active30,
-      moods,
-      streak: currentStreak(journal),
-      longest: longestStreak(journal),
-      total: totalHours(journal),
-      days: studyDays(journal),
-      mood: avgMood(journal, 14),
-    };
-  }, [journal]);
+  const m = useMemo(() => metricFigures(journal, new Date()), [journal]);
 
   return (
     <div className={cn("grid grid-cols-2 gap-3 sm:gap-4 xl:gap-5", className)}>
@@ -251,7 +209,7 @@ export function MetricGrid({ className }: { className?: string }) {
         icon={Smile}
         value={m.mood ? m.mood : "—"}
         unit={m.mood ? "/ 5" : undefined}
-        hint={m.mood ? `${MOOD[Math.round(m.mood)]}, last 14 days` : "Nothing logged in 14 days"}
+        hint={moodHint(m.mood)}
         chart={m.moods.length >= 2 ? <Sparkline values={m.moods} width={96} height={34} label="Mood, last 14 days" /> : undefined}
       />
     </div>
@@ -262,11 +220,7 @@ export function MetricGrid({ className }: { className?: string }) {
 
 export function ActivityPanel({ className }: { className?: string }) {
   const journal = useChronicle((s) => s.journal);
-  const cells = useMemo(() => buildHeatmap(journal, 364), [journal]);
-  const yearHours = Math.round(cells.reduce((a, c) => a + c.hours, 0));
-  const activeDays = cells.filter((c) => c.hours > 0).length;
-  const longest = longestStreak(journal);
-  const perActive = activeDays ? round1(yearHours / activeDays) : 0;
+  const activity = useMemo(() => activityFigures(journal, new Date()), [journal]);
 
   return (
     <Panel
@@ -275,14 +229,9 @@ export function ActivityPanel({ className }: { className?: string }) {
       title="A year of preparation, day by day"
       action={<PanelLink href="/heatmap">Full view</PanelLink>}
     >
-      <Heatmap cells={cells} label="Study hours by day" />
+      <Heatmap cells={activity.cells} label="Study hours by day" />
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { k: "Hours this year", v: `${yearHours}h` },
-          { k: "Active days", v: activeDays },
-          { k: "Per active day", v: perActive ? formatHours(perActive) : "—" },
-          { k: "Longest streak", v: `${longest} ${longest === 1 ? "day" : "days"}` },
-        ].map((s) => (
+        {activityStats(activity).map((s) => (
           <div key={s.k} className="inset-panel px-3.5 py-3">
             <dt className="text-[0.7rem] text-paper/60">{s.k}</dt>
             <dd className="tabular mt-1 text-[1.05rem] font-semibold tracking-[-0.02em] text-paper">{s.v}</dd>
@@ -303,23 +252,11 @@ export function TodayPanel({ className }: { className?: string }) {
   const plans = useChronicle((s) => s.plans);
   const mounted = useMounted();
   const today = useToday();
-  const entry = todayEntry(journal);
-  const done = mounted && isAccomplished(accomplished, today);
-  const name = (id: string) => subjects.find((s) => s.id === id)?.name ?? id;
-  const hours = entry?.totalHours ?? 0;
-  const pct = target > 0 ? Math.min(100, (hours / target) * 100) : 0;
   // Planned for today in the Roadmap, still open: real items, linked to their plan.
-  const planned = useMemo(
-    () =>
-      activePlans(plans)
-        .flatMap((p) =>
-          (p.items ?? [])
-            .filter((i) => i.kind === "activity" && i.targetDate === today && (i.status === "notStarted" || i.status === "inProgress"))
-            .map((i) => ({ plan: p, item: i })),
-        )
-        .slice(0, 3),
-    [plans, today],
-  );
+  const figures = useMemo(() => todayFigures({ journal, accomplished, target, plans }, today), [journal, accomplished, target, plans, today]);
+  const { entry, hours, pct, planned } = figures;
+  const done = mounted && figures.done;
+  const name = (id: string) => subjects.find((s) => s.id === id)?.name ?? id;
 
   return (
     <Panel
@@ -359,7 +296,7 @@ export function TodayPanel({ className }: { className?: string }) {
 
         {entry && (
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {entry.mood > 0 && <Badge>Mood: {MOOD[entry.mood]}</Badge>}
+            {entry.mood > 0 && <Badge>Mood: {MOOD_LABELS[entry.mood]}</Badge>}
             {entry.focus > 0 && <Badge>Focus {entry.focus}/5</Badge>}
           </div>
         )}
@@ -407,13 +344,7 @@ export function TodayPanel({ className }: { className?: string }) {
 export function TrendPanel({ className }: { className?: string }) {
   const journal = useChronicle((s) => s.journal);
   const target = useChronicle((s) => s.profile.dailyHourTarget);
-  const days = lastNDaysHours(journal, 14);
-  const total = round1(days.reduce((a, d) => a + d.hours, 0));
-  const data = days.map((d) => ({
-    label: weekday(d.date).slice(0, 1),
-    value: round1(d.hours),
-    sublabel: formatDate(d.date),
-  }));
+  const { total, average, data } = trendFigures(journal, new Date());
 
   return (
     <Panel
@@ -425,7 +356,7 @@ export function TrendPanel({ className }: { className?: string }) {
     >
       <p className="tabular -mt-1 mb-4 text-[0.78rem] text-paper/65">
         <span className="font-semibold text-paper">{formatHours(total)}</span> in total,{" "}
-        <span className="font-semibold text-paper">{formatHours(round1(total / 14))}</span> a day on average
+        <span className="font-semibold text-paper">{formatHours(average)}</span> a day on average
       </p>
       <BarChart data={data} target={target || undefined} formatValue={(v) => `${v}h`} height={150} />
     </Panel>
@@ -435,11 +366,7 @@ export function TrendPanel({ className }: { className?: string }) {
 export function FocusPanel({ className }: { className?: string }) {
   const journal = useChronicle((s) => s.journal);
   const subjects = useChronicle((s) => s.subjects);
-  const data = hoursBySubject(journal, subjects, 30)
-    .filter((s) => s.hours > 0)
-    .slice(0, 6)
-    .map((s) => ({ label: s.name, value: s.hours }));
-  const total = Math.round(data.reduce((a, s) => a + s.value, 0));
+  const { data, total } = focusFigures(journal, subjects, new Date());
 
   return (
     <Panel
@@ -464,17 +391,15 @@ export function RevisionPanel({ className }: { className?: string }) {
   const revisions = useChronicle((s) => s.revisions);
   const subjects = useChronicle((s) => s.subjects);
   const today = useToday();
-  const dueAll = revisions.filter((r) => r.nextDue <= today);
-  const overdue = dueAll.filter((r) => r.nextDue < today).length;
-  const due = [...dueAll].sort((a, b) => a.nextDue.localeCompare(b.nextDue)).slice(0, 4);
+  const { due, title, description } = revisionFigures(revisions, today);
   const name = (id: string) => subjects.find((s) => s.id === id)?.name ?? id;
 
   return (
     <Panel
       className={className}
       eyebrow="Revision"
-      title={dueAll.length ? `${dueAll.length} due` : "All caught up"}
-      description={overdue ? `${overdue} overdue` : dueAll.length ? "Due today" : "Nothing due today"}
+      title={title}
+      description={description}
       icon={Repeat}
       action={<PanelLink href="/revision">Queue</PanelLink>}
     >
@@ -506,30 +431,14 @@ export function RevisionPanel({ className }: { className?: string }) {
 
 export function MockPanel({ className }: { className?: string }) {
   const mocks = useChronicle((s) => s.mocks);
-  const stats = useMemo(() => {
-    const prelims = mockSeries(mocks, "Prelims GS");
-    const series = prelims.length ? prelims : mockSeries(mocks);
-    const type = prelims.length ? "Prelims GS" : null;
-    const latest = series[series.length - 1];
-    const prev = series[series.length - 2];
-    const best = series.reduce((b, s) => Math.max(b, s.pct), 0);
-    const avg = series.length ? Math.round(series.reduce((a, s) => a + s.pct, 0) / series.length) : 0;
-    // The weakest section of the latest mock, by share of marks: a real
-    // improvement area, from what was recorded.
-    const latestMock = latest ? [...mocks].sort((a, b) => a.date.localeCompare(b.date)).filter((m) => (type ? m.type === type : true)).at(-1) : undefined;
-    const weakest = latestMock?.sections
-      ?.filter((s) => s.max > 0)
-      .map((s) => ({ name: s.name, pct: Math.round((s.score / s.max) * 100) }))
-      .sort((a, b) => a.pct - b.pct)[0];
-    return { series, type, latest, prev, best, avg, weakest, areas: latestMock?.weakAreas ?? [] };
-  }, [mocks]);
-  const delta = stats.latest && stats.prev ? stats.latest.pct - stats.prev.pct : null;
+  const stats = useMemo(() => mockFigures(mocks), [mocks]);
+  const delta = stats.delta;
 
   return (
     <Panel
       className={className}
       eyebrow="Mock performance"
-      title={stats.type ? "Prelims GS" : stats.series.length ? "All mocks" : "No mocks yet"}
+      title={stats.title}
       icon={TrendingUp}
       action={<PanelLink href="/mocks">Analytics</PanelLink>}
     >
@@ -597,14 +506,6 @@ export function MockPanel({ className }: { className?: string }) {
 
 /* ── Goals ────────────────────────────────────────────────────── */
 
-const HEALTH: Record<string, { label: string; tone: "positive" | "warning" | "danger" | "default" }> = {
-  achieved: { label: "Achieved", tone: "positive" },
-  onTrack: { label: "On track", tone: "positive" },
-  atRisk: { label: "At risk", tone: "warning" },
-  behind: { label: "Behind", tone: "danger" },
-  missed: { label: "Missed", tone: "danger" },
-};
-
 export function GoalsPanel({ className }: { className?: string }) {
   const goals = useChronicle((s) => s.goals);
   const journal = useChronicle((s) => s.journal);
@@ -621,22 +522,16 @@ export function GoalsPanel({ className }: { className?: string }) {
    * Progress is computed the same way the Goals page computes it, from the same
    * module, so the two pages never disagree.
    */
-  const active = useMemo(() => {
+  const { active, title } = useMemo(() => {
     const data: GoalData = { journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog };
-    return goals
-      .filter((g) => g.status === "Active")
-      .map((g) => computeGoalProgress(g, data))
-      .filter((p) => p.target != null)
-      .sort(byUrgency) // whatever is slipping earns the space
-      .slice(0, 4);
+    return goalsFigures(goals, data, toISODate(new Date()));
   }, [goals, journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog]);
-  const activeCount = goals.filter((g) => g.status === "Active").length;
 
   return (
     <Panel
       className={className}
       eyebrow="Short Term Goals"
-      title={activeCount ? `${activeCount} in motion` : "No active goals"}
+      title={title}
       icon={Target}
       action={<PanelLink href="/goals">All goals</PanelLink>}
     >
@@ -648,7 +543,7 @@ export function GoalsPanel({ className }: { className?: string }) {
       ) : (
         <ul className="space-y-4">
           {active.map((p) => {
-            const h = HEALTH[p.health];
+            const h = GOAL_HEALTH[p.health];
             return (
               <li key={p.goal.id}>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -661,20 +556,9 @@ export function GoalsPanel({ className }: { className?: string }) {
                   value={p.pct ?? 0}
                   className="h-2"
                   label={`${p.goal.title}: ${p.pct ?? 0}% of target`}
-                  tone={
-                    p.health === "achieved" || p.health === "onTrack"
-                      ? "positive"
-                      : p.health === "behind" || p.health === "missed"
-                        ? "danger"
-                        : p.health === "atRisk"
-                          ? "warning"
-                          : "accent"
-                  }
+                  tone={goalTone(p.health)}
                 />
-                <p className="tabular mt-1 text-[0.7rem] text-paper/60">
-                  {p.current ?? 0} of {p.target} {p.goal.unit || p.metric.unit}
-                  {p.pct != null && ` · ${Math.round(p.pct)}%`}
-                </p>
+                <p className="tabular mt-1 text-[0.7rem] text-paper/60">{goalProgressLine(p)}</p>
               </li>
             );
           })}
@@ -705,10 +589,10 @@ export function CoachNudge({ className }: { className?: string }) {
   const currentAffairs = useChronicle((s) => s.currentAffairs);
   const mistakes = useChronicle((s) => s.mistakes);
   const log = useChronicle((s) => s.coach);
-  const top = useMemo(() => {
-    const recs = buildRecommendations({ profile, journal, subjects, revisions, plans, habits, goals, mocks, lifeLog, books, currentAffairs, mistakes });
-    return visibleRecommendations(recs, log).shown[0] ?? null;
-  }, [profile, journal, subjects, revisions, plans, habits, goals, mocks, lifeLog, books, currentAffairs, mistakes, log]);
+  const top = useMemo(
+    () => coachTop({ profile, journal, subjects, revisions, plans, habits, goals, mocks, lifeLog, books, currentAffairs, mistakes }, log, toISODate(new Date())),
+    [profile, journal, subjects, revisions, plans, habits, goals, mocks, lifeLog, books, currentAffairs, mistakes, log],
+  );
 
   return (
     <Card className={cn("relative overflow-hidden p-5 sm:p-6", className)}>
@@ -727,11 +611,7 @@ export function CoachNudge({ className }: { className?: string }) {
             {top.evidence[0] && <p className="mt-2 text-[0.74rem] leading-relaxed text-paper/55">{top.evidence[0].text}</p>}
           </>
         ) : (
-          <p className="mt-4 text-[0.9rem] leading-relaxed text-paper/80">
-            {journal.length
-              ? "Nothing pressing in your records today. The plan, the revision queue and your habits are in hand."
-              : "Log a few days and the coach starts suggesting what to do next, with the records behind each suggestion."}
-          </p>
+          <p className="mt-4 text-[0.9rem] leading-relaxed text-paper/80">{coachIdleLine(journal.length > 0)}</p>
         )}
         <div className="mt-auto flex flex-wrap gap-2 pt-5">
           {top && (

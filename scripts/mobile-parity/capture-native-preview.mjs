@@ -9,8 +9,9 @@
  * screenshots (docs/mobile-revised/DEVICE_VERIFICATION.md). Every image is
  * written under evidence/native-web-preview/ and named as a preview.
  *
- * Needs the web export of the app:
- *   (cd apps/mobile && npx expo export --platform web --output-dir dist/web)
+ * Needs a preview web export of the app (the preview pages exist only in
+ * development and preview builds):
+ *   (cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web)
  * Then:
  *   node scripts/mobile-parity/capture-native-preview.mjs [--routes /design]
  */
@@ -34,7 +35,7 @@ const THEMES = ["Lavender", "Light", "Dark"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".ttf": "font/ttf", ".ico": "image/x-icon" };
 
 if (!existsSync(join(DIST, "index.html"))) {
-  console.error("No web export found. Run: (cd apps/mobile && npx expo export --platform web --output-dir dist/web)");
+  console.error("No web export found. Run: (cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web)");
   process.exit(1);
 }
 
@@ -52,14 +53,38 @@ try {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage();
+  // iOS and Android kern text as the web app's `text-rendering:
+  // optimizeLegibility` does; Chromium leaves small text unkerned.
+  await context.addInitScript(() => {
+    const hide = () => {
+      if (document.getElementById("preview-text-rendering")) return;
+      const style = document.createElement("style");
+      style.id = "preview-text-rendering";
+      style.textContent = "html { text-rendering: optimizeLegibility; }";
+      document.head.appendChild(style);
+    };
+    if (document.head) hide();
+    else document.addEventListener("DOMContentLoaded", hide);
+  });
   for (const route of ROUTES) {
     await page.goto(`http://localhost:${PORT}${route}`);
     await page.waitForTimeout(1500);
     for (const theme of THEMES) {
+      // The theme buttons are on /design. Other pages are reached from there
+      // inside the app, so the sample account and the theme stay in memory.
+      if (route !== "/design") {
+        await page.goto(`http://localhost:${PORT}/design`);
+        await page.waitForTimeout(1500);
+      }
       const button = page.getByRole("button", { name: theme, exact: true });
       if (await button.count()) {
         await button.first().click();
         await page.waitForTimeout(600);
+      }
+      if (route === "/dashboard") {
+        await page.getByRole("link", { name: "Home", exact: true }).last().click();
+        // The board rolls for 1.5s after its 240ms stagger.
+        await page.waitForTimeout(2500);
       }
       // The screen scrolls inside a ScrollView, so capture it screen by screen.
       const scroller = await page.evaluateHandle(() => {

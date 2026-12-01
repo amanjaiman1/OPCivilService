@@ -1,15 +1,13 @@
 /*
  * The account's appearance settings: its saved theme and its Reduce
- * transparency switch, both synced with the web.
- *
- * Until the shared store is connected (milestone 05C), this holds them in
- * memory, starting from the web's default (Lavender), so the design
- * preview can switch them. The theme it holds is passed to ThemeProvider
- * exactly as stored; values older versions saved are read there as the
- * web reads them.
+ * transparency switch, read from and written to the shared store
+ * (lib/store.ts), so they sync with the web like every other setting. The
+ * theme is passed to ThemeProvider exactly as stored; values older versions
+ * saved are read there as the web reads them, and the store itself writes
+ * the corrected value back when it loads an account.
  */
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { DEFAULT_THEME_MODE } from "@/lib/theme";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { useChronicle } from "@/lib/store";
 import type { ThemeMode } from "@/lib/types";
 import { ThemeProvider } from "./ThemeProvider";
 
@@ -23,12 +21,17 @@ interface Appearance {
 const AppearanceContext = createContext<Appearance | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
-  const [themeMode, setThemeMode] = useState<ThemeMode | string>(DEFAULT_THEME_MODE);
-  const [reduceTransparency, setReduceTransparency] = useState(false);
-  const value = useMemo(() => ({ themeMode, reduceTransparency, setThemeMode, setReduceTransparency }), [themeMode, reduceTransparency]);
+  const themeMode = useChronicle((s) => s.themeMode);
+  const reduceTransparency = useChronicle((s) => s.reduceTransparency);
+  const setThemeMode = useChronicle((s) => s.setThemeMode);
+  const setReduceTransparency = useChronicle((s) => s.setReduceTransparency);
+  const value = useMemo(
+    () => ({ themeMode, reduceTransparency: reduceTransparency === true, setThemeMode, setReduceTransparency }),
+    [themeMode, reduceTransparency, setThemeMode, setReduceTransparency],
+  );
   return (
     <AppearanceContext.Provider value={value}>
-      <ThemeProvider savedTheme={themeMode} reduceTransparency={reduceTransparency}>
+      <ThemeProvider savedTheme={themeMode} reduceTransparency={reduceTransparency === true}>
         {children}
       </ThemeProvider>
     </AppearanceContext.Provider>

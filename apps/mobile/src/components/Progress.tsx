@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { MOTION } from "@/lib/design/motion";
-import { paper, rgb, type Tokens } from "~/design/tokens";
+import { paper, rgb, rule, type Tokens } from "~/design/tokens";
 import { useTheme } from "~/theme/ThemeProvider";
 
 export type ProgressTone = "accent" | "positive" | "warning" | "danger" | "neutral";
@@ -75,7 +75,7 @@ export function Progress({ value, tone = "accent", label, valueText, decorative 
   return (
     <View
       onLayout={onLayout}
-      style={[styles.track, { height, borderRadius: height / 2, backgroundColor: paper(t, 0.1), boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.08)" } as ViewStyle, style]}
+      style={[styles.track, { height, borderRadius: height / 2, backgroundColor: paper(t, 0.1), boxShadow: rule(t.recipes.progress, ".progress-track", "box-shadow") } as ViewStyle, style]}
       {...(decorative
         ? { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const }
         : {
@@ -98,7 +98,7 @@ export function Progress({ value, tone = "accent", label, valueText, decorative 
             <Animated.View
               style={[
                 StyleSheet.absoluteFill,
-                { backgroundImage: "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)" } as ViewStyle,
+                { backgroundImage: rule(t.recipes.progress, ".progress-sheen::after", "background") } as ViewStyle,
                 sheenStyle,
               ]}
             />

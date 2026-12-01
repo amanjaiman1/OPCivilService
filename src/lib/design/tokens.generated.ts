@@ -4063,6 +4063,620 @@ export const DESIGN_TOKENS = {
       }
     }
   },
+  "recipes": {
+    "light": {
+      "phone": {
+        "flap": {
+          ".flap": {
+            "position": "relative",
+            "display": "block",
+            "width": "36.8px",
+            "height": "48.8px",
+            "overflow": "hidden",
+            "border-radius": "11.52px",
+            "background": "linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(180deg, rgb(36, 142, 230), rgb(10, 88, 166))",
+            "color": "rgb(255, 255, 255)",
+            "box-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 0 transparent, 0 12px 24px -14px rgba(14, 107, 196, 0.9), 0 2px 5px -1px rgba(32, 88, 132, 0.2)",
+            "font-size": "30.4px",
+            "font-weight": "600",
+            "line-height": "1",
+            "letter-spacing": "-0.03em",
+            "font-variant-numeric": "tabular-nums lining-nums"
+          },
+          ".flap::before": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "1px",
+            "margin-top": "-1px",
+            "background": "rgba(0, 0, 0, 0.3)",
+            "box-shadow": "0 1px 0 rgba(255, 255, 255, 0.14)"
+          },
+          ".flap::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "6px",
+            "margin-top": "-3.5px",
+            "background": "radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px), radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px)"
+          },
+          ".flap-reel": {
+            "display": "flex",
+            "flex-direction": "column",
+            "height": "1000%",
+            "transition": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+            "animation": "flap-roll 1.5s cubic-bezier(0.16, 1, 0.3, 1) both"
+          },
+          ".flap-reel > span": {
+            "display": "grid",
+            "flex": "1 1 0",
+            "place-items": "center",
+            "text-shadow": "0 1px 1px rgba(0, 0, 0, 0.2)"
+          },
+          ".flap-lead .flap-reel": {
+            "opacity": "0.38"
+          }
+        },
+        "progress": {
+          ".progress-disc": {
+            "background": "radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 72%)",
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(22, 49, 71, 0.05)"
+          },
+          ".progress-track": {
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.08)"
+          },
+          ".progress-sheen::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)",
+            "transform": "translateX(-110%)",
+            "animation": "progress-sheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both",
+            "pointer-events": "none"
+          }
+        },
+        "loadingDots": {
+          ".loading-dots": {
+            "display": "inline-flex",
+            "gap": "7.2px"
+          },
+          ".loading-dots > span": {
+            "display": "block",
+            "width": "9.6px",
+            "height": "9.6px",
+            "border-radius": "999px",
+            "background": "rgba(22, 49, 71, 0.55)",
+            "animation": "loading-dot 1s ease-in-out infinite both"
+          }
+        },
+        "bootRing": {
+          ".boot-ring": {
+            "border-radius": "9999px",
+            "background": "conic-gradient( from 210deg, #22d3ee, #2b4cff, #7c2bf0, #ff2bd6, #22d3ee )",
+            "-webkit-mask": "radial-gradient( farthest-side, transparent 52%, #000 53% )",
+            "mask": "radial-gradient(farthest-side, transparent 52%, #000 53%)",
+            "animation": "boot-ring-spin 1.4s linear infinite"
+          }
+        }
+      },
+      "tablet": {
+        "flap": {
+          ".flap": {
+            "position": "relative",
+            "display": "block",
+            "width": "40.8px",
+            "height": "53.6px",
+            "overflow": "hidden",
+            "border-radius": "12.8px",
+            "background": "linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(180deg, rgb(36, 142, 230), rgb(10, 88, 166))",
+            "color": "rgb(255, 255, 255)",
+            "box-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 0 transparent, 0 12px 24px -14px rgba(14, 107, 196, 0.9), 0 2px 5px -1px rgba(32, 88, 132, 0.2)",
+            "font-size": "33.6px",
+            "font-weight": "600",
+            "line-height": "1",
+            "letter-spacing": "-0.03em",
+            "font-variant-numeric": "tabular-nums lining-nums"
+          },
+          ".flap::before": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "1px",
+            "margin-top": "-1px",
+            "background": "rgba(0, 0, 0, 0.3)",
+            "box-shadow": "0 1px 0 rgba(255, 255, 255, 0.14)"
+          },
+          ".flap::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "6px",
+            "margin-top": "-3.5px",
+            "background": "radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px), radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px)"
+          },
+          ".flap-reel": {
+            "display": "flex",
+            "flex-direction": "column",
+            "height": "1000%",
+            "transition": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+            "animation": "flap-roll 1.5s cubic-bezier(0.16, 1, 0.3, 1) both"
+          },
+          ".flap-reel > span": {
+            "display": "grid",
+            "flex": "1 1 0",
+            "place-items": "center",
+            "text-shadow": "0 1px 1px rgba(0, 0, 0, 0.2)"
+          },
+          ".flap-lead .flap-reel": {
+            "opacity": "0.38"
+          }
+        },
+        "progress": {
+          ".progress-disc": {
+            "background": "radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 72%)",
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(22, 49, 71, 0.05)"
+          },
+          ".progress-track": {
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.08)"
+          },
+          ".progress-sheen::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)",
+            "transform": "translateX(-110%)",
+            "animation": "progress-sheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both",
+            "pointer-events": "none"
+          }
+        },
+        "loadingDots": {
+          ".loading-dots": {
+            "display": "inline-flex",
+            "gap": "7.2px"
+          },
+          ".loading-dots > span": {
+            "display": "block",
+            "width": "9.6px",
+            "height": "9.6px",
+            "border-radius": "999px",
+            "background": "rgba(22, 49, 71, 0.55)",
+            "animation": "loading-dot 1s ease-in-out infinite both"
+          }
+        },
+        "bootRing": {
+          ".boot-ring": {
+            "border-radius": "9999px",
+            "background": "conic-gradient( from 210deg, #22d3ee, #2b4cff, #7c2bf0, #ff2bd6, #22d3ee )",
+            "-webkit-mask": "radial-gradient( farthest-side, transparent 52%, #000 53% )",
+            "mask": "radial-gradient(farthest-side, transparent 52%, #000 53%)",
+            "animation": "boot-ring-spin 1.4s linear infinite"
+          }
+        }
+      }
+    },
+    "dark": {
+      "phone": {
+        "flap": {
+          ".flap": {
+            "position": "relative",
+            "display": "block",
+            "width": "36.8px",
+            "height": "48.8px",
+            "overflow": "hidden",
+            "border-radius": "11.52px",
+            "background": "linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(180deg, rgb(50, 50, 54), rgb(22, 22, 24))",
+            "color": "rgb(255, 255, 255)",
+            "box-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 12px 24px -14px rgba(0, 0, 0, 0.9), 0 2px 5px -1px rgba(0, 0, 0, 0.2)",
+            "font-size": "30.4px",
+            "font-weight": "600",
+            "line-height": "1",
+            "letter-spacing": "-0.03em",
+            "font-variant-numeric": "tabular-nums lining-nums"
+          },
+          ".flap::before": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "1px",
+            "margin-top": "-1px",
+            "background": "rgba(0, 0, 0, 0.3)",
+            "box-shadow": "0 1px 0 rgba(255, 255, 255, 0.14)"
+          },
+          ".flap::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "6px",
+            "margin-top": "-3.5px",
+            "background": "radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px), radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px)"
+          },
+          ".flap-reel": {
+            "display": "flex",
+            "flex-direction": "column",
+            "height": "1000%",
+            "transition": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+            "animation": "flap-roll 1.5s cubic-bezier(0.16, 1, 0.3, 1) both"
+          },
+          ".flap-reel > span": {
+            "display": "grid",
+            "flex": "1 1 0",
+            "place-items": "center",
+            "text-shadow": "0 1px 1px rgba(0, 0, 0, 0.2)"
+          },
+          ".flap-lead .flap-reel": {
+            "opacity": "0.38"
+          }
+        },
+        "progress": {
+          ".progress-disc": {
+            "background": "radial-gradient(circle at 50% 28%, rgba(20, 20, 22, 0.95), rgba(20, 20, 22, 0.35) 72%)",
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(237, 237, 237, 0.05)"
+          },
+          ".progress-track": {
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.08)"
+          },
+          ".progress-sheen::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)",
+            "transform": "translateX(-110%)",
+            "animation": "progress-sheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both",
+            "pointer-events": "none"
+          }
+        },
+        "loadingDots": {
+          ".loading-dots": {
+            "display": "inline-flex",
+            "gap": "7.2px"
+          },
+          ".loading-dots > span": {
+            "display": "block",
+            "width": "9.6px",
+            "height": "9.6px",
+            "border-radius": "999px",
+            "background": "rgba(237, 237, 237, 0.55)",
+            "animation": "loading-dot 1s ease-in-out infinite both"
+          }
+        },
+        "bootRing": {
+          ".boot-ring": {
+            "border-radius": "9999px",
+            "background": "conic-gradient( from 210deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.08) )",
+            "-webkit-mask": "radial-gradient( farthest-side, transparent 52%, #000 53% )",
+            "mask": "radial-gradient(farthest-side, transparent 52%, #000 53%)",
+            "animation": "boot-ring-spin 1.4s linear infinite"
+          }
+        }
+      },
+      "tablet": {
+        "flap": {
+          ".flap": {
+            "position": "relative",
+            "display": "block",
+            "width": "40.8px",
+            "height": "53.6px",
+            "overflow": "hidden",
+            "border-radius": "12.8px",
+            "background": "linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(180deg, rgb(50, 50, 54), rgb(22, 22, 24))",
+            "color": "rgb(255, 255, 255)",
+            "box-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 12px 24px -14px rgba(0, 0, 0, 0.9), 0 2px 5px -1px rgba(0, 0, 0, 0.2)",
+            "font-size": "33.6px",
+            "font-weight": "600",
+            "line-height": "1",
+            "letter-spacing": "-0.03em",
+            "font-variant-numeric": "tabular-nums lining-nums"
+          },
+          ".flap::before": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "1px",
+            "margin-top": "-1px",
+            "background": "rgba(0, 0, 0, 0.3)",
+            "box-shadow": "0 1px 0 rgba(255, 255, 255, 0.14)"
+          },
+          ".flap::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "6px",
+            "margin-top": "-3.5px",
+            "background": "radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px), radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px)"
+          },
+          ".flap-reel": {
+            "display": "flex",
+            "flex-direction": "column",
+            "height": "1000%",
+            "transition": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+            "animation": "flap-roll 1.5s cubic-bezier(0.16, 1, 0.3, 1) both"
+          },
+          ".flap-reel > span": {
+            "display": "grid",
+            "flex": "1 1 0",
+            "place-items": "center",
+            "text-shadow": "0 1px 1px rgba(0, 0, 0, 0.2)"
+          },
+          ".flap-lead .flap-reel": {
+            "opacity": "0.38"
+          }
+        },
+        "progress": {
+          ".progress-disc": {
+            "background": "radial-gradient(circle at 50% 28%, rgba(20, 20, 22, 0.95), rgba(20, 20, 22, 0.35) 72%)",
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(237, 237, 237, 0.05)"
+          },
+          ".progress-track": {
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.08)"
+          },
+          ".progress-sheen::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)",
+            "transform": "translateX(-110%)",
+            "animation": "progress-sheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both",
+            "pointer-events": "none"
+          }
+        },
+        "loadingDots": {
+          ".loading-dots": {
+            "display": "inline-flex",
+            "gap": "7.2px"
+          },
+          ".loading-dots > span": {
+            "display": "block",
+            "width": "9.6px",
+            "height": "9.6px",
+            "border-radius": "999px",
+            "background": "rgba(237, 237, 237, 0.55)",
+            "animation": "loading-dot 1s ease-in-out infinite both"
+          }
+        },
+        "bootRing": {
+          ".boot-ring": {
+            "border-radius": "9999px",
+            "background": "conic-gradient( from 210deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.08) )",
+            "-webkit-mask": "radial-gradient( farthest-side, transparent 52%, #000 53% )",
+            "mask": "radial-gradient(farthest-side, transparent 52%, #000 53%)",
+            "animation": "boot-ring-spin 1.4s linear infinite"
+          }
+        }
+      }
+    },
+    "lavender": {
+      "phone": {
+        "flap": {
+          ".flap": {
+            "position": "relative",
+            "display": "block",
+            "width": "36.8px",
+            "height": "48.8px",
+            "overflow": "hidden",
+            "border-radius": "11.52px",
+            "background": "linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(180deg, rgb(128, 112, 242), rgb(86, 70, 212))",
+            "color": "rgb(255, 255, 255)",
+            "box-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 0 transparent, 0 12px 24px -14px rgba(108, 92, 231, 0.9), 0 2px 5px -1px rgba(76, 60, 160, 0.2)",
+            "font-size": "30.4px",
+            "font-weight": "600",
+            "line-height": "1",
+            "letter-spacing": "-0.03em",
+            "font-variant-numeric": "tabular-nums lining-nums"
+          },
+          ".flap::before": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "1px",
+            "margin-top": "-1px",
+            "background": "rgba(0, 0, 0, 0.3)",
+            "box-shadow": "0 1px 0 rgba(255, 255, 255, 0.14)"
+          },
+          ".flap::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "6px",
+            "margin-top": "-3.5px",
+            "background": "radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px), radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px)"
+          },
+          ".flap-reel": {
+            "display": "flex",
+            "flex-direction": "column",
+            "height": "1000%",
+            "transition": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+            "animation": "flap-roll 1.5s cubic-bezier(0.16, 1, 0.3, 1) both"
+          },
+          ".flap-reel > span": {
+            "display": "grid",
+            "flex": "1 1 0",
+            "place-items": "center",
+            "text-shadow": "0 1px 1px rgba(0, 0, 0, 0.2)"
+          },
+          ".flap-lead .flap-reel": {
+            "opacity": "0.38"
+          }
+        },
+        "progress": {
+          ".progress-disc": {
+            "background": "radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 72%)",
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(24, 24, 40, 0.05)"
+          },
+          ".progress-track": {
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.08)"
+          },
+          ".progress-sheen::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)",
+            "transform": "translateX(-110%)",
+            "animation": "progress-sheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both",
+            "pointer-events": "none"
+          }
+        },
+        "loadingDots": {
+          ".loading-dots": {
+            "display": "inline-flex",
+            "gap": "7.2px"
+          },
+          ".loading-dots > span": {
+            "display": "block",
+            "width": "9.6px",
+            "height": "9.6px",
+            "border-radius": "999px",
+            "background": "rgba(24, 24, 40, 0.55)",
+            "animation": "loading-dot 1s ease-in-out infinite both"
+          }
+        },
+        "bootRing": {
+          ".boot-ring": {
+            "border-radius": "9999px",
+            "background": "conic-gradient( from 210deg, #22d3ee, #2b4cff, #7c2bf0, #ff2bd6, #22d3ee )",
+            "-webkit-mask": "radial-gradient( farthest-side, transparent 52%, #000 53% )",
+            "mask": "radial-gradient(farthest-side, transparent 52%, #000 53%)",
+            "animation": "boot-ring-spin 1.4s linear infinite"
+          }
+        }
+      },
+      "tablet": {
+        "flap": {
+          ".flap": {
+            "position": "relative",
+            "display": "block",
+            "width": "40.8px",
+            "height": "53.6px",
+            "overflow": "hidden",
+            "border-radius": "12.8px",
+            "background": "linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(180deg, rgb(128, 112, 242), rgb(86, 70, 212))",
+            "color": "rgb(255, 255, 255)",
+            "box-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 0 transparent, 0 12px 24px -14px rgba(108, 92, 231, 0.9), 0 2px 5px -1px rgba(76, 60, 160, 0.2)",
+            "font-size": "33.6px",
+            "font-weight": "600",
+            "line-height": "1",
+            "letter-spacing": "-0.03em",
+            "font-variant-numeric": "tabular-nums lining-nums"
+          },
+          ".flap::before": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "1px",
+            "margin-top": "-1px",
+            "background": "rgba(0, 0, 0, 0.3)",
+            "box-shadow": "0 1px 0 rgba(255, 255, 255, 0.14)"
+          },
+          ".flap::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "z-index": "1",
+            "inset-inline": "0",
+            "top": "50%",
+            "pointer-events": "none",
+            "height": "6px",
+            "margin-top": "-3.5px",
+            "background": "radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px), radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.32) 0 2.5px, transparent 3px)"
+          },
+          ".flap-reel": {
+            "display": "flex",
+            "flex-direction": "column",
+            "height": "1000%",
+            "transition": "transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)",
+            "animation": "flap-roll 1.5s cubic-bezier(0.16, 1, 0.3, 1) both"
+          },
+          ".flap-reel > span": {
+            "display": "grid",
+            "flex": "1 1 0",
+            "place-items": "center",
+            "text-shadow": "0 1px 1px rgba(0, 0, 0, 0.2)"
+          },
+          ".flap-lead .flap-reel": {
+            "opacity": "0.38"
+          }
+        },
+        "progress": {
+          ".progress-disc": {
+            "background": "radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 72%)",
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(24, 24, 40, 0.05)"
+          },
+          ".progress-track": {
+            "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.08)"
+          },
+          ".progress-sheen::after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5) 50%, transparent 85%)",
+            "transform": "translateX(-110%)",
+            "animation": "progress-sheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both",
+            "pointer-events": "none"
+          }
+        },
+        "loadingDots": {
+          ".loading-dots": {
+            "display": "inline-flex",
+            "gap": "7.2px"
+          },
+          ".loading-dots > span": {
+            "display": "block",
+            "width": "9.6px",
+            "height": "9.6px",
+            "border-radius": "999px",
+            "background": "rgba(24, 24, 40, 0.55)",
+            "animation": "loading-dot 1s ease-in-out infinite both"
+          }
+        },
+        "bootRing": {
+          ".boot-ring": {
+            "border-radius": "9999px",
+            "background": "conic-gradient( from 210deg, #22d3ee, #2b4cff, #7c2bf0, #ff2bd6, #22d3ee )",
+            "-webkit-mask": "radial-gradient( farthest-side, transparent 52%, #000 53% )",
+            "mask": "radial-gradient(farthest-side, transparent 52%, #000 53%)",
+            "animation": "boot-ring-spin 1.4s linear infinite"
+          }
+        }
+      }
+    }
+  },
   "shadows": {
     "light": {
       "soft": "0 1px 2px rgba(32, 88, 132, 0.04), 0 12px 32px -18px rgba(32, 88, 132, 0.16)",

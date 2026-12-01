@@ -87,6 +87,20 @@ test("the dock's rules are the CSS module's, resolved where each is used", () =>
   assert.equal(DESIGN_TOKENS.dockRules.light.wide.dock[".dock"].width, "295.2px");
 });
 
+test("component recipes in globals.css are resolved per theme, with each theme's own override", () => {
+  const flap = (theme: "light" | "dark" | "lavender") => DESIGN_TOKENS.recipes[theme].phone.flap[".flap"];
+  // Violet on Lavender, blue on Light, charcoal with a rim on Dark.
+  assert.match(flap("lavender").background, /linear-gradient\(180deg, rgb\(128, 112, 242\), rgb\(86, 70, 212\)\)$/);
+  assert.match(flap("light").background, /linear-gradient\(180deg, rgb\(36, 142, 230\), rgb\(10, 88, 166\)\)$/);
+  assert.match(flap("dark")["box-shadow"], /inset 0 0 0 1px rgba\(255, 255, 255, 0\.09\)/);
+  // The tile grows from 640px.
+  assert.deepEqual([flap("lavender").width, flap("lavender").height], ["36.8px", "48.8px"]);
+  assert.deepEqual([DESIGN_TOKENS.recipes.lavender.tablet.flap[".flap"].width, DESIGN_TOKENS.recipes.lavender.tablet.flap[".flap"].height], ["40.8px", "53.6px"]);
+  // Variables are the theme's: the ring's disc is the card colour.
+  assert.match(DESIGN_TOKENS.recipes.lavender.phone.progress[".progress-disc"].background, /rgba\(255, 255, 255, 0\.95\)/);
+  assert.match(DESIGN_TOKENS.recipes.dark.phone.bootRing[".boot-ring"].background, /^conic-gradient\(/);
+});
+
 /* ── The CSS value helpers ───────────────────────────────────────── */
 
 test("var() uses the variable, its fallback only when missing, and refuses loops", () => {

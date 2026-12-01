@@ -26,16 +26,12 @@ import { CAN_BLUR, blurIntensity, blurTint, useBlurTarget } from "~/design/blur"
 import { rule, type RuleSet } from "~/design/tokens";
 import { useTheme } from "~/theme/ThemeProvider";
 import { DockHouse } from "./DockHouse";
+import { firstPx } from "./dockSpace";
 import { DockOutline } from "./DockOutline";
 
 const easing = (e: Bezier | "linear") => (e === "linear" ? Easing.linear : Easing.bezier(e[0], e[1], e[2], e[3]));
 
-/** The first px length in a CSS value: "80px", "max(8px, env(safe-area-inset-bottom))". */
-function px(value: string): number {
-  const m = value.match(/(-?\d*\.?\d+)px/);
-  if (!m) throw new Error(`No px length in "${value}"`);
-  return parseFloat(m[1]);
-}
+const px = firstPx;
 
 /** `min(252px, calc(100% - 32px))` on a screen of this width, or a plain length. */
 function widthOn(value: string, screen: number): number {
@@ -128,13 +124,8 @@ function Lens({ size, left, rules, theme, scale }: { size: number; left: number;
   );
 }
 
-/** The room the dock takes at the bottom of the screen (`--bottom-nav-h` on the web). */
-export function useDockSpace(): number {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const r = t.dockRules.dock;
-  return px(rule(r, ".wrap", "height")) + Math.max(px(rule(r, ".wrap", "bottom")), insets.bottom);
-}
+/** The room the dock takes at the bottom of the screen; see dockSpace.ts. */
+export { useDockSpace } from "./dockSpace";
 
 export interface QuickActionsDockProps {
   /** Home is the page on screen: the house takes the active colour. */

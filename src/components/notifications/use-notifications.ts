@@ -20,6 +20,7 @@ import { toISODate } from "@/lib/utils";
 import {
   evaluate,
   buildInbox,
+  rulesData,
   staleStateIds,
   withDefaults,
   type DeliveryLog,
@@ -155,30 +156,7 @@ function useNotificationsSource(): NotificationsValue {
    */
   const data: ChronicleData | null = useMemo(() => {
     if (!hydrated) return null;
-    return {
-      profile,
-      accomplished: [],
-      subjects,
-      journal,
-      mocks,
-      revisions,
-      currentAffairs,
-      mistakes,
-      habits,
-      sleep,
-      exercise: [],
-      lifeLog,
-      goals,
-      books,
-      milestones: [],
-      reflections,
-      reviews,
-      topicLinks: [],
-      selection: [],
-      files: [],
-      plans: [],
-      coach: { decisions: [], briefings: [] },
-    };
+    return rulesData({ profile, subjects, journal, mocks, revisions, currentAffairs, mistakes, habits, sleep, lifeLog, goals, books, reflections, reviews });
   }, [
     hydrated,
     profile,
