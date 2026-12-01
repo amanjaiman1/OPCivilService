@@ -31,6 +31,7 @@ import { openOnWeb } from "~/account/AuthScreens";
 import { WEB_ORIGIN, useAuth, type AccountUser } from "~/account/AuthProvider";
 import { BootScreen, StatusScreen } from "~/account/screens";
 import { SyncGuard } from "~/account/SyncGuard";
+import { TeamInboxProvider } from "~/notifications/TeamInbox";
 import { Button } from "~/components/Button";
 import { Text } from "~/components/Text";
 import { loadPreviewAccount, PREVIEW_BUILD, PREVIEW_NOW } from "~/dev/preview-data";
@@ -123,25 +124,28 @@ function SessionShell() {
   const actions = useMemo(() => ({ onAccount: () => setMenuOpen(true) }), []);
 
   return (
-    <AppShell
-      pathname={pathname}
-      onNavigate={navigate}
-      // Without an account (the demo), the logo shows beside the menu, and Help & feedback is for signed-in accounts.
-      account={{ signedIn: mode === "cloud", status: status.label, tone: status.tone, name: profileName || user?.name || "Your account" }}
-      capture={capture}
-      actions={actions}
-    >
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: styles.transparent,
-          animation: "fade",
-          animationDuration: MOTION.shell.pageEnter.duration,
-        }}
-      />
-      <SyncGuard />
-      <AccountMenu open={menuOpen} onClose={() => setMenuOpen(false)} onNavigate={navigate} />
-    </AppShell>
+    // What the team has sent this account: announcements, the notice (cloud accounts only).
+    <TeamInboxProvider userId={mode === "cloud" ? (user?.id ?? null) : null}>
+      <AppShell
+        pathname={pathname}
+        onNavigate={navigate}
+        // Without an account (the demo), the logo shows beside the menu, and Help & feedback is for signed-in accounts.
+        account={{ signedIn: mode === "cloud", status: status.label, tone: status.tone, name: profileName || user?.name || "Your account" }}
+        capture={capture}
+        actions={actions}
+      >
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: styles.transparent,
+            animation: "fade",
+            animationDuration: MOTION.shell.pageEnter.duration,
+          }}
+        />
+        <SyncGuard />
+        <AccountMenu open={menuOpen} onClose={() => setMenuOpen(false)} onNavigate={navigate} />
+      </AppShell>
+    </TeamInboxProvider>
   );
 }
 

@@ -15,7 +15,9 @@ import { paletteResults } from "@/lib/palette";
 import { blankChronicleState, useChronicle } from "@/lib/store";
 import { PREVIEW_NOW } from "~/dev/preview-data";
 import { FixedClock } from "~/lib/clock";
-import { AppShell } from "~/shell/AppShell";
+import type { InboxValue } from "@/lib/platform/inbox-controller";
+import { TeamInboxContext } from "~/notifications/TeamInbox";
+import { AppShell, Page } from "~/shell/AppShell";
 import { useShell } from "~/shell/ShellContext";
 import { AppearanceProvider } from "~/theme/AppearanceProvider";
 
@@ -282,5 +284,84 @@ describe("The dock", () => {
       DeviceEventEmitter.emit("keyboardWillHide", { endCoordinates: { height: 0, screenY: 844 } });
     });
     expect(screen.getByRole("button", { name: "Log entry" })).toBeTruthy();
+  });
+});
+
+describe("From the team", () => {
+  const announcement = {
+    id: "a1",
+    title: "Mock series opens on Monday",
+    body: "**Twelve** full-length tests, one a week.",
+    category: "new_feature" as const,
+    startsAt: "2026-11-30T00:00:00.000Z",
+    endsAt: null,
+    active: true,
+    readAt: null,
+    dismissedAt: null,
+  };
+  function teamInbox(): InboxValue {
+    return {
+      notice: { message: "Planned maintenance on Sunday, 9–10 pm IST.", tone: "warning" },
+      items: [announcement],
+      unread: [announcement],
+      banner: announcement,
+      unseenResponses: 0,
+      reviewInvite: false,
+      markRead: jest.fn(),
+      dismiss: jest.fn(),
+      markAllRead: jest.fn(),
+      responsesSeen: jest.fn(),
+      answerInvite: jest.fn(),
+    };
+  }
+  async function renderWithTeam(team: InboxValue) {
+    const navigate = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <AppearanceProvider>
+          <FixedClock at={PREVIEW_NOW}>
+            <TeamInboxContext.Provider value={team}>
+              <AppShell pathname="/dashboard" onNavigate={navigate} account={{ signedIn: true, status: "Synced", tone: "ok" }}>
+                <Page>
+                  <View />
+                </Page>
+              </AppShell>
+            </TeamInboxContext.Provider>
+          </FixedClock>
+        </AppearanceProvider>
+      </SafeAreaProvider>,
+    );
+    return navigate;
+  }
+
+  it("counts the team's unread announcements in the bell, lists them first, and opens one", async () => {
+    const team = teamInbox();
+    const navigate = await renderWithTeam(team);
+    const own = expectedInbox().unread;
+    await fireEvent.press(await screen.findByRole("button", { name: `Notifications, ${own + 1} unread` }));
+    const section = screen.getByLabelText("From the team");
+    expect(within(section).getByText("Mock series opens on Monday")).toBeTruthy();
+    // The web's plain-text line drops markdown, and hyphens with it.
+    expect(within(section).getByText("New feature · Twelve full length tests, one a week.")).toBeTruthy();
+    await press("Mock series opens on Monday, unread", "link");
+    expect(team.markRead).toHaveBeenCalledWith("a1");
+    expect(navigate).toHaveBeenCalledWith("/announcements#a1");
+  });
+
+  it("marks the team's announcements read with everything else", async () => {
+    const team = teamInbox();
+    await renderWithTeam(team);
+    await fireEvent.press(await screen.findByRole("button", { name: /^Notifications, \d+ unread$/ }));
+    await press("Mark all as read");
+    expect(team.markAllRead).toHaveBeenCalled();
+  });
+
+  it("puts the app-wide notice and the newest announcement at the top of the page, and dismisses it", async () => {
+    const team = teamInbox();
+    await renderWithTeam(team);
+    expect(screen.getByText("Planned maintenance on Sunday, 9–10 pm IST.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mock series opens on Monday" })).toBeTruthy();
+    await press('Dismiss "Mock series opens on Monday"');
+    expect(team.dismiss).toHaveBeenCalledWith("a1");
   });
 });

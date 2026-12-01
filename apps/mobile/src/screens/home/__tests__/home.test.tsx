@@ -5,7 +5,9 @@ import { buildSampleChronicle } from "@/lib/demo/sample-chronicle";
 import { blankChronicleState, useChronicle } from "@/lib/store";
 import { ToastProvider } from "~/components/Toast";
 import { PREVIEW_NOW } from "~/dev/preview-data";
+import type { AccountMode } from "@/lib/account/session";
 import { FixedClock } from "~/lib/clock";
+import { NotificationsProvider } from "~/notifications/NotificationsProvider";
 import { ShellProvider } from "~/shell/ShellContext";
 import { ThemeProvider } from "~/theme/ThemeProvider";
 import { HomeScreen } from "../HomeScreen";
@@ -15,16 +17,22 @@ jest.mock("~/components/BootRing", () => ({ Loading: () => null, BootRing: () =>
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
-async function renderHome(theme = "lavender", shell = { navigate: jest.fn(), openCapture: jest.fn() }) {
+async function renderHome(
+  theme = "lavender",
+  shell: { mode: AccountMode; navigate: jest.Mock; openCapture?: jest.Mock } = { mode: "demo", navigate: jest.fn(), openCapture: jest.fn() },
+  at = PREVIEW_NOW,
+) {
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <ThemeProvider savedTheme={theme}>
-        <FixedClock at={PREVIEW_NOW}>
-          <ShellProvider value={shell}>
-            <ToastProvider>
-              <HomeScreen />
-            </ToastProvider>
-          </ShellProvider>
+        <FixedClock at={at}>
+          <NotificationsProvider mode={shell.mode} sync={{ status: "idle", lastSyncedAt: "2026-12-01T13:00:00.000Z" }}>
+            <ShellProvider value={shell}>
+              <ToastProvider>
+                <HomeScreen />
+              </ToastProvider>
+            </ShellProvider>
+          </NotificationsProvider>
         </FixedClock>
       </ThemeProvider>
     </SafeAreaProvider>,
@@ -122,7 +130,7 @@ describe("Home with the demo's sample account on 1 December 2026", () => {
   });
 
   it("hides Capture's buttons where Capture isn't available, as the web does", async () => {
-    await renderHome("lavender", { navigate: jest.fn(), openCapture: undefined as unknown as jest.Mock });
+    await renderHome("lavender", { mode: "demo", navigate: jest.fn() });
     expect(screen.queryByRole("button", { name: "Log today's study" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Update today's entry" })).toBeNull();
   });
@@ -139,5 +147,37 @@ describe("Home with the demo's sample account on 1 December 2026", () => {
     expect(screen.getByText("Read the newspaper: done for today")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     expect(habits().find((h) => h.id === paper.id)!.log?.["2026-12-01"]).not.toBe(true);
+  });
+});
+
+describe("A new cloud account's Home", () => {
+  // Set up today, nothing studied yet, and the rules' reminder hour (18:00) passed.
+  const EVENING = new Date(2026, 11, 1, 19, 0);
+  beforeEach(async () => {
+    await act(async () => {
+      setActiveAccount(null);
+      useChronicle.setState({ ...blankChronicleState(), _hasHydrated: true });
+      useChronicle.getState().updateProfile({ name: "Asha", onboardedAt: "2026-12-01" });
+    });
+  });
+
+  it("asks for the first study session, from the notification rules, and opens Daily Capture", async () => {
+    const shell = await renderHome("lavender", { mode: "cloud", navigate: jest.fn(), openCapture: jest.fn() }, EVENING);
+    expect(await screen.findByText("Start your preparation record")).toBeTruthy();
+    expect(screen.getByText("Log your first study session to see how your preparation adds up.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Log first study session" }));
+    expect(shell.openCapture).toHaveBeenCalledWith({});
+  });
+
+  it("doesn't ask in the demo", async () => {
+    await renderHome("lavender", { mode: "demo", navigate: jest.fn(), openCapture: jest.fn() }, EVENING);
+    await act(async () => {});
+    expect(screen.queryByText("Start your preparation record")).toBeNull();
+  });
+
+  it("doesn't ask before the reminder hour", async () => {
+    await renderHome("lavender", { mode: "cloud", navigate: jest.fn(), openCapture: jest.fn() }, new Date(2026, 11, 1, 10, 0));
+    await act(async () => {});
+    expect(screen.queryByText("Start your preparation record")).toBeNull();
   });
 });

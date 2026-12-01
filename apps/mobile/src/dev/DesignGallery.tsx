@@ -9,9 +9,12 @@ import { Bell, CalendarClock, Plus, Search, Target, Trash2 } from "lucide-react-
 import { THEME_MODES } from "@/lib/theme";
 import { Button, IconButton } from "~/components/Button";
 import { Card, Panel } from "~/components/Card";
+import { LoadingDots } from "~/components/LoadingDots";
 import { Material } from "~/components/Material";
 import { Progress } from "~/components/Progress";
 import { Segmented } from "~/components/Segmented";
+import { Skeleton } from "~/components/Skeleton";
+import { Switch } from "~/components/Switch";
 import { Text } from "~/components/Text";
 import { accentFill, clearGlass, field, innerPanel, navActive, selectedChip } from "~/design/materials";
 import { accentText, paper, rgb, v } from "~/design/tokens";
@@ -40,6 +43,7 @@ export function DesignGallery() {
   const t = useTheme();
   const { themeMode, setThemeMode, reduceTransparency, setReduceTransparency } = useAppearance();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["value"]>("month");
+  const [switchOn, setSwitchOn] = useState(false);
 
   return (
     <View style={styles.gallery}>
@@ -99,6 +103,16 @@ export function DesignGallery() {
           <IconButton label="Large" icon={Bell} size="lg" />
           <IconButton label="Active" icon={Target} active />
         </View>
+      </Section>
+
+      <Section title="Controls and waits">
+        <View style={styles.wrap}>
+          <Switch label="Off" checked={switchOn} onChange={setSwitchOn} />
+          <Switch label="On" checked={!switchOn} onChange={(on) => setSwitchOn(!on)} />
+          <Switch label="Disabled" checked disabled onChange={() => {}} />
+          <LoadingDots />
+        </View>
+        <Skeleton height={80} radius={20} />
       </Section>
 
       <Section title="Materials">

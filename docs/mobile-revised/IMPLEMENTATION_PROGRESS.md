@@ -146,9 +146,9 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone s
 - `src/capture/FeelingSlider.tsx`: the four feeling scales, from the web's CSS module, generated per theme.
 - **Letter spacing corrected everywhere:** text that sets no spacing of its own is spaced -0.24px at any size, as the browser inherits the body's -0.015em at 16px (`DESIGN_SPECIFICATION.md` §4.4). Headings without a tracking class take -0.025em.
 
+**The last 05B controls** (`apps/mobile/src/components/`): `Switch` (the web's pill switch: clear glass off, the accent fill on, the knob's 200 ms slide), `Skeleton` (the 2-second pulse in the theme's faint wash, still under reduced motion), `LoadingDots` (the page wait's three dots, from the web's recipe; the web shows them from 1024 px) and `Tooltip` (on a phone the web never shows one, so it is the control's accessibility hint, as its `aria-describedby` is). All four are in the design gallery and `primitives.test.tsx`.
+
 **Still to do in 05B:**
-- Controls: switch, skeleton, loading dots and tooltip.
-- `COMPONENT_PARITY.md`.
 - Blur intensity calibration on devices.
 
 ### 05C status
@@ -171,7 +171,8 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - The welcome, with the flap board rolling from 9 to 1-7-3 (the hundreds first), the light in its corners, and the greeting by the hour.
 - The headline numbers, today (the target bar, the subjects, mood and focus, the planned activity), revision, the year of activity, the 14 days, the subject split, mocks, goals, this week's plan, habits (`src/habits/HabitRow.tsx`: tick and untick with the drawn tick, a toast with Undo, "Record" for habits that fill themselves) and the coach's read.
 - `src/screens/home/__tests__/home.test.tsx` renders it with the sample account in all three themes and finds every figure the web's references show. It also follows the links, opens Capture from its buttons, hides them without Capture, and ticks a habit with Undo.
-- Not built yet on Home: the "first study entry" card (cloud accounts only), the tablet grid (from 768 px), and the tooltips the web shows on hover. Its buttons open Daily Capture.
+- A new cloud account gets the web's "Start your preparation record" card, from the notification rules (after the reminder hour, in the first week, until something is studied), with Capture's button.
+- Not built yet on Home: the tablet grid (from 768 px), and the tooltips the web shows on hover. Its buttons open Daily Capture.
 
 **Daily Capture** (`apps/mobile/src/capture/`), opened from the dock's Log entry and Home's buttons:
 - The web workspace on the shared rules: `lib/capture-workspace.ts` (tabs, save order, status line, messages), `lib/journal-editor.ts`, `lib/life-editor.ts` and `lib/daily-capture.ts`, moved out of the web's components in commit `e03e8df`. The web re-exports them unchanged.
@@ -195,7 +196,8 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - **The notification centre** (`src/notifications/`): the web's inbox logic moved to `src/lib/notifications-source.ts`, so both apps evaluate the rules on the same minute clock and tidy read state on the same daily rule. Read, snooze, dismiss and Mark all as read, then the settings behind the gear (delivery, categories, each rule). The bell's count reads the same inbox.
 - **Measured against the web:** the web's computed styles were read for each element of the three overlays, and the browser previews compared with the corrected references in all three themes.
 - **Tests:** `src/shell/__tests__/overlays.test.tsx` (13): the theme, switch and clock in the store; search's entries, matching, keyboard and tour; the inbox against the shared rules, each action in the store, a notice's link, and the settings; links that open Daily Capture; the dock and the keyboard.
-- **Not built:** "From the team" in the centre, system notifications and push, and the tour behind search's last entry (05E). The deviations are in the parity register.
+- **From the team** (`src/notifications/TeamInbox.tsx`): the web's platform inbox moved to `src/lib/platform/inbox-controller.ts`, which both apps run. A cloud account's unread announcements come first in the centre and count in the bell, and the app-wide notice and the newest announcement sit at the top of every page, as on the web. Their links go to the Announcements page, not built yet.
+- **Not built:** answers to feedback in "From the team" (they open Help & feedback, 05E), system notifications and push, and the tour behind search's last entry (05E). The deviations are in the parity register.
 
 **The dock** hides while the keyboard is up. Sheets and panels are drawn over it and hide it from screen readers, as the web's do.
 
@@ -214,14 +216,14 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 | Check | Result |
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
-| Web unit tests | 400 of 400 |
-| Student e2e (production build against the mock backend) | 24 of 24, after the notification inbox and the palette moved to `src/lib` |
+| Web unit tests | 401 of 401, with the shared-module guard (`tests/native-shared-modules.test.ts`) |
+| Student e2e (production build against the mock backend) | 24 of 24, after the notification inbox, the palette and the team's inbox moved to `src/lib` |
 | Web palette and notification centre after the move | Every element's computed style and text the same as before it |
-| Admin e2e | 29 of 29 |
+| Admin e2e | 29 of 29, announcements and their read state included, after the team's inbox moved |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 57 of 57 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
+| Native component tests (Jest) | 67 of 67 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
 | Native accounts end to end (`native-accounts.e2e.mjs`, browser preview against the mock Supabase) | 5 of 5 |
 | `expo export` | iOS and Android Hermes bundles of 8.6 MB each, and the preview web export |
 | Daily Capture measured against the web (`measure-capture.mjs`, Lavender) | Every labelled line of the four tabs within 1.1 px |

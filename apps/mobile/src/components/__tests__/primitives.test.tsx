@@ -1,8 +1,13 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Plus } from "lucide-react-native";
 import { THEME_MODES } from "@/lib/theme";
 import { Button, IconButton } from "../Button";
+import { Pressable } from "react-native";
 import { Card } from "../Card";
+import { LoadingDots } from "../LoadingDots";
+import { Skeleton } from "../Skeleton";
+import { Switch } from "../Switch";
+import { Tooltip } from "../Tooltip";
 import { splitShadows } from "../Material";
 import { Text } from "../Text";
 import { ThemeProvider } from "~/theme/ThemeProvider";
@@ -66,5 +71,42 @@ describe("materials", () => {
     expect(spec.backgroundColor).toMatch(/^rgba\(255, 255, 255, /);
     expect(spec.boxShadow).toContain("inset 0 1px 0 0 rgba(255, 255, 255,");
     expect(spec.boxShadow).toContain(t.vars["--glass-drop"]);
+  });
+});
+
+describe("the remaining 05B controls", () => {
+  it("names the switch, its hint and its state, and turns it on when pressed", async () => {
+    const onChange = jest.fn();
+    await render(inTheme("lavender", <Switch label="Reduce transparency" hint="Nearly solid panels" checked={false} onChange={onChange} />));
+    const off = screen.getByRole("switch", { name: "Reduce transparency" });
+    expect(off.props.accessibilityState).toMatchObject({ checked: false, disabled: false });
+    expect(off.props.accessibilityHint).toBe("Nearly solid panels");
+    await fireEvent.press(off);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("draws a skeleton block in the theme's faint wash, hidden from screen readers", async () => {
+    await render(inTheme("dark", <Skeleton testID="block" height={112} radius={20} />));
+    expect(screen.queryByTestId("block")).toBeNull();
+    const block = screen.getByTestId("block", { includeHiddenElements: true });
+    expect(block).toHaveStyle({ height: 112, borderRadius: 20, backgroundColor: "rgba(237, 237, 237, 0.06)" });
+  });
+
+  it("names the page wait, with the web's three dots", async () => {
+    await render(inTheme("lavender", <LoadingDots />));
+    const dots = screen.getByRole("progressbar", { name: "Loading page" });
+    expect(dots.props.children).toHaveLength(3);
+  });
+
+  it("gives a control its tooltip as the hint screen readers read after its name", async () => {
+    await render(
+      inTheme(
+        "lavender",
+        <Tooltip content="Hides it for three days">
+          <Pressable accessibilityRole="button" accessibilityLabel="Snooze" />
+        </Tooltip>,
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Snooze" }).props.accessibilityHint).toBe("Hides it for three days");
   });
 });

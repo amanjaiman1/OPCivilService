@@ -11,8 +11,9 @@
  * snoozing and dismissing are the account's, in the shared store, so a
  * notice dealt with on the phone is dealt with on the web.
  *
- * Not built natively yet: "From the team" (announcements and answers to
- * feedback), which needs the platform inbox.
+ * "From the team" (TeamInbox.tsx) comes first, as on the web: the
+ * announcements the account hasn't read. The answers to its feedback join
+ * it with Help & feedback (05E), which they open.
  */
 import { useEffect, useEffectEvent, useState } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -32,6 +33,7 @@ import { accentText, line, paper, rgb, wash, type Tokens } from "~/design/tokens
 import { useTheme } from "~/theme/ThemeProvider";
 import { useNotifications } from "./NotificationsProvider";
 import { SettingsPane } from "./SettingsPane";
+import { TeamSection, useTeamInbox } from "./TeamInbox";
 
 const scrimIn = FadeIn.duration(150).reduceMotion(ReduceMotion.Never);
 const scrimOut = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
@@ -137,6 +139,8 @@ function Panel({ onClose, onNavigate }: { onClose: () => void; onNavigate: (href
   const insets = useSafeAreaInsets();
   const { inbox, settings, today } = useNotifications();
   const markMany = useChronicle((s) => s.markNoticesRead);
+  const team = useTeamInbox();
+  const teamUnread = team?.unread.length ?? 0;
   const [tab, setTab] = useState<"inbox" | "settings">("inbox");
   const quiet = paper(t, 0.6);
 
@@ -173,8 +177,18 @@ function Panel({ onClose, onNavigate }: { onClose: () => void; onNavigate: (href
             <Text size={16} weight={600} leading={1.5} trackingEm={-0.02} accessibilityRole="header" numberOfLines={1} style={styles.flex}>
               {tab === "inbox" ? "Notifications" : "Notification settings"}
             </Text>
-            {tab === "inbox" && inbox.unread > 0 ? (
-              <IconButton size="sm" iconSize={16} icon={CheckCheck} color={quiet} label="Mark all as read" onPress={() => markMany(inbox.items.map((i) => i.id))} />
+            {tab === "inbox" && (inbox.unread > 0 || teamUnread > 0) ? (
+              <IconButton
+                size="sm"
+                iconSize={16}
+                icon={CheckCheck}
+                color={quiet}
+                label="Mark all as read"
+                onPress={() => {
+                  markMany(inbox.items.map((i) => i.id));
+                  team?.markAllRead();
+                }}
+              />
             ) : null}
             <IconButton
               size="sm"
@@ -191,10 +205,11 @@ function Panel({ onClose, onNavigate }: { onClose: () => void; onNavigate: (href
           <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             {tab === "settings" ? (
               <SettingsPane settings={settings} />
-            ) : inbox.items.length === 0 ? (
+            ) : inbox.items.length === 0 && teamUnread === 0 ? (
               <Empty />
             ) : (
               <View style={styles.groups}>
+                <TeamSection onNavigate={open} />
                 {inbox.groups.map((group) => (
                   <View key={group.priority} accessibilityLabel={PRIORITY_LABEL[group.priority]}>
                     <Text variant="eyebrow" accessibilityRole="header" style={styles.mb8}>
@@ -207,9 +222,11 @@ function Panel({ onClose, onNavigate }: { onClose: () => void; onNavigate: (href
                     </View>
                   </View>
                 ))}
-                <Text size={11.2} leading={1.625} alpha={0.35} style={[styles.centre, styles.footnote]}>
-                  Worked out from your own data — nothing is stored, so anything you resolve disappears on its own.
-                </Text>
+                {inbox.items.length > 0 ? (
+                  <Text size={11.2} leading={1.625} alpha={0.35} style={[styles.centre, styles.footnote]}>
+                    Worked out from your own data — nothing is stored, so anything you resolve disappears on its own.
+                  </Text>
+                ) : null}
               </View>
             )}
           </ScrollView>

@@ -4,20 +4,19 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, MessageSquareReply, X } from "lucide-react";
 import { ANNOUNCEMENT_CATEGORY } from "@/lib/platform/content";
+import { plainAnnouncement, teamUnreadCount } from "@/lib/platform/inbox-controller";
 import { cn } from "@/lib/utils";
 import { AppNoticeBar } from "./app-notice";
 import { ANNOUNCEMENT_ICON } from "./announcement-card";
 import { useInbox } from "./inbox";
 import { useHelpFeedback } from "@/components/help/help-feedback";
 
-/** What the bell adds for the team: unread announcements, and one line for new answers to feedback. */
+/** What the bell adds for the team (lib/platform/inbox-controller.ts, shared with the native app). */
 export function useTeamUnreadCount(): number {
-  const inbox = useInbox();
-  if (!inbox) return 0;
-  return inbox.unread.length + (inbox.unseenResponses > 0 ? 1 : 0);
+  return teamUnreadCount(useInbox());
 }
 
-const plain = (text: string) => text.replace(/[#>*_`-]+/g, " ").replace(/\s+/g, " ").trim();
+const plain = plainAnnouncement;
 
 /**
  * The top of every app page: the app-wide notice while it's on, and the

@@ -43,6 +43,7 @@ import { BlurTargetContext } from "~/design/blur";
 import { useClock } from "~/lib/clock";
 import { NotificationCentre } from "~/notifications/NotificationCentre";
 import { NotificationsProvider, useNotifications } from "~/notifications/NotificationsProvider";
+import { TeamBanner, useTeamInbox } from "~/notifications/TeamInbox";
 import { AppearanceSheet } from "./AppearanceSheet";
 import { Drawer } from "./Drawer";
 import { useDockSpace } from "./dockSpace";
@@ -134,11 +135,14 @@ function ShellFrame({ pathname, onNavigate: navigateTo, account, helpUnseen = 0,
   const guide = entryGuideForPath(pathname);
   const profile = useChronicle((s) => s.profile);
   const revisions = useChronicle((s) => s.revisions);
-  // The bell: the shared inbox's unread count, urgent when something critical or high is unread.
+  // The bell: the shared inbox's unread count and the team's unread announcements,
+  // urgent when something critical or high is unread.
   const { inbox } = useNotifications();
+  const teamUnread = useTeamInbox()?.unread.length ?? 0;
   // Without Capture the dock is the compact pill and Capture's buttons are hidden, as on the web.
   const openCapture = capture.available && actions.capture !== false ? capture.open : undefined;
-  const shell = useMemo(() => ({ navigate: onNavigate, openCapture }), [onNavigate, openCapture]);
+  const mode = (session ?? DEMO_SESSION).mode;
+  const shell = useMemo(() => ({ mode, navigate: onNavigate, openCapture }), [mode, onNavigate, openCapture]);
 
   return (
     <ShellProvider value={shell}>
@@ -160,7 +164,7 @@ function ShellFrame({ pathname, onNavigate: navigateTo, account, helpUnseen = 0,
             guideTitle={guide?.title}
             signedIn={account.signedIn}
             account={{ ...account, name: account.name || profile.name || "Your account" }}
-            unread={inbox.unread}
+            unread={inbox.unread + teamUnread}
             urgent={inboxUrgent(inbox)}
           />
 
@@ -196,7 +200,7 @@ function ShellFrame({ pathname, onNavigate: navigateTo, account, helpUnseen = 0,
   );
 }
 
-/** A page in the shell: it scrolls below the top bar and clears the dock. */
+/** A page in the shell: it scrolls below the top bar and clears the dock, with the team's banner at its top, as on the web. */
 export function Page({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const dockSpace = useDockSpace();
@@ -206,6 +210,7 @@ export function Page({ children }: { children: ReactNode }) {
       contentContainerStyle={[styles.page, { paddingBottom: dockSpace + 24 }]}
       showsVerticalScrollIndicator={false}
     >
+      <TeamBanner />
       {children}
     </ScrollView>
   );
