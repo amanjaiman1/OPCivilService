@@ -1,6 +1,6 @@
 /*
  * The dock's outline: a 2px ring lit by a conic gradient that turns once
- * every 5 seconds (bottom-nav.module.css:103-136). CSS draws it with a
+ * every 5 seconds (`.dock::after` in bottom-nav.module.css). CSS draws it with a
  * conic-gradient masked to a ring; React Native has neither, so Skia
  * strokes the pill's rounded rectangle with a sweep gradient instead.
  *

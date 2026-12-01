@@ -38,12 +38,12 @@ function blurOf(t: Tokens, name: string): MaterialSpec["blur"] {
   return filter ? { radius: filter.blur, saturate: filter.saturate } : null;
 }
 
-/** `.app-backdrop` (g:1784): the theme's canvas, painted once behind everything. */
+/** `.app-backdrop` (globals.css): the theme's canvas, painted once behind everything. */
 export function backdrop(t: Tokens): MaterialSpec {
   return { backgroundColor: rgb(t, "--ink"), backgroundImage: v(t, "--backdrop") };
 }
 
-/** `.chrome-glass` (g:1789): the top bar and the docked shell. */
+/** `.chrome-glass` (globals.css): the top bar and the docked shell. */
 export function shellGlass(t: Tokens): MaterialSpec {
   return {
     backgroundColor: v(t, "--shell-bg"),
@@ -54,7 +54,7 @@ export function shellGlass(t: Tokens): MaterialSpec {
   };
 }
 
-/** `.drawer-surface` (g:1822): the phone's navigation drawer. Its edge is on the right only. */
+/** `.drawer-surface` (globals.css): the phone's navigation drawer. Its edge is on the right only. */
 export function drawerSurface(t: Tokens): MaterialSpec & { borderRightColor: string } {
   return {
     backgroundColor: v(t, "--drawer-bg"),
@@ -64,7 +64,7 @@ export function drawerSurface(t: Tokens): MaterialSpec & { borderRightColor: str
 }
 
 /**
- * A pane: every `bg-card` surface (g:1832-1846), with `border-line` taking
+ * A pane: every `bg-card` surface (globals.css), with `border-line` taking
  * the glass edge. `depth` is the card's Tailwind shadow.
  */
 export function panel(t: Tokens, depth: Depth = "soft", bordered = true): MaterialSpec {
@@ -81,7 +81,7 @@ export function panel(t: Tokens, depth: Depth = "soft", bordered = true): Materi
   };
 }
 
-/** A pane inside a pane (g:1855) and `.inset-panel` / `.bg-card-2` (g:1859): lighter and flatter. */
+/** A pane inside a pane (globals.css) and `.inset-panel` / `.bg-card-2` (globals.css): lighter and flatter. */
 export function innerPanel(t: Tokens, bordered = true): MaterialSpec {
   const image = t.vars["--glass-inner-image"];
   return {
@@ -93,9 +93,9 @@ export function innerPanel(t: Tokens, bordered = true): MaterialSpec {
 }
 
 /**
- * Dialogs, sheets, menus and the palette (g:1873): a pane with the overlay
+ * Dialogs, sheets, menus and the palette (globals.css): a pane with the overlay
  * fill. `onScrim` drops its own blur when a blurred scrim is behind it
- * (`.glass-on-scrim`, g:1881), one backdrop filter per layer.
+ * (`.glass-on-scrim`), one backdrop filter per layer.
  */
 export function overlay(t: Tokens, onScrim: boolean): MaterialSpec {
   return {
@@ -105,7 +105,7 @@ export function overlay(t: Tokens, onScrim: boolean): MaterialSpec {
   };
 }
 
-/** `.glass-sticky` (g:1889): headers that stay put while a page scrolls under them. */
+/** `.glass-sticky` (globals.css): headers that stay put while a page scrolls under them. */
 export function stickyGlass(t: Tokens): MaterialSpec {
   return {
     backgroundColor: rgb(t, "--glass-tint", n(t, "--glass-chrome-a")),
@@ -114,7 +114,7 @@ export function stickyGlass(t: Tokens): MaterialSpec {
   };
 }
 
-/** `.field` (g:1902): inputs, selects and time buttons, at rest or focused. */
+/** `.field` (globals.css): inputs, selects and time buttons, at rest or focused. */
 export function field(t: Tokens, focused = false): MaterialSpec {
   return {
     backgroundColor: rgb(t, "--glass-field", n(t, focused ? "--glass-field-focus-a" : "--glass-field-a")),
@@ -129,12 +129,12 @@ export function field(t: Tokens, focused = false): MaterialSpec {
   };
 }
 
-/** `.glass-ghost` (g:1918): outline controls' faint frosted fill. */
+/** `.glass-ghost` (globals.css): outline controls' faint frosted fill. */
 export function ghost(t: Tokens): MaterialSpec {
   return { backgroundColor: rgb(t, "--glass-inner-tint", n(t, "--glass-inner-a")) };
 }
 
-/** `.bg-accent` on something that isn't a button (g:1923): gloss and a lit top edge. */
+/** `.bg-accent` on something that isn't a button (globals.css): gloss and a lit top edge. */
 export function accentFill(t: Tokens): MaterialSpec {
   return {
     backgroundColor: rgb(t, "--accent"),
@@ -144,9 +144,9 @@ export function accentFill(t: Tokens): MaterialSpec {
 }
 
 /**
- * Clear liquid glass (g:1954): quiet buttons, icon buttons and chips.
- * Buttons on the page have no blur (`.app-stage { --lg-blur: none }`,
- * g:1804); those in the shell keep it.
+ * Clear liquid glass (globals.css): quiet buttons, icon buttons and chips.
+ * Buttons on the page have no blur (`.app-stage { --lg-blur: none }`);
+ * those in the shell keep it.
  */
 export function clearGlass(t: Tokens, opts: { inShell?: boolean; lit?: boolean; bordered?: boolean } = {}): MaterialSpec {
   return {
@@ -162,14 +162,15 @@ export function clearGlass(t: Tokens, opts: { inShell?: boolean; lit?: boolean; 
 /**
  * The accent glow under primary buttons (`shadow-accent`). On the web,
  * Tailwind's colour utility of the same name wins, so the glow is the full
- * accent rather than `--accent-glow`. Native copies what the web shows,
- * pending the product owner's answer (IMPLEMENTATION_PROGRESS.md, question 4).
+ * accent rather than `--accent-glow`. Native copies what the web shows (the
+ * product owner's decision of 1 December 2026). If the web ever fixes the
+ * clash, change this to `--accent-glow` with it.
  */
 export function accentGlow(t: Tokens): string {
   return `0 10px 26px -12px ${rgb(t, "--accent", 1)}`;
 }
 
-/** Tinted liquid glass (g:2008): the primary action and selected segments. */
+/** Tinted liquid glass (globals.css): the primary action and selected segments. */
 export function tintedGlass(t: Tokens, glow = true): MaterialSpec {
   return {
     backgroundColor: rgb(t, "--accent"),
@@ -178,7 +179,7 @@ export function tintedGlass(t: Tokens, glow = true): MaterialSpec {
   };
 }
 
-/** A selected chip (g:1993): an accent wash under clear glass. */
+/** A selected chip (globals.css): an accent wash under clear glass. */
 export function selectedChip(t: Tokens, opts: { inShell?: boolean; lit?: boolean } = {}): MaterialSpec {
   return {
     backgroundColor: rgb(t, "--accent", opts.lit ? 0.2 : 0.14),
@@ -188,7 +189,7 @@ export function selectedChip(t: Tokens, opts: { inShell?: boolean; lit?: boolean
   };
 }
 
-/** Danger, success and warning fills on buttons (g:2018). */
+/** Danger, success and warning fills on buttons (globals.css). */
 export function statusFill(t: Tokens, tone: "danger" | "positive" | "warning"): MaterialSpec {
   return {
     backgroundColor: rgb(t, `--${tone}`),
@@ -199,7 +200,7 @@ export function statusFill(t: Tokens, tone: "danger" | "positive" | "warning"): 
   };
 }
 
-/** A segmented control's groove (`.lg-track`, g:2031). */
+/** A segmented control's groove (`.lg-track`). */
 export function segmentedTrack(t: Tokens): MaterialSpec {
   return {
     backgroundColor: v(t, "--lg-track"),
@@ -220,7 +221,7 @@ export function navActive(t: Tokens): MaterialSpec {
 /**
  * The darkening behind sheets and the drawer: `bg-scrim/<alpha>` with its
  * backdrop blur. With reduced transparency the page dims further instead of
- * blurring (g:2122-2129).
+ * blurring (globals.css).
  */
 export function scrim(t: Tokens, alpha: 0.15 | 0.4 | 0.45 | 0.5, blurPx: number): MaterialSpec {
   const reduced = t.condition.endsWith("Reduced");

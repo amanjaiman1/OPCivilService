@@ -20,7 +20,7 @@ Recent pull requests:
 | #85 | Closed, not merged | Interactive walkthroughs. **Not approved**, so the current tour is the reference |
 | #84, #83 | Closed, not merged | Audit harness; a clear glass dock for every theme |
 | #82 | Merged 2026-11-27 | Google Tag Manager on public pages |
-| #81 | Merged 2026-11-26 | Emerald Liquid Glass and three reference palettes (the four web-only themes) |
+| #81 | Merged 2026-11-26 | Emerald Liquid Glass and three reference palettes. The product owner retired these four themes on 2026-12-01; PR #88 removes them |
 | #80, #79, #78 | Merged 2026-11-26 | Capture editing polish, the theme-aware dock and glass sliders, mobile menu fix |
 | #77 | Closed, not merged | The previous native app. Reviewed in `PREVIOUS_NATIVE_REVIEW.md` |
 | #76 | Merged 2026-11-25 | Phase 04 web release |

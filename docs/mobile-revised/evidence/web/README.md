@@ -1,8 +1,16 @@
 # Web reference library
 
-These screenshots of the approved web app (`d6489259`) are the visual specification for the native screens. They were made with `scripts/mobile-parity/capture-web-references.mjs`.
+These screenshots of the approved web app are the visual specification for the native screens. They were made with `scripts/mobile-parity/capture-web-references.mjs`.
 
-The images themselves are not in git yet. They take about 31 MB, and how to store them is waiting for the product owner (`IMPLEMENTATION_PROGRESS.md`, question 3). `manifest.json` lists every image, and the script makes the same images again from the same build, clock and sample account.
+**Source.** `main` (`d6489259`) with the three-theme change of PR #88 applied. That change only alters the Appearance picker; every other screen matches `main`.
+
+**What is in git.** I chose this on 2026-12-01; the product owner left the choice to me. Git holds only the 54 references (5 MB) that the 05C design gate is judged against:
+
+- Lavender, the default theme: every Home, Daily Capture, drawer and overlay screen.
+- Light and Dark: the first screens of Home and each Capture section, the drawer and Appearance.
+- Reduced transparency, in all three themes.
+
+The rest of the library, about 31 MB in all, stays out of git. `manifest.json` lists every image, and the script makes the same images again exactly from the same build, clock and sample account. The rule is in `../.gitignore`.
 
 ## How they were made
 

@@ -40,8 +40,7 @@ Put them in `apps/mobile/.env.local`, which git ignores. Only public values belo
 | `EXPO_PUBLIC_SUPABASE_URL` | The Supabase project the app signs in to. Use a development or staging project, never production, while developing | `https://<project>.supabase.co` |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | The project's publishable anon key. Row-level security protects the data | from the Supabase dashboard |
 | `EXPO_PUBLIC_WEB_ORIGIN` | The web app's origin, for its API routes and links out. **Not** where the interface loads from: that is always the app's own bundle | `http://localhost:3000` or a preview URL |
-| `APP_VARIANT` | `development` (default), `preview` or `production`. It sets the name, identifiers and URL scheme | `development` |
-| `DOORDIE_IOS_BUNDLE_ID`, `DOORDIE_ANDROID_PACKAGE` | Production identifiers. Production builds refuse to start without them. Not chosen yet | |
+| `APP_VARIANT` | `development` (default), `preview` or `production`. It sets the name, identifier and URL scheme: `site.itsdoordie.app.dev` / `doordie-dev`, `site.itsdoordie.app.preview` / `doordie-preview`, `site.itsdoordie.app` / `doordie` | `development` |
 
 Never put the Supabase service-role key, VAPID private keys or any other server secret in these files.
 

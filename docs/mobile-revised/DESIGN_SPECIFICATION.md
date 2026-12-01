@@ -10,11 +10,11 @@ Scope: the three themes the native app keeps.
 | Dark | `dark` | `black` |
 | Lavender (default) | `lavender` | `lavender` |
 
-The four other web themes are listed in §1.5 and not extracted. Theme ids, storage, sync and the native rule for web-only themes are in `THEME_PARITY.md`.
+The baseline also had four more themes. They were retired on 2026-12-01 (PR #88), so the product now has these three on the web too. §1.5 records them as they were. Theme ids, storage, sync and how retired values are read are in `THEME_PARITY.md`.
 
 ## 0. How to read this document
 
-**Citations.** `file:line` or `file:start-end`. Short prefixes:
+**Citations.** `file:line` or `file:start-end`, always at the baseline commit `d6489259`. PR #88 removed the retired themes' blocks, so later line numbers in `globals.css`, `bottom-nav.module.css`, `theme.ts`, `appearance.tsx`, `layout.tsx` and `store.ts` have moved since. Open a citation at `https://github.com/amanjaiman1/OPCivilService/blob/d6489259b5d8560850c56dc808f55caf1d4451e0/<path>#L<line>`. The token values for the three themes are unchanged: the token generator's output is identical before and after PR #88. Short prefixes:
 
 | Prefix | File |
 |---|---|
@@ -169,7 +169,9 @@ These are what the browser actually renders. Each was traced through specificity
 7. **The dock's house glyph.** `.house { fill: currentColor }` fills both paths of lucide `House`. The door is the first path (`node_modules/lucide-react/dist/esm/icons/house.mjs`, path `M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8`) and gets `stroke: var(--dock-edge)` (bn:229). By SVG paint order the outline path, drawn second and filled, covers the door, so the glyph should read as a solid house. This needs visual confirmation in a browser before the native icon is drawn.
 8. **`.lg-lens` is unused.** g:2038-2046 says it is the Daily Capture tab lens, but no component uses the class. The selected capture tab is `bg-card text-accent shadow-soft ring-1 ring-line` (`capture/capture-workspace.tsx:995-997`), an inner glass surface inside the dialog.
 
-### 1.5 Web-only themes (not extracted)
+### 1.5 Retired themes (not extracted)
+
+These four were on the web at the baseline. PR #88 removes them, and a saved value of any of them now opens as Lavender on the web and in the native app. The table records where they were defined at `d6489259`.
 
 | Id | Label | Surface | Defined in |
 |---|---|---|---|

@@ -81,7 +81,7 @@ Rejected:
 ## 4. Native rendering layers
 
 1. **Theme provider.**
-   - Resolves the account's `themeMode` with the web's normalisation. The four web-only themes display as Lavender without writing back.
+   - Resolves the account's `themeMode` with the web's normalisation (`legacyThemeMode`). The product has three themes on both platforms; retired and unknown values open as Lavender.
    - Combines the stored reduce-transparency flag with the OS setting (iOS `isReduceTransparencyEnabled`), and reduced motion with the OS setting.
 2. **Material primitives.** Each takes a recipe name from the generated tokens and draws it: blur layer, tint, gradient layers, rim and shadows.
    - `GlassSurface`, `GlassCard`, `GlassButton`, `GlassField`, `GlassSheet`, `Scrim`, `NavPill`
@@ -100,14 +100,13 @@ Rejected:
 | `EXPO_PUBLIC_SUPABASE_URL` | The Supabase project URL (public) |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | The publishable anon key (public; RLS protects data) |
 | `EXPO_PUBLIC_WEB_ORIGIN` | The web app's origin, for its API routes (push registration, feedback uploads) and links out |
-| `APP_VARIANT` | `development`, `preview` or `production`: name, identifiers and scheme |
-| `DOORDIE_IOS_BUNDLE_ID`, `DOORDIE_ANDROID_PACKAGE` | Production identifiers. **To be chosen by the product owner**; the build refuses to make a production app without them |
+| `APP_VARIANT` | `development`, `preview` or `production`: name, identifier and scheme |
 
 Rules:
 
 - **No privileged keys.** The service-role key and other server secrets never enter the native bundle. A test scans the exported bundle for them.
 - **Bundle source.** The interface always loads from the app's own JavaScript bundle. `EXPO_PUBLIC_WEB_ORIGIN` is only for backend calls and external links.
-- **Identifiers.** Development and preview builds use the PR #77 identifiers (`app.doordie.mobile.dev`, `app.doordie.mobile.preview`) and schemes (`doordie-dev`, `doordie-preview`). Production identifiers are not decided.
+- **Identifiers.** The iOS bundle identifier and the Android package are `site.itsdoordie.app`: DoOrDie's domain written backwards, so no one else can register it. They can't change once the app is in a store. Development and preview builds add `.dev` and `.preview`, so all three can be installed on one phone. URL schemes: `doordie`, `doordie-dev`, `doordie-preview`. Chosen on 2026-12-01; the product owner delegated the choice.
 
 ## 6. Testing
 

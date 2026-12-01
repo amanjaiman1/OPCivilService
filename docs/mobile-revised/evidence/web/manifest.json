@@ -1,5 +1,5 @@
 {
-  "baseline": "d6489259b5d8560850c56dc808f55caf1d4451e0",
+  "baseline": "61acd1a44a5c1e9ae86c18891d0c599713d106b0",
   "clock": "2026-12-01T10:00:00+05:30",
   "timezone": "Asia/Kolkata",
   "account": "demo sample account (made-up data)",
@@ -74,7 +74,7 @@
       "reducedTransparency": false,
       "route": "/current-affairs",
       "state": "page",
-      "bytes": 112531
+      "bytes": 112574
     },
     {
       "file": "desktop/lavender/dashboard.jpg",
@@ -92,7 +92,7 @@
       "reducedTransparency": false,
       "route": "/diary",
       "state": "page",
-      "bytes": 96797
+      "bytes": 96843
     },
     {
       "file": "desktop/lavender/goals.jpg",
@@ -146,7 +146,7 @@
       "reducedTransparency": false,
       "route": "/knowledge-graph",
       "state": "page",
-      "bytes": 104014
+      "bytes": 104841
     },
     {
       "file": "desktop/lavender/mistakes.jpg",
@@ -164,7 +164,7 @@
       "reducedTransparency": false,
       "route": "/mocks",
       "state": "page",
-      "bytes": 96265
+      "bytes": 96258
     },
     {
       "file": "desktop/lavender/performance-review.jpg",
@@ -650,7 +650,7 @@
       "reducedTransparency": false,
       "route": "/knowledge-graph",
       "state": "page",
-      "bytes": 110456
+      "bytes": 107084
     },
     {
       "file": "phone/dark/mistakes.jpg",
@@ -1478,7 +1478,7 @@
       "reducedTransparency": false,
       "route": "/knowledge-graph",
       "state": "page",
-      "bytes": 107266
+      "bytes": 103174
     },
     {
       "file": "phone/lavender/mistakes.jpg",
@@ -2306,7 +2306,7 @@
       "reducedTransparency": false,
       "route": "/knowledge-graph",
       "state": "page",
-      "bytes": 112735
+      "bytes": 109609
     },
     {
       "file": "phone/light/mistakes.jpg",
@@ -2774,7 +2774,7 @@
       "reducedTransparency": false,
       "route": "/coach",
       "state": "page",
-      "bytes": 95541
+      "bytes": 95540
     },
     {
       "file": "tablet/lavender/current-affairs.jpg",
@@ -2819,7 +2819,7 @@
       "reducedTransparency": false,
       "route": "/habits",
       "state": "page",
-      "bytes": 90163
+      "bytes": 90165
     },
     {
       "file": "tablet/lavender/heatmap.jpg",
@@ -2855,7 +2855,7 @@
       "reducedTransparency": false,
       "route": "/knowledge-graph",
       "state": "page",
-      "bytes": 87305
+      "bytes": 87535
     },
     {
       "file": "tablet/lavender/mistakes.jpg",
@@ -2900,7 +2900,7 @@
       "reducedTransparency": false,
       "route": "/roadmap",
       "state": "page",
-      "bytes": 85331
+      "bytes": 85333
     },
     {
       "file": "tablet/lavender/settings.jpg",
@@ -2909,7 +2909,7 @@
       "reducedTransparency": false,
       "route": "/settings",
       "state": "page",
-      "bytes": 80438
+      "bytes": 80442
     },
     {
       "file": "tablet/lavender/subjects.jpg",

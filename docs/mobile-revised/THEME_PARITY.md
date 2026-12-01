@@ -2,23 +2,25 @@
 
 Source: `OPCivilService` at `d6489259b5d8560850c56dc808f55caf1d4451e0` (branch `feat/phase-05-native-exact-parity`, the same commit as `main`). Read-only analysis. Token values, materials and the cascade are in `DESIGN_SPECIFICATION.md`; this file covers ids, defaults, legacy values, storage, sync and switching.
 
-The native app keeps three themes: **Light**, **Dark** and **Lavender**.
+The product keeps three themes, on the web and in the native app: **Lavender** (the default), **Light** and **Dark** (product owner, 2026-12-01). The other four are retired by PR #88; see §5.
+
+Line citations below are to the baseline `d6489259`. PR #88 moves some lines in `theme.ts`, `store.ts`, `appearance.tsx`, `layout.tsx` and `globals.css`.
 
 ## 1. Theme ids, labels and hints
 
 `THEME_MODES` (`src/lib/theme.ts:57-65`), surfaces from `THEME_SURFACES` (theme.ts:32-40), Appearance icons from `MODE_ICON` (`src/components/layout/appearance.tsx:14-22`). The union type is `ThemeMode` (`src/lib/types.ts:16`).
 
-| `ThemeMode` id | Label | Hint | `data-surface` | Icon (lucide) | Native |
+| `ThemeMode` id | Label | Hint | `data-surface` | Icon (lucide) | Status |
 |---|---|---|---|---|---|
 | `light` | Light | Frosted glass on a soft sky blue | `white` | `Sun` | kept |
 | `dark` | Dark | Pure black, for the night | `black` | `Moon` | kept |
 | `lavender` | Lavender | Crisp white on a soft pastel glow | `lavender` | `Flower2` | kept (default) |
-| `aurora-jade` | Aurora Jade | Mint glass and a fresh jade accent | `aurora-jade` | `Leaf` | web-only |
-| `royal-porcelain` | Royal Porcelain | Pearl white glass over warm champagne | `royal-porcelain` | `Gem` | web-only |
-| `dreamscape` | Dreamscape | Pink, orchid and periwinkle glass | `dreamscape` | `Sparkles` | web-only |
-| `emerald-liquid-glass` | Emerald Liquid Glass | Clear glass controls on pure white with emerald accents | `emerald-liquid-glass` | `Gem` | web-only |
+| `aurora-jade` | Aurora Jade | Mint glass and a fresh jade accent | `aurora-jade` | `Leaf` | retired (PR #88) |
+| `royal-porcelain` | Royal Porcelain | Pearl white glass over warm champagne | `royal-porcelain` | `Gem` | retired (PR #88) |
+| `dreamscape` | Dreamscape | Pink, orchid and periwinkle glass | `dreamscape` | `Sparkles` | retired (PR #88) |
+| `emerald-liquid-glass` | Emerald Liquid Glass | Clear glass controls on pure white with emerald accents | `emerald-liquid-glass` | `Gem` | retired (PR #88) |
 
-`isThemeMode(v)` accepts exactly these seven ids (theme.ts:67-69).
+At the baseline `isThemeMode(v)` accepted all seven ids (theme.ts:67-69). After PR #88 it accepts only the three kept ones.
 
 Per-theme system values the native shell needs:
 
@@ -105,21 +107,24 @@ Stale comments: `normalize.ts:197` ("Two themes, Light and Dark") and `store.ts:
 - UI: Appearance, "Reduce transparency" with the description "Nearly solid panels and no blur, in any theme, for easier reading. Devices that ask for less transparency get this automatically." and a `Switch` (appearance.tsx:110-119).
 - Native suggestion: keep the stored flag as the app setting and combine it with the OS flag (React Native's `AccessibilityInfo.isReduceTransparencyEnabled()` on iOS is the obvious counterpart; verify against the RN version used). The values to apply are in `DESIGN_SPECIFICATION.md` §2.4 and §3.2.
 
-## 5. The four web-only themes
+## 5. The four retired themes
 
-Aurora Jade, Royal Porcelain, Dreamscape and Emerald Liquid Glass are valid `ThemeMode` ids that a web user can pick, so a synced snapshot can carry them. Where they are defined: `globals.css:437-596`, `2113-2120`, `2168-2175`; `src/app/emerald-liquid-glass.css` (whole file); `bottom-nav.module.css:16-18, 39-88`; `public/offline.html:65-121`. Their values are not extracted.
+At the baseline, Aurora Jade, Royal Porcelain, Dreamscape and Emerald Liquid Glass were valid `ThemeMode` ids that a web user could pick, so a synced snapshot can still carry them. They were defined in:
 
-**Recommended native rule (needs product-owner confirmation):**
+- `globals.css:437-596`, `2113-2120` and `2168-2175`
+- `src/app/emerald-liquid-glass.css` (the whole file)
+- `bottom-nav.module.css:16-18` and `39-88`
+- `public/offline.html:65-121`
 
-1. When the synced `themeMode` is one of the four web-only ids, the native app displays **Lavender**, the default.
-2. It does **not** write anything back: no change to `themeMode` in the store or the snapshot, and no change to any cached value, so the web keeps showing the person's choice.
-3. Only an explicit choice in the native theme picker writes a new `themeMode`, which then syncs to the web as usual.
-4. Legacy values (`blue`, `system`, bare surfaces) are normalised exactly as on the web (§3), because the web normalises the same values whenever it reads them.
+**Decision (product owner, 2026-12-01).** Keep only Lavender (the default), Light and Dark, and drop the other four. PR #88 removes them from the web. Their values were never extracted for native.
 
-Open questions for the product owner:
+**Rule, the same on web and native.** A saved value of a retired theme means the default, **Lavender**, wherever it comes from:
 
-- Should the native picker show which theme is in effect on the web (for example "Lavender, while your web theme Dreamscape is kept"), or simply mark nothing as selected?
-- Is Lavender the right stand-in for all four? All four are light themes (`color-scheme: light`, globals.css:587 and emerald-liquid-glass.css:3); nothing in the source suggests a closer native match, so the default is the neutral choice.
+- `legacyThemeMode()`, which also covers the cloud (`normalizeSnapshot`) and upgrades (`migrate`)
+- this device's saved store: rehydration writes `lavender` back, so the picker marks it and the account syncs it
+- the pre-paint script and the offline page
+
+`surfaceFor()` and `applyThemeMode()` fall back to Lavender for any value no theme has. The native app reads saved values with the same `legacyThemeMode()` (`src/lib/design/native-theme.ts`). Legacy values (`blue`, `system`, bare surfaces) mean what §3 says.
 
 ## 6. How theme switching is animated
 
@@ -133,7 +138,7 @@ Open questions for the product owner:
 | Reduced motion | the global rule shortens transitions to `0.01ms` | globals.css:2197-2205 |
 | Theme colour bar | `<meta name="theme-color">` changes at once when `data-surface` changes | theme-color-sync.tsx:39-43 |
 
-The Appearance picker itself: a radio group in two columns (three from 640px), each option a card with a live miniature of the theme drawn in that theme's tokens; the chosen card has `border-accent ring-1 ring-accent/40` and a check badge `h-5 w-5 rounded-full bg-accent text-accent-fg` (appearance.tsx:29-50, 77-104). The dialog is titled "Appearance" with "Personalise how your chronicle looks. Saved with your account." (appearance.tsx:166-167). The native picker should list only Light, Dark and Lavender.
+The Appearance picker itself: a radio group in two columns (three from 640px), each option a card with a live miniature of the theme drawn in that theme's tokens; the chosen card has `border-accent ring-1 ring-accent/40` and a check badge `h-5 w-5 rounded-full bg-accent text-accent-fg` (appearance.tsx:29-50, 77-104). The dialog is titled "Appearance" with "Personalise how your chronicle looks. Saved with your account." (appearance.tsx:166-167). After PR #88 the web picker lists Light, Dark and Lavender, and the native picker lists the same three.
 
 ## 7. Status per native theme
 

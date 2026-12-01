@@ -19,8 +19,9 @@
  *        [--theme lavender,light,dark] [--routes /dashboard,/goals]
  *
  * Writes JPEGs and manifest.json to docs/mobile-revised/evidence/web/. Each run
- * adds to the library and replaces the images it takes again; --clean empties
- * the folder first.
+ * adds to the library and replaces the images it takes again; --clean removes
+ * the images first (README.md stays). Which images git keeps is decided by
+ * docs/mobile-revised/evidence/.gitignore.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync } from "node:fs";
@@ -278,8 +279,12 @@ async function widePass(browser, device) {
 }
 
 try {
-  // Runs add to the library; --clean starts it again.
-  if (process.argv.includes("--clean")) rmSync(OUT, { recursive: true, force: true });
+  // Runs add to the library; --clean starts it again. Only the image folders
+  // go: README.md and manifest.json beside them are kept.
+  // (The manifest drops entries whose images are gone when it is rewritten.)
+  if (process.argv.includes("--clean")) {
+    for (const device of Object.keys(DEVICES)) rmSync(join(OUT, device), { recursive: true, force: true });
+  }
   mkdirSync(OUT, { recursive: true });
   await start("node", ["scripts/mock-supabase.mjs"], "Mock Supabase on");
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");

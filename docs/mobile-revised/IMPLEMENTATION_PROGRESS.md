@@ -7,14 +7,17 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | Item | Value |
 | --- | --- |
 | Approved web baseline | `main` at `d6489259b5d8560850c56dc808f55caf1d4451e0` (merge of PR #87, 2026-12-01) |
-| Working branch | `feat/phase-05-native-exact-parity`, from that commit. Nothing committed or pushed |
+| Working branch | `feat/phase-05-native-exact-parity`, from that commit. Pushed, with a draft pull request into `main` |
+| Theme change | PR #88 (`feat/three-themes`), opened 2026-12-01. Its commit is also on the working branch, so the two merge cleanly in either order |
 | Previous native work | PR #77, closed without merging. The branch is deleted; its head is readable as `refs/pull/77/head` = `9aee7586d1dd9c985e612804ebf97d18b2135236`. Fetch it locally with `git fetch origin refs/pull/77/head:refs/remotes/origin/pr-77` |
 
 ## Standing instructions from the product owner
 
-- **Themes.** Native has Light, Dark and Lavender only (2026-12-01). The web's other four themes are web-only.
+- **Themes.** The product keeps three themes, Lavender (the default), Light and Dark, on the web and in the native app (2026-12-01). PR #88 removes the other four from the web.
 - **One agent.** No sub-agents or parallel agents: one step at a time (2026-12-01).
-- **Authorisation.** No commit, push, pull request, merge, deploy, production SQL or store submission without explicit authorisation.
+- **Authorisation.**
+  - Granted: the working branch (2026-12-01). The pull-request decision was left to me: a draft PR for the working branch, and PR #88 for the theme change.
+  - Still needed: merging, deploying, production SQL and store submissions all need explicit authorisation.
 - **No invented design.** No WebView shell, no five-tab bar. The approved web app is the specification.
 - **Design acceptance gate after 05C.** The product owner approves the representative native experience before broad module work begins.
 
@@ -23,7 +26,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | Milestone | Status | Notes |
 | --- | --- | --- |
 | 05A Baseline and audit | **Done** | Documents listed below |
-| 05B Native design system | In progress | Token pipeline, theme logic, scaffold and core primitives done; see "05B status" |
+| 05B Native design system | In progress | Token pipeline, theme logic, scaffold and core primitives done; controls left (see "05B status") |
 | 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | Started | Dock glyph and outline drawn, not yet on any screen. Ends at the design acceptance gate |
 | 05D Page-by-page migration | Waiting for the gate | |
 | 05E Advanced experiences | Waiting for the gate | |
@@ -34,12 +37,12 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 - [x] `BASELINE.md`: commit, pull requests, production check, test results, environment
 - [x] `PREVIOUS_NATIVE_REVIEW.md`: PR #77 reviewed file by file, with verdicts
-- [x] `DESIGN_SPECIFICATION.md`: every token and material for the three themes, cited to source
-- [x] `THEME_PARITY.md`: ids, defaults, legacy values, storage, sync, switching
+- [x] `DESIGN_SPECIFICATION.md`: every token and material for the three themes, cited to source at the baseline
+- [x] `THEME_PARITY.md`: ids, defaults, legacy and retired values, storage, sync, switching
 - [x] `ANIMATION_PARITY.md`: motion inventory with native mapping
 - [x] `NAVIGATION_PARITY.md`: shell, top bar, drawer, hierarchy, dock and lens
 - [x] `PARITY_REGISTER.md`: 40 rows, separate visual and functional status
-- [x] `evidence/web/`: 326 reference images (phone in three themes, plus reduced transparency; tablet and desktop in Lavender). Kept out of git until question 3 is answered; `scripts/mobile-parity/capture-web-references.mjs` makes them again exactly
+- [x] `evidence/web/`: 326 reference images (phone in three themes, plus reduced transparency; tablet and desktop in Lavender), captured after the theme change. Git keeps the 54 the 05C gate is judged against (5 MB); the capture script makes the rest again exactly
 - [x] `ARCHITECTURE.md`, `DATA_AND_SYNC.md`, `DEVICE_VERIFICATION.md`
 
 ## Plan
@@ -55,7 +58,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 2. **Scaffold `apps/mobile`** with Expo SDK 58.
    - Metro and Babel aliases as in `ARCHITECTURE.md`; TypeScript; an ESLint flat config; `jest-expo`.
    - Fonts (Poppins, Comfortaa), icons (`lucide-react-native`), Reanimated, Gesture Handler, SVG, Skia, Blur, Glass Effect, Secure Store, SQLite.
-3. **Theme provider and the three themes.** Includes legacy normalisation and the web-only fallback, with tests for every theme id.
+3. **Theme provider and the three themes.** Includes legacy and retired values, with tests for every value an account can hold.
 4. **Material primitives and controls** (listed in `ARCHITECTURE.md` §4), each with a component test.
 5. **Preview screen.** A development-only screen with every primitive in every theme, for simulator screenshots.
 6. **Checks.** Typecheck, lint, tests, and `expo export` for iOS and Android.
@@ -73,29 +76,32 @@ This is the running record for the native DoOrDie app. Each session reads it fir
    - Taken on the product owner's Mac, because this sandbox cannot run iOS or Android (`DEVICE_VERIFICATION.md`).
 7. **Design acceptance gate.**
 
-## Checkpoint of 2026-12-01
+## Status on 2026-12-01
 
-Committed on `feat/phase-05-native-exact-parity` and pushed as a checkpoint. It is not merged and has no pull request. Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has started.
+Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has started.
 
 ### 05B status
 
-**Web side.** No visible change; all web checks pass.
-- `scripts/design/extract-tokens.mjs` writes `src/lib/design/tokens.generated.ts`, and `npm run design:tokens` regenerates it. Coverage: 3 themes × 7 conditions (phone, tablet and wide layouts, each with reduced transparency, plus phone without blur), about 84 resolved variables each. It also covers the dock per theme, the Tailwind shadows per theme, the radius and tracking scales, and font weights.
+**Web side.** Only PR #88's theme change is visible; everything else is invisible to people. All web checks pass.
+- `scripts/design/extract-tokens.mjs` writes `src/lib/design/tokens.generated.ts`, and `npm run design:tokens` regenerates it.
+  - Coverage: 3 themes × 7 conditions (phone, tablet and wide layouts, each with reduced transparency, plus phone without blur), about 84 resolved variables each.
+  - It also covers the dock per theme, the Tailwind shadows per theme, the radius and tracking scales, and font weights.
+  - The values were identical before and after PR #88.
 - `src/lib/design/css-values.ts` resolves CSS values without a browser: var() fallbacks, calc(), color-mix() by CSS Color 5, and colour syntax.
-- `src/lib/design/native-theme.ts` decides which theme native paints: legacy values as on the web; web-only themes show Lavender and keep their saved value. It also maps a width to its breakpoint.
+- `src/lib/design/native-theme.ts` reads a saved theme exactly as the web does (`legacyThemeMode`), and maps a width to its breakpoint.
 - `src/lib/design/motion.ts` holds the motion values per component.
 - `src/lib/nav-spec.ts` is the portable navigation. `src/lib/nav.ts` now derives from it, with the same exports and output.
 - `src/lib/dock.ts` holds the dock's rules: the Help button's name, its badge ("9+" cap) and how far the lens travels. The web dock now uses it, so both docks say the same thing.
 - New tests:
   - `tests/design-tokens.test.ts`: the drift test, plus the CSS value helpers
-  - `tests/native-theme.test.ts`: every theme id, and legacy and unknown values
+  - `tests/native-theme.test.ts`: the three themes; retired, legacy and unknown values; the generator's surfaces equal the web's
   - `tests/nav-spec.test.ts`: the approved order, the web menu equals the shared list, the icon map is complete
   - `tests/motion-spec.test.ts`: 38 motion values are still in their web sources
   - `tests/dock.test.ts`: the Help label, the badge and the lens travel
 - `tsconfig.json` excludes `apps`; `.vercelignore` excludes `/apps`.
 
 **Native app** (`apps/mobile`): Expo SDK 58.1, React Native 0.88.1, React 19.3.0.
-- **Config:** `app.config.ts` with development, preview and production variants. Production identifiers are required from the environment. SQLCipher is on.
+- **Config:** `app.config.ts` with development, preview and production variants. The identifier is `site.itsdoordie.app` (`.dev` and `.preview` for the other two). SQLCipher is on.
 - **Build tooling:**
   - Metro resolves packages imported by shared code from the app's own `node_modules`.
   - Jest has the matching resolver (`jest.resolver.js`).
@@ -110,20 +116,20 @@ Committed on `feat/phase-05-native-exact-parity` and pushed as a checkpoint. It 
 - **Icons:** the app icon, Android adaptive icon and splash mark are drawn by the web's own icon renderer (`apps/mobile/scripts/generate-icons.py`), not Expo's placeholders. The themed Android icon still needs a mark-only drawing.
 - **Routes:** `app/design.tsx` is a development-only preview of every primitive. `app/index.tsx` opens it in development builds.
 
-**Checks on this checkpoint:**
+**Checks on the current working branch:**
 
 | Check | Result |
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
 | Web unit tests | 381 of 381 |
-| Student e2e (production build against the mock backend) | 24 of 24 |
+| Student e2e (production build against the mock backend) | 24 of 24, including the retired-theme step |
 | Admin e2e | 29 of 29, including the Help & Feedback dock |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 11 of 11 |
+| Native component tests (Jest) | 13 of 13, covering every saved theme value |
 | `expo export` | iOS 5.9 MB and Android 5.8 MB Hermes bundles. The Android source map shows one React copy, nothing from the web's `node_modules`, and the shared modules from `src/lib` |
 
-Browser previews of the design screen in all three themes are in `evidence/native-web-preview/`. They are **not native evidence**, and like the web references they are not committed.
+Browser previews of the design screen in all three themes are in `evidence/native-web-preview/`. They are **not native evidence** and are not committed.
 
 ### 05C status
 
@@ -137,12 +143,15 @@ Both type-check and lint, but no screen uses them yet, and Skia's rendering has 
 - `COMPONENT_PARITY.md`.
 - Blur intensity calibration on devices.
 
-## Questions waiting for the product owner
+## Answered on 2026-12-01
 
-1. **Web-only themes on native.** Show Lavender for Aurora Jade, Royal Porcelain, Dreamscape and Emerald Liquid Glass, without changing the stored choice? And does "keep three themes" also mean removing the four from the web? That has not been done.
-2. **Production identifiers.** iOS bundle identifier and Android package for the production app.
-3. **Reference images in git.** The library is about 31 MB. Commit it as is, use Git LFS, or commit a smaller set and keep the script to regenerate the rest?
-4. **The web's accent glow.** Primary buttons show the accent glow at full opacity: a Tailwind name clash means `--accent-glow` never applies. Should native copy what the web shows (the default plan) or what the CSS intended?
+1. **Themes:** "Only keep the lavender on default along with light and dark, leave any other theme." Done for both platforms: PR #88 removes the four from the web, and saved values of them open as Lavender.
+2. **Production identifiers:** left to me. Chosen: `site.itsdoordie.app`, DoOrDie's domain written backwards, with `.dev` and `.preview` for the other builds.
+3. **Reference images in git:** left to me. Chosen: commit only the 54 gate references (5 MB), no Git LFS, and regenerate the rest with the script. The repository already holds 9.2 MB of screenshots elsewhere.
+4. **The accent glow:** copy what the web shows (the full accent). Recorded in `materials.ts` and the parity register's deviations.
+5. **Draft PR or carry on:** left to me. Both: a draft PR for the working branch, and work continues on 05B.
+
+No questions are open.
 
 ## Decisions so far
 
@@ -151,6 +160,10 @@ Both type-check and lint, but no screen uses them yet, and Skia's rendering has 
 3. **The web CSS stays the source of truth.** Generated tokens and a drift test keep native in step.
 4. **New migrations only.** Native database changes will be new, additive migrations after `20261224120000`. PR #77's migrations collide with main and are not reused as files.
 5. **Same paths as the web.** Native routes reuse the web paths, so links from notifications work on both.
+6. **Three themes, one rule.** Retired, legacy and unknown saved values are read with the web's `legacyThemeMode` on both platforms. The store writes the corrected value back.
+7. **Identifier `site.itsdoordie.app`.** Store identifiers can't change after release.
+8. **Gate references in git, the rest regenerated.** See `evidence/.gitignore`.
+9. **Primary buttons glow as the web renders them.**
 
 ## Next step
 

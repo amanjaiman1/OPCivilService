@@ -49,7 +49,7 @@ This register has one row per web page or overlay. It tracks visual and function
 | 37 | Attachments (pick, upload, preview, link) | `components/attachments/*` | native pickers | 05E | Not started | Not started | Not started | Not started |
 | 38 | Admin Center | `/admin/*` | none | n/a | Intentionally web-only | n/a | n/a | n/a |
 | 39 | Marketing, SEO and public pages | `(marketing)` | none | n/a | Intentionally web-only | n/a | n/a | n/a |
-| 40 | Web-only themes (Aurora Jade, Royal Porcelain, Dreamscape, Emerald Liquid Glass) | Appearance | none | n/a | Intentionally web-only (product owner, 2026-12-01) | n/a | n/a | n/a |
+| 40 | Retired themes (Aurora Jade, Royal Porcelain, Dreamscape, Emerald Liquid Glass) | none after PR #88 | none | n/a | Retired on both platforms (product owner, 2026-12-01); saved values open as Lavender | n/a | n/a | n/a |
 
 ## Module details
 
@@ -210,6 +210,6 @@ All charts are hand-built. There is no chart library: SVG for line, sparkline, d
 
 | Deviation | Reason | Approval |
 | --- | --- | --- |
-| Four web themes are not built natively; accounts using one see Lavender, and their stored choice is left unchanged | Product owner decision, 2026-12-01 | Theme scope approved. The display-and-keep rule is awaiting confirmation |
 | No install prompt on native | A native app is already installed | Needs approval |
+| Primary buttons copy the web's rendered glow (the full accent), not the softer `--accent-glow` its CSS intends | The web is the specification; a Tailwind name clash makes the full accent win there | Approved by the product owner, 2026-12-01 |
 | No Admin Center on native | The brief keeps administrators on the web | Approved by the brief |

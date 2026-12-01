@@ -41,9 +41,9 @@ Rules the native app must follow:
 2. **Offline first.** Edits are written to the encrypted database before anything else, so they survive the app being killed. The engine pushes them when online.
 3. **Cold start offline.** The last verified account can open its local copy without a network. An expired access token does not lock the user out of their own data. The PR #77 version did; fixing it is listed in the review.
 4. **Key loss.** If the database key is missing, for example after a restore to a new phone, the unreadable copy is set aside. The account is then reloaded from the cloud, never overwritten blindly.
-5. **Theme.** The native app reads `themeMode` from the snapshot.
-   - Light, Dark and Lavender display as themselves. Legacy values are normalised as on the web.
-   - The four web-only themes display Lavender **without writing anything back** (pending product-owner confirmation).
+5. **Theme.** The native app reads `themeMode` from the snapshot, through the same shared store as the web.
+   - Light, Dark and Lavender display as themselves.
+   - The four themes retired on 2026-12-01 (PR #88), legacy values and unknown values are read with the web's `legacyThemeMode`. Retired themes become Lavender, and the store writes the corrected value back, exactly as the web now does.
 6. **Encryption claims.** Only what is in the SQLCipher database is encrypted at rest. The documentation will list anything stored outside it: secure-store items, cached files and notification payloads.
 
 ## 3. Database changes needed for native
