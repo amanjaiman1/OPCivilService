@@ -474,15 +474,21 @@ function checkDuplicates(pages) {
   f.ranCheck("metadata");
 }
 
-function checkCompleteness(entries, kinds) {
+async function checkCompleteness(entries, kinds) {
   // Every registered page and guide is in the sitemap; nothing unknown is.
   const listed = new Set(entries.map((e) => new URL(e.loc).pathname));
   const strict = MODE === "local";
   for (const [path] of kinds) {
     if (listed.has(path)) continue;
-    // The changelog index is left out, on purpose, while it has no entries.
+    // The changelog index is left out, on purpose, while it has no entries, and must say noindex while it is.
     if (path === "/changelog") {
-      f.info("completeness", "/changelog is not in the sitemap (expected while it has no published entries)");
+      const r = await get(toTarget(`${SITE}${path}`));
+      const robots = r.status === 200 ? analyseHtml(r.body).robots : null;
+      if (r.status === 200 && !isNoindex(robots) && !isNoindex(xRobots(r))) {
+        f.fail("completeness", "/changelog is left out of the sitemap but is indexable; while it has no entries it must say noindex");
+      } else {
+        f.info("completeness", `/changelog is not in the sitemap and says ${robots ?? r.status} (expected while it has no published entries)`);
+      }
       continue;
     }
     (strict ? f.fail.bind(f) : f.warn.bind(f))("completeness", `${path} is a public page but is not in the sitemap${strict ? "" : " (not deployed yet?)"}`);
@@ -674,7 +680,7 @@ async function main() {
     }
     checkDuplicates(pages);
     const { contentEdges } = await checkLinksAndGraph(pages);
-    checkCompleteness(entries, kinds);
+    await checkCompleteness(entries, kinds);
     await checkPrivateRoutes(entries);
     await checkErrors();
     await checkCrawlerParity();

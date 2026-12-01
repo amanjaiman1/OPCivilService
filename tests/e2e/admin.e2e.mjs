@@ -535,11 +535,17 @@ async function apiScenarios(people) {
     check(!page.includes("FEEDBACK-E2E"), "without showing the request");
     await waitFor("the entry in the list", async () => (await pageText("/changelog")).text.includes(ENTRY_TITLE));
     await waitFor("the entry in the sitemap", async () => (await pageText("/sitemap.xml")).text.includes(`/changelog/${entry.slug}`));
+    // With an entry published, the changelog index is a real page, so the sitemap lists it.
+    // (This build is a local one, noindex everywhere, so only the sitemap is checked here;
+    // seo:audit:local checks the index's robots tag on an indexable build.)
+    check((await pageText("/sitemap.xml")).text.includes("/changelog</loc>"), "the index is in the sitemap once it has an entry");
     const mine = data(await api(s1.token, "GET", "/api/feedback")).items.find((f) => f.id === fb.id);
     check(mine.status === "resolved" && mine.changelog?.slug === entry.slug && mine.changelog.published, "the author sees it shipped");
 
     check(data(await api(admin.token, "POST", `/api/admin/changelog/${entry.id}/action`, { action: "unpublish" })).state === "draft", "unpublishing");
     await waitFor("the entry gone again", async () => (await pageText(`/changelog/${entry.slug}`)).status === 404);
+    // Nothing published again: the empty index leaves the sitemap (lib/seo/sitemap.ts).
+    await waitFor("the empty index out of the sitemap", async () => !(await pageText("/sitemap.xml")).text.includes("/changelog</loc>"));
   });
 
   await scenario("9. A suspension stops sign-in and is recorded; a role holder can't be suspended; restoring lifts it", async () => {
@@ -749,7 +755,10 @@ async function apiScenarios(people) {
     const to = new URL(reminder.headers.get("location") ?? "/", APP);
     check(reminder.status === 307 && to.pathname === "/performance-review" && to.searchParams.get("open") === "rv-1", "an old reminder link still opens the Performance Review");
     const map = (await pageText("/sitemap.xml")).text;
-    for (const path of ["/reviews", "/trust", "/demo", "/changelog"]) check(map.includes(`${path}</loc>`), `the sitemap lists ${path}`);
+    for (const path of ["/reviews", "/trust", "/demo"]) check(map.includes(`${path}</loc>`), `the sitemap lists ${path}`);
+    // The changelog index is listed only while it has a published entry.
+    const published = Number((await rpcAs(null, "platform_public_changelog", { p_limit: 1, p_offset: 0 })).body?.total ?? 0);
+    check(map.includes("/changelog</loc>") === published > 0, `the sitemap lists /changelog only with entries (${published} published)`);
     for (const path of ["/admin", "/performance-review", "/dashboard"]) check(!map.includes(`${path}</loc>`), `the sitemap leaves out ${path}`);
   });
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { INDEXABLE } from "@/lib/seo/config";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { PAGES } from "@/lib/seo/pages";
 import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
@@ -19,7 +20,8 @@ export const revalidate = 300;
 export async function generateMetadata(): Promise<Metadata> {
   const log = await getPublicChangelog(1);
   const base = pageMetadata(page);
-  return log.known && log.total === 0 ? { ...base, robots: { index: false, follow: true } } : base;
+  // Links are still followed on the real site; a preview or local build stays nofollow, like every page there.
+  return log.known && log.total === 0 ? { ...base, robots: { index: false, follow: INDEXABLE } } : base;
 }
 
 export default async function ChangelogPage() {
