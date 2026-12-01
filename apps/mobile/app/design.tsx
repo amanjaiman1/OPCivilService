@@ -65,7 +65,7 @@ export default function DesignPreview() {
             onPress={() => setReduceTransparency(!reduceTransparency)}
           />
           <Text variant="small" onCanvas alpha={0.6}>
-            Painting {t.theme} ({t.condition}){t.choice.webOnly ? `, standing in for the web-only ${t.choice.savedMode}` : ""}.
+            Painting {t.theme} ({t.condition}).
           </Text>
         </Section>
 

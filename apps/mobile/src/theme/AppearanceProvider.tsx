@@ -5,7 +5,8 @@
  * Until the shared store is connected (milestone 05C), this holds them in
  * memory, starting from the web's default (Lavender), so the design
  * preview can switch them. The theme it holds is passed to ThemeProvider
- * exactly as stored, web-only themes included.
+ * exactly as stored; values older versions saved are read there as the
+ * web reads them.
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_THEME_MODE } from "@/lib/theme";

@@ -11,12 +11,11 @@
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, useColorScheme, useWindowDimensions } from "react-native";
-import { layoutForWidth, nativeThemeFor, tokenCondition, type NativeThemeChoice, type NativeLayout } from "@/lib/design/native-theme";
+import { layoutForWidth, nativeThemeFor, tokenCondition, type NativeLayout } from "@/lib/design/native-theme";
 import { CAN_BLUR } from "~/design/blur";
 import { tokensFor, type Tokens } from "~/design/tokens";
 
 export interface ThemeState extends Tokens {
-  choice: NativeThemeChoice;
   layout: NativeLayout;
   /** Reduce transparency: the account's switch or the device's setting. */
   reducedTransparency: boolean;
@@ -61,13 +60,12 @@ export function ThemeProvider({
   const reducedMotion = useDeviceFlag(readReduceMotion, "reduceMotionChanged");
 
   const value = useMemo<ThemeState>(() => {
-    const choice = nativeThemeFor(savedTheme, scheme === "dark");
+    const theme = nativeThemeFor(savedTheme, scheme === "dark");
     const layout = layoutForWidth(width);
     const reducedTransparency = reduceTransparency || deviceTransparency;
     const condition = tokenCondition(layout, reducedTransparency, CAN_BLUR);
     return {
-      ...tokensFor(choice.theme, condition, layout === "wide"),
-      choice,
+      ...tokensFor(theme, condition, layout === "wide"),
       layout,
       reducedTransparency,
       reducedMotion,

@@ -1,42 +1,21 @@
 /* ════════════════════════════════════════════════════════════════
    WHICH THEME THE NATIVE APP PAINTS
-   The native app has three themes: Light, Dark and Lavender (the product
-   owner's decision of 2026-12-01). An account's saved theme is synced
-   from the web, so it can be any of the web's seven, or a value an older
-   version saved. This decides what the native app shows for each, and
-   never changes what is saved: a web-only theme stays the account's
-   theme on the web until the person picks another one on purpose.
+   The product has three themes: Lavender (the default), Light and Dark,
+   the same on the web and in the native app. An account's saved theme is
+   synced, so it can also be a value an older version saved: the four
+   themes retired on 1 December 2026, Blue Glass or Auto. Each means what
+   it means on the web (lib/theme.ts, legacyThemeMode).
    ════════════════════════════════════════════════════════════════ */
 
-import { DEFAULT_THEME_MODE, legacyThemeMode, type ThemeMode } from "../theme";
+import { THEME_MODES, legacyThemeMode, type ThemeMode } from "../theme";
 
-export type NativeTheme = "light" | "dark" | "lavender";
+export type NativeTheme = ThemeMode;
 
-export const NATIVE_THEME_IDS: readonly NativeTheme[] = ["light", "dark", "lavender"];
+export const NATIVE_THEME_IDS: readonly NativeTheme[] = THEME_MODES.map((m) => m.id);
 
-export function isNativeTheme(mode: unknown): mode is NativeTheme {
-  return mode === "light" || mode === "dark" || mode === "lavender";
-}
-
-export interface NativeThemeChoice {
-  /** What the native app paints. */
-  theme: NativeTheme;
-  /** The account's theme as the web reads the same saved value. Never rewritten here. */
-  savedMode: ThemeMode;
-  /** True when the saved theme exists only on the web, so the native app shows a stand-in. */
-  webOnly: boolean;
-}
-
-/**
- * The theme to paint for a saved value. Legacy values mean what they mean
- * on the web (Blue Glass is Light, Auto follows the device). A web-only
- * theme is shown as the default, Lavender, and reported as such.
- */
-export function nativeThemeFor(saved: unknown, deviceIsDark: boolean): NativeThemeChoice {
-  const savedMode = legacyThemeMode(saved, deviceIsDark);
-  if (isNativeTheme(savedMode)) return { theme: savedMode, savedMode, webOnly: false };
-  const fallback = DEFAULT_THEME_MODE;
-  return { theme: isNativeTheme(fallback) ? fallback : "lavender", savedMode, webOnly: true };
+/** The theme to paint for a saved value, exactly as the web reads it. */
+export function nativeThemeFor(saved: unknown, deviceIsDark: boolean): NativeTheme {
+  return legacyThemeMode(saved, deviceIsDark);
 }
 
 /** Which of the web's breakpoints a native screen width falls in. */

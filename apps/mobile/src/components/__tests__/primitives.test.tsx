@@ -32,8 +32,12 @@ describe("text colours follow the web's quiet-text rules", () => {
   });
 });
 
-describe("primitives render in every theme the account can hold", () => {
-  it.each(THEME_MODES.map((m) => m.id))("%s", async (id) => {
+// Every value an account can hold: the three themes, the four retired on
+// 1 December 2026, and what older versions saved.
+const SAVED_THEMES = [...THEME_MODES.map((m) => m.id), "aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass", "blue", "system"];
+
+describe("primitives render for every theme value an account can hold", () => {
+  it.each(SAVED_THEMES)("%s", async (id) => {
     await render(
       inTheme(
         id,

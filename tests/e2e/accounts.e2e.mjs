@@ -1082,6 +1082,31 @@ async function main() {
       );
       await page.getByRole("radio", { name: /^Light/, checked: true }).waitFor();
 
+      // A theme retired on 1 December 2026, saved by a device still on the
+      // version before, opens as the default, Lavender, and the picker says so.
+      await waitFor("the snapshot with a retired theme", async () => {
+        const now = await cloudOf(A.email);
+        const res = await fetch(`${MOCK}/rest/v1/rpc/chronicle_save`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            p_data: { ...now.data, themeMode: "dreamscape" },
+            p_base_version: now.version,
+            p_schema: now.schema_version,
+            p_device: "e2e-retired-theme",
+          }),
+        });
+        return (await res.json())?.[0]?.status === "saved";
+      });
+      await page.reload();
+      await waitFor("Dreamscape opened as Lavender", async () => (await htmlAttr(page, "data-surface")) === "lavender");
+      check((await htmlAttr(page, "data-theme-mode")) === "lavender", "the retired theme wasn't read as Lavender");
+      await page.getByRole("radio", { name: /^Lavender/, checked: true }).waitFor();
+      check(
+        (await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio").count()) === 3,
+        "the theme picker doesn't offer exactly three themes",
+      );
+
       // Choosing again works as normal; A goes back to Dark for the rest of the run.
       await page.getByRole("radio", { name: /^Dark/ }).click();
       await waitFor("Dark back in A's cloud copy", async () => (await cloudOf(A.email))?.data?.themeMode === "dark");

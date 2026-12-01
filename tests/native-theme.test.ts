@@ -1,34 +1,34 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { THEME_MODES } from "../src/lib/theme";
+import { THEME_MODES, THEME_SURFACES } from "../src/lib/theme";
 import { DESIGN_TOKENS } from "../src/lib/design/tokens.generated";
+import { NATIVE_THEMES } from "../scripts/design/extract-tokens.mjs";
 import { NATIVE_THEME_IDS, layoutForWidth, nativeThemeFor, tokenCondition } from "../src/lib/design/native-theme";
 
+test("the native app has the web's three themes, and tokens for each", () => {
+  assert.deepEqual([...NATIVE_THEME_IDS], ["light", "dark", "lavender"]);
+  assert.deepEqual(NATIVE_THEME_IDS, THEME_MODES.map((m) => m.id));
+  // The token generator paints the same surfaces the web does.
+  assert.deepEqual(NATIVE_THEMES, THEME_SURFACES);
+  assert.deepEqual(Object.keys(DESIGN_TOKENS.themes).sort(), [...NATIVE_THEME_IDS].sort());
+});
+
 test("Light, Dark and Lavender paint as themselves", () => {
-  for (const id of ["light", "dark", "lavender"] as const) {
-    assert.deepEqual(nativeThemeFor(id, false), { theme: id, savedMode: id, webOnly: false });
-    assert.deepEqual(nativeThemeFor(id, true), { theme: id, savedMode: id, webOnly: false });
+  for (const id of NATIVE_THEME_IDS) {
+    assert.equal(nativeThemeFor(id, false), id);
+    assert.equal(nativeThemeFor(id, true), id);
   }
 });
 
-test("every web theme has a native answer, and the web-only four keep their saved value", () => {
-  for (const { id } of THEME_MODES) {
-    const choice = nativeThemeFor(id, false);
-    assert.ok(NATIVE_THEME_IDS.includes(choice.theme), id);
-    assert.equal(choice.savedMode, id, `${id} must not be rewritten`);
-    assert.equal(choice.webOnly, !["light", "dark", "lavender"].includes(id));
+test("retired, legacy and unknown values mean what they mean on the web", () => {
+  for (const retired of ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"]) {
+    assert.equal(nativeThemeFor(retired, true), "lavender", retired);
   }
-  for (const id of ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"]) {
-    assert.equal(nativeThemeFor(id, true).theme, "lavender");
-  }
-});
-
-test("legacy and unknown values mean what they mean on the web", () => {
-  assert.equal(nativeThemeFor("blue", false).theme, "light");
-  assert.equal(nativeThemeFor("system", true).theme, "dark");
-  assert.equal(nativeThemeFor("system", false).theme, "light");
+  assert.equal(nativeThemeFor("blue", false), "light");
+  assert.equal(nativeThemeFor("system", true), "dark");
+  assert.equal(nativeThemeFor("system", false), "light");
   for (const odd of [undefined, null, "", "ivory", 42, {}, "LAVENDER"]) {
-    assert.deepEqual(nativeThemeFor(odd, false), { theme: "lavender", savedMode: "lavender", webOnly: false }, String(odd));
+    assert.equal(nativeThemeFor(odd, false), "lavender", String(odd));
   }
 });
 

@@ -14,11 +14,11 @@ export const DESIGN_TOKENS = {
   "sources": {
     "globals": {
       "path": "src/app/globals.css",
-      "sha256": "068b9a549e852915c6ceb877d5be78f1409901486fd9a1c63d05c3fce3dd239e"
+      "sha256": "493bfcbd185f1f8adec4ba40f94aa07b96f9ad6faaf2ba60f5aa45b695696af7"
     },
     "dock": {
       "path": "src/components/layout/bottom-nav.module.css",
-      "sha256": "ef0621ba471d234f32c1ab11870b1f32a7767995c6b11563e9b8cd77e236719c"
+      "sha256": "aaab15f0920d74354be1c9e35fa3400e7bde61a6a8f149e8cfd5b46de1a46664"
     },
     "captureTrigger": {
       "path": "src/components/capture/capture-trigger.module.css",
@@ -34,7 +34,7 @@ export const DESIGN_TOKENS = {
     },
     "layout": {
       "path": "src/app/layout.tsx",
-      "sha256": "e0ec5769f58fca95f22ed4def218c3eee13e1ae2310fec2fe55611d5ef9683e0"
+      "sha256": "0fd1835bb577ed3bdab51d0fce0c223301ac7447b7996362bd1d288e4a0dfc74"
     }
   },
   "themes": {
