@@ -148,8 +148,9 @@ cards such as the demo guide, and still under every dialog (`z-50`).
 tap tracking, the timers behind it, the turning rim highlight, the per-theme
 dock colours, the third (Help) button, and the old capture trigger with its
 stylesheet (`CaptureTrigger`, `capture-trigger.module.css`). Liquid Glass
-elsewhere in the app is untouched. The Emerald theme's glass rules still skip
-the dock (`[data-quick-actions]`), and the wheel lives inside it.
+elsewhere in the app is untouched. (The Emerald Liquid Glass theme, whose glass
+rules used to skip the dock through `[data-quick-actions]`, was retired with the
+other extra themes in the same release: the app keeps Lavender, Light and Dark.)
 
 ## Adding an action
 
@@ -175,8 +176,8 @@ is drawn empty, like a reserved one.
 The evidence in `docs/dock/evidence/` is captured by `scripts/dock-shots.mjs`
 against the mock:
 
-- `closed-*` and `open-*`: the dock and the wheel in all seven themes, on a
-  phone (390 px) and a computer (1440 px).
+- `closed-*` and `open-*`: the dock and the wheel in the three themes
+  (Lavender, Light and Dark), on a phone (390 px) and a computer (1440 px).
 - `page-open-*`: the wheel at 320, 375, 390, 430, 768, 1024, 1440 and
   1920 px. `page-closed-*` shows the dock at rest.
 - `hover-center-desktop`, `hover-help-desktop`, `hover-reserved-desktop` and

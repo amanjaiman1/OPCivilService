@@ -38,10 +38,6 @@ const THEMES = [
   ["lavender", "lavender"],
   ["light", "white"],
   ["dark", "black"],
-  ["aurora-jade", "aurora-jade"],
-  ["royal-porcelain", "royal-porcelain"],
-  ["dreamscape", "dreamscape"],
-  ["emerald-liquid-glass", "emerald-liquid-glass"],
 ];
 const WIDTHS = [
   [320, 640],
