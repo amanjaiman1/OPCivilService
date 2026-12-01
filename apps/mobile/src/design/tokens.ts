@@ -1,0 +1,104 @@
+/*
+ * The web's design tokens, as the native app reads them.
+ *
+ * Values come from the generated file (src/lib/design/tokens.generated.ts),
+ * which mirrors the web's CSS for each theme and condition. These helpers
+ * apply the few colour rules the web's CSS applies on top, so text, accents
+ * and washes come out as they do in a browser.
+ */
+import { DESIGN_TOKENS } from "@/lib/design/tokens.generated";
+import { tripletColor } from "@/lib/design/css-values";
+import type { NativeTheme } from "@/lib/design/native-theme";
+
+export type TokenCondition = keyof (typeof DESIGN_TOKENS)["themes"]["light"];
+export type ThemeVars = Readonly<Record<string, string>>;
+
+export interface Tokens {
+  theme: NativeTheme;
+  condition: TokenCondition;
+  vars: ThemeVars;
+  dock: Readonly<Record<string, string>>;
+  shadows: Readonly<Record<string, string | null>>;
+}
+
+export function tokensFor(theme: NativeTheme, condition: TokenCondition, wide: boolean): Tokens {
+  return {
+    theme,
+    condition,
+    vars: DESIGN_TOKENS.themes[theme][condition] as ThemeVars,
+    dock: DESIGN_TOKENS.dock[theme][wide ? "wide" : "narrow"],
+    shadows: DESIGN_TOKENS.shadows[theme],
+  };
+}
+
+/** A variable's raw value; throws if the web doesn't define it, so a typo fails loudly. */
+export function v(tokens: Tokens, name: string): string {
+  const value = tokens.vars[name];
+  if (value === undefined) throw new Error(`The web defines no ${name} for ${tokens.theme} (${tokens.condition}).`);
+  return value;
+}
+
+/** A number token such as `--glass-panel-a`. */
+export function n(tokens: Tokens, name: string): number {
+  return parseFloat(v(tokens, name));
+}
+
+/** An RGB triplet token with an alpha: `rgb(var(--paper) / 0.6)` in CSS. */
+export function rgb(tokens: Tokens, name: string, alpha = 1): string {
+  return tripletColor(v(tokens, name), alpha);
+}
+
+const QUIET_STEPS = [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55];
+const LIGHT_QUIET_STEPS = [0.6, 0.65];
+
+/**
+ * Secondary text, as `text-paper/<alpha>` renders on the web
+ * (globals.css, "Quiet text"). Steps below the theme's floor are raised to
+ * it; on light themes /60 and /65 are too. Text straight on the page, on no
+ * pane, takes the canvas floor (`placement: "canvas"`, not on Dark).
+ */
+export function paper(tokens: Tokens, alpha = 1, placement: "pane" | "canvas" = "pane"): string {
+  const dark = tokens.theme === "dark";
+  const quiet = QUIET_STEPS.includes(alpha) || (!dark && LIGHT_QUIET_STEPS.includes(alpha));
+  if (!quiet) return rgb(tokens, "--paper", alpha);
+  if (placement === "canvas" && !dark) return rgb(tokens, "--paper", n(tokens, "--quiet-canvas"));
+  return rgb(tokens, "--paper", n(tokens, "--quiet"));
+}
+
+/** Accent-coloured text and icons: the deeper `--accent-ink` (`.text-accent` on the web). */
+export function accentText(tokens: Tokens): string {
+  return rgb(tokens, "--accent-ink");
+}
+
+/** Chart labels (`fill-paper/30`, `/35`) and gridlines (`stroke-paper/[0.06]`). */
+export function chartLabel(tokens: Tokens): string {
+  return rgb(tokens, "--paper", n(tokens, "--quiet"));
+}
+export function gridline(tokens: Tokens): string {
+  return rgb(tokens, "--paper", n(tokens, "--gridline"));
+}
+
+/** Faint paper washes for wells and inputs; Dark takes one more step, as on the web. */
+export function wash(tokens: Tokens, alpha: 0.02 | 0.03 | 0.04 | 0.05 | 0.06 | 0.08): string {
+  if (tokens.theme === "dark") {
+    if (alpha === 0.02 || alpha === 0.03) return rgb(tokens, "--paper", 0.045);
+    if (alpha === 0.04) return rgb(tokens, "--paper", 0.06);
+  }
+  return rgb(tokens, "--paper", alpha);
+}
+
+/** Hairline borders (`border-line`), and the faint paper borders Dark strengthens. */
+export function line(tokens: Tokens, alpha = 1): string {
+  return rgb(tokens, "--line", alpha);
+}
+export function paperBorder(tokens: Tokens, alpha: 0.06 | 0.08 | 0.1 | 0.12 | 0.25 | 0.3): string {
+  if (tokens.theme === "dark" && (alpha === 0.06 || alpha === 0.08)) return rgb(tokens, "--paper", 0.12);
+  return rgb(tokens, "--paper", alpha);
+}
+
+/** A CSS length token in px (`--quick-actions-height: 80px`). */
+export function px(value: string): number {
+  const m = value.match(/^(-?\d*\.?\d+)px$/);
+  if (!m) throw new Error(`Not a px length: "${value}"`);
+  return parseFloat(m[1]);
+}
