@@ -99,4 +99,5 @@ Sending native pushes is a new channel inside the existing `runDispatch` (`src/l
 | Native migrations | Designed, not written |
 | Native push channel | Designed at outline level, not implemented |
 | Cross-platform journeys on devices | Not started (needs devices) |
-| Still to check on devices (05F) | Excluding the database and secure storage from Android backups; what Android's secure storage does when its Keystore key is gone; the database's speed with a large account |
+| Android backups | Secure storage is already left out: `expo-secure-store`'s config plugin writes the backup rules (`configureAndroidBackup`, on by default). The encrypted database is not left out, but a restored copy can't be opened without its key, which stays behind, so the app starts a new database beside it (the key-loss path). Leaving the database out too is a 05F change, checked on a device |
+| Still to check on devices (05F) | The backup rules on a real backup and restore; what Android's secure storage does when its Keystore key is gone; the database's speed with a large account |
