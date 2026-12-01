@@ -20,10 +20,17 @@ const isBarePackage = (name) => !name.startsWith(".") && !name.startsWith("/") &
 const appEntry = path.join(projectRoot, "package.json");
 const resolveDefault = config.resolver.resolveRequest;
 
+// The web's Supabase client reads the browser's address and storage; shared
+// code that imports it (`@/lib/supabase`) gets the app's own client instead,
+// which has the same exports (src/platform/supabase.ts).
+const webSupabase = path.join(sharedRoot, "lib", "supabase.ts");
+const nativeSupabase = path.join(projectRoot, "src", "platform", "supabase.ts");
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const fromShared = context.originModulePath.startsWith(sharedRoot + path.sep);
   const next = fromShared && isBarePackage(moduleName) ? { ...context, originModulePath: appEntry } : context;
-  return resolveDefault ? resolveDefault(next, moduleName, platform) : next.resolveRequest(next, moduleName, platform);
+  const result = resolveDefault ? resolveDefault(next, moduleName, platform) : next.resolveRequest(next, moduleName, platform);
+  return result && result.type === "sourceFile" && result.filePath === webSupabase ? { type: "sourceFile", filePath: nativeSupabase } : result;
 };
 
 module.exports = config;

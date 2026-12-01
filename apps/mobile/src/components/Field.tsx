@@ -9,7 +9,7 @@
  * same and lists the options on the app's own glass.
  */
 import { forwardRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { Check, ChevronDown } from "lucide-react-native";
 import { field } from "~/design/materials";
 import { INHERITED_TRACKING_PX, fontFamily } from "~/design/typography";
@@ -121,6 +121,8 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
           { color: rgb(t, "--paper"), fontFamily: fontFamily("text", 400, false) },
           multiline && styles.multiline,
           leading ? { paddingLeft: 40 } : null,
+          // The web's fields draw their own focus (`focus:outline-none`); the browser preview would add its outline.
+          Platform.OS === "web" && styles.noOutline,
           textStyle,
         ]}
         {...rest}
@@ -222,4 +224,5 @@ const styles = StyleSheet.create({
   chevron: { position: "absolute", right: 12 },
   option: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 4, paddingVertical: 10, borderRadius: 12 },
   flex: { flex: 1, minWidth: 0 },
+  noOutline: { outlineWidth: 0 },
 });

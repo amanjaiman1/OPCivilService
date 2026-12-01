@@ -126,7 +126,11 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
   }, [duration, onDismiss]);
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibilityWithOptions(item.description ? `${item.title}. ${item.description}` : item.title, { queue: tone !== "error" });
+    const words = item.description ? `${item.title}. ${item.description}` : item.title;
+    // React Native Web, the browser preview, has only the plain announcement.
+    if (typeof AccessibilityInfo.announceForAccessibilityWithOptions === "function") {
+      AccessibilityInfo.announceForAccessibilityWithOptions(words, { queue: tone !== "error" });
+    } else AccessibilityInfo.announceForAccessibility?.(words);
   }, [item.title, item.description, tone]);
 
   return (

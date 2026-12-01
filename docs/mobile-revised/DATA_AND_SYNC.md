@@ -22,29 +22,38 @@ Sync behaviour has end-to-end coverage: two devices editing at once, a wiped bro
 
 ## 2. How the native app joins it
 
-The native app runs **the same store and the same sync engine**, with platform pieces swapped in. It adds no native algorithms, no second backend and no last-write-wins.
+The native app runs **the same store and the same sync engine**, with platform pieces swapped in. It adds no native algorithms, no second backend and no last-write-wins. Built on 2026-12-01 (05C step 5); the right-hand column says where each piece is.
 
-| Part | Web | Native | Source |
+| Part | Web | Native | Where |
 | --- | --- | --- | --- |
-| Store and actions | `store.ts` | The same store, created by a shared factory. Platform effects are injected: theme painting, storage, timers | PR #77's `chronicle-store.ts` factory, re-derived from today's `store.ts` |
-| Local copy | localStorage | SQLCipher database (`expo-sqlite` with `useSQLCipher`), one file per account | PR #77 `offline.ts`, corrected |
-| Database key | n/a | A random 256-bit key per account in `expo-secure-store` (Keychain / Keystore) | PR #77 `credentials.ts`, corrected for key loss |
-| Merge base | IndexedDB | A table in the same encrypted database | new adapter for `base-store` |
-| Auth session | `localStorage['upsc-chronicle-auth']` | `expo-secure-store` | PR #77 `credentials.ts` |
-| One writer | Web Locks | One process. A mutex covers background tasks such as notification actions | new |
-| Device label | random id in localStorage | A per-installation id in secure storage, plus platform and app version | correction from the review |
-| Transport | `supabase-transport.ts` | The same file, with `accountSession` added so native saves are counted | PR #77 change, re-applied |
+| Store and actions | `store.ts` | The same module, unchanged. Its only platform effect, painting the theme on `<html>`, is already guarded and does nothing natively; the native theme reads the store | `src/lib/store.ts` |
+| Device storage | localStorage, through `lib/account/scope.ts` | One SQLCipher database for the device, put in place as scope's storage backend before anything reads it. Each account's keys are scoped by the shared scope exactly as on the web, so isolation is the same code | `apps/mobile/src/platform/encryptedStore.ts`, `storage.native.ts` |
+| Database key | n/a | A random 256-bit raw key and the database's file name, in one secure item (`doordie.local-database`, `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`): Keychain on iOS, Keystore on Android | same |
+| Merge base | IndexedDB | The same database: `base-store.ts` finds no IndexedDB and uses its storage fallback, unchanged | `src/lib/sync/base-store.ts` |
+| Auth session | `localStorage['upsc-chronicle-auth']` | The same key, in the encrypted database. A session is larger than secure storage holds comfortably (about 2 KB), so only the database key is in secure storage | `apps/mobile/src/platform/supabase.ts` |
+| Supabase client | `lib/supabase.ts` | The app's own client, with the same exports. Metro and Jest hand it to shared code that imports `@/lib/supabase`. Tokens refresh in the foreground only | `apps/mobile/src/platform/supabase.ts`, `metro.config.js`, `jest.resolver.js` |
+| Signing in and out | `components/auth/auth-provider.tsx` | The same hook, moved to `src/lib/auth/controller.ts`; both apps' providers are a few lines around it | `src/lib/auth/controller.ts` |
+| The session (loading, the hydration gate, sync, sign-out) | `components/account/account-session.tsx` | The same hook, moved to `src/lib/account/session-controller.ts`. Each platform passes its events: a browser's focus, visibility, `online` and `storage`; the phone's foreground | `src/lib/account/session-controller.ts` |
+| One writer | Web Locks | One process: the coordinator finds no Web Locks and leads, as it does in a browser without them | `src/lib/sync/coordinator.ts` |
+| Device label | random id in localStorage | The same id in the device storage, with `setDeviceKind`: "ios · app · 3f9a2c1d" | `src/lib/sync/device.ts` |
+| Transport | `supabase-transport.ts` | The same file, unchanged | `src/lib/sync/supabase-transport.ts` |
+| Secure random numbers | `crypto` | `crypto.getRandomValues` and `randomUUID` from expo-crypto, for shared code that uses them | `apps/mobile/src/platform/storage.native.ts` |
+
+Two changes from the first design, and why:
+
+- **One database for the device, not one per account.** The web keeps every account in one localStorage, separated by the shared scope's keys; the native app does the same in one encrypted database. One key per account would add nothing against someone who can run the app, and the scope's rules are what keep accounts apart on both platforms.
+- **The session is in the encrypted database, not in secure storage itself**, because of secure storage's size limit. It is still encrypted at rest, by the key secure storage holds.
 
 Rules the native app must follow:
 
 1. **Account isolation.** Every key, file and table is scoped by account id, exactly as on the web. Signing out ends the local session at once, even offline, and removes that account's local data. Server-side revocation is queued and retried.
 2. **Offline first.** Edits are written to the encrypted database before anything else, so they survive the app being killed. The engine pushes them when online.
 3. **Cold start offline.** The last verified account can open its local copy without a network. An expired access token does not lock the user out of their own data. The PR #77 version did; fixing it is listed in the review.
-4. **Key loss.** If the database key is missing, for example after a restore to a new phone, the unreadable copy is set aside. The account is then reloaded from the cloud, never overwritten blindly.
+4. **Key loss.** If the database key is missing, for example after a restore to a new phone, the unreadable copy is set aside. The account is then reloaded from the cloud, never overwritten blindly. Built: a new database is started under a new file name and the old file is left as it was. If secure storage can't be read at all (a phone not yet unlocked since it started), nothing on disk is touched and the app works in memory until the next start. Both are covered by `apps/mobile/src/platform/__tests__/encryptedStore.test.ts`.
 5. **Theme.** The native app reads `themeMode` from the snapshot, through the same shared store as the web.
    - Light, Dark and Lavender display as themselves.
    - The four themes retired on 2026-12-01 (PR #88), legacy values and unknown values are read with the web's `legacyThemeMode`. Retired themes become Lavender, and the store writes the corrected value back, exactly as the web now does.
-6. **Encryption claims.** Only what is in the SQLCipher database is encrypted at rest. The documentation will list anything stored outside it: secure-store items, cached files and notification payloads.
+6. **Encryption claims.** Only what is in the SQLCipher database is encrypted at rest. Outside it, on 2026-12-01: the one secure-store item (the database's key and file name). The app caches no files and receives no notifications yet; when it does, this list grows.
 
 ## 3. Database changes needed for native
 
@@ -83,8 +92,11 @@ Sending native pushes is a new channel inside the existing `runDispatch` (`src/l
 | Item | Status |
 | --- | --- |
 | Current architecture documented | Done |
-| Native storage design | Designed, not implemented |
-| Shared store factory | Not started |
+| Native storage | Built (2026-12-01): the encrypted device database, key loss and locked secure storage, tested in Jest with an SQLite stand-in that refuses the wrong key. Not yet run on a device |
+| Shared store factory | Not needed: the store runs unchanged, and its storage is put in place through `lib/account/scope.ts` |
+| Signing in, the session and sync | Built on the web's own code, moved to `src/lib`. The web's 24 e2e scenarios pass after the move |
+| Native accounts end to end | `scripts/mobile-parity/native-accounts.e2e.mjs`, in the app's browser preview against the mock Supabase, with the web app as the other device: sign-in, a day saved on the phone reaching the cloud and the web, a web change reaching the open app, sign-out removing the account, and opening offline from the phone's copy. 5 of 5 pass. The preview uses the browser's storage, so the encrypted database itself still needs a device |
 | Native migrations | Designed, not written |
 | Native push channel | Designed at outline level, not implemented |
-| Cross-platform journeys | Not started (needs devices) |
+| Cross-platform journeys on devices | Not started (needs devices) |
+| Still to check on devices (05F) | Excluding the database and secure storage from Android backups; what Android's secure storage does when its Keystore key is gone; the database's speed with a large account |

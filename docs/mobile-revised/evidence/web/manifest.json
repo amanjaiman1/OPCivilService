@@ -1,5 +1,5 @@
 {
-  "baseline": "f82ad222888620430498be97eccd6e23e6eb32ee",
+  "baseline": "28e8151a564be94d5b52bc279ddba775fe9d9e53",
   "clock": "2026-12-01T10:00:00+05:30",
   "timezone": "Asia/Kolkata",
   "account": "demo sample account (made-up data)",
@@ -1481,6 +1481,15 @@
       "bytes": 103174
     },
     {
+      "file": "phone/lavender/login.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/login",
+      "state": "signed out",
+      "bytes": 54311
+    },
+    {
       "file": "phone/lavender/mistakes.jpg",
       "device": "phone",
       "theme": "lavender",
@@ -1803,6 +1812,15 @@
       "route": "/subjects",
       "state": "page, screen 8 of 8",
       "bytes": 89927
+    },
+    {
+      "file": "phone/lavender/welcome.jpg",
+      "device": "phone",
+      "theme": "lavender",
+      "reducedTransparency": false,
+      "route": "/welcome",
+      "state": "signed out",
+      "bytes": 107992
     },
     {
       "file": "phone/lavender/wellbeing__running.jpg",

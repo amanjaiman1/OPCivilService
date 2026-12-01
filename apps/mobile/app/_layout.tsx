@@ -1,9 +1,13 @@
 /*
- * The root of the native app: fonts, gestures, safe areas and the theme.
+ * The root of the native app: the device's storage, who is signed in,
+ * fonts, gestures, safe areas and the theme.
  *
+ * The device's storage comes first, before any shared module reads it: the
+ * saved session and the accounts' copies are kept there (src/platform).
  * The splash screen stays up until the bundled fonts are registered, so no
  * frame is ever drawn in the system font.
  */
+import "~/platform/storage";
 import "react-native-url-polyfill/auto";
 import { useEffect } from "react";
 import { StyleSheet } from "react-native";
@@ -13,6 +17,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AuthProvider } from "~/account/AuthProvider";
 import { FONT_ASSETS } from "~/design/typography";
 import { AppearanceProvider } from "~/theme/AppearanceProvider";
 import { useTheme } from "~/theme/ThemeProvider";
@@ -43,14 +48,16 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <AppearanceProvider>
-          <ThemedStatusBar />
-          {/* One navigator, the shell's (app/(app)/_layout.tsx): a stack here
-              would push a fresh shell, and a fresh account, on every link. */}
-          <NavigationTheme value={NAVIGATION_THEME}>
-            <Slot />
-          </NavigationTheme>
-        </AppearanceProvider>
+        <AuthProvider>
+          <AppearanceProvider>
+            <ThemedStatusBar />
+            {/* One navigator, the shell's (app/(app)/_layout.tsx): a stack here
+                would push a fresh shell, and a fresh account, on every link. */}
+            <NavigationTheme value={NAVIGATION_THEME}>
+              <Slot />
+            </NavigationTheme>
+          </AppearanceProvider>
+        </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

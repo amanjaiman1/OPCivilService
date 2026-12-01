@@ -10,6 +10,17 @@ import { readKey, writeKey } from "../account/scope";
 
 const KEY = "upsc-chronicle-device";
 
+/**
+ * What a platform that isn't a browser says it is: the native app sets
+ * `{ platform: "ios", mode: "app" }` once at start. A browser leaves it
+ * unset and is read from its user agent, as before.
+ */
+let kind: { platform: string; mode: string } | null = null;
+
+export function setDeviceKind(next: { platform: string; mode: string } | null): void {
+  kind = next;
+}
+
 function randomId(): string {
   try {
     const bytes = new Uint8Array(4);
@@ -47,5 +58,5 @@ export function deviceLabel(): string {
     id = randomId();
     writeKey(KEY, id);
   }
-  return `${platform()} · ${displayMode()} · ${id}`;
+  return `${kind?.platform ?? platform()} · ${kind?.mode ?? displayMode()} · ${id}`;
 }

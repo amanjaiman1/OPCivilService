@@ -9,10 +9,14 @@ const path = require("path");
 const reanimatedResolver = require("react-native-reanimated/jest/resolver");
 
 const sharedRoot = path.resolve(__dirname, "..", "..", "src") + path.sep;
+// 3. Shared code's `@/lib/supabase` is the app's own client, as in Metro.
+const webSupabase = path.join(sharedRoot, "lib", "supabase.ts");
+const nativeSupabase = path.join(__dirname, "src", "platform", "supabase.ts");
 
 /** @type {import('jest-resolve').SyncResolver} */
 module.exports = (request, options) => {
   const bare = !request.startsWith(".") && !path.isAbsolute(request);
   const fromShared = options.basedir.startsWith(sharedRoot);
-  return reanimatedResolver(request, bare && fromShared ? { ...options, basedir: __dirname } : options);
+  const resolved = reanimatedResolver(request, bare && fromShared ? { ...options, basedir: __dirname } : options);
+  return resolved === webSupabase ? nativeSupabase : resolved;
 };

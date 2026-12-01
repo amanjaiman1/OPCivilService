@@ -6,7 +6,8 @@
  * with the clock fixed, so every run shows the same dates and numbers:
  *   phone   390 x 844 at 2x, Light, Dark and Lavender: every app page, the
  *           pages scrolled, Daily Capture's four sections, the drawer and the
- *           overlays; reduced transparency for the shell, Home and Capture
+ *           overlays; reduced transparency for the shell, Home and Capture;
+ *           the signed-out welcome and sign-in screens, in Lavender
  *   tablet  820 x 1180 and desktop 1440 x 900, Lavender: every app page
  *
  * The demo's own bar and guide are hidden, so pages look as they do in a
@@ -15,7 +16,7 @@
  * Needs a production build made against the mock backend (the e2e build):
  *   env $(node scripts/mock-supabase.mjs --print-env | xargs) MOCK_APP_URL=http://localhost:3100 npx next build
  * Then:
- *   node scripts/mobile-parity/capture-web-references.mjs [--clean] [--only phone|tablet|desktop]
+ *   node scripts/mobile-parity/capture-web-references.mjs [--clean] [--only phone|tablet|desktop|auth]
  *        [--theme lavender,light,dark] [--routes /dashboard,/goals]
  *
  * Writes JPEGs and manifest.json to docs/mobile-revised/evidence/web/. Each run
@@ -268,6 +269,24 @@ async function phonePass(browser, theme) {
   await context.close();
 }
 
+/** The signed-out screens the native app copies: welcome and sign-in, in Lavender (signed out, the default look). */
+async function authPass(browser) {
+  const theme = THEMES[0];
+  const context = await browser.newContext({ ...DEVICES.phone, timezoneId: TIMEZONE, locale: "en-IN", reducedMotion: "reduce", colorScheme: "light" });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date(TIME));
+  for (const [route, name, text] of [["/welcome", "welcome", "A personal operating system"], ["/login", "login", "Welcome back"]]) {
+    await attempt(`phone ${theme.id} ${route}`, async () => {
+      await page.goto(`${APP}${route}`);
+      await page.getByText(text).first().waitFor({ timeout: 20_000 });
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(700);
+      await shot(page, { device: "phone", theme, route, name, state: "signed out" });
+    });
+  }
+  await context.close();
+}
+
 async function widePass(browser, device) {
   const theme = THEMES[0];
   const { context, page } = await newPage(browser, device);
@@ -301,6 +320,7 @@ try {
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
   if (!ONLY || ONLY === "phone") for (const theme of PHONE_THEMES) { console.log(`phone, ${theme.id}`); await phonePass(browser, theme); }
+  if (!ONLY || ONLY === "phone" || ONLY === "auth") { console.log("phone, signed out"); await authPass(browser); }
   if (!ONLY || ONLY === "tablet") { console.log("tablet"); await widePass(browser, "tablet"); }
   if (!ONLY || ONLY === "desktop") { console.log("desktop"); await widePass(browser, "desktop"); }
   await browser.close();

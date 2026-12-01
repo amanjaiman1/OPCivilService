@@ -17,3 +17,29 @@ jest.mock("expo-blur", () => {
   const { View } = require("react-native");
   return { BlurView: View, BlurTargetView: View };
 });
+
+// The device storage's native modules (src/platform/storage.ts): an SQLite
+// that behaves like SQLCipher with keys, a secure store and Node's random
+// bytes, so the app's own storage code runs in the tests.
+jest.mock("expo-sqlite", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fakeSqlite } = require("./src/platform/testing/fakes");
+  return fakeSqlite();
+});
+jest.mock("expo-secure-store", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fakeSecureStore } = require("./src/platform/testing/fakes");
+  return { ...fakeSecureStore(), AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 6 };
+});
+jest.mock("expo-crypto", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { randomBytes, randomUUID } = require("./src/platform/testing/fakes");
+  return {
+    getRandomBytes: randomBytes,
+    randomUUID,
+    getRandomValues: (array: Uint8Array) => {
+      array.set(randomBytes(array.length));
+      return array;
+    },
+  };
+});

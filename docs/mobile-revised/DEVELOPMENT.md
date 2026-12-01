@@ -23,7 +23,10 @@ cp .env.example .env.local        # then fill in the values (section 3)
 npx expo run:ios                  # builds the development app and opens the iOS Simulator
 ```
 
-The first iOS build takes several minutes. It creates `apps/mobile/ios`, which is generated and not committed. When the app opens it shows the design preview, the only screen in milestone 05B. Use the buttons at the top to switch themes and Reduce transparency.
+The first iOS build takes several minutes. It creates `apps/mobile/ios`, which is generated and not committed. What the app opens depends on section 3:
+
+- **With the Supabase variables set:** the welcome screen. Sign in with an account made in the web app against the same project; the app opens Home with that account's data, and keeps it in the encrypted database on the simulator.
+- **Without them:** development and preview builds open the demo's sample account in memory, on the web references' clock, for comparing screens with `evidence/web/`. `/design` shows every primitive; switch themes and Reduce transparency there.
 
 For Android, quit the iOS Simulator first, start an emulator from Android Studio's Device Manager, then:
 
@@ -39,7 +42,7 @@ Put them in `apps/mobile/.env.local`, which git ignores. Only public values belo
 | --- | --- | --- |
 | `EXPO_PUBLIC_SUPABASE_URL` | The Supabase project the app signs in to. Use a development or staging project, never production, while developing | `https://<project>.supabase.co` |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | The project's publishable anon key. Row-level security protects the data | from the Supabase dashboard |
-| `EXPO_PUBLIC_WEB_ORIGIN` | The web app's origin, for its API routes and links out. **Not** where the interface loads from: that is always the app's own bundle | `http://localhost:3000` or a preview URL |
+| `EXPO_PUBLIC_WEB_ORIGIN` | The web app's origin, for its API routes and links out ("Create your account", "Forgot password?", the Admin Center, and the links in emails). **Not** where the interface loads from: that is always the app's own bundle. Without it, those links are left out | `http://localhost:3000` or a preview URL |
 | `APP_VARIANT` | `development` (default), `preview` or `production`. It sets the name, identifier and URL scheme: `site.itsdoordie.app.dev` / `doordie-dev`, `site.itsdoordie.app.preview` / `doordie-preview`, `site.itsdoordie.app` / `doordie` | `development` |
 
 Never put the Supabase service-role key, VAPID private keys or any other server secret in these files.
@@ -73,6 +76,15 @@ npx expo-doctor                   # dependency and configuration check
 ```
 
 From the repository root, the web and shared-code checks still apply: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run test:db`, `npm run test:e2e`, `npm run test:e2e:admin`.
+
+Accounts and sync, end to end, in the app's browser preview against the local mock Supabase (no device needed; the web app runs beside it as the account's other device). After `npm run test:e2e` has built the web app against the mock:
+
+```sh
+cd apps/mobile
+env $(node ../../scripts/mock-supabase.mjs --print-env | sed 's/^NEXT_PUBLIC_/EXPO_PUBLIC_/' | grep EXPO_PUBLIC_SUPABASE | xargs) \
+  EXPO_PUBLIC_WEB_ORIGIN=http://localhost:3100 npx expo export --platform web --output-dir dist/web-cloud
+cd ../.. && node scripts/mobile-parity/native-accounts.e2e.mjs      # --shots keeps a picture of each step
+```
 
 ## 6. Screenshots and recordings for parity
 

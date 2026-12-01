@@ -1,6 +1,7 @@
 # Screenshots in git: only the references the 05C design gate is judged
 # against (decided on 2026-12-01). That is every Home, Daily Capture,
-# drawer and overlay screen in Lavender, the default theme; the first
+# drawer and overlay screen in Lavender, the default theme, and the
+# signed-out welcome and sign-in screens (added with sign-in); the first
 # screens in Light and Dark; and reduced transparency in all three.
 #
 # The rest of the library (about 31 MB, every page at phone, tablet and
@@ -14,6 +15,8 @@
 !web/phone/lavender/dashboard--*.jpg
 !web/phone/lavender/capture-*.jpg
 !web/phone/lavender/overlay-*.jpg
+!web/phone/lavender/welcome.jpg
+!web/phone/lavender/login.jpg
 !web/phone/light/dashboard--0[12].jpg
 !web/phone/light/capture-*--01.jpg
 !web/phone/light/overlay-drawer.jpg

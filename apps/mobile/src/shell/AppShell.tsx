@@ -54,7 +54,8 @@ export interface ShellActions {
 export interface AppShellProps {
   pathname: string;
   onNavigate: (href: string) => void;
-  account: { signedIn: boolean; status: string; tone: SyncTone };
+  /** The account button: the name (the profile's, else the account's), its sync status and tone. */
+  account: { signedIn: boolean; status: string; tone: SyncTone; name?: string };
   helpUnseen?: number;
   actions?: ShellActions;
   /** Who Daily Capture saves for. The demo until sign-in exists natively (05C). */
@@ -153,7 +154,7 @@ function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {
             onOpenAccount={actions.onAccount}
             guideTitle={guide?.title}
             signedIn={account.signedIn}
-            account={{ ...account, name: profile.name }}
+            account={{ ...account, name: account.name || profile.name || "Your account" }}
             unread={bell.unread}
             urgent={bell.urgent}
           />

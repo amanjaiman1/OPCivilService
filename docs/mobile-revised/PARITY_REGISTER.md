@@ -10,7 +10,7 @@ This register has one row per web page or overlay. It tracks visual and function
 
 | # | Module | Web route | Native route | Milestone | Native | Visual | Functional | Accessibility |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone; overlays and tablet layout not built) | Implemented but unverified | Partially implemented | Implemented but unverified |
+| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone; the account menu is built; search, appearance, notifications and the tablet layout are not) | Implemented but unverified | Partially implemented (the account's own data and sync status; see row 34) | Implemented but unverified |
 | 2 | Quick actions dock and lens | (layout) | shell | 05C | Implemented but unverified | Implemented but unverified | Partially implemented (Log entry opens Daily Capture; Help opens nothing until Help exists) | Implemented but unverified |
 | 3 | Home | `/dashboard` | `/dashboard` | 05C | Partially implemented (phone; tablet grid and the cloud-only first-entry card not built) | Implemented but unverified (browser preview matches the references) | Partially implemented (links to pages not built yet do nothing; its buttons open Daily Capture) | Implemented but unverified |
 | 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay (`src/capture/`) | 05C | Partially implemented (phone; all four tabs; files, the goal form and deep links not built) | Implemented but unverified (browser preview within 1 px of the references, line by line) | Partially implemented (saves through the shared rules; see the detail) | Implemented but unverified |
@@ -37,15 +37,15 @@ This register has one row per web page or overlay. It tracks visual and function
 | 25 | Appearance | overlay | overlay | 05B | Not started | Not started | Not started | Not started |
 | 26 | Command palette (search) | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
 | 27 | Notification centre | overlay | overlay | 05D | Not started | Not started | Not started | Not started |
-| 28 | Account menu | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
+| 28 | Account menu | overlay | overlay (`src/account/AccountMenu.tsx`) | 05C | Implemented but unverified | Implemented but unverified (the web reference shows no open menu; see the evidence README) | Implemented but unverified (sign-out checked end to end) | Implemented but unverified |
 | 29 | Help & Feedback | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
 | 30 | Review invitation and review wizard | overlay, Settings | overlay, Settings | 05E | Not started | Not started | Not started | Not started |
 | 31 | Feature tour | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
 | 32 | Entry guides | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
 | 33 | Day accomplished celebration | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
-| 34 | Sign in, sign up, verify, reset, callback, welcome | `/login`, `/signup`, `/auth/verify`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/welcome` | same | 05C (sign in), 05D (rest) | Not started | Not started | Not started | Not started |
+| 34 | Sign in, sign up, verify, reset, callback, welcome | `/login`, `/signup`, `/auth/verify`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/welcome` | `/welcome`, `/login` (`app/(auth)`) | 05C (sign in), 05D (rest) | Partially implemented (welcome and sign-in; sign-up and password reset open the web app) | Implemented but unverified (browser preview matches the references) | Implemented but unverified (end to end against the mock Supabase) | Implemented but unverified |
 | 35 | Onboarding | `components/account/onboarding.tsx` (gate) | gate | 05D | Not started | Not started | Not started | Not started |
-| 36 | Sync safety and recovery banners | `components/account/sync-safety.tsx` | shell | 05F | Not started | Not started | Not started | Not started |
+| 36 | Sync safety and recovery banners | `components/account/sync-safety.tsx` | `src/account/screens.tsx`, `SyncGuard.tsx` | 05C (built with sign-in), 05F (device checks) | Implemented but unverified (unverified copy, recovery with its copies, outdated, held save) | Not started (no references of these states) | Implemented but unverified (the shared session decides each state) | Implemented but unverified |
 | 37 | Attachments (pick, upload, preview, link) | `components/attachments/*` | native pickers | 05E | Not started | Not started | Not started | Not started |
 | 38 | Admin Center | `/admin/*` | none | n/a | Intentionally web-only | n/a | n/a | n/a |
 | 39 | Marketing, SEO and public pages | `(marketing)` | none | n/a | Intentionally web-only | n/a | n/a | n/a |
@@ -197,6 +197,10 @@ Line counts show the size of the web page file and help order the work. "Logic" 
 ### 34. Authentication (`src/app/(auth)/*` and `components/auth/*`)
 - **Flows:** email and password sign-in, sign-up, verification, password reset, callback.
 - **Native:** the same Supabase project, with a native callback scheme. The PKCE helper from PR #77 is to be retained (see `PREVIOUS_NATIVE_REVIEW.md`).
+- **Built natively (2026-12-01):**
+  - The welcome and sign-in screens (`apps/mobile/src/account/AuthScreens.tsx`), on the web's frame, words and checks. Signing in and out is the web's own hook (`src/lib/auth/controller.ts`).
+  - The gate (`app/(app)/_layout.tsx`): an account signed in here before opens at once from its copy, also offline; a session that ended goes to sign-in with "Your session ended"; a Super Admin account is told the Admin Center is on the web.
+  - "Create your account", "Create an account" and "Forgot password?" open those pages of the web app (`EXPO_PUBLIC_WEB_ORIGIN`), where their email links lead. Native sign-up, verification and reset, with a callback scheme, are 05D.
 
 ## Charts used across modules
 
@@ -225,3 +229,7 @@ All charts are hand-built. There is no chart library: SVG for line, sparkline, d
 | The date box opens the phone's own date picker: Android's calendar dialog, iOS's calendar in a sheet. It shows the date in the phone's format, as the browser's box does | Platform control, as the web's `<input type="date">` is on a phone | Needs approval |
 | Capture's unsaved drafts last while the app runs, not per browser tab | The web keeps them in the tab's sessionStorage; the app has no tabs. The encrypted local copy (05F) will keep them across restarts | Needs approval |
 | "New goal", the entry guide and links to pages the app doesn't have yet do nothing in Capture | Those parts come with their own milestones (05D, 05E) | Temporary, until those milestones |
+| Creating an account and resetting a password open the web app | Their emails link to the web; native versions need a callback scheme (05D) | Temporary, until 05D |
+| A Super Admin account signing in sees a screen pointing to the Admin Center on the web | The Admin Center is web-only (row 38) | Approved by the brief |
+| "Update needed" asks to update the app and offers Try again, where the web offers Reload | An installed app can't reload itself into a newer version | Needs approval |
+| The account panel keeps clear of the home indicator (8px or the bottom inset, whichever is larger) | The web panel's `bottom-2` would sit under an iPhone's home indicator | Needs approval |

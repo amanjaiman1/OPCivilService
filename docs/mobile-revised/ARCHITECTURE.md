@@ -30,6 +30,8 @@ Wiring:
   - `.vercelignore` excludes `/apps`.
   - Root ESLint already covers only `src`.
   - Tailwind's content globs do not reach `apps`.
+- **One platform module swapped.** Shared code imports the Supabase client as `@/lib/supabase`. The web's reads the browser's address bar and storage, so Metro and Jest hand native builds `apps/mobile/src/platform/supabase.ts` instead, which has the same exports (`metro.config.js`, `jest.resolver.js`). Everything else in `src/lib` is the same file on both platforms.
+- **Shared session logic.** Signing in and out (`src/lib/auth/controller.ts`) and an account's session (`src/lib/account/session-controller.ts`) are hooks both apps run; each platform passes its own events and draws its own screens.
 - **Shared-module guard.** A contract test lists every shared module the native app imports, follows their imports, and fails on anything web-only:
   - `next/*`, `react-dom`, CSS modules
   - top-level `document`, `window` or `localStorage` use without a guard

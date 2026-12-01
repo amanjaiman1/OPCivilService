@@ -31,7 +31,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | --- | --- | --- |
 | 05A Baseline and audit | **Done** | Documents listed below |
 | 05B Native design system | In progress | Token pipeline, theme logic, scaffold, primitives, segmented control, progress bar, badge, toast and boot ring done; the other controls are listed in "05B status" |
-| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell, Home and Daily Capture built, on the shared store, not yet seen on a device. Sign-in and the local copy next. Ends at the design acceptance gate |
+| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell, Home, Daily Capture, sign-in and the encrypted local copy built, on the web's own store, session and sync. Not yet seen on a device. The shell's search, appearance and notification overlays are next. Ends at the design acceptance gate |
 | 05D Page-by-page migration | Waiting for the gate | |
 | 05E Advanced experiences | Waiting for the gate | |
 | 05F Platform infrastructure validation | Not started | The shared store factory and secure storage start during 05B and 05C |
@@ -82,7 +82,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 ## Status on 2026-12-01
 
-Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell, Home and Daily Capture are built but not yet seen on a device. Sign-in with an existing account and the encrypted local copy are next (05C step 5).
+Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell, Home, Daily Capture, sign-in and the encrypted local copy are built but not yet seen on a device. The shell's remaining overlays (search, appearance, notifications) are next.
 
 ### 05B status
 
@@ -180,8 +180,16 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - Measured against the web: `scripts/mobile-parity/measure-capture.mjs` finds every labelled line of each tab in the web's sheet and in the browser preview. All are within 1.1 px, and the text widths agree. Two web layout quirks are copied: an inline button's line keeps 6 px below it ("Add a subject"), and a textarea keeps 7 px below it.
 - Not built: attachments and the file linker (05F; the demo has none and says so), the goal form behind "New goal" (05D), the entry guide (05E), `?section=` deep links, the tablet layout, Ctrl+S and the 1–4 keys. The register lists the deviations.
 
+**Accounts** (05C step 5), on the web's own code:
+- **Moved to `src/lib`, used by both apps:** signing in and out (`lib/auth/controller.ts`, from the web's AuthProvider), an account's session with its hydration gate, sync and sign-out (`lib/account/session-controller.ts`, from the web's AccountSession), the sync wording (`lib/account/sync-label.ts`) and the Super Admin check (`lib/platform/account-kind.ts`). The sign-out marker and the device label now go through the shared device storage. The web's components are thin wrappers; its 24 student and 29 admin e2e scenarios and 23 navigation checks pass after the move.
+- **The device storage** (`apps/mobile/src/platform/`): one SQLCipher database, its 256-bit key and file name in the Keychain or Keystore, put in place as the shared scope's storage before anything reads it. The session lives there too. A lost key starts a new database beside the old file; locked secure storage keeps everything in memory without touching the disk. Details in `DATA_AND_SYNC.md`.
+- **The app's Supabase client** replaces `@/lib/supabase` for shared code (Metro and Jest), with the same exports.
+- **Screens:** welcome and sign-in, from the web's frame and words; the gate (signed in here before opens at once, also offline; an ended session goes to sign-in; a Super Admin account is pointed to the web); loading, unverified, recovery (with its copies), outdated and the held-save sheet; and the account menu, with the sync status and Sign out.
+- **Checked end to end:** `scripts/mobile-parity/native-accounts.e2e.mjs` runs the app's browser preview against the mock Supabase, with the web app as the account's other device. 5 of 5 pass: sign-in to an account made on the web; a day saved in the phone's Daily Capture reaching the cloud and the web; a web change reaching the open app; sign-out removing the account from the phone; and the account opening from the phone's copy with the cloud unreachable. The preview uses the browser's storage: the encrypted database itself is tested in Jest and needs a device.
+- **Not built:** native sign-up, verification and password reset (they open the web app), onboarding for a new account, push registration.
+
 **Not built yet in the shell:**
-- The overlays its buttons open: search, appearance, the account menu, notifications, the entry guide and the tour.
+- The overlays its buttons open: search, appearance, notifications, the entry guide and the tour.
 - The tablet rail and sidebar, and the days-left chip (768 px and wider).
 - Hiding the dock behind the keyboard and under sheets.
 
@@ -197,13 +205,14 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
 | Web unit tests | 400 of 400 |
-| Student e2e (production build against the mock backend) | 24 of 24, after Capture's rules and the edit outline moved to `src/lib` |
+| Student e2e (production build against the mock backend) | 24 of 24, after the auth and session logic moved to `src/lib` |
 | Admin e2e | 29 of 29 |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 39 of 39 in 5 suites, now at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home and Daily Capture |
-| `expo export` | iOS and Android Hermes bundles of 7.7 MB each, and the preview web export |
+| Native component tests (Jest) | 44 of 44 in 6 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture and the encrypted device storage |
+| Native accounts end to end (`native-accounts.e2e.mjs`, browser preview against the mock Supabase) | 5 of 5 |
+| `expo export` | iOS and Android Hermes bundles of 8.6 MB each, and the preview web export |
 | Daily Capture measured against the web (`measure-capture.mjs`, Lavender) | Every labelled line of the four tabs within 1.1 px |
 
 Browser previews of Home, the design screen, the open drawer and Daily Capture's four tabs in all three themes are in `evidence/native-web-preview/`. They are not committed. To make them: `cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web`, then `node scripts/mobile-parity/capture-native-preview.mjs --routes /dashboard --capture day,life,goals,habit`. To measure Capture against the web, with the mock-backed web build in place: `node scripts/mobile-parity/measure-capture.mjs --section day` (or `life`, `goals`, `habit`).
