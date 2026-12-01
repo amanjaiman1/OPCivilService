@@ -15,6 +15,10 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 - **Themes.** The product keeps three themes, Lavender (the default), Light and Dark, on the web and in the native app (2026-12-01). PR #88 removes the other four from the web.
 - **One agent.** No sub-agents or parallel agents: one step at a time (2026-12-01).
+- **Pace.** "its taking too much time" (2026-12-01). From then on:
+  - Changes inside `apps/mobile` run the native checks only.
+  - The web suites run when shared web code changes, and before any merge.
+  - Larger steps and shorter notes.
 - **Authorisation.**
   - Granted: the working branch (2026-12-01). The pull-request decision was left to me: a draft PR for the working branch, and PR #88 for the theme change.
   - Still needed: merging, deploying, production SQL and store submissions all need explicit authorisation.
@@ -26,8 +30,8 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 | Milestone | Status | Notes |
 | --- | --- | --- |
 | 05A Baseline and audit | **Done** | Documents listed below |
-| 05B Native design system | In progress | Token pipeline, theme logic, scaffold and core primitives done; controls left (see "05B status") |
-| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | Started | Dock glyph and outline drawn, not yet on any screen. Ends at the design acceptance gate |
+| 05B Native design system | In progress | Token pipeline, theme logic, scaffold, core primitives, segmented control and progress bar done; the other controls are listed in "05B status" |
+| 05C Signature experience (shell, drawer, dock and lens, Home, Daily Capture) | In progress | Phone shell built (top bar, drawer, dock with lens), not yet seen on a device. Home and Daily Capture next. Ends at the design acceptance gate |
 | 05D Page-by-page migration | Waiting for the gate | |
 | 05E Advanced experiences | Waiting for the gate | |
 | 05F Platform infrastructure validation | Not started | The shared store factory and secure storage start during 05B and 05C |
@@ -78,7 +82,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 ## Status on 2026-12-01
 
-Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has started.
+Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell is built but not yet seen on a device.
 
 ### 05B status
 
@@ -86,18 +90,21 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has starte
 - `scripts/design/extract-tokens.mjs` writes `src/lib/design/tokens.generated.ts`, and `npm run design:tokens` regenerates it.
   - Coverage: 3 themes × 7 conditions (phone, tablet and wide layouts, each with reduced transparency, plus phone without blur), about 84 resolved variables each.
   - It also covers the dock per theme, the Tailwind shadows per theme, the radius and tracking scales, and font weights.
+  - `dockRules`: every rule of the dock's CSS module, resolved where it is used, per theme, for narrow and wide layouts, with and without reduced motion. Dark gives the same variable different fallbacks in different rules, so one value per variable would be wrong in places.
   - The values were identical before and after PR #88.
 - `src/lib/design/css-values.ts` resolves CSS values without a browser: var() fallbacks, calc(), color-mix() by CSS Color 5, and colour syntax.
 - `src/lib/design/native-theme.ts` reads a saved theme exactly as the web does (`legacyThemeMode`), and maps a width to its breakpoint.
 - `src/lib/design/motion.ts` holds the motion values per component.
 - `src/lib/nav-spec.ts` is the portable navigation. `src/lib/nav.ts` now derives from it, with the same exports and output.
 - `src/lib/dock.ts` holds the dock's rules: the Help button's name, its badge ("9+" cap) and how far the lens travels. The web dock now uses it, so both docks say the same thing.
+- `src/lib/shell-figures.ts` (the exam countdown and the revisions due) and `src/lib/initials.ts` moved out of the web sidebar and account code. The web sidebar and the native drawer both use them, so the figures can't drift apart.
 - New tests:
   - `tests/design-tokens.test.ts`: the drift test, plus the CSS value helpers
   - `tests/native-theme.test.ts`: the three themes; retired, legacy and unknown values; the generator's surfaces equal the web's
   - `tests/nav-spec.test.ts`: the approved order, the web menu equals the shared list, the icon map is complete
   - `tests/motion-spec.test.ts`: 38 motion values are still in their web sources
   - `tests/dock.test.ts`: the Help label, the badge and the lens travel
+  - `tests/shell-figures.test.ts`: the countdown and its 0 to 100 limits, the revisions due, and initials
 - `tsconfig.json` excludes `apps`; `.vercelignore` excludes `/apps`.
 
 **Native app** (`apps/mobile`): Expo SDK 58.1, React Native 0.88.1, React 19.3.0.
@@ -113,39 +120,57 @@ Phase 05 is **not complete**: 05A is done, 05B is partly done and 05C has starte
   - `typography.ts`: bundled Poppins and Comfortaa, 26 text roles
 - **Theme:** `src/theme/ThemeProvider.tsx` combines the account's theme with the device's reduce-transparency, reduce-motion and width.
 - **Components:**
-  - `Material`, `Text`, `Button` (6 variants, 3 sizes), `IconButton`, `Card`, `Panel`, `Backdrop`
+  - `Material`, `Text`, `Button` (6 variants, 3 sizes), `IconButton` (with a count badge over the icon), `Card`, `Panel`, `Backdrop`, `Logo`, `Avatar`
   - `Segmented`: the glass groove with a gliding tinted pill (300 ms); options are toggle buttons for screen readers
   - `Progress`: the 6 px groove, a gradient fill per tone with its glow, the 0.9 s fill, one pass of light, the 6 px minimum and the marker line; a single progress-bar element to VoiceOver and TalkBack
 - **Box model:** `Material` keeps CSS's box model. A border takes layout space, and the background runs under it, so padding and content positions match the web to the pixel.
 - **Icons:** the app icon, Android adaptive icon and splash mark are drawn by the web's own icon renderer (`apps/mobile/scripts/generate-icons.py`), not Expo's placeholders. The themed Android icon still needs a mark-only drawing.
-- **Routes:** `app/design.tsx` is a development-only preview of every primitive. `app/index.tsx` opens it in development builds.
+- **Routes:** `app/design.tsx` is a development-only screen: the shell around a gallery of every primitive (`src/dev/DesignGallery.tsx`). It uses the demo's sample account on the web references' clock, 2026-12-01 10:00 UTC (`src/dev/preview-data.ts`), so it can be compared with `evidence/web/`. Buttons for screens that aren't built yet do nothing there. `app/index.tsx` opens it in development builds.
+
+**Still to do in 05B:**
+- Controls: sheet and scrim, progress ring, switch, select sheet, stepper, slider, date strip, skeleton, loading dots, toast and tooltip.
+- `COMPONENT_PARITY.md`.
+- Blur intensity calibration on devices.
+
+### 05C status
+
+The phone shell is built in `apps/mobile/src/shell/`. Only the development route uses it so far.
+- **`AppShell.tsx`:** the backdrop, top bar, scrolling page, dock and drawer. The page keeps the web's spacing (16 px sides, 12 px under the bar) and clears the dock by its height plus 24 px. The backdrop and page sit in a `BlurTargetView`, so the glass above them blurs them on Android as it does on iOS.
+- **`TopBar.tsx`:** the menu button, then the logo while signed out. Then the page's entry guide, search, the tour, notifications and the account with its sync status. The unread count turns from the accent to danger when something urgent is unread.
+- **`Drawer.tsx`:**
+  - Contents: the brand, the search field, every section from `nav-spec` with the current page highlighted and Revision's due count, the exam countdown and the profile.
+  - Motion: it slides in on the web's spring (stiffness 320, damping 32) over a scrim of `rgba(20, 16, 40, 0.5)` with a 2 px blur. Under reduced motion the scrim still fades, as on the web.
+  - Closing: tapping the scrim or Android's back button closes it. There is no swipe gesture because the web has none.
+- **`QuickActionsDock.tsx`:**
+  - Home, Log entry and Help & feedback in the pill. Every colour, gradient, shadow and size comes from the web's CSS module for the theme (`dockRules`).
+  - The lens glides to the side tapped (200 ms on phones) and returns after 260 ms, when Help opens. Pressing Log entry scales it and the lens to 0.94.
+  - With reduced motion there is no preview or glide, and the outline stands still. Without Daily Capture the dock is the compact pill with no lens.
+- **Drawing:** the house glyph (`DockHouse.tsx`), the outline sweep (`DockOutline.tsx`, Skia, one turn every 5 seconds) and the plus's glow (an SVG drop shadow).
+- **Tests:** `src/shell/__tests__/shell.test.tsx` covers the drawer's order, highlight, badge and countdown, and the dock's names in all three themes. It also checks the actions it leaves out and the 260 ms preview.
+
+**Not built yet in the shell:**
+- The overlays its buttons open: search, appearance, the account menu, notifications, the entry guide and the tour.
+- The tablet rail and sidebar, and the days-left chip (768 px and wider).
+- Hiding the dock behind the keyboard and under sheets.
+
+**Seen so far:** browser previews (React Native Web) place the drawer, top bar and dock where the web references have them, in all three themes. They are **not native evidence**. Skia, the blur and the shadows have not been seen on a device.
+
+**Known capture issue:** the web references of the open drawer show the page behind it undimmed. The live web does dim it, and the native drawer copies the live web. The cause is not found yet; see `evidence/web/README.md`.
 
 **Checks on the current working branch:**
 
 | Check | Result |
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
-| Web unit tests | 381 of 381 |
-| Student e2e (production build against the mock backend) | 24 of 24, including the retired-theme step |
-| Admin e2e | 29 of 29, including the Help & Feedback dock |
+| Web unit tests | 386 of 386 |
+| Student e2e (production build against the mock backend) | 24 of 24, after the sidebar moved to the shared figures |
+| Admin e2e | 29 of 29 |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 17 of 17, covering every saved theme value, the box model, `Progress` and `Segmented` |
-| `expo export` | iOS 5.9 MB and Android 5.8 MB Hermes bundles. The Android source map shows one React copy, nothing from the web's `node_modules`, and the shared modules from `src/lib` |
+| Native component tests (Jest) | 25 of 25, covering every saved theme value, the box model, `Progress`, `Segmented`, the drawer and the dock |
+| `expo export` | iOS and Android Hermes bundles of 6.7 MB each, and the web export |
 
-Browser previews of the design screen in all three themes are in `evidence/native-web-preview/`. They are **not native evidence** and are not committed.
-
-### 05C status
-
-- `apps/mobile/src/shell/DockHouse.tsx`: the dock's filled house glyph, painted in the browser's order.
-- `apps/mobile/src/shell/DockOutline.tsx`: the travelling outline, drawn with a Skia sweep gradient that turns once every 5 seconds.
-
-Both type-check and lint, but no screen uses them yet, and Skia's rendering has not been seen on a device.
-
-**Still to do in 05B:**
-- Controls: sheet and scrim, progress ring, switch, select sheet, stepper, slider, date strip, skeleton, loading dots, toast and tooltip.
-- `COMPONENT_PARITY.md`.
-- Blur intensity calibration on devices.
+Browser previews of the design screen and the open drawer in all three themes are in `evidence/native-web-preview/`. They are not committed.
 
 **Watch: PR #89** ("Replace the tour and Entry Guide with per-form walkthroughs", opened 2026-12-01 by another session).
 - It is open, not approved. If it merges, it becomes the tutorial system the native app must reproduce in 05E.
@@ -172,9 +197,15 @@ No questions are open.
 7. **Identifier `site.itsdoordie.app`.** Store identifiers can't change after release.
 8. **Gate references in git, the rest regenerated.** See `evidence/.gitignore`.
 9. **Primary buttons glow as the web renders them.**
+10. **The dock reads each CSS rule where it is used** (`dockRules`), not one value per variable, and not native copies of Dark's fallbacks.
+11. **The plus's glow is an SVG drop shadow** (`react-native-svg`), which renders on both platforms. React Native's `filter: drop-shadow()` works only on Android, and Skia would be heavier for one icon.
+12. **Shell figures are shared code.** The countdown, the revisions due and initials live in `src/lib`, used by the web and native, rather than written twice.
+13. **The drawer list's bottom fade is a gradient overlay**, not a mask. See the parity register's deviations.
 
 ## Next step
 
-1. Finish the 05B controls (list above). Start with the sheet and scrim and the progress ring, which Capture and Home need first.
-2. Assemble the dock from `DockHouse` and `DockOutline`, with the lens and its tap preview. Then the top bar and the drawer.
-3. Keep running the web regression (both e2e suites and the navigation checks) whenever shared code that the web uses changes.
+1. The 05B controls Home and Daily Capture need, starting with the sheet and scrim and the progress ring.
+2. Home: its panels in the phone order, on the shared selectors, with loading and empty states. Then Daily Capture.
+3. Sign-in, the shared store and sync, so these screens show the account's real data.
+4. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate needs this.
+5. Before merging: both web e2e suites and the navigation checks again.

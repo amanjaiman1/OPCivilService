@@ -156,7 +156,7 @@ Three actions: **Home**, **Log entry (+)** and **Help & Feedback**.
 | --- | --- |
 | Shell layout | One Expo Router layout: backdrop, top bar, a `Stack` for pages, the dock, then overlay hosts |
 | Top bar | Glass material primitive (blur view + resolved tint, rim and shadow), Lucide icons |
-| Drawer | Custom animated panel (Reanimated spring 320/32), glass scrim, gesture to close, Android back closes |
+| Drawer | Custom animated panel (Reanimated spring 320/32), glass scrim, Android back closes. No swipe to close, because the web has none |
 | Dock | Pressables in a pill. Shadows and gradients use `boxShadow` and `backgroundImage` strings |
 | Lens | Blur view in a clipped circle, plus gradient layers; glide driven by a shared value with the web curve. On iOS 26+, `expo-glass-effect` will be compared against the web look, and used only if it matches |
 | Outline sweep | Skia sweep gradient on a rounded-rectangle stroke, rotated by a shared value |
@@ -166,9 +166,11 @@ Three actions: **Home**, **Log entry (+)** and **Help & Feedback**.
 
 | Item | Specified | Native implemented | Visually verified (iOS / Android) |
 | --- | --- | --- | --- |
-| Shell composition | Yes | No | No / No |
-| Top bar | Yes | No | No / No |
-| Drawer | Yes | No | No / No |
-| Navigation hierarchy | Yes | No | No / No |
-| Dock and lens | Yes | No | No / No |
+| Shell composition | Yes | Phone layout, in `src/shell/AppShell.tsx`. The overlays its buttons open are not built | No / No |
+| Top bar | Yes | Phone layout. The days-left chip (768 px and wider) is not built | No / No |
+| Drawer | Yes | Yes: spring, scrim, highlight, Revision's count, countdown, profile, Android back | No / No |
+| Navigation hierarchy | Yes | Yes, from the shared `nav-spec` | No / No |
+| Dock and lens | Yes | Yes: glide, 260 ms tap preview, press scale, outline sweep, plus glow. Hiding behind the keyboard and under sheets is not built | No / No |
 | Tablet rail and sidebar | Partly | No | No / No |
+
+"Implemented" means built and covered by component tests. Nothing here has been seen on an iOS or Android device yet; browser previews don't count.

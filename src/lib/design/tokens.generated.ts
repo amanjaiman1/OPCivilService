@@ -1991,6 +1991,2078 @@ export const DESIGN_TOKENS = {
       }
     }
   },
+  "dockRules": {
+    "light": {
+      "narrow": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(8px, env(safe-area-inset-bottom))",
+            "height": "80px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "56px",
+            "align-items": "center",
+            "width": "min(252px, calc(100% - 32px))",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(204.39, 223.92, 242.61))",
+            "box-shadow": "0 12px 30px rgba(14, 107, 196, 0.22), inset 0 1px 0 rgb(226.08, 237.24, 247.92)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(14, 107, 196, 0.24) 0deg 72deg, rgba(14, 107, 196, 0.55) 120deg, rgba(14, 107, 196, 0.24) 151deg 226deg, rgba(14, 107, 196, 0.55) 271deg, rgb(15.84, 93.66, 167.25) 300deg, rgba(14, 107, 196, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 200ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "80px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgba(157.3, 195, 231.08, 0.37)",
+            "-webkit-backdrop-filter": "blur(12px) saturate(1.3)",
+            "backdrop-filter": "blur(12px) saturate(1.3)",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(14, 107, 196, 0.22)",
+            "pointer-events": "none",
+            "transition": "transform 180ms ease-out"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(214.83, 230.33, 245.17, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "min(176px, calc(100% - 32px))",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(18.32, 75.68, 128.5)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:active": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "22px",
+            "height": "22px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(226.08, 237.24, 247.92)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(15.84, 93.66, 167.25)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".dock:has(> .capture:active) .lens": {
+            "transform": "translate(-50%, -50%) scale(0.94)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "96px",
+            "height": "80px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "32px",
+            "color": "rgb(15.84, 93.66, 167.25)",
+            "transition": "transform 180ms ease-out"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "26px",
+            "height": "26px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "12px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          },
+          ".trigger:active": {
+            "transform": "scale(0.94)"
+          }
+        }
+      },
+      "narrowReduced": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(8px, env(safe-area-inset-bottom))",
+            "height": "80px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "56px",
+            "align-items": "center",
+            "width": "min(252px, calc(100% - 32px))",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(204.39, 223.92, 242.61))",
+            "box-shadow": "0 12px 30px rgba(14, 107, 196, 0.22), inset 0 1px 0 rgb(226.08, 237.24, 247.92)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(14, 107, 196, 0.24) 0deg 72deg, rgba(14, 107, 196, 0.55) 120deg, rgba(14, 107, 196, 0.24) 151deg 226deg, rgba(14, 107, 196, 0.55) 271deg, rgb(15.84, 93.66, 167.25) 300deg, rgba(14, 107, 196, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 200ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "80px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgb(228.49, 238.72, 248.51)",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(14, 107, 196, 0.22)",
+            "pointer-events": "none",
+            "transition": "transform 180ms ease-out"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(214.83, 230.33, 245.17, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "min(176px, calc(100% - 32px))",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(18.32, 75.68, 128.5)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:active": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "22px",
+            "height": "22px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(226.08, 237.24, 247.92)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(15.84, 93.66, 167.25)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".dock:has(> .capture:active) .lens": {
+            "transform": "translate(-50%, -50%) scale(0.94)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "96px",
+            "height": "80px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "32px",
+            "color": "rgb(15.84, 93.66, 167.25)",
+            "transition": "transform 180ms ease-out"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "26px",
+            "height": "26px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "12px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          },
+          ".trigger:active": {
+            "transform": "scale(0.94)"
+          }
+        }
+      },
+      "wide": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(16px, env(safe-area-inset-bottom))",
+            "height": "90px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "63px",
+            "align-items": "center",
+            "width": "295.2px",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(204.39, 223.92, 242.61))",
+            "box-shadow": "0 12px 30px rgba(14, 107, 196, 0.22), inset 0 1px 0 rgb(226.08, 237.24, 247.92)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(14, 107, 196, 0.24) 0deg 72deg, rgba(14, 107, 196, 0.55) 120deg, rgba(14, 107, 196, 0.24) 151deg 226deg, rgba(14, 107, 196, 0.55) 271deg, rgb(15.84, 93.66, 167.25) 300deg, rgba(14, 107, 196, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 340ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "90px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgba(157.3, 195, 231.08, 0.37)",
+            "-webkit-backdrop-filter": "blur(12px) saturate(1.3)",
+            "backdrop-filter": "blur(12px) saturate(1.3)",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(14, 107, 196, 0.22)",
+            "pointer-events": "none"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(214.83, 230.33, 245.17, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "187.2px",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(18.32, 75.68, 128.5)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:active": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "23.4px",
+            "height": "23.4px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(226.08, 237.24, 247.92)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(15.84, 93.66, 167.25)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "111.6px",
+            "height": "90px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "36px",
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "28.8px",
+            "height": "28.8px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "13px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          }
+        }
+      },
+      "wideReduced": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(16px, env(safe-area-inset-bottom))",
+            "height": "90px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "63px",
+            "align-items": "center",
+            "width": "295.2px",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(204.39, 223.92, 242.61))",
+            "box-shadow": "0 12px 30px rgba(14, 107, 196, 0.22), inset 0 1px 0 rgb(226.08, 237.24, 247.92)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(14, 107, 196, 0.24) 0deg 72deg, rgba(14, 107, 196, 0.55) 120deg, rgba(14, 107, 196, 0.24) 151deg 226deg, rgba(14, 107, 196, 0.55) 271deg, rgb(15.84, 93.66, 167.25) 300deg, rgba(14, 107, 196, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 340ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "90px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgb(228.49, 238.72, 248.51)",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(14, 107, 196, 0.22)",
+            "pointer-events": "none"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(14, 107, 196, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(214.83, 230.33, 245.17, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "187.2px",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(18.32, 75.68, 128.5)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:active": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "23.4px",
+            "height": "23.4px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(226.08, 237.24, 247.92)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(15.84, 93.66, 167.25)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(15.84, 93.66, 167.25)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "111.6px",
+            "height": "90px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "36px",
+            "color": "rgb(15.84, 93.66, 167.25)"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(15.84, 93.66, 167.25)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "28.8px",
+            "height": "28.8px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "13px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          }
+        }
+      }
+    },
+    "dark": {
+      "narrow": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(8px, env(safe-area-inset-bottom))",
+            "height": "80px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "56px",
+            "align-items": "center",
+            "width": "min(252px, calc(100% - 32px))",
+            "border-radius": "999px",
+            "background": "#0b0b0c",
+            "box-shadow": "0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.11)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(255, 255, 255, 0.2) 0deg 72deg, rgba(208, 222, 236, 0.65) 120deg, rgba(255, 255, 255, 0.2) 151deg 226deg, rgba(208, 222, 236, 0.65) 271deg, #fff 300deg, rgba(255, 255, 255, 0.2) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 200ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "80px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(235, 247, 255, 0.62)",
+            "border-radius": "50%",
+            "background": "rgba(24, 25, 28, 0.3)",
+            "-webkit-backdrop-filter": "blur(12px) saturate(1.3)",
+            "backdrop-filter": "blur(12px) saturate(1.3)",
+            "box-shadow": "inset 0 0 13px rgba(239, 247, 255, 0.42), 0 7px 18px rgba(0, 0, 0, 0.26)",
+            "pointer-events": "none",
+            "transition": "transform 180ms ease-out"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(236, 245, 255, 0.6), rgba(178, 211, 245, 0.21) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(239, 248, 255, 0.65), rgba(178, 211, 245, 0.25) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "min(176px, calc(100% - 32px))",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "#a7a7ad",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "#fff"
+          },
+          ".action:active": {
+            "color": "#fff"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "22px",
+            "height": "22px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "#0b0b0c"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "#fff",
+            "color": "#111",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "#fff"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "#fff"
+          },
+          ".dock:has(> .capture:active) .lens": {
+            "transform": "translate(-50%, -50%) scale(0.94)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "96px",
+            "height": "80px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "32px",
+            "color": "#fff",
+            "transition": "transform 180ms ease-out"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "26px",
+            "height": "26px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.6))"
+          },
+          ".label": {
+            "font-size": "12px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          },
+          ".trigger:active": {
+            "transform": "scale(0.94)"
+          }
+        }
+      },
+      "narrowReduced": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(8px, env(safe-area-inset-bottom))",
+            "height": "80px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "56px",
+            "align-items": "center",
+            "width": "min(252px, calc(100% - 32px))",
+            "border-radius": "999px",
+            "background": "#0b0b0c",
+            "box-shadow": "0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.11)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(255, 255, 255, 0.2) 0deg 72deg, rgba(208, 222, 236, 0.65) 120deg, rgba(255, 255, 255, 0.2) 151deg 226deg, rgba(208, 222, 236, 0.65) 271deg, #fff 300deg, rgba(255, 255, 255, 0.2) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 200ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "80px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(235, 247, 255, 0.62)",
+            "border-radius": "50%",
+            "background": "#161619",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "inset 0 0 13px rgba(239, 247, 255, 0.42), 0 7px 18px rgba(0, 0, 0, 0.26)",
+            "pointer-events": "none",
+            "transition": "transform 180ms ease-out"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(236, 245, 255, 0.6), rgba(178, 211, 245, 0.21) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(239, 248, 255, 0.65), rgba(178, 211, 245, 0.25) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "min(176px, calc(100% - 32px))",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "#a7a7ad",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "#fff"
+          },
+          ".action:active": {
+            "color": "#fff"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "22px",
+            "height": "22px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "#0b0b0c"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "#fff",
+            "color": "#111",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "#fff"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "#fff"
+          },
+          ".dock:has(> .capture:active) .lens": {
+            "transform": "translate(-50%, -50%) scale(0.94)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "96px",
+            "height": "80px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "32px",
+            "color": "#fff",
+            "transition": "transform 180ms ease-out"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "26px",
+            "height": "26px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.6))"
+          },
+          ".label": {
+            "font-size": "12px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          },
+          ".trigger:active": {
+            "transform": "scale(0.94)"
+          }
+        }
+      },
+      "wide": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(16px, env(safe-area-inset-bottom))",
+            "height": "90px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "63px",
+            "align-items": "center",
+            "width": "295.2px",
+            "border-radius": "999px",
+            "background": "#0b0b0c",
+            "box-shadow": "0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.11)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(255, 255, 255, 0.2) 0deg 72deg, rgba(208, 222, 236, 0.65) 120deg, rgba(255, 255, 255, 0.2) 151deg 226deg, rgba(208, 222, 236, 0.65) 271deg, #fff 300deg, rgba(255, 255, 255, 0.2) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 340ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "90px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(235, 247, 255, 0.62)",
+            "border-radius": "50%",
+            "background": "rgba(24, 25, 28, 0.3)",
+            "-webkit-backdrop-filter": "blur(12px) saturate(1.3)",
+            "backdrop-filter": "blur(12px) saturate(1.3)",
+            "box-shadow": "inset 0 0 13px rgba(239, 247, 255, 0.42), 0 7px 18px rgba(0, 0, 0, 0.26)",
+            "pointer-events": "none"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(236, 245, 255, 0.6), rgba(178, 211, 245, 0.21) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(239, 248, 255, 0.65), rgba(178, 211, 245, 0.25) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "187.2px",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "#a7a7ad",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "#fff"
+          },
+          ".action:active": {
+            "color": "#fff"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "23.4px",
+            "height": "23.4px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "#0b0b0c"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "#fff",
+            "color": "#111",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "#fff"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "#fff"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "111.6px",
+            "height": "90px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "36px",
+            "color": "#fff"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "28.8px",
+            "height": "28.8px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.6))"
+          },
+          ".label": {
+            "font-size": "13px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          }
+        }
+      },
+      "wideReduced": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(16px, env(safe-area-inset-bottom))",
+            "height": "90px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "63px",
+            "align-items": "center",
+            "width": "295.2px",
+            "border-radius": "999px",
+            "background": "#0b0b0c",
+            "box-shadow": "0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.11)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(255, 255, 255, 0.2) 0deg 72deg, rgba(208, 222, 236, 0.65) 120deg, rgba(255, 255, 255, 0.2) 151deg 226deg, rgba(208, 222, 236, 0.65) 271deg, #fff 300deg, rgba(255, 255, 255, 0.2) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 340ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "90px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(235, 247, 255, 0.62)",
+            "border-radius": "50%",
+            "background": "#161619",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "inset 0 0 13px rgba(239, 247, 255, 0.42), 0 7px 18px rgba(0, 0, 0, 0.26)",
+            "pointer-events": "none"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(236, 245, 255, 0.6), rgba(178, 211, 245, 0.21) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(239, 248, 255, 0.65), rgba(178, 211, 245, 0.25) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "187.2px",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "#a7a7ad",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "#fff"
+          },
+          ".action:active": {
+            "color": "#fff"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "23.4px",
+            "height": "23.4px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "#0b0b0c"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "#fff",
+            "color": "#111",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "#fff"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "#fff"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "111.6px",
+            "height": "90px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "36px",
+            "color": "#fff"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid #fff",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "28.8px",
+            "height": "28.8px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.6))"
+          },
+          ".label": {
+            "font-size": "13px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          }
+        }
+      }
+    },
+    "lavender": {
+      "narrow": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(8px, env(safe-area-inset-bottom))",
+            "height": "80px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "56px",
+            "align-items": "center",
+            "width": "min(252px, calc(100% - 32px))",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(224.13, 220.77, 249.96))",
+            "box-shadow": "0 12px 30px rgba(108, 92, 231, 0.22), inset 0 1px 0 rgb(237.36, 235.44, 252.12)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(108, 92, 231, 0.24) 0deg 72deg, rgba(108, 92, 231, 0.55) 120deg, rgba(108, 92, 231, 0.24) 151deg 226deg, rgba(108, 92, 231, 0.55) 271deg, rgb(88.68, 76.36, 187.07) 300deg, rgba(108, 92, 231, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 200ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "80px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgba(195.41, 188.92, 245.27, 0.37)",
+            "-webkit-backdrop-filter": "blur(12px) saturate(1.3)",
+            "backdrop-filter": "blur(12px) saturate(1.3)",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(108, 92, 231, 0.22)",
+            "pointer-events": "none",
+            "transition": "transform 180ms ease-out"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(230.5, 227.83, 251, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "min(176px, calc(100% - 32px))",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(62.64, 55.28, 127.86)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:active": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "22px",
+            "height": "22px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(237.36, 235.44, 252.12)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(88.68, 76.36, 187.07)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".dock:has(> .capture:active) .lens": {
+            "transform": "translate(-50%, -50%) scale(0.94)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "96px",
+            "height": "80px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "32px",
+            "color": "rgb(88.68, 76.36, 187.07)",
+            "transition": "transform 180ms ease-out"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "26px",
+            "height": "26px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "12px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          },
+          ".trigger:active": {
+            "transform": "scale(0.94)"
+          }
+        }
+      },
+      "narrowReduced": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(8px, env(safe-area-inset-bottom))",
+            "height": "80px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "56px",
+            "align-items": "center",
+            "width": "min(252px, calc(100% - 32px))",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(224.13, 220.77, 249.96))",
+            "box-shadow": "0 12px 30px rgba(108, 92, 231, 0.22), inset 0 1px 0 rgb(237.36, 235.44, 252.12)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(108, 92, 231, 0.24) 0deg 72deg, rgba(108, 92, 231, 0.55) 120deg, rgba(108, 92, 231, 0.24) 151deg 226deg, rgba(108, 92, 231, 0.55) 271deg, rgb(88.68, 76.36, 187.07) 300deg, rgba(108, 92, 231, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 200ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "80px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgb(238.83, 237.07, 252.36)",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(108, 92, 231, 0.22)",
+            "pointer-events": "none",
+            "transition": "transform 180ms ease-out"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(230.5, 227.83, 251, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "min(176px, calc(100% - 32px))",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(62.64, 55.28, 127.86)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:active": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "22px",
+            "height": "22px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(237.36, 235.44, 252.12)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(88.68, 76.36, 187.07)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".dock:has(> .capture:active) .lens": {
+            "transform": "translate(-50%, -50%) scale(0.94)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "96px",
+            "height": "80px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "32px",
+            "color": "rgb(88.68, 76.36, 187.07)",
+            "transition": "transform 180ms ease-out"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "26px",
+            "height": "26px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "12px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          },
+          ".trigger:active": {
+            "transform": "scale(0.94)"
+          }
+        }
+      },
+      "wide": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(16px, env(safe-area-inset-bottom))",
+            "height": "90px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "63px",
+            "align-items": "center",
+            "width": "295.2px",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(224.13, 220.77, 249.96))",
+            "box-shadow": "0 12px 30px rgba(108, 92, 231, 0.22), inset 0 1px 0 rgb(237.36, 235.44, 252.12)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(108, 92, 231, 0.24) 0deg 72deg, rgba(108, 92, 231, 0.55) 120deg, rgba(108, 92, 231, 0.24) 151deg 226deg, rgba(108, 92, 231, 0.55) 271deg, rgb(88.68, 76.36, 187.07) 300deg, rgba(108, 92, 231, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 340ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "90px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgba(195.41, 188.92, 245.27, 0.37)",
+            "-webkit-backdrop-filter": "blur(12px) saturate(1.3)",
+            "backdrop-filter": "blur(12px) saturate(1.3)",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(108, 92, 231, 0.22)",
+            "pointer-events": "none"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(230.5, 227.83, 251, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "187.2px",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(62.64, 55.28, 127.86)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:active": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "23.4px",
+            "height": "23.4px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(237.36, 235.44, 252.12)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(88.68, 76.36, 187.07)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "111.6px",
+            "height": "90px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "36px",
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "28.8px",
+            "height": "28.8px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "13px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          }
+        }
+      },
+      "wideReduced": {
+        "dock": {
+          ".wrap": {
+            "bottom": "max(16px, env(safe-area-inset-bottom))",
+            "height": "90px"
+          },
+          ".dock": {
+            "position": "relative",
+            "display": "grid",
+            "grid-template-columns": "1fr auto 1fr",
+            "grid-template-rows": "63px",
+            "align-items": "center",
+            "width": "295.2px",
+            "border-radius": "999px",
+            "background": "linear-gradient(160deg, rgb(255, 255, 255), rgb(224.13, 220.77, 249.96))",
+            "box-shadow": "0 12px 30px rgba(108, 92, 231, 0.22), inset 0 1px 0 rgb(237.36, 235.44, 252.12)",
+            "pointer-events": "auto"
+          },
+          ".dock::after": {
+            "position": "absolute",
+            "inset": "0",
+            "border": "0",
+            "border-radius": "inherit",
+            "content": "\"\"",
+            "pointer-events": "none",
+            "padding": "2px",
+            "background": "conic-gradient( from 0deg, rgba(108, 92, 231, 0.24) 0deg 72deg, rgba(108, 92, 231, 0.55) 120deg, rgba(108, 92, 231, 0.24) 151deg 226deg, rgba(108, 92, 231, 0.55) 271deg, rgb(88.68, 76.36, 187.07) 300deg, rgba(108, 92, 231, 0.24) 337deg 360deg )",
+            "mask": "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            "mask-composite": "exclude",
+            "animation": "dock-outline-sweep 5s linear infinite"
+          },
+          ".lensTrack": {
+            "position": "absolute",
+            "z-index": "1",
+            "inset": "0",
+            "transform": "translateX(0%)",
+            "pointer-events": "none",
+            "transition": "transform 340ms cubic-bezier(0.2, 0.76, 0.24, 1)"
+          },
+          ".lens": {
+            "position": "absolute",
+            "top": "50%",
+            "left": "50%",
+            "width": "90px",
+            "aspect-ratio": "1",
+            "transform": "translate(-50%, -50%)",
+            "border": "1px solid rgba(255, 255, 255, 0.92)",
+            "border-radius": "50%",
+            "background": "rgb(238.83, 237.07, 252.36)",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "inset 0 0 13px rgba(255, 255, 255, 0.95), 0 7px 18px rgba(108, 92, 231, 0.22)",
+            "pointer-events": "none"
+          },
+          ".lens::before": {
+            "position": "absolute",
+            "z-index": "-1",
+            "inset": "0",
+            "border-radius": "inherit",
+            "background": "radial-gradient(ellipse 55% 19% at 50% 1%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 63%, transparent 81%), radial-gradient(ellipse 56% 21% at 50% 99%, rgba(255, 255, 255, 0.95), rgba(108, 92, 231, 0.3) 62%, transparent 83%), linear-gradient(180deg, transparent, rgba(230.5, 227.83, 251, 0.756) 23% 77%, transparent)",
+            "content": "\"\"",
+            "pointer-events": "none"
+          },
+          ".capture": {
+            "z-index": "2"
+          },
+          ".compact": {
+            "width": "187.2px",
+            "grid-template-columns": "1fr 1fr"
+          },
+          ".action": {
+            "position": "relative",
+            "z-index": "2",
+            "grid-row": "1",
+            "display": "grid",
+            "place-items": "center",
+            "min-height": "44px",
+            "height": "100%",
+            "border-radius": "inherit",
+            "color": "rgb(62.64, 55.28, 127.86)",
+            "touch-action": "manipulation"
+          },
+          ".home": {
+            "grid-column": "1"
+          },
+          ".help": {
+            "grid-column": "-2"
+          },
+          ".action[aria-current=\"page\"]": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:active": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".action:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "-5px"
+          },
+          ".action svg": {
+            "width": "23.4px",
+            "height": "23.4px",
+            "stroke-width": "2.25"
+          },
+          ".house": {
+            "fill": "currentColor"
+          },
+          ".house path:first-child": {
+            "stroke": "rgb(237.36, 235.44, 252.12)"
+          },
+          ".helpIcon": {
+            "position": "relative"
+          },
+          ".badge": {
+            "position": "absolute",
+            "top": "-6.4px",
+            "left": "14.4px",
+            "display": "grid",
+            "place-items": "center",
+            "min-width": "16px",
+            "height": "16px",
+            "padding-inline": "3.2px",
+            "border-radius": "16px",
+            "background": "rgb(88.68, 76.36, 187.07)",
+            "color": "rgb(255, 255, 255)",
+            "font-size": "10px",
+            "font-weight": "700",
+            "line-height": "1"
+          },
+          ".dock[data-lens-side=\"home\"] .home": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".dock[data-lens-side=\"help\"] .help": {
+            "color": "rgb(88.68, 76.36, 187.07)"
+          }
+        },
+        "trigger": {
+          ".trigger": {
+            "display": "inline-flex",
+            "flex-direction": "column",
+            "align-items": "center",
+            "justify-content": "center",
+            "touch-action": "manipulation",
+            "grid-area": "1 / 2",
+            "position": "relative",
+            "isolation": "isolate",
+            "width": "111.6px",
+            "height": "90px",
+            "max-width": "45vw",
+            "gap": "4.8px",
+            "border-radius": "36px",
+            "color": "rgb(88.68, 76.36, 187.07)"
+          },
+          ".trigger:focus-visible": {
+            "outline": "2px solid rgb(88.68, 76.36, 187.07)",
+            "outline-offset": "3px"
+          },
+          ".plus": {
+            "width": "28.8px",
+            "height": "28.8px",
+            "filter": "drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))"
+          },
+          ".label": {
+            "font-size": "13px",
+            "font-weight": "600",
+            "line-height": "1.15"
+          }
+        }
+      }
+    }
+  },
   "shadows": {
     "light": {
       "soft": "0 1px 2px rgba(32, 88, 132, 0.04), 0 12px 32px -18px rgba(32, 88, 132, 0.16)",

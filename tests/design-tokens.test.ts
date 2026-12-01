@@ -69,6 +69,24 @@ test("the dock has every colour in every theme, with Dark on the rules' own fall
   assert.equal(DESIGN_TOKENS.dock.lavender.wide["--dock-center-width"], "111.6px");
 });
 
+test("the dock's rules are the CSS module's, resolved where each is used", () => {
+  const dark = DESIGN_TOKENS.dockRules.dark.narrow;
+  // Dark sets no dock variables, so each rule's own fallback applies, and they differ by place.
+  assert.equal(dark.dock[".dock"].background, "#0b0b0c");
+  assert.match(dark.dock[".lens::before"].background, /rgba\(236, 245, 255, 0\.6\)/);
+  assert.match(dark.dock[".lens::before"].background, /rgba\(239, 248, 255, 0\.65\)/);
+  assert.match(dark.dock[".lens"]["box-shadow"], /^inset 0 0 13px rgba\(239, 247, 255, 0\.42\)/);
+  assert.equal(dark.trigger[".plus"].filter, "drop-shadow(0 0 5px rgba(255, 255, 255, 0.6))");
+  // Reduced transparency: a solid lens, no blur.
+  assert.equal(DESIGN_TOKENS.dockRules.dark.narrowReduced.dock[".lens"].background, "#161619");
+  assert.equal(DESIGN_TOKENS.dockRules.dark.narrowReduced.dock[".lens"]["backdrop-filter"], "none");
+  // Light and Lavender mix their own colours; sizes change at 1024px.
+  assert.match(DESIGN_TOKENS.dockRules.lavender.narrow.dock[".dock"].background, /^linear-gradient\(160deg, /);
+  assert.equal(DESIGN_TOKENS.dockRules.lavender.narrow.trigger[".trigger"].width, "96px");
+  assert.equal(DESIGN_TOKENS.dockRules.lavender.wide.trigger[".trigger"].width, "111.6px");
+  assert.equal(DESIGN_TOKENS.dockRules.light.wide.dock[".dock"].width, "295.2px");
+});
+
 /* ── The CSS value helpers ───────────────────────────────────────── */
 
 test("var() uses the variable, its fallback only when missing, and refuses loops", () => {

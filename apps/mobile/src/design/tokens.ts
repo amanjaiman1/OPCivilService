@@ -13,22 +13,37 @@ import type { NativeTheme } from "@/lib/design/native-theme";
 export type TokenCondition = keyof (typeof DESIGN_TOKENS)["themes"]["light"];
 export type ThemeVars = Readonly<Record<string, string>>;
 
+/** A CSS module's declarations for one theme, by selector, resolved. */
+export type RuleSet = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
 export interface Tokens {
   theme: NativeTheme;
   condition: TokenCondition;
   vars: ThemeVars;
   dock: Readonly<Record<string, string>>;
+  /** What bottom-nav.module.css and capture-trigger.module.css paint for this theme. */
+  dockRules: { dock: RuleSet; trigger: RuleSet };
   shadows: Readonly<Record<string, string | null>>;
 }
 
 export function tokensFor(theme: NativeTheme, condition: TokenCondition, wide: boolean): Tokens {
+  const reduced = condition.endsWith("Reduced");
+  const dockCondition = wide ? (reduced ? "wideReduced" : "wide") : reduced ? "narrowReduced" : "narrow";
   return {
     theme,
     condition,
     vars: DESIGN_TOKENS.themes[theme][condition] as ThemeVars,
     dock: DESIGN_TOKENS.dock[theme][wide ? "wide" : "narrow"],
+    dockRules: DESIGN_TOKENS.dockRules[theme][dockCondition] as Tokens["dockRules"],
     shadows: DESIGN_TOKENS.shadows[theme],
   };
+}
+
+/** A declaration a CSS module writes for this theme; throws when the CSS has none, so drift fails loudly. */
+export function rule(rules: RuleSet, selector: string, prop: string): string {
+  const value = rules[selector]?.[prop];
+  if (value === undefined) throw new Error(`The web's CSS has no "${prop}" for ${selector}.`);
+  return value;
 }
 
 /** A variable's raw value; throws if the web doesn't define it, so a typo fails loudly. */

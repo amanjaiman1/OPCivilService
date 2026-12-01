@@ -10,8 +10,8 @@ This register has one row per web page or overlay. It tracks visual and function
 
 | # | Module | Web route | Native route | Milestone | Native | Visual | Functional | Accessibility |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` | 05C | Not started | Not started | Not started | Not started |
-| 2 | Quick actions dock and lens | (layout) | shell | 05C | Not started | Not started | Not started | Not started |
+| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone; overlays and tablet layout not built) | Implemented but unverified | Partially implemented | Implemented but unverified |
+| 2 | Quick actions dock and lens | (layout) | shell | 05C | Implemented but unverified | Implemented but unverified | Partially implemented (Log entry and Help open nothing until Capture and Help exist) | Implemented but unverified |
 | 3 | Home | `/dashboard` | `/dashboard` | 05C | Not started | Not started | Not started | Not started |
 | 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay | 05C | Not started | Not started | Not started | Not started |
 | 5 | Roadmap | `/roadmap` | `/roadmap` | 05D | Not started | Not started | Not started | Not started |
@@ -213,3 +213,4 @@ All charts are hand-built. There is no chart library: SVG for line, sparkline, d
 | No install prompt on native | A native app is already installed | Needs approval |
 | Primary buttons copy the web's rendered glow (the full accent), not the softer `--accent-glow` its CSS intends | The web is the specification; a Tailwind name clash makes the full accent win there | Approved by the product owner, 2026-12-01 |
 | No Admin Center on native | The brief keeps administrators on the web | Approved by the brief |
+| The drawer list's bottom fade (`mask-fade-b`) is a gradient to `--drawer-bg` laid over the list, not a mask | React Native has no CSS masks. The drawer colour is 94% to 97% opaque, so at the bottom edge at most 6% of the list still shows through, where the web's mask shows none | Needs approval |

@@ -78,7 +78,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 16 },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 12, flexShrink: 1, minWidth: 0 },
   headingText: { flexShrink: 1, minWidth: 0 },
-  iconTile: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  // `rounded-xl`, which the web's Tailwind config sets to 1rem.
+  iconTile: { width: 36, height: 36, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   eyebrowGap: { marginBottom: 4 },
   description: { marginTop: 2 },
 });

@@ -36,6 +36,10 @@ Each phone theme folder holds:
 
 There are 326 images, about 31 MB in total.
 
+## Known capture issue
+
+The drawer references (`overlay-drawer.jpg` in each theme) show the page beside the drawer undimmed. The live web does dim it: on Lavender the scrim is `rgba(20, 16, 40, 0.5)` with a 2px blur. I checked this on 2026-12-01 at 390 px, with and without reduced motion and with the capture's fixed clock. The cause in the capture script hasn't been found. Until it is, judge the native scrim against the live web, not these images.
+
 ## Names
 
 - `dashboard--03.jpg`: Home, third screen down.

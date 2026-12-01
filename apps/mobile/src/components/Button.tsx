@@ -116,17 +116,20 @@ export interface IconButtonProps extends Omit<PressableProps, "children" | "styl
   active?: boolean;
   inShell?: boolean;
   iconSize?: number;
+  /** The icon's colour, where the web writes another than `text-paper/65`. */
+  color?: string;
   style?: StyleProp<ViewStyle>;
+  /** Drawn over the button and placed by the caller: a count, a dot. */
   badge?: ReactNode;
 }
 
 const ICON_BUTTON_SIZE = { sm: 32, md: 40, lg: 44 } as const;
 
-export function IconButton({ label, icon: Icon, size = "md", active = false, inShell = false, iconSize = 20, style, badge, ...rest }: IconButtonProps) {
+export function IconButton({ label, icon: Icon, size = "md", active = false, inShell = false, iconSize = 20, color: tint, style, badge, ...rest }: IconButtonProps) {
   const t = useTheme();
   const press = usePressScale(0.97);
   const d = ICON_BUTTON_SIZE[size];
-  const color = active ? v(t, "--nav-active-fg") : paper(t, 0.65);
+  const color = active ? v(t, "--nav-active-fg") : (tint ?? paper(t, 0.65));
   return (
     <Pressable
       accessibilityRole="button"
@@ -142,7 +145,11 @@ export function IconButton({ label, icon: Icon, size = "md", active = false, inS
         <Material spec={clearGlass(t, { inShell, lit: active })} radius={d / 2} style={[styles.center, { width: d, height: d }]}>
           <Icon size={iconSize} color={color} strokeWidth={2} />
         </Material>
-        {badge ? <View style={styles.badge}>{badge}</View> : null}
+        {badge ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {badge}
+          </View>
+        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -152,5 +159,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   center: { alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.4 },
-  badge: { position: "absolute", top: -4, right: -4 },
 });

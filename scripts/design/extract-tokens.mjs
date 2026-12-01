@@ -171,24 +171,16 @@ function resolveAll(vars) {
 
 /* ── The dock (a CSS module with its own variables) ──────────────── */
 
-function dockTokens(dockCss, themeVars, surface, width) {
-  // Fallbacks written into the rules, which is all Dark has.
-  const fallbacks = {};
-  dockCss.walkDecls((decl) => {
-    for (const m of decl.value.matchAll(/var\((--dock-[a-z-]+),\s*([^()]+(?:\([^()]*\))?[^()]*?)\)/g)) {
-      if (!(m[1] in fallbacks)) fallbacks[m[1]] = m[2].trim();
-    }
-  });
+/** The dock's own variables for a theme (set on `.wrap`), as written. */
+function dockOwnVars(dockCss, surface, width) {
   const own = {};
   const wanted = `html[data-surface="${surface}"]`;
   dockCss.walkRules((rule) => {
-    let ok = true;
     for (let node = rule.parent; node && node.type !== "root"; node = node.parent) {
-      if (node.type === "atrule" && node.name === "media") ok = ok && mediaMatches(node.params, { width, reduced: false });
-      else if (node.type === "atrule" && node.name === "supports") ok = ok && true;
-      else ok = false;
+      if (node.type !== "atrule") return;
+      if (node.name === "media") { if (!mediaMatches(node.params, { width, reduced: false })) return; }
+      else if (node.name !== "supports") return;
     }
-    if (!ok) return;
     const applies = rule.selectors.some((s) => {
       const t = s.trim();
       return t === ".wrap" || t === `:global(${wanted}) .wrap`;
@@ -198,6 +190,18 @@ function dockTokens(dockCss, themeVars, surface, width) {
       if (decl.prop.startsWith("--")) own[decl.prop] = decl.value.replace(/\s+/g, " ").trim();
     });
   });
+  return own;
+}
+
+function dockTokens(dockCss, themeVars, surface, width) {
+  // Fallbacks written into the rules, which is all Dark has.
+  const fallbacks = {};
+  dockCss.walkDecls((decl) => {
+    for (const m of decl.value.matchAll(/var\((--dock-[a-z-]+),\s*([^()]+(?:\([^()]*\))?[^()]*?)\)/g)) {
+      if (!(m[1] in fallbacks)) fallbacks[m[1]] = m[2].trim();
+    }
+  });
+  const own = dockOwnVars(dockCss, surface, width);
   const scope = { ...themeVars, ...fallbacks, ...own };
   const out = {};
   for (const name of [...new Set([...Object.keys(fallbacks), ...Object.keys(own)])].sort()) {
@@ -206,6 +210,56 @@ function dockTokens(dockCss, themeVars, surface, width) {
   }
   return out;
 }
+
+/* ── What the dock and the capture trigger paint, rule by rule ───── */
+
+/**
+ * A CSS-module selector as it applies to one theme. `:global(html[…]) .x`
+ * becomes `.x` when its attributes match the theme and transparency, and is
+ * dropped when they don't. Other selectors are kept as written.
+ */
+function localSelector(raw, surface, reduced) {
+  const s = raw.trim();
+  const m = s.match(/^:global\(html((?:\[[^\]]+\])+)\)\s*(.*)$/);
+  if (!m) return s.startsWith(":global") ? null : s;
+  for (const [, name, value] of m[1].matchAll(/\[([a-z-]+)="([^"]*)"\]/g)) {
+    if (name === "data-surface" && value !== surface) return null;
+    if (name === "data-transparency" && !(value === "reduced" && reduced)) return null;
+    if (name !== "data-surface" && name !== "data-transparency") return null;
+  }
+  return m[2].trim() || null;
+}
+
+/**
+ * Every declaration in a CSS module, resolved for one theme and condition,
+ * keyed by selector. Each value is resolved where it is used, so a var()
+ * fallback written in that rule applies there (Dark sets no dock
+ * variables, and its rules carry different fallbacks in different places).
+ * Rules are read in source order, so a later rule for the same selector
+ * wins, which is also the cascade's answer for these two files.
+ */
+function moduleRules(css, state, scope) {
+  const out = {};
+  css.walkRules((rule) => {
+    for (let node = rule.parent; node && node.type !== "root"; node = node.parent) {
+      if (node.type !== "atrule") return;
+      if (node.name === "media") { if (!mediaMatches(node.params, state)) return; }
+      else if (node.name !== "supports") return;
+    }
+    const selectors = rule.selectors.map((s) => localSelector(s, state.surface, state.reduced)).filter(Boolean);
+    if (!selectors.length) return;
+    rule.each((node) => {
+      if (node.type !== "decl" || node.prop.startsWith("--")) return;
+      const value = resolveCssValue(node.value, scope);
+      if (value === null) return;
+      for (const sel of selectors) (out[sel] ??= {})[node.prop] = value;
+    });
+  });
+  return out;
+}
+
+/** The dock's conditions: below 1024px and from it, each with reduced transparency. */
+const DOCK_CONDITIONS = { narrow: "phone", narrowReduced: "phoneReduced", wide: "wide", wideReduced: "wideReduced" };
 
 /* ── Tailwind and fonts ──────────────────────────────────────────── */
 
@@ -240,9 +294,11 @@ function fonts() {
 export async function extractTokens() {
   const globals = postcss.parse(read(SOURCES.globals));
   const dockCss = postcss.parse(read(SOURCES.dock));
+  const triggerCss = postcss.parse(read(SOURCES.captureTrigger));
   const tw = await tailwindTheme();
   const themes = {};
   const dock = {};
+  const dockRules = {};
   const shadows = {};
   for (const [themeId, surface] of Object.entries(NATIVE_THEMES)) {
     themes[themeId] = {};
@@ -257,6 +313,12 @@ export async function extractTokens() {
       narrow: dockTokens(dockCss, phoneRaw, surface, 390),
       wide: dockTokens(dockCss, htmlVariables(globals, { ...CONDITIONS.wide, surface, themeId }), surface, 1180),
     };
+    dockRules[themeId] = {};
+    for (const [name, conditionName] of Object.entries(DOCK_CONDITIONS)) {
+      const state = { ...CONDITIONS[conditionName], surface, themeId };
+      const scope = { ...htmlVariables(globals, state), ...dockOwnVars(dockCss, surface, state.width) };
+      dockRules[themeId][name] = { dock: moduleRules(dockCss, state, scope), trigger: moduleRules(triggerCss, state, scope) };
+    }
     shadows[themeId] = Object.fromEntries(
       Object.entries(tw.boxShadow).map(([name, value]) => [name, resolveCssValue(value, phoneRaw)]),
     );
@@ -268,6 +330,7 @@ export async function extractTokens() {
     sources: hashes,
     themes,
     dock,
+    dockRules,
     shadows,
     tailwind: {
       screens: tw.screens,

@@ -87,6 +87,18 @@ try {
       }
       await page.mouse.wheel(0, -100000);
       await page.waitForTimeout(300);
+
+      // The drawer, over the page, then closed from its scrim.
+      const menu = page.getByRole("button", { name: "Open menu" });
+      if (await menu.count()) {
+        await menu.first().click();
+        await page.waitForTimeout(900);
+        const name = `${route.slice(1).replaceAll("/", "__") || "root"}--${theme.toLowerCase()}--drawer--preview.jpg`;
+        await page.screenshot({ path: join(OUT, name), type: "jpeg", quality: 80 });
+        console.log(`wrote ${name}`);
+        await page.mouse.click(360, 420);
+        await page.waitForTimeout(700);
+      }
     }
   }
   await browser.close();

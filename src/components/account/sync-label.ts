@@ -101,11 +101,5 @@ export function describeSync(sync: SyncView, mode: AccountMode): SyncLabel {
   };
 }
 
-export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "?";
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join("");
-}
+// Shared with the native app's avatar.
+export { initialsOf } from "@/lib/initials";
