@@ -34,6 +34,11 @@ To keep the 16 GB Mac responsive, run one platform at a time. Close Android Stud
    - iOS: `xcrun simctl io booted recordVideo <file>.mov`
    - Android: `adb shell screenrecord /sdcard/<file>.mp4`
 3. Store them in `docs/mobile-revised/evidence/native/<platform>/<theme>/` with the same names as the web references in `evidence/web/`, so each pair can be compared side by side.
+4. For the shell's overlays (Appearance, search, the notification centre), also check:
+   - the theme cards' miniatures and the switch on both platforms, and that changing the theme repaints the app at once;
+   - search with the keyboard up: the list scrolls above it, a drag dismisses it, and a tap on a row opens the page with the keyboard still up;
+   - that "Device" in Appearance's clock follows the phone's locale as a browser's does (it uses the same `Intl` reading), and whether it should follow iOS's and Android's own 24-hour switch instead;
+   - the notification centre's panel under the top bar and above the home indicator, and its settings' choice sheets over it.
 
 ## Verification log
 
@@ -43,5 +48,5 @@ To keep the 16 GB Mac responsive, run one platform at a time. Close Android Stud
 
 ## Release blockers from this file
 
-- No native screen has been seen on iOS or Android yet. The design acceptance gate (after 05C) needs at least iOS Simulator and Android emulator screenshots of the shell, drawer, dock, Home and Daily Capture in all three themes.
+- No native screen has been seen on iOS or Android yet. The design acceptance gate (after 05C) needs at least iOS Simulator and Android emulator screenshots of the shell, drawer, dock, Home, Daily Capture and the shell's overlays in all three themes.
 - Physical-device checks (notifications, background actions, secure storage, biometrics if added, performance) have to be done on real phones before release.

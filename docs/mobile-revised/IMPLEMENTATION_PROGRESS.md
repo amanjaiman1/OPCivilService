@@ -82,7 +82,7 @@ This is the running record for the native DoOrDie app. Each session reads it fir
 
 ## Status on 2026-12-01
 
-Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell, Home, Daily Capture, sign-in and the encrypted local copy are built but not yet seen on a device. The shell's remaining overlays (search, appearance, notifications) are next.
+Phase 05 is **not complete**: 05A is done, 05B is partly done, and 05C's phone shell with its overlays (search, Appearance, notifications, the account menu), Home, Daily Capture, sign-in and the encrypted local copy are built but not yet seen on a device. What's left of 05C is in "Next step" below.
 
 ### 05B status
 
@@ -188,8 +188,16 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 - **Checked end to end:** `scripts/mobile-parity/native-accounts.e2e.mjs` runs the app's browser preview against the mock Supabase, with the web app as the account's other device. 5 of 5 pass: sign-in to an account made on the web; a day saved in the phone's Daily Capture reaching the cloud and the web; a web change reaching the open app; sign-out removing the account from the phone; and the account opening from the phone's copy with the cloud unreachable. The preview uses the browser's storage: the encrypted database itself is tested in Jest and needs a device.
 - **Not built:** native sign-up, verification and password reset (they open the web app), onboarding for a new account, push registration.
 
+**The shell's overlays** (05C step 6), opened by the shell as the web's shell opens them, each closing the drawer first:
+- **Appearance** (`src/shell/AppearanceSheet.tsx`): the three themes as cards, each with a miniature drawn in its own theme's tokens and glass; Reduce transparency on the web's switch (`src/components/Switch.tsx`); the clock (Device, 12-hour, 24-hour); "Install as an app" in the installed state; and the link to Settings. Every choice is the account's, in the shared store.
+- **Search** (`src/shell/SearchPalette.tsx`): every page the account may open and the feature tour, matched as the web matches them. The list and the matching moved to `src/lib/palette.ts`, which the web's palette now uses.
+- **The notification centre** (`src/notifications/`): the web's inbox logic moved to `src/lib/notifications-source.ts`, so both apps evaluate the rules on the same minute clock and tidy read state on the same daily rule. Read, snooze, dismiss and Mark all as read, then the settings behind the gear (delivery, categories, each rule). The bell's count reads the same inbox.
+- **Measured against the web:** the web's computed styles were read for each element of the three overlays, and the browser previews compared with the corrected references in all three themes.
+- **Tests:** `src/shell/__tests__/overlays.test.tsx` (10): the theme, switch and clock in the store; search's entries, matching, keyboard and tour; the inbox against the shared rules, each action in the store, a notice's link, and the settings.
+- **Not built:** "From the team" in the centre, system notifications and push, and the tour behind search's last entry (05E). The deviations are in the parity register.
+
 **Not built yet in the shell:**
-- The overlays its buttons open: search, appearance, notifications, the entry guide and the tour.
+- The entry guide and the tour its buttons open (05E).
 - The tablet rail and sidebar, and the days-left chip (768 px and wider).
 - Hiding the dock behind the keyboard and under sheets.
 
@@ -205,17 +213,18 @@ The phone shell is built in `apps/mobile/src/shell/`, and Home in `apps/mobile/s
 | --- | --- |
 | Web type-check, lint (0 warnings), opacity scale | Pass |
 | Web unit tests | 400 of 400 |
-| Student e2e (production build against the mock backend) | 24 of 24, after the auth and session logic moved to `src/lib` |
+| Student e2e (production build against the mock backend) | 24 of 24, after the notification inbox and the palette moved to `src/lib` |
+| Web palette and notification centre after the move | Every element's computed style and text the same as before it |
 | Admin e2e | 29 of 29 |
 | Navigation browser checks (order, highlighting, badge, drawer at 390 and 320 px) | 23 of 23 |
 | Web Home references recaptured | Byte for byte the same in all three themes |
 | Native type-check and lint (0 warnings) | Pass |
-| Native component tests (Jest) | 44 of 44 in 6 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture and the encrypted device storage |
+| Native component tests (Jest) | 54 of 54 in 7 suites, at a phone's 390 × 844: every saved theme value, the box model, `Progress`, `Segmented`, the drawer, the dock, Home, Daily Capture, the encrypted device storage and the shell's overlays |
 | Native accounts end to end (`native-accounts.e2e.mjs`, browser preview against the mock Supabase) | 5 of 5 |
 | `expo export` | iOS and Android Hermes bundles of 8.6 MB each, and the preview web export |
 | Daily Capture measured against the web (`measure-capture.mjs`, Lavender) | Every labelled line of the four tabs within 1.1 px |
 
-Browser previews of Home, the design screen, the open drawer and Daily Capture's four tabs in all three themes are in `evidence/native-web-preview/`. They are not committed. To make them: `cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web`, then `node scripts/mobile-parity/capture-native-preview.mjs --routes /dashboard --capture day,life,goals,habit`. To measure Capture against the web, with the mock-backed web build in place: `node scripts/mobile-parity/measure-capture.mjs --section day` (or `life`, `goals`, `habit`).
+Browser previews of Home, the design screen, the open drawer, Daily Capture's four tabs and the shell's overlays in all three themes are in `evidence/native-web-preview/`. They are not committed. To make them: `cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web`, then `node scripts/mobile-parity/capture-native-preview.mjs --routes /dashboard --capture day,life,goals,habit --overlays appearance,search,notifications,account-menu`. To measure Capture against the web, with the mock-backed web build in place: `node scripts/mobile-parity/measure-capture.mjs --section day` (or `life`, `goals`, `habit`).
 
 **Watch: PR #89** ("Replace the tour and Entry Guide with per-form walkthroughs", opened 2026-12-01 by another session).
 - It is open, not approved. If it merges, it becomes the tutorial system the native app must reproduce in 05E.
@@ -253,7 +262,6 @@ No questions are open.
 
 ## Next step
 
-1. Daily Capture, with the controls it needs first: the sheet and scrim, stepper, slider, date strip, select sheet and progress ring.
-2. Sign-in, the encrypted local copy and sync, so these screens show the account's real data.
-3. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate needs this.
-4. Before merging: both web e2e suites and the navigation checks again.
+1. What's left of 05C: Capture's `?section=` deep links, hiding the dock under sheets and the keyboard, and the day-accomplished celebration (row 33).
+2. Device evidence on the product owner's Mac: `cd apps/mobile && npm install && npx expo run:ios`, and `npx expo run:android` with an emulator. Compare with `evidence/web/`. The design acceptance gate after 05C needs this, and the encrypted database is only checked with Jest's fakes until then.
+3. Before merging: both web e2e suites and the navigation checks again.

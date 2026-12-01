@@ -48,6 +48,8 @@ There are 328 images, about 30 MB in total.
 
 Taken after the long page pass in the same browser tab, the overlay references were wrong: `overlay-appearance`, `overlay-search` and `overlay-account-menu` were all Home itself, byte for byte, and the drawer was drawn without its scrim. Each overlay, the drawer included, is now captured in a fresh browser context on Home, and the script fails unless the overlay is on screen. The images in git are the corrected ones; the drawer now shows the page beside it dimmed, as the live web does.
 
+In the Light and Dark `overlay-appearance` references, Lavender is the chosen card: the script paints each theme without choosing it, and the sample account's saved theme is Lavender. In the app the chosen card is the theme in use, so the native previews differ there.
+
 ## Names
 
 - `dashboard--03.jpg`: Home, third screen down.

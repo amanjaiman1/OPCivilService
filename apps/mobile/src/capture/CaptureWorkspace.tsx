@@ -78,7 +78,8 @@ export interface CaptureSession {
   /** Pushes pending changes; true when everything is in the cloud. */
   flush: (timeoutMs?: number) => Promise<boolean>;
   syncNow: () => void;
-  sync: { status: string; pending?: boolean | number };
+  /** The session's sync status: what Capture's status line and the notification inbox's tidy read. */
+  sync: { status: string; pending?: boolean | number; lastSyncedAt?: string | null };
 }
 
 /** The demo: nothing leaves the phone, as in the web's demo tab. */

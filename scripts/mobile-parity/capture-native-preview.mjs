@@ -14,9 +14,11 @@
  *   (cd apps/mobile && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist/web)
  * Then:
  *   node scripts/mobile-parity/capture-native-preview.mjs [--routes /design] [--themes Lavender,Light,Dark]
- *     [--capture day,life,goals,habit]
+ *     [--capture day,life,goals,habit] [--overlays appearance,search,notifications,account-menu]
  * `--capture` opens Daily Capture from the dock on Home and screens through
  * each tab as the web references (capture-web-references.mjs) do.
+ * `--overlays` opens each of the shell's overlays on a fresh Home, as the
+ * web references do, and fails unless it is on screen.
  */
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -34,7 +36,23 @@ const arg = (name) => {
 };
 /** Daily Capture's tabs to screen through, opened from the dock on Home: `--capture day,life,goals,habit`. */
 const CAPTURE = (arg("--capture") ?? "").split(",").filter(Boolean);
-const ROUTES = (arg("--routes") ?? (CAPTURE.length ? "" : "/design")).split(",").filter(Boolean);
+/** The shell's overlays, each opened on Home: `--overlays appearance,search,notifications,account-menu`. */
+const OVERLAYS = (arg("--overlays") ?? "").split(",").filter(Boolean);
+const ROUTES = (arg("--routes") ?? (CAPTURE.length || OVERLAYS.length ? "" : "/design")).split(",").filter(Boolean);
+/** How each overlay opens, and what is on screen once it has. */
+const OVERLAY = {
+  appearance: {
+    open: async (page) => {
+      await page.getByRole("button", { name: "Open menu" }).first().click();
+      await page.waitForTimeout(900);
+      await page.getByRole("button", { name: "Appearance", exact: true }).first().click();
+    },
+    shown: (page) => page.getByText("Reduce transparency", { exact: true }).first(),
+  },
+  search: { open: (page) => page.getByRole("button", { name: "Search", exact: true }).first().click(), shown: (page) => page.getByLabel("Search pages").first() },
+  notifications: { open: (page) => page.getByRole("button", { name: /^Notifications/ }).first().click(), shown: (page) => page.getByText("Needs attention", { exact: true }).first() },
+  "account-menu": { open: (page) => page.getByRole("button", { name: /^Account/ }).first().click(), shown: (page) => page.getByText("Profile & exam", { exact: true }).first() },
+};
 const THEMES = (arg("--themes") ?? "Lavender,Light,Dark").split(",");
 const TAB_LABEL = { day: "Study", life: "Life", goals: "Goals", habit: "Habits" };
 
@@ -171,6 +189,25 @@ try {
     }
     await page.getByRole("button", { name: "Close", exact: true }).last().click();
     await page.waitForTimeout(600);
+  }
+  // The shell's overlays, each on a fresh Home.
+  for (const theme of OVERLAYS.length ? THEMES : []) {
+    for (const name of OVERLAYS) {
+      const overlay = OVERLAY[name];
+      if (!overlay) throw new Error(`No overlay called ${name}`);
+      await page.goto(`http://localhost:${PORT}/design`);
+      await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: theme, exact: true }).first().click();
+      await page.waitForTimeout(600);
+      await page.getByRole("link", { name: "Home", exact: true }).last().click();
+      await page.waitForTimeout(2500);
+      await overlay.open(page);
+      await overlay.shown(page).waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(900);
+      const file = `overlay-${name}--${theme.toLowerCase()}--preview.jpg`;
+      await page.screenshot({ path: join(OUT, file), type: "jpeg", quality: 80 });
+      console.log(`wrote ${file}`);
+    }
   }
   await browser.close();
 } finally {

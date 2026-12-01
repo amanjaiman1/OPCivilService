@@ -120,25 +120,25 @@ export interface IconButtonProps extends Omit<PressableProps, "children" | "styl
   /** Always named: the icon alone says nothing to a screen reader. */
   label: string;
   icon: ComponentType<LucideProps>;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   /** The `lg-on` state: lit glass and the active colour. */
   active?: boolean;
   inShell?: boolean;
   iconSize?: number;
-  /** The icon's colour, where the web writes another than `text-paper/65`. */
+  /** The icon's colour, where the web writes another than `text-paper/65` (or, lit, than the active colour). */
   color?: string;
   style?: StyleProp<ViewStyle>;
   /** Drawn over the button and placed by the caller: a count, a dot. */
   badge?: ReactNode;
 }
 
-const ICON_BUTTON_SIZE = { sm: 32, md: 40, lg: 44 } as const;
+const ICON_BUTTON_SIZE = { xs: 28, sm: 32, md: 40, lg: 44 } as const;
 
 export function IconButton({ label, icon: Icon, size = "md", active = false, inShell = false, iconSize = 20, color: tint, style, badge, ...rest }: IconButtonProps) {
   const t = useTheme();
   const press = usePressScale(0.97);
   const d = ICON_BUTTON_SIZE[size];
-  const color = active ? v(t, "--nav-active-fg") : (tint ?? paper(t, 0.65));
+  const color = tint ?? (active ? v(t, "--nav-active-fg") : paper(t, 0.65));
   return (
     <Pressable
       accessibilityRole="button"

@@ -8,12 +8,13 @@
 import { useEffect, useEffectEvent, type ComponentType } from "react";
 import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, withTiming, type EntryExitAnimationFunction } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { Check, CloudOff, FlaskConical, HardDrive, LogOut, RefreshCw, Settings, ShieldCheck, TriangleAlert, UserRound, type LucideProps } from "lucide-react-native";
 import { describeSync, type SyncIcon } from "@/lib/account/sync-label";
 import { useChronicle } from "@/lib/store";
 import { Avatar } from "~/components/Avatar";
 import { Material } from "~/components/Material";
+import { popIn, popOut } from "~/components/overlayMotion";
 import { Portal } from "~/components/Portal";
 import { Spinner } from "~/components/Spinner";
 import { Text } from "~/components/Text";
@@ -23,35 +24,8 @@ import { useTheme } from "~/theme/ThemeProvider";
 import { useAccount, useSyncStatus } from "./AccountSession";
 
 const ICONS: Record<SyncIcon, ComponentType<LucideProps>> = { Check, CloudOff, FlaskConical, HardDrive, RefreshCw, ShieldCheck, TriangleAlert };
-const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const scrimIn = FadeIn.duration(150).reduceMotion(ReduceMotion.Never);
 const scrimOut = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
-
-/** Rises 10px from 98%, and leaves 6px down; with reduced motion it only fades. */
-function rise(reduced: boolean): EntryExitAnimationFunction {
-  return () => {
-    "worklet";
-    const timing = { duration: 200, easing: EASE };
-    return reduced
-      ? { initialValues: { opacity: 0 }, animations: { opacity: withTiming(1, timing) } }
-      : {
-          initialValues: { opacity: 0, transform: [{ translateY: 10 }, { scale: 0.98 }] },
-          animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }, { scale: withTiming(1, timing) }] },
-        };
-  };
-}
-function fall(reduced: boolean): EntryExitAnimationFunction {
-  return () => {
-    "worklet";
-    const timing = { duration: 200, easing: EASE };
-    return reduced
-      ? { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, timing) } }
-      : {
-          initialValues: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
-          animations: { opacity: withTiming(0, timing), transform: [{ translateY: withTiming(6, timing) }, { scale: withTiming(0.98, timing) }] },
-        };
-  };
-}
 
 /** `flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-paper/75`, its icon at /45. */
 function MenuItem({ icon: Icon, label, onPress }: { icon: ComponentType<LucideProps>; label: string; onPress: () => void }) {
@@ -111,8 +85,8 @@ function AccountPanel({ onClose, onNavigate }: { onClose: () => void; onNavigate
         </Pressable>
       </Animated.View>
       <Animated.View
-        entering={rise(t.reducedMotion)}
-        exiting={fall(t.reducedMotion)}
+        entering={popIn(t.reducedMotion, { y: 10, scale: 0.98 })}
+        exiting={popOut(t.reducedMotion, { y: 6, scale: 0.98 })}
         style={[styles.position, { bottom: Math.max(8, insets.bottom) }]}
         accessibilityLabel="Account"
       >

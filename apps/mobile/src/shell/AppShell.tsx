@@ -13,37 +13,46 @@
  * The figures it shows are the account's, from the shared store: the days
  * to the exam, the revisions due and the unread notifications, worked out
  * by the same code as the web's sidebar and bell.
+ *
+ * It opens the shell's own overlays, as the web's shell does: search (from
+ * the bar and the drawer), Appearance (from the drawer) and the
+ * notification centre (from the bell). Opening one closes the drawer.
  */
-import { useCallback, useDeferredValue, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView } from "expo-blur";
 import { entryGuideForPath } from "@/lib/entry-guides";
 import { isActivePath } from "@/lib/nav-spec";
-import { buildInbox, evaluate, inboxUrgent, rulesData, withDefaults } from "@/lib/notifications";
+import { inboxUrgent } from "@/lib/notifications";
 import { examCountdown, revisionsDue } from "@/lib/shell-figures";
-import { useChronicle, useHasHydrated } from "@/lib/store";
+import { useChronicle } from "@/lib/store";
 import { CaptureProvider, useCapture } from "~/capture/CaptureProvider";
-import type { CaptureSession } from "~/capture/CaptureWorkspace";
+import { DEMO_SESSION, type CaptureSession } from "~/capture/CaptureWorkspace";
 import { Backdrop } from "~/components/Backdrop";
 import { ConfirmProvider } from "~/components/Confirm";
 import { PortalHost, PortalProvider } from "~/components/Portal";
 import { ToastProvider } from "~/components/Toast";
 import { BlurTargetContext } from "~/design/blur";
 import { useClock } from "~/lib/clock";
+import { NotificationCentre } from "~/notifications/NotificationCentre";
+import { NotificationsProvider, useNotifications } from "~/notifications/NotificationsProvider";
+import { AppearanceSheet } from "./AppearanceSheet";
 import { Drawer } from "./Drawer";
 import { useDockSpace } from "./dockSpace";
 import { QuickActionsDock } from "./QuickActionsDock";
+import { SearchPalette } from "./SearchPalette";
 import { ShellProvider } from "./ShellContext";
 import { TOP_BAR_GAP, TOP_BAR_HEIGHT, TopBar, type SyncTone } from "./TopBar";
 
-/** What the shell's buttons open. Anything left out does nothing yet. */
+/**
+ * What the shell's buttons open beyond its own overlays (search,
+ * Appearance, notifications). Anything left out does nothing yet.
+ */
 export interface ShellActions {
-  onSearch?: () => void;
-  onAppearance?: () => void;
   onGuide?: () => void;
+  /** The feature tour: the bar's compass and search's last entry. */
   onTour?: () => void;
-  onNotifications?: () => void;
   onAccount?: () => void;
   /** Daily Capture is on wherever the account's access includes it; `false` turns it off (screens that never offer it). */
   capture?: false;
@@ -64,73 +73,51 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-/** The bell's count: the rules engine over the account's records, as the web's bell reads it. */
-function useBell(): { unread: number; urgent: boolean } {
-  const clock = useClock();
-  const hydrated = useHasHydrated();
-  const profile = useChronicle((s) => s.profile);
-  const subjects = useChronicle((s) => s.subjects);
-  const journal = useChronicle((s) => s.journal);
-  const mocks = useChronicle((s) => s.mocks);
-  const revisions = useChronicle((s) => s.revisions);
-  const currentAffairs = useChronicle((s) => s.currentAffairs);
-  const mistakes = useChronicle((s) => s.mistakes);
-  const habits = useChronicle((s) => s.habits);
-  const sleep = useChronicle((s) => s.sleep);
-  const lifeLog = useChronicle((s) => s.lifeLog);
-  const goals = useChronicle((s) => s.goals);
-  const books = useChronicle((s) => s.books);
-  const reflections = useChronicle((s) => s.reflections);
-  const reviews = useChronicle((s) => s.reviews);
-  const notify = useChronicle((s) => s.notify);
-  const notifyState = useChronicle((s) => s.notifyState);
-  const data = useMemo(
-    () => (hydrated ? rulesData({ profile, subjects, journal, mocks, revisions, currentAffairs, mistakes, habits, sleep, lifeLog, goals, books, reflections, reviews }) : null),
-    [hydrated, profile, subjects, journal, mocks, revisions, currentAffairs, mistakes, habits, sleep, lifeLog, goals, books, reflections, reviews],
-  );
-  // As on the web, a change to the records paints first and the bell catches up.
-  const deferred = useDeferredValue(data);
-  const minute = Math.floor(clock.now().getTime() / 60_000);
-  return useMemo(() => {
-    if (!deferred) return { unread: 0, urgent: false };
-    const now = new Date(minute * 60_000);
-    const inbox = buildInbox(evaluate(deferred, { now, settings: withDefaults(notify) }), notifyState, clock.today);
-    return { unread: inbox.unread, urgent: inboxUrgent(inbox) };
-  }, [deferred, minute, notify, notifyState, clock.today]);
-}
-
 /**
- * The shell's layers, outermost first: the blur target, the toasts, the
- * overlay host's state, prompts, Daily Capture, then the frame itself. The
- * frame draws the overlays over the app (PortalHost), so a sheet reads every
- * one of these: it can ask, open Capture, navigate and show a toast.
+ * The shell's layers, outermost first: the blur target, the notification
+ * inbox, the toasts, the overlay host's state, prompts, Daily Capture, then
+ * the frame itself. The frame draws the overlays over the app (PortalHost),
+ * so a sheet reads every one of these: it can ask, open Capture, navigate
+ * and show a toast.
  */
 export function AppShell(props: AppShellProps) {
   const target = useRef<ComponentRef<typeof View>>(null);
+  const session = props.capture ?? DEMO_SESSION;
   return (
     <BlurTargetContext.Provider value={target}>
-      <ToastProvider>
-        <PortalProvider>
-          <ConfirmProvider>
-            <CaptureProvider pathname={props.pathname} navigate={props.onNavigate} session={props.capture}>
-              <ShellFrame {...props} blurTarget={target} />
-            </CaptureProvider>
-          </ConfirmProvider>
-        </PortalProvider>
-      </ToastProvider>
+      <NotificationsProvider mode={session.mode} sync={session.sync}>
+        <ToastProvider>
+          <PortalProvider>
+            <ConfirmProvider>
+              <CaptureProvider pathname={props.pathname} navigate={props.onNavigate} session={props.capture}>
+                <ShellFrame {...props} blurTarget={target} />
+              </CaptureProvider>
+            </ConfirmProvider>
+          </PortalProvider>
+        </ToastProvider>
+      </NotificationsProvider>
     </BlurTargetContext.Provider>
   );
 }
 
-function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {}, children, blurTarget }: AppShellProps & { blurTarget: RefObject<ComponentRef<typeof View> | null> }) {
+type ShellOverlay = "search" | "appearance" | "notifications";
+
+function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {}, capture: session, children, blurTarget }: AppShellProps & { blurTarget: RefObject<ComponentRef<typeof View> | null> }) {
   const clock = useClock();
   const capture = useCapture();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const [overlay, setOverlay] = useState<ShellOverlay | null>(null);
+  const openOverlay = useCallback((next: ShellOverlay) => {
+    setDrawerOpen(false);
+    setOverlay(next);
+  }, []);
+  const closeOverlay = useCallback(() => setOverlay(null), []);
   const guide = entryGuideForPath(pathname);
   const profile = useChronicle((s) => s.profile);
   const revisions = useChronicle((s) => s.revisions);
-  const bell = useBell();
+  // The bell: the shared inbox's unread count, urgent when something critical or high is unread.
+  const { inbox } = useNotifications();
   // Without Capture the dock is the compact pill and Capture's buttons are hidden, as on the web.
   const openCapture = capture.available && actions.capture !== false ? capture.open : undefined;
   const shell = useMemo(() => ({ navigate: onNavigate, openCapture }), [onNavigate, openCapture]);
@@ -147,16 +134,16 @@ function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {
           <TopBar
             onOpenMenu={() => setDrawerOpen(true)}
             onHome={() => onNavigate("/dashboard")}
-            onOpenSearch={actions.onSearch}
+            onOpenSearch={() => openOverlay("search")}
             onOpenGuide={actions.onGuide}
             onOpenTour={actions.onTour}
-            onOpenNotifications={actions.onNotifications}
+            onOpenNotifications={() => openOverlay("notifications")}
             onOpenAccount={actions.onAccount}
             guideTitle={guide?.title}
             signedIn={account.signedIn}
             account={{ ...account, name: account.name || profile.name || "Your account" }}
-            unread={bell.unread}
-            urgent={bell.urgent}
+            unread={inbox.unread}
+            urgent={inboxUrgent(inbox)}
           />
 
           <QuickActionsDock
@@ -175,14 +162,17 @@ function ShellFrame({ pathname, onNavigate, account, helpUnseen = 0, actions = {
               setDrawerOpen(false);
               onNavigate(href);
             }}
-            onOpenSearch={actions.onSearch}
-            onOpenAppearance={actions.onAppearance}
+            onOpenSearch={() => openOverlay("search")}
+            onOpenAppearance={() => openOverlay("appearance")}
             name={profile.name}
             targetExam={profile.targetExam}
             countdown={examCountdown(profile, clock.today)}
             revisionsDue={revisionsDue(revisions, clock.today)}
           />
         </View>
+        <SearchPalette open={overlay === "search"} onClose={closeOverlay} onNavigate={onNavigate} onTour={actions.onTour} accountId={(session ?? DEMO_SESSION).accountId} />
+        <AppearanceSheet open={overlay === "appearance"} onClose={closeOverlay} onNavigate={onNavigate} />
+        <NotificationCentre open={overlay === "notifications"} onClose={closeOverlay} onNavigate={onNavigate} />
       </PortalHost>
     </ShellProvider>
   );

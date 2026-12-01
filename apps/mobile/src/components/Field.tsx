@@ -146,6 +146,7 @@ export function SelectField({
   accessibilityLabel,
   textStyle,
   style,
+  renderTrigger,
 }: {
   value: string;
   options: SelectOption[];
@@ -157,6 +158,8 @@ export function SelectField({
   accessibilityLabel?: string;
   textStyle?: StyleProp<TextStyle>;
   style?: StyleProp<ViewStyle>;
+  /** What to tap, where the web draws a select other than a `.field` (a pill in the notification settings). */
+  renderTrigger?: (shown: string, open: boolean) => ReactNode;
 }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
@@ -172,14 +175,18 @@ export function SelectField({
         onPress={() => setOpen(true)}
         style={style}
       >
-        <Material spec={field(t, open)} radius={16} style={styles.box}>
-          {/* A browser's select clips a long choice at its padding, with no ellipsis. */}
-          <Text size={14} leading={20 / 14} numberOfLines={1} ellipsizeMode="clip" style={[styles.selectText, textStyle]}>
-            {shown}
-          </Text>
-          {/* The web draws its own chevron in #888 on every theme. */}
-          <ChevronDown size={16} color="#888888" strokeWidth={2} style={styles.chevron} />
-        </Material>
+        {renderTrigger ? (
+          renderTrigger(shown, open)
+        ) : (
+          <Material spec={field(t, open)} radius={16} style={styles.box}>
+            {/* A browser's select clips a long choice at its padding, with no ellipsis. */}
+            <Text size={14} leading={20 / 14} numberOfLines={1} ellipsizeMode="clip" style={[styles.selectText, textStyle]}>
+              {shown}
+            </Text>
+            {/* The web draws its own chevron in #888 on every theme. */}
+            <ChevronDown size={16} color="#888888" strokeWidth={2} style={styles.chevron} />
+          </Material>
+        )}
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label ?? accessibilityLabel}>
         <View accessibilityRole="list">

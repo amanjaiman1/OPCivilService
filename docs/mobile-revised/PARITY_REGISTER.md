@@ -10,7 +10,7 @@ This register has one row per web page or overlay. It tracks visual and function
 
 | # | Module | Web route | Native route | Milestone | Native | Visual | Functional | Accessibility |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone; the account menu is built; search, appearance, notifications and the tablet layout are not) | Implemented but unverified | Partially implemented (the account's own data and sync status; see row 34) | Implemented but unverified |
+| 1 | App shell, top bar, drawer | (layout) | `app/(app)/_layout` (`src/shell/AppShell.tsx`) | 05C | Partially implemented (phone, with its overlays, rows 25 to 28; the tour, the entry guides and the tablet layout are not built) | Implemented but unverified | Partially implemented (the account's own data and sync status; see row 34) | Implemented but unverified |
 | 2 | Quick actions dock and lens | (layout) | shell | 05C | Implemented but unverified | Implemented but unverified | Partially implemented (Log entry opens Daily Capture; Help opens nothing until Help exists) | Implemented but unverified |
 | 3 | Home | `/dashboard` | `/dashboard` | 05C | Partially implemented (phone; tablet grid and the cloud-only first-entry card not built) | Implemented but unverified (browser preview matches the references) | Partially implemented (links to pages not built yet do nothing; its buttons open Daily Capture) | Implemented but unverified |
 | 4 | Daily Capture | overlay; `/journal?new=1`, `?section=` | overlay (`src/capture/`) | 05C | Partially implemented (phone; all four tabs; files, the goal form and deep links not built) | Implemented but unverified (browser preview within 1 px of the references, line by line) | Partially implemented (saves through the shared rules; see the detail) | Implemented but unverified |
@@ -34,9 +34,9 @@ This register has one row per web page or overlay. It tracks visual and function
 | 22 | Performance Review | `/performance-review` | `/performance-review` | 05D | Not started | Not started | Not started | Not started |
 | 23 | Announcements | `/announcements` | `/announcements` | 05D | Not started | Not started | Not started | Not started |
 | 24 | Settings (profile, account, data, notifications, reviews, install) | `/settings` | `/settings` | 05D | Not started | Not started | Not started | Not started |
-| 25 | Appearance | overlay | overlay | 05B | Not started | Not started | Not started | Not started |
-| 26 | Command palette (search) | overlay | overlay | 05C | Not started | Not started | Not started | Not started |
-| 27 | Notification centre | overlay | overlay | 05D | Not started | Not started | Not started | Not started |
+| 25 | Appearance | overlay | overlay (`src/shell/AppearanceSheet.tsx`) | 05C | Implemented but unverified (phone) | Implemented but unverified (browser preview matches the references in all three themes) | Implemented but unverified (theme, Reduce transparency and clock in the shared store) | Implemented but unverified |
+| 26 | Command palette (search) | overlay | overlay (`src/shell/SearchPalette.tsx`) | 05C | Implemented but unverified (phone) | Implemented but unverified (browser preview matches the references in all three themes) | Implemented but unverified (entries and matching shared with the web, `lib/palette.ts`; the tour entry waits for the tour) | Implemented but unverified |
+| 27 | Notification centre | overlay | overlay (`src/notifications/`) | 05C | Partially implemented (the inbox and the settings; "From the team" and system notifications are not built) | Implemented but unverified (browser preview matches the references in all three themes) | Implemented but unverified (the shared inbox, `lib/notifications-source.ts`; read, snooze, dismiss and settings in the shared store) | Implemented but unverified |
 | 28 | Account menu | overlay | overlay (`src/account/AccountMenu.tsx`) | 05C | Implemented but unverified | Implemented but unverified (the web reference shows no open menu; see the evidence README) | Implemented but unverified (sign-out checked end to end) | Implemented but unverified |
 | 29 | Help & Feedback | overlay | overlay | 05E | Not started | Not started | Not started | Not started |
 | 30 | Review invitation and review wizard | overlay, Settings | overlay, Settings | 05E | Not started | Not started | Not started | Not started |
@@ -202,6 +202,14 @@ Line counts show the size of the web page file and help order the work. "Logic" 
   - The gate (`app/(app)/_layout.tsx`): an account signed in here before opens at once from its copy, also offline; a session that ended goes to sign-in with "Your session ended"; a Super Admin account is told the Admin Center is on the web.
   - "Create your account", "Create an account" and "Forgot password?" open those pages of the web app (`EXPO_PUBLIC_WEB_ORIGIN`), where their email links lead. Native sign-up, verification and reset, with a callback scheme, are 05D.
 
+### 25–27. The shell's overlays (`layout/appearance.tsx`, `layout/command-palette.tsx`, `notifications/centre.tsx`)
+- **Built natively (2026-12-01):** the shell opens all three, as the web's shell does, and closes the drawer first.
+  - **Appearance** (`src/shell/AppearanceSheet.tsx`): the theme cards with each theme's miniature drawn in its own tokens and glass (a nested `ThemeProvider`), Reduce transparency on the web's switch (`src/components/Switch.tsx`), the clock, installing, and the link to Settings.
+  - **Search** (`src/shell/SearchPalette.tsx`): the entries and the matching are `src/lib/palette.ts`, which the web's palette now uses too. The first match is highlighted and the keyboard's Go opens it, as Enter does on the web.
+  - **The notification centre** (`src/notifications/`): the inbox is `src/lib/notifications-source.ts`, moved out of the web's `use-notifications.ts`, so both apps evaluate on the same minute clock and tidy read state on the same daily rule after the first sync. The bell's count reads it too. Read, snooze (the web's days per priority, now shared), dismiss and Mark all as read, then the settings: delivery, categories and each rule.
+- **Measured:** the web's computed styles were read for each element of the three overlays in Lavender and the materials chosen to match (for example, the off switch and the clock chips take the clear-glass rule, the on switch the accent fill, and the theme miniatures' panes are inner cards in their own theme).
+- **Not built:** "From the team" in the centre (announcements and answers to feedback need the platform inbox), system notifications and push, and the tour behind search's last entry (05E).
+
 ## Charts used across modules
 
 All charts are hand-built. There is no chart library: SVG for line, sparkline, donut, candle and graph; CSS grids for bar, heatmap and matrix. The native versions will use `react-native-svg` and plain views with the same geometry and colours. The web's layout maths will move into shared functions where it is not already in `lib/`.
@@ -221,7 +229,7 @@ All charts are hand-built. There is no chart library: SVG for line, sparkline, d
 
 | Deviation | Reason | Approval |
 | --- | --- | --- |
-| No install prompt on native | A native app is already installed | Needs approval |
+| No install prompt on native; Appearance's "Install as an app" shows the web's installed state ("You're using DoOrDie as an installed app.") | A native app is already installed, and the installed web app says the same | Needs approval |
 | Primary buttons copy the web's rendered glow (the full accent), not the softer `--accent-glow` its CSS intends | The web is the specification; a Tailwind name clash makes the full accent win there | Approved by the product owner, 2026-12-01 |
 | No Admin Center on native | The brief keeps administrators on the web | Approved by the brief |
 | The drawer list's bottom fade (`mask-fade-b`) is a gradient to `--drawer-bg` laid over the list, not a mask | React Native has no CSS masks. The drawer colour is 94% to 97% opaque, so at the bottom edge at most 6% of the list still shows through, where the web's mask shows none | Needs approval |
@@ -233,3 +241,8 @@ All charts are hand-built. There is no chart library: SVG for line, sparkline, d
 | A Super Admin account signing in sees a screen pointing to the Admin Center on the web | The Admin Center is web-only (row 38) | Approved by the brief |
 | "Update needed" asks to update the app and offers Try again, where the web offers Reload | An installed app can't reload itself into a newer version | Needs approval |
 | The account panel keeps clear of the home indicator (8px or the bottom inset, whichever is larger) | The web panel's `bottom-2` would sit under an iPhone's home indicator | Needs approval |
+| Clear glass inside a sheet or panel (the off switch, chips, the centre's buttons) has no backdrop blur | On the web it blurs only the overlay's own near-opaque glass, which shows nothing; a blur view per control would cost frames for no visible change | Needs approval |
+| Search's row copies how a phone's browser lays it out at 390px: no magnifier (squeezed to no width), and the ESC key cut by the card's edge | The web is the specification. Worth fixing on the web (`min-w-0` on the input), and natively with it | Needs approval |
+| Search and the notification centre take their heights from the area between the status bar and the home indicator, and the centre opens 64px below the top of that area | A phone's browser gives a page that area; the bar sits in it on both | Needs approval |
+| Search's "Feature tour" entry closes search and does nothing yet | The tour is 05E | Temporary, until 05E |
+| The notification settings say the app can't show system notifications yet, where the web asks the browser for permission | Push is not built natively | Temporary, until push registration |

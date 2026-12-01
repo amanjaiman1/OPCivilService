@@ -24,19 +24,12 @@ import {
   type NoticeView,
   type Priority,
 } from "@/lib/notifications";
+import { SNOOZE_DAYS, shiftIso } from "@/lib/notifications-source";
 import { useInbox } from "@/components/platform/inbox";
 import { TeamSection, useTeamUnreadCount } from "@/components/platform/team-notices";
 import { useNotifications } from "./use-notifications";
 /** The settings tab, loaded when it's first opened: most visits to the bell never do. */
 const SettingsPane = lazy(() => import("./settings-pane").then((m) => ({ default: m.SettingsPane })));
-
-/** How long "later" is, per priority. Urgent things come back sooner. */
-const SNOOZE_DAYS: Record<Priority, number> = {
-  critical: 1,
-  high: 1,
-  normal: 3,
-  low: 7,
-};
 
 /**
  * Semantic colours rather than the accent, deliberately: the accent is
@@ -51,15 +44,6 @@ const DOT: Record<Priority, string> = {
   normal: "bg-info",
   low: "bg-paper/30",
 };
-
-function shiftIso(iso: string, days: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + days);
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
-    dt.getDate(),
-  ).padStart(2, "0")}`;
-}
 
 function NoticeRow({
   notice,
