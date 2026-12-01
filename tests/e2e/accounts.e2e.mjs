@@ -1555,6 +1555,106 @@ async function main() {
       await ctx.close();
     });
 
+    await scenario("22. Mocks, mistakes, books, current affairs and topic links are saved, change as they're used, and reach the cloud", async () => {
+      const ctx = await browser.newContext();
+      const p = await ctx.newPage();
+      const D = { name: "Student Five", email: "student.five@example.com" };
+      await signUp(p, D.name, D.email);
+      await onboard(p, D.name);
+      await passSleepPromptIfShown(p);
+      await passTourIfShown(p);
+      const cloud = async () => (await cloudOf(D.email))?.data ?? {};
+      const inDays = (n) => {
+        const d = new Date();
+        d.setDate(d.getDate() + n);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+
+      // Mock Analytics: the attempt, with its score, dated today.
+      await p.goto(`${APP}/mocks`);
+      await p.getByRole("button", { name: "Log mock" }).first().click();
+      const mock = p.getByRole("dialog", { name: "Log a mock test" });
+      await mock.getByLabel("Test name").fill("E2E Prelims Mock 12");
+      await mock.getByLabel("Score", { exact: true }).fill("104");
+      await mock.getByLabel("Max marks", { exact: true }).fill("200");
+      await mock.getByRole("button", { name: "Save mock" }).click();
+      await mock.waitFor({ state: "detached" });
+      await waitFor("the mock in the cloud", async () =>
+        (await cloud()).mocks?.some((m) => m.name === "E2E Prelims Mock 12" && m.score === 104 && m.max === 200 && m.date === today()),
+      );
+
+      // Mistake Tracker: due at once; recalling it moves the next review three days out.
+      await p.goto(`${APP}/mistakes`);
+      await p.getByRole("button", { name: "Log mistake" }).first().click();
+      const mistake = p.getByRole("dialog", { name: "Log a mistake" });
+      await mistake.getByLabel("Topic", { exact: true }).fill("E2E writ jurisdiction");
+      await mistake.getByLabel("Correct answer").fill("High Courts, under Article 226");
+      await mistake.getByRole("button", { name: "Save mistake" }).click();
+      await mistake.waitFor({ state: "detached" });
+      await waitFor("the mistake in the cloud", async () =>
+        (await cloud()).mistakes?.some((m) => m.topic === "E2E writ jurisdiction" && m.nextReview === today() && m.reviewCount === 0),
+      );
+      // The review queue is a flashcard: the saved correction shows once revealed.
+      await p.getByRole("button", { name: "Reveal answer" }).click();
+      await p.getByText("High Courts, under Article 226").waitFor();
+      await p.getByRole("button", { name: "Recalled it" }).click();
+      await waitFor("the review in the cloud", async () =>
+        (await cloud()).mistakes?.some((m) => m.topic === "E2E writ jurisdiction" && m.reviewCount === 1 && m.lastReviewed === today() && m.nextReview === inDays(3)),
+      );
+
+      // Library: a new book, then read to its last page, which finishes it.
+      await p.goto(`${APP}/books`);
+      await p.getByRole("button", { name: "Add book" }).first().click();
+      const book = p.getByRole("dialog", { name: "Add a book" });
+      await book.getByLabel("Title", { exact: true }).fill("E2E Polity Notes");
+      await book.getByLabel("Total pages").fill("400");
+      await book.getByLabel("Current page").fill("0");
+      await book.getByRole("button", { name: "Save", exact: true }).click();
+      await book.waitFor({ state: "detached" });
+      await waitFor("the book in the cloud", async () =>
+        (await cloud()).books?.some((b) => b.title === "E2E Polity Notes" && b.totalPages === 400 && b.currentPage === 0),
+      );
+      await p.getByLabel("Pages read in E2E Polity Notes").fill("400");
+      await waitFor("the finished book in the cloud", async () =>
+        (await cloud()).books?.some((b) => b.title === "E2E Polity Notes" && b.currentPage === 400 && b.status === "Completed" && b.finishedOn === today()),
+      );
+
+      // Current Affairs: a note with its tags, then bookmarked.
+      await p.goto(`${APP}/current-affairs`);
+      await p.getByRole("button", { name: "Add note" }).first().click();
+      const note = p.getByRole("dialog", { name: "Add a current affairs note" });
+      await note.getByLabel("Headline").fill("E2E RBI holds the repo rate");
+      await note.getByLabel("Tags").fill("monetary policy, inflation");
+      await note.getByRole("button", { name: "Save", exact: true }).click();
+      await note.waitFor({ state: "detached" });
+      const savedNote = (c) => c.title === "E2E RBI holds the repo rate" && JSON.stringify(c.tags) === JSON.stringify(["monetary policy", "inflation"]);
+      await waitFor("the note in the cloud", async () => (await cloud()).currentAffairs?.some((c) => savedNote(c) && c.bookmarked === false));
+      await p.getByRole("button", { name: "Bookmark this" }).first().click();
+      await waitFor("the bookmark in the cloud", async () => (await cloud()).currentAffairs?.some((c) => savedNote(c) && c.bookmarked === true));
+
+      // Knowledge Graph: a link between two syllabus topics, and nothing else changed.
+      const before = await cloud();
+      const polity = before.subjects.find((s) => s.id === "polity");
+      const topicId = (name) => polity.topics.find((t) => t.name === name).id;
+      const from = topicId("Local Government");
+      const to = topicId("Fundamental Rights");
+      const linked = (links) => (links ?? []).some((l) => [l.source, l.target].sort().join() === [from, to].sort().join());
+      check(!linked(before.topicLinks), "the two topics start already linked");
+      await p.goto(`${APP}/knowledge-graph`);
+      const search = p.getByPlaceholder("Search topics & subjects…");
+      await search.fill("Local Government");
+      await search.locator("xpath=..").locator("ul button", { hasText: "Local Government" }).first().click();
+      const linkSearch = p.getByPlaceholder("Search topics to link…");
+      await linkSearch.fill("Fundamental Rights");
+      await linkSearch.locator("xpath=../..").locator("ul button", { hasText: "Fundamental Rights" }).first().click();
+      const after = await waitFor("the link in the cloud", async () => {
+        const c = await cloud();
+        return linked(c.topicLinks) && c.topicLinks.length === (before.topicLinks ?? []).length + 1 ? c : null;
+      });
+      check(JSON.stringify(after.subjects) === JSON.stringify(before.subjects), "linking two topics changed the syllabus");
+      await ctx.close();
+    });
+
     console.log(`\nAll ${passed} scenarios passed.`);
     await browser.close();
   } catch (e) {
