@@ -16,7 +16,7 @@ production that writes anything.
 | `npm test` | **401 of 401 pass** (361 before this branch; 40 new) |
 | `npm run test:db` | All checks pass: schema and 21 migrations twice; isolation, platform, trust, help, live updates, presence, sync safety, sleep push, web release, feedback |
 | `npm run test:e2e` | **24 of 24 scenarios pass** (registration, account isolation, two devices, simultaneous edits, RLS, attachments, sleep, themes, roadmap, sign-out, notifications, account deletion, password reset, expired links, storage loss, offline start, empty backup, mocks and mistakes) |
-| `npm run test:e2e:admin` | Not run: nothing in the Admin Center changed |
+| `npm run test:e2e:admin` | Not run on the SEO branch alone, wrongly: the suite also checks the public sitemap. Run later on the combined branch (see below), where scenario 15 failed because it still expected `/changelog` in the sitemap with nothing published (finding F-16). The test was updated; all 29 scenarios pass |
 | `npm run build` | Succeeded four times: inside `seo:audit:local` (branch), as a Vercel preview (`VERCEL_ENV=preview`), for e2e, and `main` in a separate worktree for the performance baseline |
 
 New unit tests:
@@ -64,6 +64,26 @@ test tracker, the negative marking calculator, the resources hub and the new
 guide (branch, local build) and of the live home page (before). No horizontal
 overflow at either width. Selected screenshots are in [`evidence/`](evidence/);
 the 17 social cards are in `public/og/`.
+
+## Combined branch (#88 + #89 + #91)
+
+`feat/combined-themes-walkthroughs-seo` merges the three-themes, form-walkthroughs
+and SEO branches. Run on 1 December 2026:
+
+| Command | Result |
+| --- | --- |
+| `npm ci`, `npx tsc --noEmit`, `npm run lint`, `npm run check:classes` | Clean (403 files checked for classes) |
+| `npm test` | **445 of 445 pass** |
+| `npm run test:db` | All 12 checks pass |
+| `npm run seo:audit:local` | **29 URLs, 0 failures, 0 warnings**; the empty changelog index is out of the sitemap and says `noindex, follow` |
+| `npm run test:e2e` | **24 of 24 scenarios pass**; `--phase-01`, `--phase-02`, `--phase-03` and `--web-route-smoke` pass |
+| `npm run test:e2e:dock` | **15 of 15 scenarios pass** |
+| `npm run test:e2e:admin` | **29 of 29 scenarios pass**, after scenario 15's sitemap expectation was updated for the changelog rule (F-16); it failed before that |
+
+The browser suites ran on commit `42d528b`. The one commit after it changes
+only the wording of the contact, trust and privacy pages (where Help &
+feedback is now) and their dates; it was checked with `npm test` and
+`npm run seo:audit:local`.
 
 ## Could not be run, and why
 
