@@ -17,7 +17,7 @@
     "seo:audit": "node scripts/seo-audit.mjs",
     "seo:suggest": "node scripts/seo-suggest.mjs",
     "seo:screenshots": "tsx scripts/seo-screenshots.ts",
-    "seo:og": "node scripts/seo-og-image.mjs",
+    "seo:og": "node --import tsx scripts/seo-og-image.mjs",
     "perf:measure": "node --import tsx scripts/perf/measure.mjs",
     "perf:compute": "tsx scripts/perf/compute-bench.ts",
     "perf:render": "node --import tsx scripts/perf/render-probe.mjs",

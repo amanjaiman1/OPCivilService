@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE } from "./config";
 import type { PublicPage } from "./pages";
+import { socialImageFor } from "./social-cards";
 
 /** A social card for one page. `url` is site-relative; Next makes it absolute. */
 export interface SocialImage {
@@ -37,7 +38,8 @@ export function pageMetadata(
   } = {},
 ): Metadata {
   const title = fullTitle(page);
-  const image = page.image ?? { ...SITE.ogImage };
+  // The page's own card when it has one (lib/seo/social-cards.ts), else the brand card.
+  const image = page.image ?? socialImageFor(page.path) ?? { ...SITE.ogImage };
 
   return {
     title: { absolute: title },
