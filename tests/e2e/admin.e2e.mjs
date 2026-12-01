@@ -1247,7 +1247,7 @@ async function helpScenarios(browser, people) {
     const dock = page.getByRole("navigation", { name: "Quick actions" });
     const button = dock.getByTestId("help-feedback-button");
     const home = dock.getByRole("link", { name: "Home" });
-    const entry = dock.getByRole("button", { name: "Log today’s progress", exact: true });
+    const entry = dock.getByRole("button", { name: "Log entry", exact: true });
     await entry.waitFor();
     const [left, center, right] = await Promise.all([home.boundingBox(), entry.boundingBox(), button.boundingBox()]);
     check(left && center && right && left.x >= 0 && right.x + right.width <= 390 &&
@@ -1306,7 +1306,7 @@ async function helpScenarios(browser, people) {
     await intoApp(lap, s4);
     const desktopDock = lap.getByRole("navigation", { name: "Quick actions" });
     const desktopHome = desktopDock.getByRole("link", { name: "Home", exact: true });
-    const desktopEntry = desktopDock.getByRole("button", { name: "Log today’s progress" });
+    const desktopEntry = desktopDock.getByRole("button", { name: "Log entry" });
     const desktopHelp = desktopDock.getByTestId("help-feedback-button");
     await desktopEntry.waitFor();
     const [l, m, r] = await Promise.all([desktopHome.boundingBox(), desktopEntry.boundingBox(), desktopHelp.boundingBox()]);

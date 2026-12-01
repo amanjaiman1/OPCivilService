@@ -103,11 +103,32 @@ begin
 end $$;
 
 -- ── Push subscriptions and the delivery log stay with their owner ─
+-- Devices are registered by the server (service role), after it has checked
+-- the endpoint. B's device is set up that way here.
+reset role;
+insert into public.chronicle_push_subscriptions (user_id, endpoint, key_p256dh, key_auth)
+values ('b0000000-0000-4000-8000-00000000000b', 'https://push.example.invalid/b', 'k', 'a');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+
 do $$
 declare n int;
 begin
-  insert into public.chronicle_push_subscriptions (user_id, endpoint, key_p256dh, key_auth)
-  values ('b0000000-0000-4000-8000-00000000000b', 'https://push.example.invalid/b', 'k', 'a');
+  -- A browser can't register a device itself, for its own account or another's:
+  -- that would skip the server's check of where pushes may be sent.
+  begin
+    insert into public.chronicle_push_subscriptions (user_id, endpoint, key_p256dh, key_auth)
+    values ('b0000000-0000-4000-8000-00000000000b', 'http://169.254.169.254/latest', 'k', 'a');
+    raise exception 'FAIL: B registered a device without the server';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    update public.chronicle_push_subscriptions set endpoint = 'http://127.0.0.1:9001/'
+     where endpoint = 'https://push.example.invalid/b';
+    raise exception 'FAIL: B pointed its own device at another address';
+  exception when insufficient_privilege then null;
+  end;
 
   begin
     insert into public.chronicle_push_subscriptions (user_id, endpoint, key_p256dh, key_auth)
@@ -115,6 +136,9 @@ begin
     raise exception 'FAIL: B registered a device on A''s account';
   exception when insufficient_privilege then null;
   end;
+
+  select count(*) into n from public.chronicle_push_subscriptions;
+  if n <> 1 then raise exception 'FAIL: B should see its own device, saw %', n; end if;
 
   begin
     insert into public.chronicle_push_log (user_id, log)
@@ -144,10 +168,15 @@ begin
   select count(*) into n from public.chronicle_push_subscriptions;
   if n <> 0 then raise exception 'FAIL: A can see % of B''s devices', n; end if;
 
-  update public.chronicle_push_subscriptions set user_id = 'a0000000-0000-4000-8000-00000000000a'
-   where endpoint = 'https://push.example.invalid/b';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'FAIL: A took over B''s device'; end if;
+  -- Browsers can't update device rows at all (only the server registers them).
+  begin
+    update public.chronicle_push_subscriptions set user_id = 'a0000000-0000-4000-8000-00000000000a'
+     where endpoint = 'https://push.example.invalid/b';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'FAIL: A took over B''s device'; end if;
+    raise exception 'FAIL: a browser could update device rows';
+  exception when insufficient_privilege then null;
+  end;
 
   delete from public.chronicle_push_subscriptions where endpoint = 'https://push.example.invalid/b';
   get diagnostics n = row_count;

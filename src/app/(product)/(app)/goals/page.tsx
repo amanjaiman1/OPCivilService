@@ -33,7 +33,8 @@ import {
   type GoalData,
   type GoalView,
 } from "@/lib/goals";
-import { cn, toISODate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 type Sort = "urgency" | "priority" | "deadline" | "progress";
 
@@ -106,7 +107,7 @@ export default function GoalsPage() {
   const remove = useChronicle((s) => s.deleteGoal);
   const confirm = useConfirm();
 
-  const today = toISODate(new Date());
+  const today = useToday();
   const [formOpen, setFormOpen] = useState(false);
   const [formGoal, setFormGoal] = useState<Goal>(emptyGoal);
   const [isNew, setIsNew] = useState(true);
@@ -248,8 +249,8 @@ export default function GoalsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Goals"
-        title="Ambition, broken into the achievable."
+        title="Goals"
+        tagline="Ambition, broken into the achievable."
         description="Name the number and what feeds it. Hours come from the journal, mastery from the syllabus, passes from the revision queue, so progress updates itself from what you've actually done."
         actions={
           <Button onClick={() => openAdd(category === "all" ? undefined : category)}>

@@ -223,9 +223,11 @@ export function ListEditor({
                 <button
                   type="button"
                   onClick={() => remove(i)}
-                  className="grid h-4 w-4 place-items-center rounded-full text-paper/40 hover:bg-paper/10 hover:text-paper"
+                  aria-label={`Remove ${it}`}
+                  // 24px to tap (WCAG 2.5.8); the pill's padding absorbs it.
+                  className="-my-1 grid h-6 w-6 place-items-center rounded-full text-paper/40 hover:bg-paper/10 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3 w-3" aria-hidden />
                 </button>
               </span>
             ))}
@@ -239,12 +241,15 @@ export function ListEditor({
               >
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70" />
                 <span className="min-w-0 flex-1">{it}</span>
+                {/* Shown on hover where there is hover, and always on touch
+                    screens and keyboard focus, where hover never happens. */}
                 <button
                   type="button"
                   onClick={() => remove(i)}
-                  className="text-paper/30 opacity-0 transition-opacity hover:text-paper group-hover:opacity-100"
+                  aria-label={`Remove ${it}`}
+                  className="-m-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-paper/30 transition-opacity hover:text-paper focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>
             ))}
@@ -268,9 +273,10 @@ export function ListEditor({
         <button
           type="button"
           onClick={add}
+          aria-label={placeholder ? `Add “${placeholder.replace(/[…?.\s]+$/, "")}”` : "Add item"}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-paper/[0.03] text-paper/55 transition-colors hover:border-paper/25 hover:text-paper"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden />
         </button>
       </div>
     </div>

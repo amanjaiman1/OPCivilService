@@ -78,9 +78,11 @@ next sign-in there. Only this device's session ends (`scope: "local"`).
 
 **Deleting an account** (Settings → Delete account) requires typing DELETE and
 re-entering the password, which gives the server a fresh token.
-`/api/account/delete` takes the user from that token, refuses tokens older than
-ten minutes, and deletes the auth user; the database cascade removes everything
-else. The browser's copy is wiped too.
+`/api/account/delete` takes the user from that token, refuses it unless the
+sign-in behind it happened in the last ten minutes (the token's `amr` time,
+which a background session refresh doesn't change; `lib/account/reauth.ts`),
+and deletes the auth user; the database cascade removes everything else. The
+browser's copy is wiped too.
 
 ## Sync
 

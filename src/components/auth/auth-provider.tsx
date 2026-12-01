@@ -236,7 +236,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
     // `finishSignOut` only uses refs and module functions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /**
@@ -372,7 +371,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signOutRun.current = run;
     return run;
     // `finishSignOut` only uses refs and module functions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const accessToken = useCallback(() => tokenRef.current, []);

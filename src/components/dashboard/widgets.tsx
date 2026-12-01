@@ -35,7 +35,7 @@ import {
   totalHours,
 } from "@/lib/selectors";
 import { daysBetween, formatDate, formatHours, relativeDay, toISODate, weekday } from "@/lib/utils";
-import { useMounted } from "@/lib/hooks";
+import { useMounted, useToday } from "@/lib/hooks";
 import { activePlans, planName } from "@/lib/roadmap";
 import { byUrgency, computeGoalProgress, type GoalData } from "@/lib/goals";
 import { buildRecommendations, visibleRecommendations } from "@/lib/coach";
@@ -275,7 +275,7 @@ export function ActivityPanel({ className }: { className?: string }) {
       title="A year of preparation, day by day"
       action={<PanelLink href="/heatmap">Full view</PanelLink>}
     >
-      <Heatmap cells={cells} />
+      <Heatmap cells={cells} label="Study hours by day" />
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { k: "Hours this year", v: `${yearHours}h` },
@@ -302,7 +302,7 @@ export function TodayPanel({ className }: { className?: string }) {
   const target = useChronicle((s) => s.profile.dailyHourTarget);
   const plans = useChronicle((s) => s.plans);
   const mounted = useMounted();
-  const today = toISODate(new Date());
+  const today = useToday();
   const entry = todayEntry(journal);
   const done = mounted && isAccomplished(accomplished, today);
   const name = (id: string) => subjects.find((s) => s.id === id)?.name ?? id;
@@ -463,7 +463,7 @@ export function FocusPanel({ className }: { className?: string }) {
 export function RevisionPanel({ className }: { className?: string }) {
   const revisions = useChronicle((s) => s.revisions);
   const subjects = useChronicle((s) => s.subjects);
-  const today = toISODate(new Date());
+  const today = useToday();
   const dueAll = revisions.filter((r) => r.nextDue <= today);
   const overdue = dueAll.filter((r) => r.nextDue < today).length;
   const due = [...dueAll].sort((a, b) => a.nextDue.localeCompare(b.nextDue)).slice(0, 4);

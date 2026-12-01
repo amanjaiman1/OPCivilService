@@ -51,8 +51,8 @@ import {
 import type { ChronicleData } from "@/lib/types";
 import { buildAnalysis, buildBriefing, buildRecommendations, visibleRecommendations, type CoachData } from "@/lib/coach";
 import { AnalysisPanel, BriefingPanel, HistoryPanel, RecommendationsPanel } from "@/components/coach/coach-views";
-import { cn, formatDate, toISODate } from "@/lib/utils";
-import { useNow } from "@/lib/hooks";
+import { cn, formatDate } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 /* ── icon + severity maps ─────────────────────────────────────── */
 
@@ -160,7 +160,7 @@ export default function CoachPage() {
   const hydrated = useHasHydrated();
   const recordBriefing = useChronicle((s) => s.recordCoachBriefing);
   const [tab, setTab] = useState<Tab>("briefing");
-  const today = toISODate(useNow(60_000));
+  const today = useToday();
 
   // The coach reads the study record only: the Personal Diary is left out
   // here, so nothing below can read it.
@@ -199,8 +199,8 @@ export default function CoachPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="UPSC Study Coach"
-        title="A mentor who has read every page of your journal."
+        title="Study Coach"
+        tagline="A mentor who has read every page of your journal."
         description="It reads your hours, plan, revision, habits, goals, mocks and sleep, shows the records behind every suggestion, and changes nothing until you confirm. Fixed rules, no AI model. Your Personal Diary is never read."
       />
 

@@ -2,7 +2,7 @@
 
 import { checkRole, knownRole } from "@/lib/platform/my-role";
 import { opensAdminCenter } from "@/lib/platform/roles";
-import { safeNext } from "./auth-ui";
+import { safeNext } from "@/lib/safe-next";
 
 /** How long sign-in waits for the role before carrying on as a student account. */
 const SIGN_IN_ROLE_WAIT_MS = 6_000;

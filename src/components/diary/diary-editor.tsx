@@ -43,8 +43,9 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { useConfirmedDownload } from "@/components/ui/confirm-download";
-import { cn, formatDate, toISODate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { DiaryText } from "./diary-text";
+import { useToday } from "@/lib/hooks";
 
 /* ════════════════════════════════════════════════════════════════
    WRITING AN ENTRY
@@ -106,7 +107,7 @@ export function DiaryEditor({
   const confirm = useConfirm();
   const toast = useToast();
   const download = useConfirmedDownload();
-  const today = toISODate(new Date());
+  const today = useToday();
   const ids = useId();
 
   const [draft, setDraft] = useState<Reflection>(entry);

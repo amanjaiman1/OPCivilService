@@ -24,6 +24,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Textarea, Select } from "@/components/ui/form";
 import { relativeDay, toISODate, uid, cn, formatDate } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 const CATEGORIES: CACategory[] = [
   "Polity",
@@ -89,7 +90,7 @@ export default function CurrentAffairsPage() {
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [items, cat, query]);
 
-  const today = toISODate(new Date());
+  const today = useToday();
   const savedCount = items.filter((i) => i.bookmarked).length;
   // Read from the store, not from the click, so the reader reflects an edit or a
   // bookmark made while it's open.
@@ -109,8 +110,8 @@ export default function CurrentAffairsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Current Affairs Vault"
-        title="The news, distilled and never lost."
+        title="Current Affairs"
+        tagline="The news, distilled and never lost."
         description="A searchable archive of everything that matters — tagged, categorised, and linked to the syllabus."
         actions={
           <Button
@@ -174,8 +175,9 @@ export default function CurrentAffairsPage() {
                   aria-label={i.bookmarked ? "Remove bookmark" : "Bookmark this"}
                   aria-pressed={i.bookmarked}
                   title={i.bookmarked ? "Remove bookmark" : "Bookmark this"}
+                  // 32px to tap, drawn at the icon's size (the margin keeps the card's layout).
                   className={cn(
-                    "shrink-0 transition-colors",
+                    "-m-2 grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45",
                     i.bookmarked ? "text-paper" : "text-paper/30 hover:text-paper/60",
                   )}
                 >

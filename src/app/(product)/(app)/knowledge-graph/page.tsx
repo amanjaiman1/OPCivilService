@@ -78,8 +78,8 @@ export default function KnowledgeGraphPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="UPSC Knowledge Graph"
-        title="The syllabus is a web, not a list."
+        title="Knowledge Graph"
+        tagline="The syllabus is a web, not a list."
         description="An Obsidian-style map of every topic and how it connects. Polity › Parliament › Constitutional Bodies; History › 1857 › the National Movement. Trace links, find backlinks, and wire new connections as you learn."
       />
 
@@ -129,6 +129,7 @@ export default function KnowledgeGraphPage() {
             <select
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
+              aria-label="Filter topics by subject"
               disabled={!showTopics}
               className={cn(
                 "field h-10 appearance-none rounded-xl border border-line bg-paper/[0.03] pl-3.5 pr-9 text-sm text-paper focus:border-paper/30 focus:outline-none disabled:opacity-40",

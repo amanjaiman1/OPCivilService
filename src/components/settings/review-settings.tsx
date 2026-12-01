@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Globe, MessageSquareReply, PenLine, Star } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import { apiCall, ApiError } from "@/lib/platform/client";
-import { useAccountUpdates, usePlatformUpdates } from "@/components/platform/live-updates";
+import { useAccountUpdates, usePlatformUpdates } from "@/lib/platform/live-updates";
 import {
   RATING_LABEL,
   REVIEW_CONSENT_VERSION,

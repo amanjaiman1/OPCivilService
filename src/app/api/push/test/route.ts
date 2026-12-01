@@ -7,6 +7,7 @@ import {
   type PushPayload,
 } from "@/lib/push-dispatch";
 import { TEST_TAG } from "@/lib/notifications";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,13 +59,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
-  const { data: rows, error } = await admin
+  const { data: stored, error } = await admin
     .from("chronicle_push_subscriptions")
     .select("endpoint, key_p256dh, key_auth, platform")
     .eq("user_id", userId);
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error(`[push] test: devices unreadable: ${error.message}`);
+    return NextResponse.json({ error: "Your devices couldn't be read. Try again." }, { status: 500 });
   }
+  // A row stored before endpoints were checked is never sent to unless it's a real push service.
+  const rows = (stored ?? []).filter((row) => typeof row.endpoint === "string" && isAllowedPushEndpoint(row.endpoint));
   if (!rows || rows.length === 0) {
     return NextResponse.json(
       {

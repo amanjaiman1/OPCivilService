@@ -14,7 +14,7 @@
 
    Nothing else is cached anywhere: a page you've left holds no data,
    so it can't go stale. It loads fresh the next time it opens. Between
-   refreshes the live updates (components/platform/live-updates.ts) keep
+   refreshes the live updates (lib/platform/live-updates.ts) keep
    what's on screen current; views report those loads here too, so the
    panel can tell a manual refresh from an automatic one.
 

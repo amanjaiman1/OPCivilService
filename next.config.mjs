@@ -1,3 +1,74 @@
+/* ── Content Security Policy ───────────────────────────────────────
+   Where a page may load scripts, styles, images and frames from, and
+   where it may send data. Every page here is static (prerendered, cached
+   at the edge, and kept by the service worker for offline use), so the
+   policy has no per-request nonce: Next.js can only add nonces to pages
+   rendered on every request, which would end static generation, ISR and
+   edge caching for the whole site
+   (https://nextjs.org/docs/app/guides/content-security-policy). Inline
+   scripts are therefore allowed ('unsafe-inline': the pre-paint theme
+   script and Next's own), and everything else is a list.
+
+   Third parties: Google Tag Manager and the GA4 tag it loads, on public
+   pages and sign-in screens after consent (components/marketing/
+   analytics.tsx), with the hosts Google documents for GA4, Google
+   signals and Tag Manager's Preview mode
+   (https://developers.google.com/tag-platform/security/guides/csp).
+   A tag added in the GTM console that loads from another host must be
+   added here too, or the browser blocks it.
+
+   Images may come from any https host: changelog entries can show an
+   image from an address the team chooses (lib/platform/validate.ts). */
+function contentSecurityPolicy() {
+  let supabase = [];
+  try {
+    const origin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin;
+    // REST, Auth and Storage on the origin; Realtime on its WebSocket twin.
+    supabase = [origin, origin.replace(/^http/, "ws")];
+  } catch {
+    // Local-only mode: no cloud at all.
+  }
+  const dev = process.env.NODE_ENV === "development";
+  // Vercel's toolbar on preview deployments (never on production).
+  const vercel = process.env.VERCEL_ENV === "preview";
+  const tagManager = ["https://www.googletagmanager.com", "https://tagmanager.google.com"];
+  const analytics = [
+    "https://*.google-analytics.com",
+    "https://*.analytics.google.com",
+    "https://*.g.doubleclick.net",
+    "https://www.google.com",
+    "https://www.google.co.in",
+    "https://pagead2.googlesyndication.com",
+  ];
+  const directives = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...tagManager, ...(vercel ? ["https://vercel.live"] : [])],
+    "style-src": ["'self'", "'unsafe-inline'", ...tagManager, "https://fonts.googleapis.com", ...(vercel ? ["https://vercel.live"] : [])],
+    // The Supabase origin by name too, for attachment previews from a local http one.
+    "img-src": ["'self'", "data:", "blob:", "https:", ...supabase.slice(0, 1)],
+    "font-src": ["'self'", "data:", "https://fonts.gstatic.com", ...(vercel ? ["https://vercel.live", "https://assets.vercel.com"] : [])],
+    "connect-src": [
+      "'self'",
+      ...supabase,
+      "https://www.googletagmanager.com",
+      ...analytics,
+      ...(vercel ? ["https://vercel.live", "wss://ws-us3.pusher.com"] : []),
+      ...(dev ? ["ws:"] : []),
+    ],
+    "media-src": ["'self'", "blob:"],
+    "frame-src": ["'self'", ...supabase.slice(0, 1), "https://www.googletagmanager.com", "https://td.doubleclick.net", ...(vercel ? ["https://vercel.live"] : [])],
+    "worker-src": ["'self'"],
+    "manifest-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "frame-ancestors": ["'self'"],
+  };
+  return Object.entries(directives)
+    .map(([name, sources]) => `${name} ${[...new Set(sources)].join(" ")}`)
+    .join("; ");
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -33,8 +104,29 @@ const nextConfig = {
       { source: "/testimonials", destination: "/reviews", permanent: true },
     ];
   },
+  // Says nothing useful to a visitor, and tells a scanner which framework to probe.
+  poweredByHeader: false,
   async headers() {
     return [
+      {
+        // Every response. No other site may put these pages in a frame (a
+        // sign-in, a setting or Delete account could otherwise be clicked
+        // through an invisible overlay), resources and connections are
+        // limited to the lists above, responses are never content-sniffed,
+        // other sites see only the origin in Referer, and the page can't be
+        // given a <base> or a plugin.
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy() },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+          },
+        ],
+      },
       {
         // JSON from the API is never a search result.
         source: "/api/:path*",

@@ -23,7 +23,7 @@ import type { ISODate, JournalEntry, LifeEntry } from "@/lib/types";
 import { didAccountSnapshotWriteFail } from "@/lib/account/scope";
 import { useChronicle } from "@/lib/store";
 import type { CaptureTarget } from "@/lib/capture-routing";
-import { useNow } from "@/lib/hooks";
+import { useMatchMedia, useToday } from "@/lib/hooks";
 import { habitContext, habitsMovedOn, movedSummary, summarizeToday, todayHabits } from "@/lib/habit-engine";
 import { shiftDay, trackedFields } from "@/lib/life";
 import { entryFromDraft } from "@/lib/life-entry";
@@ -57,7 +57,8 @@ import {
 } from "@/components/journal/journal-editor";
 import { LifeFields, TrackedFieldsDialog, useLifeEditor } from "@/components/life/life-form";
 import { EntryGuideButton } from "@/components/tour/entry-guide-button";
-import { captureGuide } from "@/lib/entry-guides";
+import { entryGuideForSection } from "@/lib/entry-guides";
+import { GuideExample } from "@/components/tour/guide-example";
 import { GoalsTab } from "./goals-tab";
 import { HabitTab } from "./habit-tab";
 import { draftDates, readDraft, writeDraft } from "./draft-store";
@@ -127,7 +128,7 @@ export function CaptureWorkspace({
   const { sync } = useSyncStatus();
   const confirm = useConfirm();
   const toast = useToast();
-  const today = toISODate(useNow(60_000));
+  const today = useToday();
 
   const [date, setDate] = useState<ISODate>(() => parseCaptureDate(initialTarget.date, toISODate(new Date())));
   const [section, setSection] = useState<CaptureSection>(() => initialTarget.section ?? "day");
@@ -686,7 +687,7 @@ export function CaptureWorkspace({
             <WeekStrip date={date} today={today} logged={loggedDays} waiting={waitingDays} onPick={changeDate} />
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5">
               <SaveStatus saving={saving} anyDirty={anyDirty} outcome={outcome} failures={failures} mode={mode} sync={sync} onRetry={() => (anyDirty || waitingForStorage ? void saveAll() : syncNow())} />
-              <EntryGuideButton guide={captureGuide} inCapture />
+              <EntryGuideButton guide={entryGuideForSection(section)} inCapture />
             </div>
           </div>
 
@@ -731,6 +732,7 @@ export function CaptureWorkspace({
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {panel(s.id)}
+                    <SectionGuide section={s.id} />
                   </motion.div>
                 )}
               </div>,
@@ -842,6 +844,8 @@ function WeekStrip({
 }) {
   const end = shiftDay(date, 3) < today ? shiftDay(date, 3) : today;
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(end, i - 6));
+  // Today reads "Today" from 640px and its weekday below (the `sm:` classes).
+  const wide = useMatchMedia("(min-width: 640px)");
   const arrow = "grid min-h-11 w-8 shrink-0 place-items-center rounded-lg text-paper/60 hover:bg-paper/[0.05] hover:text-paper disabled:cursor-not-allowed disabled:opacity-35";
 
   return (
@@ -855,13 +859,17 @@ function WeekStrip({
           const on = d === date;
           const day = new Date(`${d}T00:00:00`);
           const state = waiting.has(d) ? ", unsaved changes" : logged.has(d) ? ", logged" : "";
+          // The name begins with what the button shows ("Wed 25"), so voice
+          // control and screen readers agree with the eye (WCAG 2.5.3).
+          const shown = d === today && wide ? "Today" : format(day, "EEE");
+          const name = `${shown} ${format(day, "d MMMM yyyy")}${d === today && !wide ? ", today" : ""}${state}`;
           return (
             <button
               key={d}
               type="button"
               onClick={() => onPick(d)}
               aria-pressed={on}
-              aria-label={`${longDate(d)}${state}`}
+              aria-label={name}
               className={cn(
                 "flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 on ? "bg-accent text-accent-fg shadow-accent" : "text-paper/75 hover:bg-paper/[0.05] hover:text-paper",
@@ -877,6 +885,7 @@ function WeekStrip({
                   format(day, "EEE")
                 )}
               </span>
+              {/* A space, so the text reads "Wed 25" rather than "Wed25" (the column ignores it). */}{" "}
               <span className="tabular text-[0.94rem] font-semibold leading-tight">{format(day, "d")}</span>
               <span
                 className={cn(
@@ -1012,6 +1021,26 @@ function CaptureTabs({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Beside the form itself: an example entry for this section and what saving
+ * it does elsewhere, folded away until asked for. The same words as the
+ * Entry guide's last step (lib/entry-guides.ts); text only, never a record.
+ */
+function SectionGuide({ section }: { section: CaptureSection }) {
+  const guide = entryGuideForSection(section);
+  return (
+    <details className="group mt-5 rounded-2xl border border-line bg-paper/[0.02] px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-lg text-[0.8rem] font-semibold text-paper/75 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45">
+        <ChevronRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+        Example entry and what saving does
+      </summary>
+      <div className="pb-1 pt-3">
+        <GuideExample guide={guide} />
+      </div>
+    </details>
   );
 }
 

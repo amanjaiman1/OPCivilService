@@ -123,7 +123,9 @@ export function Progress({
         ? { "aria-hidden": true }
         : {
             role: "progressbar",
-            "aria-label": label,
+            // A progress bar must have a name; callers that know what it
+            // measures pass one, and the rest are at least called what they are.
+            "aria-label": label || "Progress",
             "aria-valuemin": 0,
             "aria-valuemax": 100,
             "aria-valuenow": Math.round(v),
@@ -221,7 +223,7 @@ export function RadialProgress({
     <span
       ref={ref}
       role="progressbar"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel || (typeof sublabel === "string" && sublabel ? sublabel : "Progress")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v)}

@@ -31,8 +31,11 @@ export function Heatmap({
   legendLow = "Less",
   legendHigh = "More",
   legendLevels = [0, 1, 2, 3, 4],
+  label = "Activity by day",
 }: {
   cells: HeatCell[];
+  /** What the squares show, for screen readers ("Study hours by day"). */
+  label?: string;
   className?: string;
   /** Upper bound on a square's size. Squares never grow past this. */
   cellSize?: number;
@@ -150,7 +153,11 @@ export function Heatmap({
         <div
           ref={scrollRef}
           onScroll={() => setHover(null)}
-          className="no-scrollbar min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
+          // Focusable, so the earlier months can be reached with the arrow keys too.
+          tabIndex={0}
+          role="region"
+          aria-label={`${label}, scrolls sideways`}
+          className="no-scrollbar min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
         >
           <div style={{ width: contentWidth }}>
             {/* Month labels — inside the scroller, so they travel with the

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, userIdFromToken } from "@/lib/supabase-admin";
 import { FILE_BUCKET } from "@/lib/files";
+import { isRecentSignIn } from "@/lib/account/reauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,10 +11,13 @@ export const dynamic = "force-dynamic";
  * Permanently deletes the caller's account.
  *
  * Who is deleted comes only from the verified bearer token, never from the
- * request body, so nobody can delete anyone but themselves. The token must also
- * be fresh: the app has the student re-enter their password immediately before
- * calling this, which mints a new one, so a session left open on a borrowed
- * computer can't be used to destroy the account later.
+ * request body, so nobody can delete anyone but themselves. The sign-in behind
+ * the token must also be recent: the app has the student re-enter their
+ * password immediately before calling this, so a session left open on a
+ * borrowed computer can't be used to destroy the account later. That is read
+ * from the token's authentication time (`amr`), which a background refresh of
+ * the session doesn't change, rather than from when the token was issued
+ * (lib/account/reauth.ts).
  *
  * Attached files and feedback screenshots are deleted from Storage first. Then
  * deleting the auth user cascades (`on delete cascade`) to the snapshot, the
@@ -21,19 +25,8 @@ export const dynamic = "force-dynamic";
  * and announcement read state, in one database operation. The platform's last
  * Super Admin can't be deleted here.
  */
-const MAX_TOKEN_AGE_SECONDS = 10 * 60;
+const MAX_SIGN_IN_AGE_SECONDS = 10 * 60;
 const CONFIRM_PHRASE = "DELETE";
-
-function issuedAt(token: string): number | null {
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return null;
-    const json = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { iat?: unknown };
-    return typeof json.iat === "number" ? json.iat : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function POST(request: Request) {
   const admin = adminClient();
@@ -51,8 +44,7 @@ export async function POST(request: Request) {
   }
 
   const token = authorisation?.replace(/^Bearer\s+/i, "").trim() ?? "";
-  const iat = issuedAt(token);
-  if (!iat || Date.now() / 1000 - iat > MAX_TOKEN_AGE_SECONDS) {
+  if (!isRecentSignIn(token, MAX_SIGN_IN_AGE_SECONDS)) {
     return NextResponse.json(
       { error: "Confirm your password again, then retry.", code: "reauthenticate" },
       { status: 401 },

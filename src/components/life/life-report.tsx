@@ -405,7 +405,7 @@ export function LifeReportPanel({
         <h3 className="font-display text-lg font-bold text-paper">Logging consistency</h3>
         <p className="mt-1 text-xs text-paper/65">{report.coverage.life} of {report.days} days with a Life Dashboard entry. See Daily detail below to review a date.</p>
         <div className="mt-4" aria-hidden="true">
-          <Heatmap cells={calendar} legendLow="No entry" legendHigh="Entry" legendLevels={[0, 3]} formatTooltip={(day) => ({
+          <Heatmap cells={calendar} label="Days with a Life entry" legendLow="No entry" legendHigh="Entry" legendLevels={[0, 3]} formatTooltip={(day) => ({
             primary: formatDate(day.date),
             secondary: day.hours ? "Life Dashboard entry" : "No entry",
           })} />

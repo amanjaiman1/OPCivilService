@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminClient, userIdFromToken } from "@/lib/supabase-admin";
+import { parsePushSubscription } from "@/lib/push-endpoint";
 
 /** web-push needs Node's crypto; the Edge runtime cannot sign VAPID. */
 export const runtime = "nodejs";
@@ -36,15 +37,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Expected JSON." }, { status: 400 });
   }
 
-  const endpoint = typeof body.endpoint === "string" ? body.endpoint : null;
-  const p256dh = typeof body.p256dh === "string" ? body.p256dh : null;
-  const auth = typeof body.auth === "string" ? body.auth : null;
-  if (!endpoint || !p256dh || !auth) {
-    return NextResponse.json(
-      { error: "endpoint, p256dh and auth are all required." },
-      { status: 400 },
-    );
+  // The server will send to this address, so only a public HTTPS push
+  // service is accepted (lib/push-endpoint.ts), never an internal one.
+  const parsed = parsePushSubscription(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
+  const { endpoint, p256dh, auth } = parsed.value;
 
   const str = (v: unknown) => (typeof v === "string" && v ? v.slice(0, 400) : null);
 
@@ -72,7 +71,9 @@ export async function POST(request: Request) {
   );
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    // The database's own words stay in the server log.
+    console.error(`[push] subscription not stored: ${error.message}`);
+    return NextResponse.json({ error: "This device couldn't be registered. Try again." }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
 }

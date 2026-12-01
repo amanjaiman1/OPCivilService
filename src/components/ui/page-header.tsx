@@ -10,10 +10,16 @@ import { cn } from "@/lib/utils";
  * tile, an optional quiet label, the title and a supporting line, with the
  * page's actions on the right. Compact on purpose, so the page's own content
  * starts high on the screen.
+ *
+ * The title is the page's name as the navigation says it ("Revision"), so
+ * the heading, the menu and the browser tab agree and a screen reader's
+ * heading list reads as a map of the app. The page's line of voice ("The
+ * exam is won in revision.") is the `tagline`: it leads the supporting line.
  */
 export function PageHeader({
   eyebrow,
   title,
+  tagline,
   description,
   actions,
   className,
@@ -21,6 +27,8 @@ export function PageHeader({
 }: {
   eyebrow?: string;
   title: React.ReactNode;
+  /** One short sentence in the product's voice, shown first in the supporting line. */
+  tagline?: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
@@ -47,8 +55,12 @@ export function PageHeader({
           <h1 className="text-[1.65rem] font-semibold leading-[1.15] tracking-[-0.03em] text-paper text-balance sm:text-[1.95rem]">
             {title}
           </h1>
-          {description && (
-            <p className="mt-2 max-w-2xl text-[0.9rem] leading-relaxed text-paper/65 text-pretty">{description}</p>
+          {(tagline || description) && (
+            <p className="mt-2 max-w-2xl text-[0.9rem] leading-relaxed text-paper/65 text-pretty">
+              {tagline && <span className="font-medium text-paper/90">{tagline}</span>}
+              {tagline && description ? " " : null}
+              {description}
+            </p>
           )}
         </div>
       </div>

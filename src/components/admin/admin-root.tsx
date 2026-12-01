@@ -12,7 +12,7 @@ import { forgetRole, rememberRole } from "@/lib/platform/my-role";
 import { releasePushSubscription } from "@/lib/push";
 import { can, type Actor } from "@/lib/platform/roles";
 import { leaveDemo } from "@/lib/demo/mode";
-import { useAccountUpdates, useAdminUpdates } from "@/components/platform/live-updates";
+import { useAccountUpdates, useAdminUpdates } from "@/lib/platform/live-updates";
 import { AdminContext, type AdminContextValue } from "./admin-context";
 import { AdminShell } from "./admin-shell";
 

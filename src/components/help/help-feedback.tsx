@@ -19,7 +19,7 @@ import { FEEDBACK_MIN_LENGTH } from "@/lib/report";
 import { apiCall, ApiError } from "@/lib/platform/client";
 import type { MyFeedback } from "@/lib/platform/types";
 import { useInbox } from "@/components/platform/inbox";
-import { useAccountUpdates, usePlatformUpdates } from "@/components/platform/live-updates";
+import { useAccountUpdates, usePlatformUpdates } from "@/lib/platform/live-updates";
 import { useAccount } from "@/components/account/account-session";
 import { Modal } from "@/components/ui/modal";
 import { Segmented, Skeleton } from "@/components/ui/misc";

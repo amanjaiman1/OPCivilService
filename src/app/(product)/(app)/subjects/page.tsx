@@ -52,7 +52,8 @@ import {
   isStale,
   type LinkageIndex,
 } from "@/lib/subjects";
-import { toISODate, formatDate, uid, cn } from "@/lib/utils";
+import { formatDate, uid, cn } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 const STATUS_SHADE: Record<TopicStatus, string> = {
   untouched: "bg-paper/10",
@@ -598,7 +599,7 @@ export default function SubjectsPage() {
   const confirm = useConfirm();
   const toast = useToast();
 
-  const today = toISODate(new Date());
+  const today = useToday();
   const [paper, setPaper] = useState<"all" | PaperCode>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("weakest");
@@ -697,8 +698,8 @@ export default function SubjectsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Subject Progress"
-        title="The syllabus, mastered piece by piece."
+        title="Subject Progress"
+        tagline="The syllabus, mastered piece by piece."
         description="Every subject from untouched to mastered. Add and edit topics, set confidence directly, and send anything shaky straight to the revision queue."
         actions={
           <Button onClick={openAdd}>
@@ -923,6 +924,7 @@ export default function SubjectsPage() {
           <Select
             value={sort}
             onChange={(e) => setSort(e.target.value as Sort)}
+            aria-label="Sort subjects"
             className="sm:w-48"
           >
             <option value="weakest">Weakest first</option>

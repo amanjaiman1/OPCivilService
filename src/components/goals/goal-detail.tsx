@@ -44,8 +44,9 @@ import { LineChart } from "@/components/charts/line-chart";
 import { FileLinker } from "@/components/attachments/file-linker";
 import { FileTile } from "@/components/attachments/file-tile";
 import { FilePreview } from "@/components/attachments/file-preview";
-import { cn, formatDate, formatDayShort, formatHours, round, toISODate, uid } from "@/lib/utils";
+import { cn, formatDate, formatDayShort, formatHours, round, uid } from "@/lib/utils";
 import { HEALTH_TONE, PriorityLabel } from "./goal-card";
+import { useToday } from "@/lib/hooks";
 
 const STATUSES: GoalStatus[] = ["Active", "Completed", "Paused", "Missed"];
 
@@ -321,7 +322,7 @@ function MilestoneList({ goal }: { goal: Goal }) {
   const upsertGoal = useChronicle((s) => s.upsertGoal);
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
-  const today = toISODate(new Date());
+  const today = useToday();
   const list = goal.milestones ?? [];
   const { done, total } = milestoneCounts(goal);
 
@@ -427,7 +428,7 @@ function MilestoneList({ goal }: { goal: Goal }) {
 function ProgressTab({ p, data }: { p: GoalProgress; data: GoalData }) {
   const g = p.goal;
   const unit = g.unit || p.metric.unit;
-  const today = toISODate(new Date());
+  const today = useToday();
   const series = useMemo(() => contributionSeries(g, data, today, 31), [g, data, today]);
   const log = g.progressLog ?? [];
   const doneSteps = (g.milestones ?? []).filter((m) => m.doneOn).sort((a, b) => (a.doneOn as string).localeCompare(b.doneOn as string));

@@ -132,6 +132,17 @@ consent, including when the direct GA4 integration below is disabled.
    (scope: Event) for the parameters `cta`, `tool` and `action`, so the reports
    can break the events down.
 
+**Adding a tag in Tag Manager.** The site's Content Security Policy
+(`next.config.mjs`) allows Tag Manager, GA4, Google signals and Tag Manager's
+Preview mode, using the hosts Google lists in its
+[CSP guide](https://developers.google.com/tag-platform/security/guides/csp).
+A tag that loads from or sends to any other host (an ads pixel, a heatmap
+tool) is blocked by the browser until its hosts are added to
+`contentSecurityPolicy()` there. Check with
+[Tag Assistant](https://tagassistant.google.com), which lists anything the
+policy blocked, before publishing the container. Custom JavaScript variables
+need `'unsafe-eval'`, which the policy doesn't allow; use a custom template.
+
 What the site sends:
 
 | Event | When | Parameters |

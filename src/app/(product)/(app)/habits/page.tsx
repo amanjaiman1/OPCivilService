@@ -110,8 +110,8 @@ export default function HabitsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="My Habits"
-        title="You don't rise to your goals. You fall to your systems."
+        title="My Habits"
+        tagline="You don't rise to your goals. You fall to your systems."
         description="Connect a habit to the Daily Journal, Life Dashboard, Revision or Roadmap and it keeps itself from what you record there. The rest you tick off here."
         actions={
           <Button onClick={() => openCreate()} hint="Choose what it tracks, what completes a day and when it's due.">

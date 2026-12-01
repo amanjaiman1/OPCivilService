@@ -143,8 +143,9 @@ export default function MocksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={`Mock Analytics · ${profile.name}'s performance terminal`}
-        title="The scoreboard, decoded."
+        eyebrow={profile.name ? `${profile.name}'s performance terminal` : undefined}
+        title="Mock Analytics"
+        tagline="The scoreboard, decoded."
         description="Every mock, broken down like a trading terminal — score & accuracy trends, negative-marking cost, time per section, and an engine that tells you why the marks are moving."
         actions={
           <Button

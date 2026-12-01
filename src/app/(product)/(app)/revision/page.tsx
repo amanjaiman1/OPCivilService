@@ -44,7 +44,8 @@ import {
   resolveTopicId,
   SR_INTERVALS,
 } from "@/lib/revision";
-import { toISODate, formatDate, cn } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
+import { useToday } from "@/lib/hooks";
 
 function ConfidencePips({ value }: { value: number }) {
   return (
@@ -75,7 +76,7 @@ export default function RevisionPage() {
   const confirm = useConfirm();
   const toast = useToast();
 
-  const today = toISODate(new Date());
+  const today = useToday();
   const [query, setQuery] = useState("");
   const [subjectId, setSubjectId] = useState("all");
   const [filter, setFilter] = useState<Filter>("all");
@@ -272,8 +273,8 @@ export default function RevisionPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Revision Tracker"
-        title="The exam is won in revision."
+        title="Revision"
+        tagline="The exam is won in revision."
         description="Spaced repetition turns fragile memory into permanent recall. Tick items off here, or straight from the day's journal entry — either way the next pass reschedules itself."
         actions={
           <Button onClick={openAdd}>
@@ -426,6 +427,7 @@ export default function RevisionPage() {
             <Select
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
+              aria-label="Filter by subject"
               className="sm:w-52"
             >
               <option value="all">All subjects</option>

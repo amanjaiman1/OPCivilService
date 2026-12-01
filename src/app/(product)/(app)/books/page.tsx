@@ -75,8 +75,8 @@ export default function BooksPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Book Progress Tracking"
-        title="The standard books, finished and revised."
+        title="Library"
+        tagline="The standard books, finished and revised."
         description="UPSC rewards depth over breadth. Track every source from cover to cover — and how many times you've been through it."
         actions={
           <Button
@@ -184,6 +184,8 @@ export default function BooksPage() {
                     <Progress value={pct} className="mt-1.5" />
                     <input
                       type="range"
+                      aria-label={`Pages read in ${b.title}`}
+                      aria-valuetext={`${b.currentPage} of ${b.totalPages} pages`}
                       min={0}
                       max={b.totalPages}
                       value={b.currentPage}

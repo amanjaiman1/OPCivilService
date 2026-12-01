@@ -48,7 +48,8 @@ export async function POST(request: Request) {
     .eq("endpoint", endpoint);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error(`[push] subscription not removed: ${error.message}`);
+    return NextResponse.json({ error: "This device couldn't be removed. Try again." }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
 }
