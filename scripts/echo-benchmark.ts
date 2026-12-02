@@ -9,6 +9,7 @@
 import { DEV, HELDOUT, KNOWN_HELDOUT_FAILURES } from "../tests/echo/corpus";
 import { PHASE03_DEV, PHASE03_FIRST_RUN, PHASE03_HELDOUT, PHASE03_KNOWN_FAILURES } from "../tests/echo/corpus-phase03";
 import { latency, proposalScores, runBench } from "../tests/echo/bench";
+import { phase03Data } from "../tests/echo/fixtures";
 
 const pct = (passed: number, cases: number) => (cases ? `${((passed / cases) * 100).toFixed(1)}%` : "n/a");
 
@@ -62,11 +63,13 @@ async function main() {
     for (const f of p3failures) console.log(`- ${f.id}${PHASE03_KNOWN_FAILURES[f.id] ? " (recorded)" : " (NEW)"}: ${f.problems.join("; ")}`);
   }
   const demo = "Today I studied Polity for three hours and another two hours of History. I completed Fundamental Rights, revised Parliament, drank one more litre of water, ran four kilometres, completed my meditation habit, scored 110 out of 200 in my Prelims GS mock and finished my weekly History objective. I also read thirty more pages of Spectrum. Record my biggest achievement as completing Modern History.";
-  const lat3 = await latency(demo, 30);
-  console.log("\nPropose latency, the Phase 03 mandatory demo (11 clauses, 8 modules), cold caches, 30 runs:\n");
-  console.log("| Account | Records | Median ms | p95 ms | Max ms |");
-  console.log("|---|---|---|---|---|");
-  for (const [size, v] of Object.entries(lat3)) console.log(`| ${size} | ${v.records} | ${v.median.toFixed(2)} | ${v.p95.toFixed(2)} | ${v.max.toFixed(2)} |`);
+  // On the Phase 03 account (its books, mocks, goals and habits) with every permission, as the demo needs.
+  const lat3 = await latency(demo, 30, { data: phase03Data, permissions: { health: true, diary: true } });
+  const m = lat3.medium;
+  console.log(`\nPropose latency, the Phase 03 mandatory demo on the Phase 03 account (${m.clauses} clauses, ${m.proposals} proposals writing to ${m.modules.length} modules: ${m.modules.join(", ")}), cold caches, 30 runs:\n`);
+  console.log("| Account | Records | Clauses | Proposals | Median ms | p95 ms | Max ms |");
+  console.log("|---|---|---|---|---|---|---|");
+  for (const [size, v] of Object.entries(lat3)) console.log(`| ${size} | ${v.records} | ${v.clauses} | ${v.proposals} | ${v.median.toFixed(2)} | ${v.p95.toFixed(2)} | ${v.max.toFixed(2)} |`);
 
   const unexpected = [...failures.filter((f) => !KNOWN_HELDOUT_FAILURES[f.id]), ...p3failures.filter((f) => !PHASE03_KNOWN_FAILURES[f.id])];
   const security = [...failures, ...p3failures].filter((f) => f.category === "security" || f.category === "p3_security");

@@ -1,6 +1,8 @@
 import { performance } from "node:perf_hooks";
 import { EchoOrchestrator } from "@/lib/echo/orchestrator";
-import type { ActionProposal, EchoResult, Value } from "@/lib/echo/types";
+import { fieldById } from "@/lib/echo/registry";
+import type { ActionProposal, EchoPermissions, EchoResult, Value } from "@/lib/echo/types";
+import type { ChronicleData } from "@/lib/types";
 import { accountId, phase03Data, request, snapshotOf, syntheticData, type AccountSize } from "./fixtures";
 import type { BenchCase, Category, ExpectedProposal } from "./corpus";
 
@@ -125,24 +127,41 @@ export async function runBench(cases: BenchCase[], echo = new EchoOrchestrator()
   return { results, bySet, totals };
 }
 
-/** Propose latency for one input on each account size, in milliseconds. */
-export async function latency(text: string, runs = 30): Promise<Record<AccountSize, { median: number; p95: number; max: number; records: number }>> {
-  const out = {} as Record<AccountSize, { median: number; p95: number; max: number; records: number }>;
+export interface LatencyRow {
+  median: number;
+  p95: number;
+  max: number;
+  records: number;
+  /** What one run made of the input on this account: its clauses, proposals and the modules they write. */
+  clauses: number;
+  proposals: number;
+  modules: string[];
+}
+
+/**
+ * Propose latency for one input on each account size, in milliseconds. By
+ * default on the Phase 01/02 synthetic account with Phase 01 permissions;
+ * Phase 03 passes its own account and every permission.
+ */
+export async function latency(text: string, runs = 30, options: { data?: (size: AccountSize) => ChronicleData; permissions?: EchoPermissions } = {}): Promise<Record<AccountSize, LatencyRow>> {
+  const out = {} as Record<AccountSize, LatencyRow>;
   for (const size of ["small", "medium", "large"] as AccountSize[]) {
-    const d = syntheticData(size);
+    const d = (options.data ?? syntheticData)(size);
     const id = accountId(`latency-${size}`);
     const echo = new EchoOrchestrator();
     const times: number[] = [];
+    let last: EchoResult | null = null;
     for (let i = 0; i < runs + 3; i++) {
       // A fresh copy each run: no cache can carry over between runs.
       const snap = snapshotOf(structuredClone(d), id);
       const t0 = performance.now();
-      await echo.propose(request(text, { account: id, requestId: `lat-${i}` }), snap);
+      last = await echo.propose(request(text, { account: id, requestId: `lat-${i}`, ...(options.permissions ? { permissions: options.permissions } : {}) }), snap);
       if (i >= 3) times.push(performance.now() - t0);
     }
     times.sort((a, b) => a - b);
     const records = d.journal.length + d.lifeLog.length + d.subjects.reduce((a, s) => a + s.topics.length, 0) + d.goals.length + d.habits.length + d.books.length;
-    out[size] = { median: times[Math.floor(times.length / 2)], p95: times[Math.floor(times.length * 0.95)], max: times[times.length - 1], records };
+    const modules = [...new Set((last?.proposals ?? []).map((p) => fieldById(p.fieldId)?.module ?? "?"))].sort();
+    out[size] = { median: times[Math.floor(times.length / 2)], p95: times[Math.floor(times.length * 0.95)], max: times[times.length - 1], records, clauses: last?.clauses.length ?? 0, proposals: last?.proposals.length ?? 0, modules };
   }
   return out;
 }
