@@ -102,7 +102,10 @@ begin
     user_fn := f.proname in ('platform_my_role', 'platform_my_review', 'platform_submit_review', 'platform_set_review_consent',
       'platform_withdraw_review', 'platform_delete_my_review', 'platform_submit_feedback', 'platform_attach_feedback_screenshot',
       'platform_my_feedback', 'platform_mark_feedback_seen', 'platform_my_announcements', 'platform_mark_announcement',
-      'platform_mark_announcements_read', 'platform_review_invite', 'platform_mark_active', 'platform_mark_presence', 'platform_claim_review_invitation', 'platform_record_sync_usage');
+      'platform_mark_announcements_read', 'platform_review_invite', 'platform_mark_active', 'platform_mark_presence', 'platform_claim_review_invitation', 'platform_record_sync_usage',
+      -- Popup Studio (supabase/migrations/20261226120000_popup_studio.sql)
+      'platform_my_popups', 'platform_popup_claim', 'platform_popup_present', 'platform_popup_release', 'platform_popup_act',
+      'platform_popup_respond', 'platform_popup_test_seen');
     if has_function_privilege('anon', f.oid, 'execute') <> public_fn then
       raise exception 'FAIL: anon execute on % is wrong', f.proname;
     end if;
@@ -140,8 +143,9 @@ declare
   student uuid := '0d000000-0000-4000-8000-000000000004';
 begin
   -- With the default switches (supabase/tests/platform_trust.sql tries the others).
-  -- 13 since Data Guardian added recovery.manage (Super Admin only; supabase/tests/data_guardian.sql).
-  if cardinality(public.platform_permissions('super_admin')) <> 13
+  -- 13 since Data Guardian added recovery.manage (Super Admin only; supabase/tests/data_guardian.sql),
+  -- 18 since Popup Studio added its five (supabase/tests/popup_studio.sql).
+  if cardinality(public.platform_permissions('super_admin')) <> 18
      or not ('recovery.manage' = any (public.platform_permissions('super_admin')))
      or 'settings.manage' = any (public.platform_permissions('admin'))
      or 'access.manage' = any (public.platform_permissions('admin'))
