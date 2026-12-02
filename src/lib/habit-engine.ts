@@ -13,6 +13,7 @@ import { completedTopicsOf, normName } from "./topics";
 import { clockMinutes, countedSleepHours, formatClock } from "./sleep";
 import { addDays, normalizeWeekStart, weekStartOf } from "./roadmap";
 import { daysBetween, fromISODate, toISODate } from "./utils";
+import { RECORDS, connectionFor } from "./intent/activities";
 
 /* ════════════════════════════════════════════════════════════════
    THE HABIT ENGINE
@@ -614,7 +615,8 @@ function settingsOf(h: Habit): HabitSettings {
   if (!s) {
     const source = readSource(h);
     const metric = readMetric(h, source);
-    s = { source, metric, target: readTarget(h, metric), schedule: readSchedule(h), start: readStart(h, source) };
+    const schedule = readSchedule(h);
+    s = { source, metric, target: readTarget(h, metric, schedule), schedule, start: readStart(h, source) };
     SETTINGS.set(h, s);
   }
   return s;
@@ -630,10 +632,21 @@ function readMetric(h: Habit, source: HabitSource): MetricDef {
   return metricsFor(source)[0];
 }
 
-function readTarget(h: Habit, m: MetricDef): number {
+function readTarget(h: Habit, m: MetricDef, schedule: HabitSchedule): number {
   if (m.compare === "check") return 1;
   const t = h.target;
-  return typeof t === "number" && Number.isFinite(t) && t >= m.min && t <= m.max ? t : m.defaultTarget;
+  const range = targetRange(m, schedule);
+  return typeof t === "number" && Number.isFinite(t) && t >= range.min && t <= range.max ? t : m.defaultTarget;
+}
+
+/**
+ * The targets a metric accepts. A day is held to what one day can hold (16
+ * hours of study); a week's total can be seven days' worth, so "40 hours a
+ * week" is a target the engine keeps rather than quietly resetting.
+ */
+export function targetRange(m: MetricDef, schedule?: HabitSchedule): { min: number; max: number } {
+  if (schedule?.kind === "weeklyTotal" && m.compare === "atLeast") return { min: m.min, max: m.max * 7 };
+  return { min: m.min, max: m.max };
 }
 
 export function habitSource(h: Habit): HabitSource {
@@ -1138,11 +1151,11 @@ export function describeSchedule(h: Habit): string {
   }
 }
 
-/** "From Daily Journal", "Your check-in", "From Revision, or your check-in". */
+/** "Updates from Daily Journal", "You check it off", "Updates from Revision · or mark it done yourself". */
 export function describeSource(h: Habit): string {
   const source = habitSource(h);
-  if (source === "manual") return "Your check-in";
-  return `From ${SOURCE_LABEL[source]}${h.allowManual ? ", or your check-in" : ""}`;
+  if (source === "manual") return "You check it off";
+  return `Updates from ${SOURCE_LABEL[source]}${h.allowManual && habitSchedule(h).kind !== "weeklyTotal" ? " · or mark it done yourself" : ""}`;
 }
 
 /** Today's progress in words: "4.5 h of 6 h", "Done", "2 of 3 days this week". */
@@ -1194,21 +1207,14 @@ export function habitPresets(profile: Pick<Profile, "dailyHourTarget">): HabitPr
 /**
  * A manual habit whose name says it could fill itself in, and from where.
  * Only ever a suggestion: nothing changes until you choose to connect it.
+ * The words are read by the same rules the INTENT Engine uses for a new
+ * habit (lib/intent/activities.ts), so the two never disagree.
  */
 export function suggestConnection(h: Habit): { source: HabitSource; metric: HabitMetric; reason: string } | null {
   if (isAutomatic(h) || h.archived) return null;
-  const n = h.name.toLowerCase();
-  if (/revis/.test(n)) return { source: "revision", metric: "revisionPasses", reason: "Topics you revise on the Revision page or in the journal can tick it off for you." };
-  if (/\bstud(y|ying|ied)\b|hours? of study/.test(n)) return { source: "journal", metric: "studyHours", reason: "The hours you log in the Daily Journal can tick it off for you." };
-  if (/\b(bed|bedtime)\b|sleep early/.test(n)) return { source: "life", metric: "bedtimeBy", reason: "The bedtime you record in My Health can tick it off for you." };
-  if (/sleep/.test(n)) return { source: "life", metric: "sleepHours", reason: "The sleep you record in My Health can tick it off for you." };
-  if (/\bwake|up early|early ris/.test(n)) return { source: "life", metric: "wakeBy", reason: "The wake-up time you record in My Health can tick it off for you." };
-  if (/meditat/.test(n)) return { source: "life", metric: "meditationMinutes", reason: "The meditation you record in My Health can tick it off for you." };
-  if (/exercis|workout|\bgym\b|yoga/.test(n)) return { source: "life", metric: "exerciseMinutes", reason: "The exercise you record in My Health can tick it off for you." };
-  if (/\bwalk/.test(n)) return { source: "life", metric: "walkKm", reason: "The distance you record in My Health can tick it off for you." };
-  if (/\brun(ning)?\b/.test(n)) return { source: "life", metric: "runKm", reason: "The distance you record in My Health can tick it off for you." };
-  if (/water/.test(n)) return { source: "life", metric: "waterLiters", reason: "The water you record in My Health can tick it off for you." };
-  return null;
+  const found = connectionFor(h.name);
+  if (!found) return null;
+  return { ...found, reason: `We can use the ${RECORDS[found.metric]} you already record in ${SOURCE_LABEL[found.source]}.` };
 }
 
 /* ── Calendars and periods ───────────────────────────────────── */

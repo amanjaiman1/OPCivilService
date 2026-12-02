@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Select } from "@/components/ui/form";
 import { MOCK_TYPES, isMainsType, mockMarks, normalizeMockSections } from "@/lib/mock-analytics";
-import { cn, round, sum } from "@/lib/utils";
+import { cn, round, sum, toISODate } from "@/lib/utils";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 
 const TYPES: MockType[] = MOCK_TYPES;
 
@@ -129,6 +130,7 @@ export function MockComposer({
       toast({ title: "Enter the maximum marks", description: "The score is read against them.", tone: "error" });
       return;
     }
+    const before = progressBefore();
     upsert({
       ...draft,
       sections: finalSections,
@@ -148,7 +150,7 @@ export function MockComposer({
       category: mains ? "Mains" : draft.type.startsWith("Prelims") ? "Prelims" : "Sectional",
     });
     onClose();
-    toast({ title: "Mock saved", description: `${score} of ${max} marks, now in your mock analytics.` });
+    toast({ title: "Mock saved", description: `${score} of ${max} marks, now in your mock analytics.`, ...progressSince(before, draft.date, toISODate(new Date())) });
   }
 
   return (

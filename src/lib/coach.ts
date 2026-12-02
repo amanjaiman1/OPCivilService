@@ -334,7 +334,7 @@ export function buildRecommendations(data: CoachInput, today: ISODate = toISODat
       area: "habits",
       rank: 50 + Math.round((1 - c.rate) * 20),
       title: `“${habit.name}” has slipped`,
-      why: `Kept on ${c.kept} of ${c.due} due days in the last two weeks.${source !== "manual" ? ` It fills in from ${SOURCE_LABEL[source]}, so recording there is what keeps it.` : ""}`,
+      why: `Kept on ${c.kept} of ${c.due} due days in the last two weeks.${source !== "manual" ? ` It updates from ${SOURCE_LABEL[source]}, so recording there is what keeps it.` : ""}`,
       evidence: [{ text: `${c.kept} of ${c.due} due days kept, ${span(from14, today)}.`, from: from14, to: today, href: `/habits?habit=${habit.id}` }],
       action: { label: "Open the habit", href: `/habits?habit=${habit.id}` },
       fingerprint: `${c.kept}/${c.due}`,

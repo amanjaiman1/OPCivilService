@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import {
   Plus,
   TriangleAlert,
@@ -659,11 +660,14 @@ export default function MistakesPage() {
                   return;
                 }
                 const added = !mistakes.some((m) => m.id === draft.id);
+                const before = progressBefore();
                 upsert(draft);
                 setOpen(false);
+                const day = toISODate(new Date());
                 toast({
                   title: added ? "Mistake logged" : "Mistake updated",
                   description: added ? "It comes back for review on a schedule, so the correction sticks." : undefined,
+                  ...progressSince(before, day, day),
                 });
               }}
             >

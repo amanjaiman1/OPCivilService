@@ -594,7 +594,7 @@ export function PlanView({
                 )}
                 {pvr.recorded.entries.length > 0 && (
                   <p className="text-[0.72rem] text-paper/60">
-                    Journal days:{" "}
+                    Days you worked on this:{" "}
                     {pvr.recorded.entries.slice(-10).map((e, i) => (
                       <span key={e.date}>
                         {i > 0 && ", "}

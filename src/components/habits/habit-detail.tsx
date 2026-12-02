@@ -142,7 +142,7 @@ function DetailBody({ habit: h, onClose, onEdit }: { habit: Habit; onClose: () =
     const ok = await confirm({
       title: `Delete “${h.name}”?`,
       description:
-        "Its check-ins, corrections and settings are deleted. Your journal, My Health, revision and roadmap records stay exactly as they are. To keep its history instead, archive it.",
+        "Its check-offs, corrections and settings are deleted. Your journal, My Health, revision and roadmap records stay exactly as they are. To keep its history instead, archive it.",
       confirmLabel: "Delete habit",
     });
     if (!ok) return;
@@ -292,7 +292,7 @@ function DetailBody({ habit: h, onClose, onEdit }: { habit: Habit; onClose: () =
         <DayLegend className="mt-2.5" />
         <p className="mt-1 text-[0.66rem] text-paper/50">
           <span aria-hidden className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-warning align-middle" />
-          A day you corrected by hand.
+          A day you corrected yourself.
         </p>
       </section>
 
@@ -437,7 +437,7 @@ function DayPanel({
       {day.status === "before" && (
         <p className="text-[0.78rem] leading-relaxed text-paper/65">
           Before this habit started counting ({formatDate(started)}).{" "}
-          {auto ? "To count records from earlier, edit it and move “Count records from”." : null}
+          {auto ? "To count records from earlier, edit it and move “Start counting from” under More options." : null}
         </p>
       )}
       {day.status === "paused" && <p className="text-[0.78rem] text-paper/65">The habit was paused on this day, so it neither counts nor breaks a streak.</p>}
@@ -500,8 +500,8 @@ function DayPanel({
                 </Button>
               )}
               {h.allowManual && !day.override && (
-                <Button size="sm" variant="ghost" onClick={onToggle} hint="A hybrid habit can also be checked off by hand.">
-                  {checked ? "Untick check-in" : "Check off by hand"}
+                <Button size="sm" variant="ghost" onClick={onToggle} hint="You let this habit be marked done yourself. It never adds to your records.">
+                  {checked ? "Undo mark done" : "Mark done myself"}
                 </Button>
               )}
             </>

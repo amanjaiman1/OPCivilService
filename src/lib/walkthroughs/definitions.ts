@@ -2,8 +2,12 @@ import type { Chapter, DemoPrefs, DemoValues } from "./types";
 import type { WalkthroughId } from "./types";
 import type { DemoWorld } from "./fixtures";
 import {
+  GOAL_INTENT,
+  HABIT_INTENT,
   goalReading,
   goalsOutcomes,
+  habitReading,
+  intentGoal,
   habitsOutcomes,
   hoursGoalShift,
   lifeOutcomes,
@@ -19,6 +23,10 @@ import { formatSpan, weekStartOf } from "../roadmap";
 import { addDays } from "../roadmap";
 import { formatClock } from "../sleep";
 import { formatDate } from "../utils";
+import { goalCapability, habitCapability, habitCompletesText } from "../intent/capabilities";
+import { recognizeIntent } from "../intent/recognize";
+import { goalTemplates } from "../intent/templates";
+import { habitTemplates } from "../intent/habit-adapter";
 
 /* ════════════════════════════════════════════════════════════════
    INTERACTIVE WALKTHROUGHS — the scripts
@@ -154,7 +162,7 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
         {
           kind: "form",
           title: "Nudge a goal along",
-          text: "Record a reading for a goal you track by hand, or link the day to one you worked on. Measured goals move on their own, so there's nothing to type.",
+          text: "Update a goal you track yourself, or link the day to one you worked on. Goals that update automatically move on their own, so there's nothing to type.",
           tags: ["Your choice", "Automatic"],
           camera: "focus",
           set: { "capture.section": "goals" },
@@ -174,14 +182,14 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
         {
           kind: "form",
           title: "Habits, mostly on their own",
-          text: "A connected habit ticks itself off from what you just recorded. A manual one waits for your tap.",
+          text: "A habit that updates from your records ticks itself off from what you just recorded. One you check off yourself waits for your tap.",
           tags: ["Automatic", "Your choice"],
           camera: "focus",
           set: { "capture.section": "habit" },
           actions: [
             { do: "point", at: "habit.study", say: "Daily study — already done from your hours." },
             { do: "wait", ms: 500 },
-            { do: "tap", at: "habit.news", patch: { "habit.news": true }, say: "Read the newspaper — a manual tick." },
+            { do: "tap", at: "habit.news", patch: { "habit.news": true }, say: "Read the newspaper — you check it off." },
             { do: "wait", ms: 400 },
           ],
           hold: 2,
@@ -246,7 +254,7 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
           recap: [
             "One entry holds study, life, goals and habits.",
             "Finished topics feed Subject Progress and Revision.",
-            `Hours move your goals — Study 30 hours went from ${hours.before}% to ${hours.after}%.`,
+            `Hours move your goals: Study 40 hours a week went from ${hours.before}% to ${hours.after}%.`,
           ],
         },
       ],
@@ -333,16 +341,19 @@ function journal(w: DemoWorld): Definition {
 /* ── Goals ────────────────────────────────────────────────────── */
 
 function goals(w: DemoWorld): Definition {
+  const { result } = intentGoal(w);
+  const understood = result.understood.map((u) => `${u.label} ✓`);
+  const templates = goalTemplates().slice(0, 6).map((t) => t.label);
+  const tracking = goalCapability("studyHours").updates;
   return {
     initial: {
-      "goal.name": "",
-      "goal.priority": "Medium",
-      "goal.metric": "studyHours",
-      "goal.target": "10",
-      "goal.unit": "hrs",
-      "goal.horizon": "Weekly",
-      "goal.deadline": "",
-      "goal.preview": "Set a target to see the reading.",
+      "goal.intent": "",
+      "goal.understood": [],
+      "goal.templates": templates,
+      "goal.target": "",
+      "goal.period": "thisWeek",
+      "goal.tracking": "Choose what you want to achieve, and this says how it's tracked.",
+      "goal.preview": "",
     },
     chapters: [
       {
@@ -351,21 +362,34 @@ function goals(w: DemoWorld): Definition {
         scenes: [
           {
             kind: "form",
-            title: "Set a measured goal",
-            text: "Name it, choose what feeds it, and set a target. A goal fed by your journal measures itself from then on.",
+            title: "Say what you want to achieve",
+            text: "Type it the way you'd say it. DoOrDie works out what to count, how much and for how long. No metrics to choose.",
             tags: ["Required", "Automatic"],
             camera: "focus",
             actions: [
-              { do: "type", at: "goal.name", text: "Study 30 hours this week", say: "Name the goal." },
-              { do: "pick", at: "goal.metric", value: "studyHours", say: "Fed by your journal hours." },
-              { do: "type", at: "goal.target", text: "30", say: "The target." },
+              { do: "point", at: "goal.templates", say: "Start from a suggestion…" },
+              { do: "type", at: "goal.intent", text: GOAL_INTENT, say: "…or type it in your own words." },
+              { do: "set", patch: { "goal.understood": understood, "goal.target": "40", "goal.period": "thisWeek" } },
+              { do: "point", at: "goal.understood", say: "Study hours, 40 hours, this week." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "It updates automatically",
+            text: "Record study hours in Daily Journal and the goal moves on its own. Everything stays editable.",
+            tags: ["Automatic", "Your choice"],
+            actions: [
+              { do: "set", patch: { "goal.tracking": tracking } },
+              { do: "point", at: "goal.tracking", say: "One sentence says how progress moves." },
               { do: "set", patch: { "goal.preview": goalReading(w) } },
-              { do: "point", at: "goal.preview", say: "It reads itself from your records." },
+              { do: "point", at: "goal.preview", say: "Already counting this week's hours." },
               { do: "wait", ms: 500 },
             ],
             hold: 2,
           },
-          { kind: "form", title: "Add the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Add goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
+          { kind: "form", title: "Create the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Create goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
         ],
       },
       {
@@ -374,12 +398,17 @@ function goals(w: DemoWorld): Definition {
         scenes: [
           {
             kind: "ecosystem",
-            title: "A goal that keeps its own score",
-            text: "A measured goal fills in from the module it names. Creating a goal never creates a habit.",
-            source: { title: "Study 30 hours this week", icon: "Target", lines: ["Measured by hours studied", "Target 30 hrs by Sunday"] },
+            title: "One record, every goal it serves",
+            text: "Hours you record once in Daily Journal move this goal and any study habit. Nothing is copied, and creating a goal never creates a habit.",
+            source: { title: GOAL_INTENT, icon: "Target", lines: ["Updates from Daily Journal", "40 hours by Sunday"] },
             links: goalsOutcomes(w),
           },
-          { kind: "finale", title: "That's goals", text: "Create your own, and the journal keeps score.", recap: ["Pick what feeds the goal.", "Measured goals move on their own.", "Record readings in Daily Capture."] },
+          {
+            kind: "finale",
+            title: "That's goals",
+            text: "Say what you want to achieve; DoOrDie handles the tracking.",
+            recap: ["Type your goal or tap a suggestion.", "Recorded hours move it on their own.", "Change anything under More options."],
+          },
         ],
       },
     ],
@@ -389,15 +418,19 @@ function goals(w: DemoWorld): Definition {
 /* ── Habits ───────────────────────────────────────────────────── */
 
 function habits(w: DemoWorld): Definition {
+  const r = recognizeIntent(HABIT_INTENT, { entity: "habit", today: w.today, subjects: w.subjects.map((s) => ({ id: s.id, name: s.name })), dailyHourTarget: 6 });
+  const understood = r.understood.map((u) => `${u.label} ✓`);
+  const templates = habitTemplates({ dailyHourTarget: 6 }).slice(0, 6).map((t) => t.label);
   return {
     initial: {
-      "habit.name": "",
-      "habit.tracking": "manual",
-      "habit.source": "journal",
-      "habit.metric": "studyHours",
-      "habit.target": "6",
+      "habit.intent": "",
+      "habit.understood": [],
+      "habit.templates": templates,
+      "habit.target": "",
       "habit.schedule": "daily",
-      "habit.preview": "Checked off by you · Every day",
+      "habit.tracking": "Choose what you'd like to do, and this says how it's checked.",
+      "habit.manual": false,
+      "habit.preview": "",
     },
     chapters: [
       {
@@ -406,16 +439,29 @@ function habits(w: DemoWorld): Definition {
         scenes: [
           {
             kind: "form",
-            title: "A habit that keeps itself",
-            text: "Name it, then connect it to a record you already keep. Automatic habits fill in; a manual one you tick off.",
+            title: "Say what you'd like to do",
+            text: "Type it the way you'd say it, or tap a suggestion. The target and how often are filled in for you, ready to change.",
             tags: ["Required", "Automatic"],
             camera: "focus",
             actions: [
-              { do: "type", at: "habit.name", text: "Study six hours", say: "Name the habit." },
-              { do: "pick", at: "habit.tracking", value: "auto", say: "Fill it in automatically…" },
-              { do: "pick", at: "habit.source", value: "journal", say: "…from the journal." },
-              { do: "type", at: "habit.target", text: "6" },
-              { do: "set", patch: { "habit.preview": "6 h of study · Every day · From Daily Journal" } },
+              { do: "point", at: "habit.templates", say: "Start from a suggestion…" },
+              { do: "type", at: "habit.intent", text: HABIT_INTENT, say: "…or say it in your own words." },
+              { do: "set", patch: { "habit.understood": understood, "habit.target": "6", "habit.schedule": "daily" } },
+              { do: "point", at: "habit.understood", say: "Study, 6 hours, every day." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Checked automatically",
+            text: "The hours you record in Daily Journal complete it. If you study without recording it, you can choose to mark it done yourself.",
+            tags: ["Automatic", "Optional"],
+            actions: [
+              { do: "set", patch: { "habit.tracking": habitCompletesText(habitCapability("studyHours"), "6 hours") } },
+              { do: "point", at: "habit.tracking", say: "One sentence says how it completes." },
+              { do: "tap", at: "habit.manual", patch: { "habit.manual": true }, say: "Optional: mark it done yourself." },
+              { do: "set", patch: { "habit.preview": habitReading(w) } },
               { do: "point", at: "habit.preview" },
               { do: "wait", ms: 500 },
             ],
@@ -430,12 +476,17 @@ function habits(w: DemoWorld): Definition {
         scenes: [
           {
             kind: "ecosystem",
-            title: "Manual, or filled in for you",
-            text: "A connected habit reads your records; a manual one waits for a tick. No redundant check-ins.",
-            source: { title: "Study six hours", icon: "ListChecks", lines: ["Counts from hours studied", "At least 6 · every day"] },
+            title: "Recorded once, checked for you",
+            text: "Hours you record in Daily Journal complete this habit and move your study goals. A check-off you make yourself never adds hours.",
+            source: { title: HABIT_INTENT, icon: "ListChecks", lines: ["Updates from Daily Journal", "At least 6 hours · every day"] },
             links: habitsOutcomes(w),
           },
-          { kind: "finale", title: "That's habits", text: "Create one, and watch it keep its own streak.", recap: ["Connect a habit, or tick it yourself.", "Qualifying activity satisfies it.", "Streaks and today show on Home."] },
+          {
+            kind: "finale",
+            title: "That's habits",
+            text: "Say what you'd like to do; DoOrDie checks it off where it can.",
+            recap: ["Type it or tap a suggestion.", "Recorded activity checks it off.", "Mark it done yourself only if you choose to."],
+          },
         ],
       },
     ],

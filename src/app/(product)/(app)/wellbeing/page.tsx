@@ -341,7 +341,7 @@ export default function LifeDashboardPage() {
                   </div>
                   <Progress value={p.pct ?? 0} className="mt-2" />
                   <p className="mt-1.5 truncate text-[0.68rem] text-paper/50">
-                    {p.tracked ? `From ${p.metric.source}` : "Tracked by hand"} · {p.window.label}
+                    {p.tracked ? `Updates from ${p.metric.source}` : "You update it"} · {p.window.label}
                   </p>
                 </Card>
               </Link>
