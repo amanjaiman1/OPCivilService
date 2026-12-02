@@ -213,7 +213,7 @@ const GROUPS: { title: string; intro: string; features: Feature[] }[] = [
         id: "appearance",
         icon: Palette,
         title: "Make it yours",
-        body: "Light, with frosted glass on a soft sky blue; Dark, pure black for late nights; or Lavender, crisp white on a soft pastel glow. Turn on Reduce transparency for nearly solid panels. Your choice is saved with your account.",
+        body: "Crimson Liquid Glass, the default: crystal glass and crimson on pure white. Or Light, with frosted glass on a soft sky blue; Dark, pure black for late nights; or Lavender, crisp white on a soft pastel glow. Turn on Reduce transparency for nearly solid panels. Your choice is saved with your account.",
       },
     ],
   },

@@ -34,7 +34,9 @@ const dataUri = (publicPath) => {
 };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Drawn in Lavender, the default theme: ink #181828 and violet #6c5ce7.
+// Drawn in Lavender, the default theme when these cards were made: ink
+// #181828 and violet #6c5ce7. (The default is Crimson Liquid Glass now; see
+// docs/crimson-liquid-glass.md for redrawing the cards in it.)
 const logo = `<svg viewBox="0 0 32 32" width="56" height="56" fill="none">
   <circle cx="16" cy="16" r="12.5" stroke="rgba(24,24,40,0.3)" stroke-width="1.5"/>
   <circle cx="16" cy="16" r="7" stroke="rgba(24,24,40,0.15)" stroke-width="1.5"/>
