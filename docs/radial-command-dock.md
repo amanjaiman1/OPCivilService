@@ -93,7 +93,9 @@ the wheel's motion are the same as they were.
   is a filled house with a small dot under it on Home itself. **Log today**
   is the words beside a small wheel: a raised charcoal centre with a white
   pen, in a ring of four white arcs whose gaps sit where the wheel's X does.
-  Its pill lights under the pointer and while the wheel is open. The plain
+  A fine white border outlines Home's disc and Log today's pill, so the two
+  read as separate buttons. The pill lights under the pointer and while the
+  wheel is open. The plain
   Plus (accounts without Daily Capture) turns an eighth of a turn into a ×.
 - **The wheel** is a black and charcoal disc with an extremely soft
   gradient, a fine metal rim lit from above, an engraved X between the
