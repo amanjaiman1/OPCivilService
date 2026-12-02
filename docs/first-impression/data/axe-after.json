@@ -1,0 +1,353 @@
+{
+  "label": "after",
+  "capturedAt": "2026-12-02T22:26:07.843Z",
+  "browser": "159.0.8154.6",
+  "axeVersion": "4.12.1",
+  "method": "Context with bypassCSP: true; axe injected from node_modules/axe-core; axe.run(document) with default rules, 3 s after load, then again after scrolling the page through and back to the top.",
+  "runs": {
+    "default@1440x900": {
+      "theme": "lavender/lavender",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 57,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 233,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "default@390x844": {
+      "theme": "lavender/lavender",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 50,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 206,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "light@1440x900": {
+      "theme": "light/white",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 56,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 232,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "light@390x844": {
+      "theme": "light/white",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 50,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 206,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "dark@1440x900": {
+      "theme": "dark/black",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 56,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 232,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "dark@390x844": {
+      "theme": "dark/black",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 50,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 206,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "crimson-liquid-glass@1440x900": {
+      "theme": "crimson-liquid-glass/crimson",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 56,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 232,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    },
+    "crimson-liquid-glass@390x844": {
+      "theme": "crimson-liquid-glass/crimson",
+      "initial": {
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 50,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      },
+      "afterScroll": {
+        "counts": {
+          "violations": 0,
+          "passes": 46,
+          "incomplete": 2
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "nodes": 206,
+            "sampleReason": "Element's background color could not be determined due to a background gradient"
+          },
+          {
+            "id": "video-caption",
+            "nodes": 1,
+            "sampleReason": "Fix all of the following:\n  Check that captions are available for the element"
+          }
+        ]
+      }
+    }
+  }
+}
