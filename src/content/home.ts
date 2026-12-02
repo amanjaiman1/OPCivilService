@@ -168,14 +168,14 @@ export const HIGHLIGHTS: Highlight[] = [
     id: "journal",
     feature: "journal",
     title: "Every study day, written down in minutes.",
-    body: "One entry a day: hours per subject, topics finished, revisions, books, mocks and current affairs, your mood, energy and focus, and the day's wins and lessons. Every past day stays searchable.",
+    body: "One entry a day: hours per subject, topics finished, revisions, mocks, your mood and the day's lessons. Every past day stays searchable.",
     link: { href: PAGES.daily.path, label: "Daily study tracker" },
   },
   {
     id: "revision",
     feature: "revision",
     title: "Spaced revision, on a schedule.",
-    body: "Topics come back at growing gaps. Remember one and the gap grows; forget it and it starts again. Overdue, due today and the next week are counted, and a forecast shows heavy days ahead.",
+    body: "Topics come back at growing gaps: remember one and the gap grows; forget it and it starts again.",
     link: { href: PAGES.revision.path, label: "UPSC revision tracker" },
   },
   {

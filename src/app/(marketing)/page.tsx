@@ -1,17 +1,10 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   Download,
-  HeartPulse,
   Layers,
   Lock,
-  Newspaper,
-  NotebookPen,
-  Repeat,
   Smartphone,
-  Target,
-  TriangleAlert,
 } from "lucide-react";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { PAGES, RESOURCE_PAGES } from "@/lib/seo/pages";
@@ -23,6 +16,8 @@ import { Hero } from "@/components/marketing/home/hero";
 import { ConnectedSystem } from "@/components/marketing/home/connected-system";
 import { CreatorIntroduction } from "@/components/marketing/home/creator-introduction";
 import { FilmSection } from "@/components/marketing/home/film-section";
+import { EcosystemBento } from "@/components/marketing/home/ecosystem-bento";
+import { ExplorerSection } from "@/components/marketing/home/explorer-section";
 import { RevealOnScroll } from "@/components/marketing/creator/reveal";
 import styles from "@/components/marketing/home/home.module.css";
 import { FEATURE_LIST } from "@/content/home";
@@ -30,17 +25,13 @@ import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   Band,
-  CheckList,
   Container,
   CtaBanner,
   Faq,
   FeatureCard,
-  Screenshot,
   SectionHeading,
-  Steps,
   type FaqItem,
 } from "@/components/marketing/ui";
-import { SHOTS } from "@/components/marketing/shots";
 import { POSTS, postPath } from "@/content/blog";
 import { SIGNING_OUT_KEY } from "@/lib/sign-out-marker";
 
@@ -210,184 +201,14 @@ export default async function HomePage() {
       <JsonLd data={FILM_SCHEMA} />
       <FilmSection />
 
-      {/* ── What you can track ───────────────────────────────── */}
-      <Band labelledBy="track-title">
-        <Container>
-          <SectionHeading
-            id="track-title"
-            eyebrow="What it tracks"
-            title="Everything your preparation produces, connected"
-            intro="Hours, topics, revisions, mocks and mistakes usually live in different notebooks. Here they feed each other: one journal entry counts toward your streak, your goals and your weekly review."
-          />
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FeatureCard icon={Layers} title="Syllabus tracker" href={PAGES.syllabus.path} linkLabel="Syllabus tracker">
-              GS I to IV, Essay, CSAT, current affairs and your optional, split into topics. Move each one from
-              untouched to mastered and see which paper is falling behind.
-            </FeatureCard>
-            <FeatureCard icon={NotebookPen} title="Daily study journal" href={PAGES.daily.path} linkLabel="Daily study tracker">
-              Hours per subject, topics, revisions, mocks, mood and the day&apos;s lessons, logged in a few minutes. A
-              heatmap and streaks show your consistency.
-            </FeatureCard>
-            <FeatureCard icon={Repeat} title="Spaced revision" href={PAGES.revision.path} linkLabel="Revision tracker">
-              Topics come back at growing gaps of 1, 3, 7, 14, 30 and 60 days. Remember one and the gap grows; forget it
-              and it starts again. Overdue items are never hidden.
-            </FeatureCard>
-            <FeatureCard icon={BarChart3} title="Mock analytics" href={PAGES.mocks.path} linkLabel="Mock test tracker">
-              Score, accuracy and attempts across mocks, section by section, including the marks negative marking cost
-              you each time.
-            </FeatureCard>
-            <FeatureCard icon={Target} title="Goals and a daily plan" href={PAGES.planner.path} linkLabel="Study planner">
-              Goals that measure themselves from your data, and a suggested time-blocked day built from your weak
-              subjects and revision queue.
-            </FeatureCard>
-            <FeatureCard icon={TriangleAlert} title="Mistake notebook" href={`${PAGES.mocks.path}#mistakes`} linkLabel="How the mistake notebook works">
-              Record the question, your answer and the right one, with the type of error. Each mistake returns for review
-              until you get it right three times in a row.
-            </FeatureCard>
-            <FeatureCard icon={Newspaper} title="Current affairs notes" href={`${PAGES.features.path}#current-affairs`} linkLabel="More about it">
-              Notes on the news, tagged by category, marked for Prelims or Mains, linked to a syllabus subject and
-              searchable later.
-            </FeatureCard>
-            <FeatureCard icon={HeartPulse} title="Sleep and wellbeing" href={`${PAGES.features.path}#wellbeing`} linkLabel="More about it">
-              Sleep, exercise, screen time and deep work beside your study hours, with reports over any period you choose.
-            </FeatureCard>
-          </div>
-        </Container>
-      </Band>
-
-      {/* ── Product walkthrough ──────────────────────────────── */}
-      <Band tone="raised" labelledBy="tour-title">
-        <Container>
-          <SectionHeading
-            id="tour-title"
-            eyebrow="A closer look"
-            title="What a day of tracking looks like"
-            intro="Four screens you would use most days, shown with a sample account."
-            center
-          />
-          <div className="mt-14 space-y-20">
-            <TourRow
-              title="Log the day in a few minutes"
-              shot={SHOTS.journalEntry}
-              href={PAGES.daily.path}
-              link="How the daily study tracker works"
-              points={[
-                "Add a block for each subject with the hours you put in.",
-                "Note topics completed, revisions done, books read and mocks taken.",
-                "Rate mood, energy, motivation and focus, and write down the day's wins and lessons.",
-                "Pick a revision from your queue here and its schedule moves on by itself.",
-              ]}
-            />
-            <TourRow
-              reverse
-              title="Watch the syllabus fill in"
-              shot={SHOTS.subjects}
-              href={PAGES.syllabus.path}
-              link="How the syllabus tracker works"
-              points={[
-                "Every topic is untouched, learning, revised or mastered, with a confidence score.",
-                "See the weakest topics first, including ones you have got wrong in mocks.",
-                "Topics left alone for 45 days or more are flagged before they go cold.",
-                "Add, rename or remove topics to match how you break up the syllabus.",
-              ]}
-            />
-            <TourRow
-              title="Revision that comes back on time"
-              shot={SHOTS.revision}
-              href={PAGES.revision.path}
-              link="How the revision tracker works"
-              points={[
-                "Overdue, due today and the next seven days, counted at the top.",
-                "A two-week forecast shows when the queue will be heavy.",
-                "Confidence for every item shows what is sticking and what isn't.",
-              ]}
-            />
-            <TourRow
-              reverse
-              title="Know whether your mocks are improving"
-              shot={SHOTS.mocks}
-              href={PAGES.mocks.path}
-              link="How the mock test tracker works"
-              points={[
-                "Score and accuracy trends for Prelims GS, CSAT, Mains and sectional tests.",
-                "Marks lost to negative marking, per mock and on average.",
-                "Section-wise accuracy and time, so you know which subject cost the marks.",
-              ]}
-            />
-          </div>
-        </Container>
-      </Band>
+      <EcosystemBento />
+      <ExplorerSection />
 
       {/* ── Try it: the demo ────────────────────────────────── */}
       <DemoInvite />
 
       {/* ── Student experiences: published reviews, or the honest "none yet" ── */}
       <TestimonialStrip placement="home" tone="raised" />
-
-      {/* ── How it works ─────────────────────────────────────── */}
-      <Band labelledBy="how-title">
-        <Container>
-          <SectionHeading
-            id="how-title"
-            eyebrow="How it works"
-            title="From sign-up to your first weekly review"
-            intro="Setting up takes a few minutes. After that, the daily habit is one journal entry."
-          />
-          <div className="mt-10">
-            <Steps
-              steps={[
-                { title: "Create a free account", body: "Sign up with your name, email and a password, then confirm your email." },
-                {
-                  title: "Set up in a minute",
-                  body: "Choose your exam year and date, your optional, a daily hours target and the habits you want to keep. The syllabus and a standard book list are filled in for you.",
-                },
-                { title: "Log each study day", body: "Hours per subject, what you covered, what you revised and how the day went." },
-                { title: "Revise what is due", body: "The revision queue and your mistake reviews tell you what to look at today, and what is overdue." },
-                { title: "Take mocks and log them", body: "Section-wise entries show where marks are won and lost, and whether it is getting better." },
-                {
-                  title: "Review every week",
-                  body: "The week's numbers are measured for you. You add what they meant and what changes next week.",
-                },
-              ]}
-            />
-          </div>
-        </Container>
-      </Band>
-
-      {/* ── Why a dedicated tracker ──────────────────────────── */}
-      <Band tone="raised" labelledBy="why-title">
-        <Container>
-          <SectionHeading
-            id="why-title"
-            eyebrow="Why a dedicated tracker"
-            title="Notebooks and spreadsheets work, until the preparation gets long"
-            intro="Most aspirants start with a notebook or a spreadsheet, and both are fine for a few weeks. Over a year or more, the gaps start to show."
-          />
-          <div className="mt-10 grid gap-4 lg:grid-cols-3">
-            <Compare
-              title="A notebook"
-              good={["Nothing to set up", "No screen while you plan"]}
-              bad={["No totals unless you add them up", "Hard to search months later", "Revision dates are yours to remember"]}
-            />
-            <Compare
-              title="A spreadsheet"
-              good={["Totals and charts, if you build them", "Flexible columns"]}
-              bad={["You build and fix it yourself", "Nothing reminds you what is due", "Awkward to fill in on a phone"]}
-            />
-            <Compare
-              highlight
-              title="A dedicated tracker"
-              good={[
-                "One entry counts toward hours, streaks, goals and reviews",
-                "Reminds you what is due and what has gone cold",
-                "Built for a phone as much as a laptop",
-                "Export everything to a file at any time",
-              ]}
-              bad={["Takes a minute a day to keep up"]}
-            />
-          </div>
-        </Container>
-      </Band>
 
       {/* ── Trust ────────────────────────────────────────────── */}
       <Band labelledBy="trust-title">
@@ -486,77 +307,6 @@ export default async function HomePage() {
 
       <CtaBanner />
       <RevealOnScroll rootId="home" />
-    </div>
-  );
-}
-
-function TourRow({
-  title,
-  points,
-  shot,
-  href,
-  link,
-  reverse = false,
-}: {
-  title: string;
-  points: string[];
-  shot: (typeof SHOTS)[keyof typeof SHOTS];
-  href: string;
-  link: string;
-  reverse?: boolean;
-}) {
-  return (
-    <div
-      className={
-        reverse
-          ? "grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-14"
-          : "grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14"
-      }
-    >
-      <div className={reverse ? "lg:order-2" : undefined}>
-        <h3 className="font-display text-2xl font-bold tracking-tightest text-paper">{title}</h3>
-        <CheckList className="mt-5" items={points} />
-        <Link href={href} className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
-          {link} <ArrowRight className="h-4 w-4" aria-hidden />
-        </Link>
-      </div>
-      <Screenshot {...shot} sizes="(min-width: 1024px) 640px, 100vw" className={reverse ? "lg:order-1" : undefined} />
-    </div>
-  );
-}
-
-function Compare({
-  title,
-  good,
-  bad,
-  highlight = false,
-}: {
-  title: string;
-  good: string[];
-  bad: string[];
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={
-        highlight
-          ? "rounded-2xl border border-accent/40 bg-card p-6 shadow-lift ring-1 ring-accent/20"
-          : "rounded-2xl border border-line bg-card p-6 shadow-soft"
-      }
-    >
-      <h3 className="text-lg font-bold tracking-snugg text-paper">{title}</h3>
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-positive">Works well</p>
-      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-paper/70">
-        {good.map((g) => (
-          <li key={g}>+ {g}</li>
-        ))}
-      </ul>
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-paper/55">Gets in the way</p>
-      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-paper/70">
-        {bad.map((b) => (
-          <li key={b}>− {b}</li>
-        ))}
-      </ul>
     </div>
   );
 }
