@@ -237,6 +237,9 @@ async function scenarios(browser, { student, waiting, owner }) {
     await page.getByRole("button", { name: /^Search/ }).first().click();
     const search = page.getByRole("textbox", { name: "Search pages" });
     await search.waitFor();
+    // Search takes focus a moment after it opens (command-palette.tsx), and
+    // Escape closes it from its field.
+    await waitFor("focus in search", () => search.evaluate((el) => el === document.activeElement));
     await page.keyboard.press("Escape");
     await search.waitFor({ state: "detached" });
   });
