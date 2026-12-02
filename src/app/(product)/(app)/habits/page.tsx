@@ -5,7 +5,6 @@ import { ArchiveRestore, ArrowRight, CalendarCheck, Flame, Gauge, ListChecks, Pl
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import type { Habit, HabitMetric, HabitSource } from "@/lib/types";
 import {
-  SOURCE_LABEL,
   describeSchedule,
   describeTarget,
   evaluateDay,
@@ -69,6 +68,7 @@ export default function HabitsPage() {
     habit: Habit | null;
     preset: HabitPreset | null;
     connect: { source: HabitSource; metric: HabitMetric } | null;
+    intent?: string;
   }>({ open: false, habit: null, preset: null, connect: null });
   const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -83,7 +83,8 @@ export default function HabitsPage() {
   useEffect(() => {
     if (!hydrated) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("new") === "1") openCreate();
+    // `&intent=` carries a sentence over from the goal form ("Sleep at least 7 hours").
+    if (params.get("new") === "1") setForm({ open: true, habit: null, preset: null, connect: null, intent: params.get("intent")?.slice(0, 200) || undefined });
     const id = params.get("habit");
     if (id && habits.some((h) => h.id === id)) setDetailId(id);
     if (params.has("new") || params.has("habit")) window.history.replaceState({}, "", "/habits");
@@ -112,7 +113,7 @@ export default function HabitsPage() {
       <PageHeader
         title="My Habits"
         tagline="You don't rise to your goals. You fall to your systems."
-        description="Connect a habit to the Daily Journal, My Health, Revision or Roadmap and it keeps itself from what you record there. The rest you tick off here."
+        description="Say what you'd like to do consistently. Habits that match what you record in Daily Journal, My Health, Revision or Roadmap check themselves off; the rest you tick here."
         actions={
           <Button onClick={() => openCreate()} hint="Choose what it tracks, what completes a day and when it's due.">
             <Plus className="h-4 w-4" aria-hidden /> Create a habit
@@ -269,6 +270,7 @@ export default function HabitsPage() {
         habit={form.habit}
         preset={form.preset}
         connect={form.connect}
+        intent={form.intent}
       />
       <HabitDetail habitId={detailId} onClose={() => setDetailId(null)} onEdit={(h) => openEdit(h)} />
     </div>
@@ -372,7 +374,7 @@ function HabitCard({
               onClick={() => onConnect({ source: suggestion.source, metric: suggestion.metric })}
               className="inline-flex items-center gap-0.5 font-semibold text-accent hover:underline"
             >
-              Connect to {SOURCE_LABEL[suggestion.source]} <ArrowRight className="h-3 w-3" aria-hidden />
+              Let DoOrDie track this <ArrowRight className="h-3 w-3" aria-hidden />
             </button>
           </p>
         </div>

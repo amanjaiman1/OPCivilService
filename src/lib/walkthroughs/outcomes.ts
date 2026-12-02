@@ -3,6 +3,7 @@ import type { DemoWorld } from "./fixtures";
 import { computeGoalProgress, emptyGoal, type GoalData } from "../goals";
 import { recognizeIntent } from "../intent/recognize";
 import { blankPlan, goalFromPlan, planFromIntent, progressSentence } from "../intent/goal-adapter";
+import { describeSchedule, describeTarget, habitContext, progressText, todayHabits } from "../habit-engine";
 import { creditFinishedTopics, journalRevisionChanges, queueFinishedTopics } from "../journal-effects";
 import { mockMarks, normalizeMockSections } from "../mock-analytics";
 import { applyRevision } from "../revision";
@@ -10,7 +11,7 @@ import { applyWeeklyTargets, weeklyTargets } from "../roadmap";
 import { creditTopics } from "../topic-credit";
 import { subjectMastery } from "../selectors";
 import { fromISODate, round } from "../utils";
-import type { JournalEntry, MockType, Subject } from "../types";
+import type { Habit, JournalEntry, MockType, Subject } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
    INTERACTIVE WALKTHROUGHS — the connected ecosystem, worked out
@@ -322,21 +323,47 @@ export function goalsOutcomes(w: DemoWorld): Connection[] {
 }
 
 /** Creating a habit: automatic vs manual, where it shows. */
+/** The sentence the walkthrough types into the habit form. */
+export const HABIT_INTENT = "Study for 6 hours every day";
+
+/**
+ * The habit the real form would save for `HABIT_INTENT`, read on the example
+ * world by the Habit Engine: what its preview would say today.
+ */
+export function habitReading(w: DemoWorld): string {
+  const h: Habit = {
+    id: "demo-h-new",
+    name: HABIT_INTENT,
+    createdOn: w.today,
+    cadence: "daily",
+    log: {},
+    source: "journal",
+    metric: "studyHours",
+    target: 6,
+    schedule: { kind: "daily" },
+    countFrom: w.today,
+    allowManual: true,
+  };
+  const ctx = habitContext({ journal: w.journal, lifeLog: w.lifeLog, revisions: w.revisions, plans: w.plans, subjects: w.subjects, profile: { weekStart: w.weekStart } }, w.today);
+  const item = todayHabits([h], ctx)[0];
+  return `${describeTarget(h)} · ${describeSchedule(h)} · Today: ${item ? progressText(item) : "not due"}`;
+}
+
 export function habitsOutcomes(_w: DemoWorld): Connection[] {
   return [
     {
       module: "My Habits",
       icon: "ListChecks",
       kind: "automatic",
-      after: "A connected habit checks itself off",
-      detail: "A habit connected to your journal, Life, revision or Roadmap fills in from those records.",
+      after: "Checked off by the hours you record",
+      detail: "A habit that updates from your journal, My Health, Revision or Roadmap completes from those records.",
     },
     {
       module: "Daily Capture",
       icon: "PenSquare",
       kind: "manual",
-      after: "A manual habit waits for your check-in",
-      detail: "A manual habit is ticked on My Habits or in Daily Capture when it's due.",
+      after: "Habits you check off yourself wait for a tick",
+      detail: "A habit you check off is ticked on My Habits or in Daily Capture when it's due. A tick never adds hours to your journal.",
     },
     {
       module: "Home and Study Coach",

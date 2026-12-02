@@ -443,8 +443,10 @@ export function recognizeIntent(raw: string, ctx: IntentContext & { timeFormat?:
           if (subjectId) auto("subjectMastery", pct?.value ?? null);
           break;
         case "syllabus":
-          result.goal = { metric: "milestones", tracking: "steps" };
-          say({ key: "activity", label: "Steps to complete" });
+          // Saved as something to mark complete, with steps offered: nothing has to be listed before it can be saved.
+          result.goal = { metric: "manual", tracking: "done" };
+          result.offerSteps = true;
+          say({ key: "activity", label: "Something to complete" });
           if (result.state !== "clarify") result.state = "recognized";
           if (pct) result.note = "Finishing a subject is tracked as steps you tick off, not as a confidence percentage.";
           break;
@@ -468,7 +470,7 @@ export function recognizeIntent(raw: string, ctx: IntentContext & { timeFormat?:
     }
 
     const metric = result.goal?.metric;
-    if (subjectId && (metric === "subjectHours" || metric === "subjectMastery" || metric === "milestones")) {
+    if (subjectId && (metric === "subjectHours" || metric === "subjectMastery" || metric === "milestones" || result.offerSteps)) {
       result.subjectId = subjectId;
       if (subjectName) say({ key: "subject", label: subjectName });
     }
@@ -676,4 +678,23 @@ export function recognizeIntent(raw: string, ctx: IntentContext & { timeFormat?:
     }
     if (deadline) result.note = result.note ?? "Habits keep going until you pause them, so the end date isn't used.";
   }
+}
+
+/**
+ * Read an intention with every clarification already answered for it: each
+ * answer is applied only while its question is the one being asked, so a
+ * stale answer never leaks into a sentence it wasn't given for.
+ */
+export function resolveIntent(
+  text: string,
+  answers: Record<string, IntentAnswer>,
+  ctx: IntentContext & { timeFormat?: TimeFormat },
+): IntentResult {
+  let merged: IntentAnswer = {};
+  let r = recognizeIntent(text, ctx);
+  for (let i = 0; i < 4 && r.clarify && answers[r.clarify.id]; i++) {
+    merged = { ...merged, ...answers[r.clarify.id] };
+    r = recognizeIntent(text, { ...ctx, answer: merged });
+  }
+  return r;
 }

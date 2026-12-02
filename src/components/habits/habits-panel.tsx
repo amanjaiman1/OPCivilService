@@ -47,7 +47,7 @@ export function HabitsPanel({ className }: { className?: string }) {
       {!hasHabits ? (
         <div className="space-y-3">
           <p className="text-[0.82rem] leading-relaxed text-paper/65">
-            Connect a habit to your journal, sleep or revision and it fills in from what you record there.
+            Build a habit like “Study 6 hours every day” and it checks itself off from what you record.
           </p>
           <Link
             href="/habits?new=1"

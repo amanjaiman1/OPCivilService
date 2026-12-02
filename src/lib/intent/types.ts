@@ -181,6 +181,11 @@ export interface IntentResult {
   clarify?: Clarification;
   /** One plain sentence, when something needs saying. */
   note?: string;
+  /**
+   * Finishing something big ("Complete Modern History"): offer to break it
+   * into steps rather than demand them, so it can be saved as it is.
+   */
+  offerSteps?: boolean;
 }
 
 /** What the engine needs to know about the account, and nothing else. */

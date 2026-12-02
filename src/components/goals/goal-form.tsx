@@ -5,7 +5,6 @@ import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import type { Goal, GoalCategory, GoalPriority } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import { GOAL_CATEGORIES, GOAL_PRIORITIES, computeGoalProgress, emptyGoal as emptyGoalRecord, type GoalData } from "@/lib/goals";
-import { recognizeIntent } from "@/lib/intent/recognize";
 import { GOAL_CAPABILITIES, goalCapability, goalTypeOf, goalUnitWord, goalUpdatesText, type GoalTypeId } from "@/lib/intent/capabilities";
 import {
   PERIOD_OPTIONS,
@@ -26,9 +25,9 @@ import {
   type PlanErrors,
   type PlanField,
 } from "@/lib/intent/goal-adapter";
-import { defaultGoalTarget } from "@/lib/intent/recognize";
+import { defaultGoalTarget, resolveIntent as resolve } from "@/lib/intent/recognize";
 import { goalTemplates, planFromTemplate } from "@/lib/intent/templates";
-import type { GoalTracking, IntentAnswer, IntentResult, PeriodChoice } from "@/lib/intent/types";
+import type { GoalTracking, IntentAnswer, PeriodChoice } from "@/lib/intent/types";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -74,17 +73,6 @@ function swap(title: string, from: string, to: string): string {
   const hits = title.match(re);
   if (!hits || hits.length !== 1) return title;
   return title.replace(re, (_m, lead: string) => `${lead}${to}`);
-}
-
-/** Read the intention, applying each clarification already answered for it. */
-function resolve(text: string, answers: Record<string, IntentAnswer>, ctx: Parameters<typeof recognizeIntent>[1]): IntentResult {
-  let merged: IntentAnswer = {};
-  let r = recognizeIntent(text, ctx);
-  for (let i = 0; i < 4 && r.clarify && answers[r.clarify.id]; i++) {
-    merged = { ...merged, ...answers[r.clarify.id] };
-    r = recognizeIntent(text, { ...ctx, answer: merged });
-  }
-  return r;
 }
 
 export function GoalForm({
@@ -526,6 +514,20 @@ export function GoalForm({
                   className="max-w-[12rem]"
                 />
               </Field>
+            )}
+
+            {result?.offerSteps && cap.tracking === "done" && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper/[0.02] p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.84rem] font-semibold text-paper">Break this into steps?</p>
+                  <p className="text-[0.74rem] text-paper/60">
+                    Tick each one off as you go{subjectName ? `, or pick from your ${subjectName} topics` : ""}. You can also keep it as one thing to mark complete.
+                  </p>
+                </div>
+                <Button type="button" size="sm" variant="outline" onClick={() => setType("milestones")}>
+                  Break into steps
+                </Button>
+              </div>
             )}
 
             <TrackingNote

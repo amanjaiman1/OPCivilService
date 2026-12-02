@@ -44,10 +44,13 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "Number of hours", source: "src/lib/intent/capabilities.ts" },
   ],
   habits: [
-    { label: "Name the habit", source: "src/components/habits/habit-form.tsx" },
-    { label: "Every day", source: "src/components/habits/habit-form.tsx" },
+    { label: "What would you like to do consistently?", source: "src/components/habits/habit-form.tsx" },
+    { label: "e.g. Study for 6 hours every day", source: "src/components/habits/habit-form.tsx" },
+    { label: "How often?", source: "src/components/habits/habit-form.tsx" },
+    { label: "We'll check this automatically", source: "src/components/habits/habit-form.tsx" },
+    { label: "Let me also mark it done myself", source: "src/components/habits/habit-form.tsx" },
     { label: "Create habit", source: "src/components/habits/habit-form.tsx" },
-    { label: "Hours studied", source: "src/lib/habit-engine.ts" },
+    { label: "Study at least", source: "src/lib/intent/capabilities.ts" },
   ],
   roadmap: [
     { label: "First day of the week", source: "src/components/roadmap/plan-form.tsx" },

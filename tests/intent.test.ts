@@ -138,12 +138,13 @@ test("Register for a test series: no number, no checklist, just mark it complete
   assert.equal(r.activity, "oneOff");
 });
 
-test("Complete Modern History: steps to complete, never subject confidence", () => {
+test("Complete Modern History: something to complete, with steps offered, never subject confidence", () => {
   const r = goalIntent("Complete Modern History");
-  assert.equal(r.goal?.metric, "milestones");
+  assert.deepEqual([r.goal?.metric, r.goal?.tracking, r.offerSteps], ["manual", "done", true]);
   assert.equal(r.subjectId, "modern");
   const pct = goalIntent("Complete 100% of Polity");
-  assert.equal(pct.goal?.metric, "milestones", "100% of a subject is a checklist, not 100% confidence");
+  assert.notEqual(pct.goal?.metric, "subjectMastery", "100% of a subject is not 100% confidence");
+  assert.equal(pct.offerSteps, true);
   assert.match(pct.note ?? "", /not as a confidence/);
 });
 
@@ -449,7 +450,9 @@ test("a completion-only goal saves without a number, and shows no percentage", (
 });
 
 test("a checklist goal needs a step; a measured goal needs its period and target", () => {
-  const steps = planFromIntent(goalIntent("Complete Modern History"), blankPlan(), new Set(), TODAY);
+  const offered = planFromIntent(goalIntent("Complete Modern History"), blankPlan(), new Set(), TODAY);
+  assert.deepEqual(validatePlan(offered, emptyGoal({ createdOn: TODAY }), TODAY, true), {}, "it can be saved as it is");
+  const steps = { ...offered, type: "milestones" as const, steps: [{ id: "s0", title: "" }] };
   assert.ok(validatePlan(steps, emptyGoal({ createdOn: TODAY }), TODAY, true).steps);
   const filled = { ...steps, steps: [{ id: "s1", title: "Revolt of 1857" }, { id: "s2", title: "" }] };
   const goal = goalFromPlan(filled, emptyGoal({ createdOn: TODAY }), TODAY);

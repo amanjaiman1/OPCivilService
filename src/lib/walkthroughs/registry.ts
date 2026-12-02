@@ -118,9 +118,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "habits",
-    version: 1,
+    version: 2,
     title: "My Habits",
-    purpose: "Create a habit that keeps itself from your records, or one you tick off.",
+    purpose: "Say what you'd like to do consistently; DoOrDie checks it off from your records where it can.",
     icon: ListChecks,
     feature: "habits",
     routes: [{ path: "/habits", auto: true }],

@@ -494,6 +494,8 @@ export interface HabitCapability {
   records: string;
   /** How a day completes, with `{target}` replaced: "When you reach 6 hours, this habit is complete." */
   completes: string;
+  /** The same, when the target is just one: "One revision completes this habit…". */
+  completesOne?: string;
   /** What a day with nothing recorded means. */
   missing: string;
   /** A week's total makes sense for amounts that add up. */
@@ -711,6 +713,7 @@ export const HABIT_CAPABILITIES: HabitCapability[] = [
     record: { label: "Record a revision", href: "/revision" },
     records: "topics you revise",
     completes: "Mark topics revised in Revision or Daily Journal. When you reach {target}, this habit is complete.",
+    completesOne: "One revision completes this habit automatically on a scheduled day.",
     missing: "A day with no revision recorded isn't done yet.",
     weeklyTotal: true,
     examples: ["Revise every day"],
@@ -754,7 +757,8 @@ export function habitCapability(metric: HabitMetric | undefined): HabitCapabilit
 }
 
 /** "Record your study hours… When you reach 6 hours, this habit is complete." */
-export function habitCompletesText(cap: HabitCapability, target: string, subjectName?: string): string {
+export function habitCompletesText(cap: HabitCapability, target: string, subjectName?: string, amount?: number): string {
+  if (amount === 1 && cap.completesOne) return cap.completesOne;
   return cap.completes.replace("{target}", target).replace("{subject}", subjectName || "the subject");
 }
 
