@@ -99,6 +99,42 @@ function walkthroughRecordOf(path: string, a: unknown, b: unknown): Obj | null {
   return String(a.at ?? "") >= String(b.at ?? "") ? a : b;
 }
 
+/**
+ * A journal day both devices changed, where one credited a Focus session the
+ * other hasn't (lib/focus/credit.ts): the session's marker survives the merge
+ * (markers are matched by id), and so must its minutes. Study rows have no
+ * ids, so a clash keeps one side's rows whole; the minutes of the other
+ * side's own credits are added back to them, the way the credit added them,
+ * so both devices' sessions count once each. Everything else about the clash
+ * (a hand edit on the other device) is still reported as before.
+ */
+function withBothFocusCredits(base: unknown, local: Obj, remote: Obj, result: Obj): Obj {
+  const blocks = result.blocks;
+  if (!Array.isArray(blocks)) return result;
+  const credits = (o: unknown): Obj[] => (isObj(o) && Array.isArray(o.focusCredits) ? o.focusCredits.filter(isObj) : []);
+  const ids = (o: unknown) => new Set(credits(o).flatMap((c) => (typeof c.id === "string" ? [c.id] : [])));
+  const keptLocal = deepEqual(blocks, local.blocks);
+  const keptRemote = deepEqual(blocks, remote.blocks);
+  // The side whose own credits the kept rows lack: the other side's, when one side's rows were kept whole.
+  const missing = keptLocal ? remote : keptRemote ? local : null;
+  if (!missing) return result;
+  const present = missing === remote ? ids(local) : ids(remote);
+  const before = ids(base);
+  const add = credits(missing).filter((c) => typeof c.id === "string" && !present.has(c.id) && !before.has(c.id) && typeof c.subjectId === "string" && typeof c.minutes === "number" && c.minutes > 0);
+  if (!add.length) return result;
+  const rows = blocks.map((b) => (isObj(b) ? { ...b } : b));
+  const hours = (minutes: number) => Math.round((minutes / 60) * 1e6) / 1e6;
+  for (const c of add) {
+    const row = rows.find((b): b is Obj => isObj(b) && b.subjectId === c.subjectId);
+    if (row) row.hours = hours((Number(row.hours) || 0) * 60 + (c.minutes as number));
+    else rows.push({ subjectId: c.subjectId, hours: hours(c.minutes as number) });
+  }
+  const totalHours = Math.round(rows.reduce((a: number, b) => a + (isObj(b) ? Number(b.hours) || 0 : 0), 0) * 10) / 10;
+  return { ...result, blocks: rows, totalHours };
+}
+
+const isJournalDay = (path: string) => /^journal\[[^\]]+\]$/.test(path);
+
 function isObj(v: unknown): v is Obj {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -210,7 +246,7 @@ function m3(base: unknown, local: unknown, remote: unknown, path: string, out: M
       const v = m3(b[k], local[k], remote[k], path ? `${path}.${k}` : k, out);
       if (v !== undefined) result[k] = v;
     }
-    return result;
+    return isJournalDay(path) ? withBothFocusCredits(base, local, remote, result) : result;
   }
 
   if (Array.isArray(local) && Array.isArray(remote)) {
@@ -286,7 +322,7 @@ function m2(
       const v = m2(local[k], remote[k], prefer, path ? `${path}.${k}` : k, out);
       if (v !== undefined) result[k] = v;
     }
-    return result;
+    return isJournalDay(path) ? withBothFocusCredits(undefined, local, remote, result) : result;
   }
 
   if (Array.isArray(local) && Array.isArray(remote)) {

@@ -1,3 +1,4 @@
+import type { FocusAccountData, FocusJournalCredit } from "./focus/types";
 /* ════════════════════════════════════════════════════════════════
    THE UPSC CHRONICLE — UNIFIED DOMAIN MODEL
    A single typed graph that connects every feature: a day in the
@@ -226,6 +227,13 @@ export interface JournalEntry {
 
   /** @deprecated Kept only for entries saved before photos were removed. */
   attachments?: Attachment[];
+
+  /**
+   * Focus sessions credited to this day (lib/focus/credit.ts): one marker per
+   * session, in the same record as the minutes it added, so a session is
+   * never credited twice. The minutes themselves are in `blocks`.
+   */
+  focusCredits?: FocusJournalCredit[];
 
   /* legacy / planning */
   tasksPlanned?: number;
@@ -951,6 +959,11 @@ export interface Profile {
    * See docs/echo/DURABLE_IDEMPOTENCY.md.
    */
   echo?: EchoAccountData;
+  /**
+   * Project Focus: preferences and finished sessions (lib/focus/records.ts).
+   * Inside the profile, so older versions keep it. See docs/focus/SESSION_PERSISTENCE.md.
+   */
+  focus?: FocusAccountData;
 }
 
 /* ── Project Echo's account data ─────────────────────────────── */

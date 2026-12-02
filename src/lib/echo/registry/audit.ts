@@ -84,6 +84,7 @@ export const PROFILE_AUDIT: Audit<Profile> = {
   crashReports: context("A privacy setting; Echo never changes settings."),
   // Phase 03: Echo's own data for the account (personal words and receipts).
   echo: "profile.echo.aliases",
+  focus: system("Project Focus: its preferences and finished sessions, written by Focus Mode (lib/focus). Echo never writes them."),
 };
 
 export const ECHO_DATA_AUDIT: Audit<EchoAccountData> = {
@@ -154,6 +155,7 @@ export const JOURNAL_AUDIT: Audit<JournalEntry> = {
   attachments: legacy("Base64 photos from before files; never created."),
   tasksPlanned: legacy("Planning counts from an early version."),
   tasksDone: legacy("Planning counts from an early version."),
+  focusCredits: system("Focus sessions credited to the day, written with their minutes by Focus Mode (lib/focus/credit.ts)."),
 };
 
 export const STUDY_BLOCK_AUDIT: Audit<StudyBlock> = {
