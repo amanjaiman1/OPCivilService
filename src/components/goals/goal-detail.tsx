@@ -46,7 +46,7 @@ import { FilePreview } from "@/components/attachments/file-preview";
 import { cn, formatDate, formatDayShort, formatHours, round, uid } from "@/lib/utils";
 import { HEALTH_TONE, PriorityLabel, goalStatusLabel } from "./goal-card";
 import { goalCapability, goalTypeOf } from "@/lib/intent/capabilities";
-import { explainGoal } from "@/lib/intent/goal-adapter";
+import { explainGoal, periodLabelOf } from "@/lib/intent/goal-adapter";
 import { useToday } from "@/lib/hooks";
 
 const STATUSES: GoalStatus[] = ["Active", "Completed", "Paused", "Missed"];
@@ -95,6 +95,7 @@ export function GoalDetail({
   onDelete: (g: Goal) => void;
 }) {
   const [tab, setTab] = useState<Tab>("overview");
+  const today = useToday();
   const goalId = p?.goal.id;
   useEffect(() => {
     setTab("overview");
@@ -110,7 +111,7 @@ export function GoalDetail({
       open
       onClose={onClose}
       title={g.title}
-      description={`${goalCategory(g)} · ${g.horizon} · ${formatDate(p.window.start)} – ${formatDate(p.window.end)}`}
+      description={`${goalCategory(g)} · ${periodLabelOf(g, today)} · ${formatDate(p.window.start)} – ${formatDate(p.window.end)}`}
       className="sm:max-w-2xl"
       footer={
         <>

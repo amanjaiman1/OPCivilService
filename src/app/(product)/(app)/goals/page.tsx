@@ -256,7 +256,7 @@ export default function GoalsPage() {
       <PageHeader
         title="Short Term Goals"
         tagline="Ambition, broken into the achievable."
-        description="Name the number and what feeds it. Hours come from the journal, mastery from the syllabus, passes from the revision queue, so progress updates itself from what you've actually done."
+        description="Say what you want to achieve. Goals that match what you already record (study hours, topics, mocks, books) update on their own; anything else you update yourself."
         actions={
           <Button onClick={() => openAdd(category === "all" ? undefined : category)}>
             <Plus className="h-4 w-4" /> New goal
@@ -330,7 +330,7 @@ export default function GoalsPage() {
         <EmptyState
           icon={<Target className="h-5 w-5" />}
           title="No goals yet"
-          description="Start with this week. Pick what feeds it, and the journal keeps score."
+          description="Start with this week. Say what you want to achieve, and your records keep score."
           action={
             <Button onClick={() => openAdd(category === "all" ? undefined : category)}>
               <Plus className="h-4 w-4" /> Set your first goal

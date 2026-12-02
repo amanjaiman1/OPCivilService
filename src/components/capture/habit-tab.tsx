@@ -75,7 +75,7 @@ export function HabitTab({
       <EmptyState
         icon={<ListChecks className="h-5 w-5" />}
         title="No habits yet"
-        description="Create a habit to check off each day, or connect one to your journal, sleep or revision so it fills in by itself."
+        description="Build a habit like “Study 6 hours every day”. Habits that match what you record check themselves off; the rest you tick here."
         action={
           <Link
             href="/habits?new=1"

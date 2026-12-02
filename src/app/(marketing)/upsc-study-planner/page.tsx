@@ -132,7 +132,7 @@ export default function StudyPlannerPage() {
                 id="goals-title"
                 eyebrow="Goals"
                 title="Goals that measure themselves"
-                intro="Set the number, choose what feeds it, and the progress reads itself from your data."
+                intro="Say what you want to achieve, and the progress reads itself from your data."
               />
               <CheckList
                 className="mt-6"
@@ -158,7 +158,7 @@ export default function StudyPlannerPage() {
                       <td>{GOAL_MEASURES.join(" · ")}</td>
                     </tr>
                     <tr>
-                      <td>Or anything else, tracked by hand</td>
+                      <td>Or anything else, updated by you</td>
                     </tr>
                   </tbody>
                 </table>

@@ -142,7 +142,7 @@ function DetailBody({ habit: h, onClose, onEdit }: { habit: Habit; onClose: () =
     const ok = await confirm({
       title: `Delete “${h.name}”?`,
       description:
-        "Its check-ins, corrections and settings are deleted. Your journal, My Health, revision and roadmap records stay exactly as they are. To keep its history instead, archive it.",
+        "Its check-offs, corrections and settings are deleted. Your journal, My Health, revision and roadmap records stay exactly as they are. To keep its history instead, archive it.",
       confirmLabel: "Delete habit",
     });
     if (!ok) return;

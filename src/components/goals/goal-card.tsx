@@ -32,6 +32,8 @@ import {
   type GoalProgress,
 } from "@/lib/goals";
 import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
+import { periodLabelOf } from "@/lib/intent/goal-adapter";
+import { useToday } from "@/lib/hooks";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -160,6 +162,7 @@ export function GoalCard({
   const toggleGoalMilestone = useChronicle((s) => s.toggleGoalMilestone);
   const cap = goalCapability(goalTypeOf(g));
   const completionOnly = cap.tracking === "done";
+  const today = useToday();
   const [updating, setUpdating] = useState(false);
   const [value, setValue] = useState("");
   const steps = milestoneCounts(g);
@@ -190,7 +193,7 @@ export function GoalCard({
             <span className="h-0.5 w-0.5 rounded-full bg-paper/30" />
             <span>{goalCategory(g)}</span>
             <span className="h-0.5 w-0.5 rounded-full bg-paper/30" />
-            <span>{g.horizon}</span>
+            <span>{periodLabelOf(g, today)}</span>
             <span className="h-0.5 w-0.5 rounded-full bg-paper/30" />
             <span className={cn("inline-flex items-center gap-1", cap.tracking === "auto" && "text-accent/90")}>
               {cap.tracking === "auto" && <Link2 className="h-3 w-3" aria-hidden />}

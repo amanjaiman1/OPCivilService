@@ -148,7 +148,7 @@ export default function HabitsPage() {
             description={
               summary.due
                 ? summary.pending
-                  ? `${summary.pending} still to do. Connected habits update as you record.`
+                  ? `${summary.pending} still to do. Habits that read your records update as you record.`
                   : "Everything due today is done."
                 : "Rest days and paused habits never break a streak."
             }

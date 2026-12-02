@@ -367,3 +367,11 @@ export function progressSentence(p: GoalProgress, plan: Pick<GoalPlan, "type" | 
   if (cap.percent) return `${now}%${when}${p.target != null ? `, aiming for ${p.target}%` : ""}.`;
   return `${now}${p.target != null ? ` of ${round(p.target, 1)}` : ""}${unit ? ` ${unit}` : ""}${when}${p.pct != null ? ` (${p.pct}%)` : ""}.`;
 }
+
+/** A saved goal's time period in a few words, for cards: "This week", "Every week", "Until 10 Jan 2027". */
+export function periodLabelOf(goal: Pick<Goal, "horizon" | "deadline" | "createdOn">, today: ISODate): string {
+  const choice = periodOf(goal, today);
+  if (choice === "byDate") return `Until ${formatDate(goal.deadline!)}`;
+  if (choice === "keep") return goal.deadline ? `${goal.horizon}, until ${formatDate(goal.deadline)}` : goal.horizon;
+  return PERIOD_LABEL[choice];
+}

@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/ui/misc";
 import { GoalForm, emptyGoal } from "@/components/goals/goal-form";
 import { goalStatusLabel } from "@/components/goals/goal-card";
 import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
+import { periodLabelOf } from "@/lib/intent/goal-adapter";
 import { cn, formatDate, round } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 
@@ -253,7 +254,7 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] text-paper/55">
               <span>{goalCategory(g)}</span>
               <span aria-hidden>·</span>
-              <span>{g.horizon}</span>
+              <span>{periodLabelOf(g, date)}</span>
               <span aria-hidden>·</span>
               <span>{cap.tracking === "auto" ? `Updates from ${cap.module}` : cap.tracking === "self" ? "You update it" : cap.tracking === "steps" ? "Steps you tick off" : "You mark it complete"}</span>
               {g.deadline && (

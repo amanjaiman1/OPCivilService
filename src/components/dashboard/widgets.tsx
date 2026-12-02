@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
 import Link from "next/link";
 import { CaptureSectionButton } from "@/components/capture/capture-trigger";
 import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
@@ -645,7 +646,7 @@ export function GoalsPanel({ className }: { className?: string }) {
     >
       {active.length === 0 ? (
         <p className="text-[0.82rem] leading-relaxed text-paper/65">
-          Set a goal with a target, such as hours this week or a subject&apos;s mastery, and its progress will show
+          Say what you want to achieve, such as &ldquo;Study 40 hours this week&rdquo;, and its progress will show
           here.
         </p>
       ) : (
@@ -675,8 +676,9 @@ export function GoalsPanel({ className }: { className?: string }) {
                   }
                 />
                 <p className="tabular mt-1 text-[0.7rem] text-paper/60">
-                  {p.current ?? 0} of {p.target} {p.goal.unit || p.metric.unit}
+                  {p.current ?? 0} of {p.target} {goalUnitWord(goalCapability(goalTypeOf(p.goal)), p.target, p.goal.unit) || p.goal.unit || p.metric.unit}
                   {p.pct != null && ` · ${Math.round(p.pct)}%`}
+                  <span className="text-paper/45"> · {p.tracked ? `Updates from ${p.metric.source}` : "You update it"}</span>
                 </p>
               </li>
             );
