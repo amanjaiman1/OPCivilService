@@ -7,11 +7,15 @@ import { ECHO_CONFIG } from "@/lib/echo/config";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the isolation boundary, by source
-   Phase 01 is internal and inert: no page, component or route uses
-   Echo; Echo reaches no network, no model, no persistence and no sync
-   of its own; and it touches the store only through types and the
-   port the caller hands it. Reading the imports proves it, where a
-   test that ran the app could only show it.
+   Echo is internal: no page, component or route uses it; it reaches no
+   persistence and no sync of its own; and it touches the store only
+   through types and the port the caller hands it. Phase 02 adds a
+   browser layer with exactly three openings, each in one file: a
+   model download and Cache Storage (browser/model-store.ts) and the
+   microphone (browser/capture.ts). The recogniser's runtime is handed
+   in, so no app source imports one; the developer lab that does lives
+   outside src/. Reading the imports proves it, where a test that ran
+   the app could only show it.
    ════════════════════════════════════════════════════════════════ */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -68,7 +72,13 @@ const FORBIDDEN = [
   "@/components", "@/app", "react", "react-dom", "next", "@supabase", "@/lib/push", "@/lib/file-storage", "@/lib/platform",
   "@/lib/crash-report", "@/lib/admin", "node:fs", "fs", "node:child_process", "child_process", "node:http", "node:https", "http", "https", "node:net",
 ];
-const AI_PACKAGES = /openai|anthropic|@google\/generative|langchain|ollama|huggingface|transformers|onnxruntime|tensorflow|whisper|cohere|mistral|replicate|llama/i;
+/** Hosted inference SDKs and model servers: Echo never sends anything to one. */
+const AI_PACKAGES = /openai|anthropic|@google\/generative|@google-cloud\/speech|@azure\/|aws-sdk|@aws-sdk\/client-transcribe|langchain|ollama|@huggingface\/inference|groq|cohere|mistral|replicate|deepgram|assemblyai|elevenlabs|llama/i;
+/**
+ * The one reviewed local runtime (docs/echo/MODEL_LICENSES.md). It runs
+ * models on the device, pinned, as a dev dependency while no page uses it.
+ */
+const LOCAL_RUNTIMES: Record<string, string> = { "onnxruntime-web": "1.31.1" };
 
 test("Echo imports the store, sync and session only as types, and nothing that renders or persists", () => {
   for (const file of ECHO) {
@@ -80,11 +90,25 @@ test("Echo imports the store, sync and session only as types, and nothing that r
   }
 });
 
+/**
+ * Phase 02's browser layer: the only places Echo may download a model file, store one,
+ * or open the microphone. Everything else stays as Phase 01 left it.
+ */
+const MODEL_STORE = join("src", "lib", "echo", "browser", "model-store.ts");
+const CAPTURE = join("src", "lib", "echo", "browser", "capture.ts");
+const WORKER = join("src", "lib", "echo", "browser", "transcription-worker.ts");
+const BROWSER_DIR = `${join("src", "lib", "echo", "browser")}`;
+
+const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+
 test("Echo makes no network call, keeps nothing on the device and reads no clock or randomness of its own", () => {
   for (const file of ECHO) {
-    const src = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    const src = stripComments(readFileSync(file, "utf8"));
     const f = rel(file);
-    assert.doesNotMatch(src, /\bfetch\s*\(/, `${f} calls fetch`);
+    if (f !== MODEL_STORE) assert.doesNotMatch(src, /\bfetch\s*\(/, `${f} calls fetch`);
+    if (f !== MODEL_STORE) assert.doesNotMatch(src, /\bcaches\s*\.\s*(open|match|delete|keys|has)\b/, `${f} uses Cache Storage`);
+    if (f !== CAPTURE) assert.doesNotMatch(src, /getUserMedia\s*\(|createMediaStreamSource|AudioWorkletNode\s*\(/, `${f} opens the microphone`);
+    assert.doesNotMatch(src, /MediaRecorder|showSaveFilePicker|createObjectURL\([^)]*audio/i, `${f} could keep a recording`);
     assert.doesNotMatch(src, /XMLHttpRequest|WebSocket|EventSource|sendBeacon/, `${f} opens a connection`);
     assert.doesNotMatch(src, /localStorage|sessionStorage|indexedDB|document\.cookie/, `${f} touches device storage`);
     assert.doesNotMatch(src, /process\.env/, `${f} reads the environment`);
@@ -96,9 +120,40 @@ test("Echo makes no network call, keeps nothing on the device and reads no clock
   }
 });
 
-test("no AI or model package is a dependency", () => {
+test("no hosted AI package is a dependency, and the local runtime is the reviewed one, pinned, for development only", () => {
   const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
-  for (const name of [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]) assert.doesNotMatch(name, AI_PACKAGES, name);
+  const all = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+  for (const name of Object.keys(all)) assert.doesNotMatch(name, AI_PACKAGES, name);
+  for (const name of Object.keys(all)) {
+    if (/onnx|transformers|whisper|tensorflow|tfjs|mediapipe|vosk|sherpa/i.test(name)) assert.ok(name in LOCAL_RUNTIMES, `${name} is a model runtime that hasn't been reviewed`);
+  }
+  for (const [name, version] of Object.entries(LOCAL_RUNTIMES)) {
+    assert.equal(pkg.devDependencies?.[name], version, `${name} must be pinned to ${version} in devDependencies`);
+    assert.ok(!(name in (pkg.dependencies ?? {})), `${name} must not ship as a production dependency in Phase 02`);
+  }
+});
+
+test("the engine never reaches into the browser layer, and the browser layer reaches only what it needs", () => {
+  for (const file of ECHO) {
+    const f = rel(file);
+    const specs = imports(readFileSync(file, "utf8")).map((i) => i.spec);
+    if (!f.startsWith(BROWSER_DIR)) for (const s of specs) assert.ok(!/(^|\/)browser(\/|$)/.test(s), `${f} imports ${s}`);
+  }
+  // The worker hears audio and returns words: nothing of accounts, records, agents or the session.
+  const worker = imports(readFileSync(resolve(root, WORKER), "utf8")).map((i) => i.spec);
+  for (const s of worker) assert.match(s, /^\.\.\/(speech|models)\/|^\.\/model-store$/, `the worker imports ${s}`);
+});
+
+test("no runtime package is imported by the app's source, and the developer lab is outside it", () => {
+  const SRC = files(resolve(root, "src"));
+  for (const file of SRC) {
+    for (const { spec } of imports(readFileSync(file, "utf8"))) {
+      assert.ok(!(spec in LOCAL_RUNTIMES) && !Object.keys(LOCAL_RUNTIMES).some((r) => spec.startsWith(`${r}/`)), `${rel(file)} imports ${spec}`);
+      assert.ok(!/(^|\/)lab(\/|$)/.test(spec), `${rel(file)} imports the lab (${spec})`);
+    }
+  }
+  // No route serves the lab or the recogniser.
+  for (const file of APP) assert.doesNotMatch(rel(file), /echo/i, `${rel(file)} looks like an Echo route`);
 });
 
 test("Echo is off and can't execute in production", () => {
