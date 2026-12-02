@@ -1,5 +1,6 @@
 import { SpeechError, type SpeechErrorCode } from "../speech/contracts";
 import type { AudioCapturePort } from "../session/voice-session";
+import { WORKLET_SOURCE } from "./capture-worklet";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the microphone
@@ -16,41 +17,6 @@ import type { AudioCapturePort } from "../session/voice-session";
    told (device_disconnected) and keeps what it already has.
    ════════════════════════════════════════════════════════════════ */
 
-/** Collects 128-frame render quanta into 4096-sample mono blocks and posts them. */
-const WORKLET_SOURCE = `
-class EchoCapture extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.size = 4096;
-    this.buf = new Float32Array(this.size);
-    this.n = 0;
-    this.port.onmessage = (e) => {
-      if (e.data === "flush" && this.n > 0) {
-        this.port.postMessage(this.buf.slice(0, this.n));
-        this.n = 0;
-      }
-    };
-  }
-  process(inputs) {
-    const input = inputs[0];
-    if (!input || input.length === 0 || !input[0]) return true;
-    const frames = input[0].length;
-    for (let i = 0; i < frames; i++) {
-      let s = 0;
-      for (let c = 0; c < input.length; c++) s += input[c][i];
-      this.buf[this.n++] = s / input.length;
-      if (this.n === this.size) {
-        this.port.postMessage(this.buf, [this.buf.buffer]);
-        this.buf = new Float32Array(this.size);
-        this.n = 0;
-      }
-    }
-    return true;
-  }
-}
-registerProcessor("echo-capture", EchoCapture);
-`;
-
 /** What getUserMedia's error means for a person. */
 export function captureErrorCode(e: unknown): SpeechErrorCode {
   const name = (e as { name?: string })?.name ?? "";
@@ -65,6 +31,12 @@ export function captureErrorCode(e: unknown): SpeechErrorCode {
 export interface CaptureOptions {
   /** A specific input device, from enumerateDevices (after permission). */
   deviceId?: string;
+  /**
+   * Where the worklet is served from this origin (the app's speech runtime). Without
+   * it the worklet is loaded from a Blob URL, which a page whose policy allows
+   * scripts from its own origin only (the app's) refuses; the developer lab has none.
+   */
+  workletUrl?: string;
 }
 
 export class MicrophoneCapture implements AudioCapturePort {
@@ -114,11 +86,14 @@ export class MicrophoneCapture implements AudioCapturePort {
     try {
       const context = new Ctx();
       this.context = context;
-      const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
-      try {
-        await context.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
+      if (this.options.workletUrl) await context.audioWorklet.addModule(this.options.workletUrl);
+      else {
+        const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
+        try {
+          await context.audioWorklet.addModule(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
       }
       if (attempt !== this.starting) return;
       const source = context.createMediaStreamSource(stream);

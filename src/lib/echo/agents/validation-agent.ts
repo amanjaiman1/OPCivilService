@@ -226,6 +226,8 @@ export function validate(item: WorkItem, virtual: VirtualState, request: EchoReq
     }
   }
 
+  // A change Echo couldn't turn into a write is never ready: valid means there's something exact to apply.
+  if (stateOf([...reasons], item.state) === "valid" && !item.params) reasons.add("interpretation_invalid");
   const all = [...reasons];
   const state = stateOf(all, item.state);
   return {

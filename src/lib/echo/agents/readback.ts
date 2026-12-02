@@ -344,7 +344,16 @@ export function writeIsClean(write: AppliedWrite, state: ReadState): boolean {
         if (x.night) ["bedtime", "wakeTime", "sleepHours", "sleepHoursSource", "sleepTimezone", "sleepQuality"].forEach((k) => allowed.add(k));
         if (x.note !== undefined) allowed.add("note");
       }
-      if (changedKeys(beforeRaw as Record<string, unknown>, after as Record<string, unknown>).some((k) => !allowed.has(k))) return false;
+      // What the app's own day writer settles on every save of a day, whatever was asked
+      // (store.ts upsertLifeEntry, life-entry.ts): the day's canonical id, and, for hours kept
+      // without a source (records older than the field), that they were reported. A day saved
+      // by the app already holds both, so for it these never differ.
+      const b = beforeRaw as LifeEntry;
+      const a = after as LifeEntry;
+      const settled = (k: string) =>
+        (k === "id" && a.id === `life-${a.date}`) ||
+        (k === "sleepHoursSource" && b.sleepHoursSource === undefined && a.sleepHoursSource === "reported" && typeof b.sleepHours === "number" && a.sleepHours === b.sleepHours);
+      if (changedKeys(beforeRaw as Record<string, unknown>, after as Record<string, unknown>).some((k) => !allowed.has(k) && !settled(k))) return false;
     } else if (key.startsWith("plan:")) {
       const b = beforeRaw as RoadmapPlan;
       const a = after as RoadmapPlan;

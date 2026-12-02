@@ -211,7 +211,7 @@ export function mapClause(input: MappingInput): MappingOutput {
       fieldId,
       module: (field?.module ?? "journal") as ModuleId,
       date,
-      target: retarget(target, resolved),
+      target: retarget(target, resolved, ctx),
       amount,
       value,
       entities: resolved,
@@ -468,11 +468,28 @@ export function mapClause(input: MappingInput): MappingOutput {
 }
 
 /** Puts the selected records' ids into the target after a clarification. */
-function retarget(t: ChangeTarget, rs: EntityResolution[]): ChangeTarget {
+/**
+ * The target as the entities stand after the person's answers: a record they picked
+ * ("which one?", "is it this one?") fills in what the first reading couldn't.
+ */
+function retarget(t: ChangeTarget, rs: EntityResolution[], ctx: EchoContext): ChangeTarget {
   const id = (role: EntityRole) => rs.find((r) => r.role === role)?.selected;
   switch (t.kind) {
     case "journal.study":
       return { ...t, subjectId: id("subject")?.id ?? t.subjectId };
+    case "journal.topic":
+    case "journal.revision": {
+      // As the first reading does for a match: a syllabus topic, or an item on the revision queue.
+      const sel = id("topic");
+      if (!sel || t.name) return t;
+      const topic = sel.kind === "topic" ? ctx.records.subjects.find((s) => s.id === sel.parentId)?.topics.find((x) => x.id === sel.id) : undefined;
+      const queued = sel.kind === "revision_item" ? ctx.records.revisions.find((r) => r.id === sel.id) : undefined;
+      const name = topic?.name ?? queued?.topic ?? null;
+      if (!name) return t;
+      const subjectId = topic ? (sel.parentId ?? null) : (queued?.subjectId ?? null);
+      const topicId = topic?.id ?? (t.kind === "journal.revision" ? (queued?.topicId ?? null) : null);
+      return { ...t, subjectId, topicId, name };
+    }
     case "journal.correct":
       return { ...t, fromSubjectId: id("from_subject")?.id ?? t.fromSubjectId, toSubjectId: id("to_subject")?.id ?? t.toSubjectId };
     case "roadmap.item": {
