@@ -283,9 +283,12 @@ one instance of each is mounted (`useMatchMedia`).
 ### The dock
 
 On every screen size a black capsule floats at the bottom centre: Home, and
-the Plus that opens the radial command wheel, with Daily Capture at its
-centre and Help & feedback in its bottom sector. It's the same deep black in
-every theme, with a hairline rim on Dark, and no glass. The page, the
+**Log today**, the button that opens the radial command wheel, with Daily
+Capture at its centre and Help & feedback in its bottom sector. Log today is
+its words beside a small copy of the wheel, whose ring invites for a few
+seconds on each page while nothing is logged today, then rests, and closes
+with a check once today is logged. It's the same deep black in every theme,
+with a hairline rim on Dark, and no glass. The page, the
 floating cards and the corner dialogs keep clear of it through
 `--bottom-nav-h`. The wheel's look, motion and accessibility are in
 [radial-command-dock.md](radial-command-dock.md).

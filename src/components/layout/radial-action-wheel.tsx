@@ -64,8 +64,8 @@ interface WheelProps {
   open: boolean;
   actions: readonly PlacedRadialAction[];
   origin: WheelOrigin;
-  /** The Plus button's id: the menu is named by it. */
-  labelledBy: string;
+  /** The menu's name. Its own, not the Plus's: the Plus's name changes with what it shows. */
+  label: string;
   reduce: boolean;
   phone: boolean;
   onSelect: (action: PlacedRadialAction) => void;
@@ -164,7 +164,7 @@ export function WheelScrim({ open, reduce, phone, onDismiss }: { open: boolean; 
   );
 }
 
-export const RadialActionWheel = memo(function RadialActionWheel({ id, open, actions, origin, labelledBy, reduce, phone, onSelect, onDismiss, onRest }: WheelProps) {
+export const RadialActionWheel = memo(function RadialActionWheel({ id, open, actions, origin, label, reduce, phone, onSelect, onDismiss, onRest }: WheelProps) {
   const v = useVariants(reduce, phone);
   const root = useRef<HTMLDivElement>(null);
   const items = useRef(new Map<WheelPosition, HTMLButtonElement>());
@@ -243,7 +243,7 @@ export const RadialActionWheel = memo(function RadialActionWheel({ id, open, act
       ref={root}
       id={id}
       role="menu"
-      aria-labelledby={labelledBy}
+      aria-label={label}
       data-wheel=""
       data-state={open ? "open" : "closed"}
       data-rest={rest ?? undefined}
