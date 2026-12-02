@@ -7,9 +7,23 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getPublicReviews, getPublicSite } from "@/lib/platform/public-content";
 import type { FeatureKey } from "@/lib/features";
+import type { PublicReview } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 import { Band, Container, SectionHeading } from "./ui";
 import { NoReviewsYet, TestimonialCard } from "./review-card";
+
+/**
+ * Which published reviews a strip shows: featured ones first, then the
+ * newest (the order they arrive in); on a feature page, reviews that used
+ * its feature first. Never by rating. The home page uses it too.
+ */
+export function pickTestimonials(items: PublicReview[], count: number, feature?: FeatureKey): PublicReview[] {
+  const ranked = [...items].sort((a, b) => Number(b.featured) - Number(a.featured));
+  const pool = feature
+    ? [...ranked.filter((r) => r.features.includes(feature)), ...ranked.filter((r) => !r.features.includes(feature))]
+    : ranked;
+  return pool.slice(0, count);
+}
 
 /**
  * A few published reviews on the home page or a feature page, where the
@@ -42,12 +56,7 @@ export async function TestimonialStrip({
       </Band>
     );
   }
-  const count = placement === "home" ? site.testimonials.homeCount : 3;
-  const ranked = [...reviews.items].sort((a, b) => Number(b.featured) - Number(a.featured));
-  const pool = feature
-    ? [...ranked.filter((r) => r.features.includes(feature)), ...ranked.filter((r) => !r.features.includes(feature))]
-    : ranked;
-  const shown = pool.slice(0, count);
+  const shown = pickTestimonials(reviews.items, placement === "home" ? site.testimonials.homeCount : 3, feature);
 
   return (
     <Band tone={tone} labelledBy="testimonials-title">

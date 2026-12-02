@@ -272,8 +272,7 @@ export const EXPLORER_PANELS: ExplorerPanel[] = [
     summary: "Hours by subject, topics, revisions, mocks and mood.",
     points: [
       "Add each subject with the hours you put in, against your daily target.",
-      "Note topics completed, revisions done, books read and mocks taken.",
-      "Rate mood, energy, motivation and focus, and write down the day's wins and lessons.",
+      "Note topics completed, revisions done, books read and mocks taken, and how the day went.",
       "Pick a revision from your queue and its schedule moves on by itself.",
     ],
     link: { href: PAGES.daily.path, label: "How the daily study tracker works" },
@@ -353,7 +352,7 @@ export const HOW_IT_WORKS = {
 
 export const DEMO = {
   eyebrow: "Interactive demo",
-  title: "Experience it before you begin.",
+  title: ["Experience it", "before you begin."],
   intro:
     "Explore DoOrDie using a sample account and discover how the preparation tools work together. Nothing is saved, and there's no form to fill in.",
   launch: "Launch interactive demo",
@@ -379,7 +378,7 @@ export interface TrustPoint {
 
 export const TRUST = {
   eyebrow: "Privacy and reliability",
-  title: "Your preparation. Your data. Your journey.",
+  title: ["Your preparation.", "Your data.", "Your journey."],
   intro:
     "Built for a preparation that lasts a year or more: your records stay private to your account, keep working offline, and remain yours to download or delete. There are no ads, and your data isn't sold.",
   points: [
@@ -421,6 +420,8 @@ export const EVOLUTION = {
   none: "Nothing is published in the changelog yet. The first entry appears with the next update to DoOrDie.",
   /** The database couldn't be asked when this page was built. */
   unavailable: "Recent updates can't be shown right now. The changelog lists every one.",
+  /** Under either: what the changelog records, as its page says. */
+  kinds: "It records every kind of update, including the work on speed, accessibility and security you don't see, and says when a change came from students' suggestions.",
 };
 
 /* ── 11. Guides and free tools ─────────────────────────────────── */

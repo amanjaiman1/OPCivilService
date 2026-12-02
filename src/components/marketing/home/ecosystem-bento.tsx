@@ -20,10 +20,10 @@ import styles from "./home.module.css";
 
 /** The part of each screen a card shows, on a computer and on a phone (CSS pixels of the shot). */
 const VISUALS: Record<Highlight["id"], { wide: Region; narrow: Region }> = {
-  roadmap: { wide: { shot: "roadmap", x: 600, y: 330, w: 638, h: 316 }, narrow: { shot: "roadmap", x: 676, y: 330, w: 282, h: 190 } },
-  journal: { wide: { shot: "journalEntry", x: 150, y: 256, w: 511, h: 402 }, narrow: { shot: "journalEntryMobile", x: 10, y: 292, w: 370, h: 400 } },
-  revision: { wide: { shot: "revision", x: 400, y: 408, w: 553, h: 310 }, narrow: { shot: "revision", x: 966, y: 408, w: 272, h: 310 } },
-  mocks: { wide: { shot: "mocks", x: 400, y: 266, w: 836, h: 456 }, narrow: { shot: "mocks", x: 400, y: 338, w: 420, h: 382 } },
+  roadmap: { wide: { shot: "roadmap", x: 600, y: 330, w: 638, h: 290 }, narrow: { shot: "roadmap", x: 676, y: 330, w: 282, h: 190 } },
+  journal: { wide: { shot: "journalEntry", x: 150, y: 256, w: 511, h: 360 }, narrow: { shot: "journalEntryMobile", x: 10, y: 292, w: 370, h: 330 } },
+  revision: { wide: { shot: "revision", x: 400, y: 408, w: 553, h: 290 }, narrow: { shot: "revision", x: 966, y: 408, w: 272, h: 250 } },
+  mocks: { wide: { shot: "mocks", x: 400, y: 266, w: 836, h: 420 }, narrow: { shot: "mocks", x: 400, y: 338, w: 420, h: 300 } },
 };
 
 const SUMMARY = Object.fromEntries(PRODUCT_MODULES.map((m) => [m.key, m.summary]));
