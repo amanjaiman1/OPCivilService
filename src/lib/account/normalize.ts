@@ -194,8 +194,9 @@ export function normalizeSnapshot<T extends SnapshotLike>(snapshot: T): T {
     const profile = normalizeProfile(next.profile);
     if (profile !== next.profile) next = { ...next, profile };
   }
-  // Two themes, Light and Dark. Older devices may send Blue Glass or Auto
-  // (see `legacyThemeMode`), or, from before that, one of five surfaces.
+  // A theme this version knows is kept. Older devices may send Blue Glass,
+  // Auto or a retired theme (see `legacyThemeMode`), or, from before that,
+  // one of five surfaces.
   if (next.themeMode !== undefined && !isThemeMode(next.themeMode)) {
     next = { ...next, themeMode: legacyThemeMode(next.themeMode) };
   } else if (next.themeMode === undefined && next.surface !== undefined) {

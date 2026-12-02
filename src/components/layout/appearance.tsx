@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Clock, Flower2, Moon, Sun } from "lucide-react";
+import { ArrowRight, Check, Clock, Droplet, Flower2, Moon, Sun } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { InstallCard } from "@/components/pwa/install-prompt";
 
 const MODE_ICON: Record<ThemeMode, typeof Sun> = {
+  "crimson-liquid-glass": Droplet,
   light: Sun,
   dark: Moon,
   lavender: Flower2,
@@ -70,7 +71,8 @@ export function AppearanceControls() {
     <div className="space-y-7">
       <section>
         <GroupTitle id={themeId}>Theme</GroupTitle>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5" role="radiogroup" aria-labelledby={themeId}>
+        {/* Four themes: two by two, on a phone and in the dialog alike. */}
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5" role="radiogroup" aria-labelledby={themeId}>
           {THEME_MODES.map((m) => {
             const active = mode === m.id;
             const Icon = MODE_ICON[m.id];

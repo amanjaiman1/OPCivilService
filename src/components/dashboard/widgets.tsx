@@ -93,10 +93,12 @@ export function WelcomePanel({ className }: { className?: string }) {
 
   return (
     <Card className={cn("relative isolate overflow-hidden p-6 sm:p-7", className)}>
-      {/* A soft pool of the accent in the corner: light, not decoration. */}
+      {/* A soft pool of the accent in the corner: light, not decoration.
+          Crimson Liquid Glass keeps its canvas white and leaves it out
+          (`accent-pool`, crimson-liquid-glass.css). */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(110%_75%_at_100%_0%,rgb(var(--accent)/0.13),transparent_62%),radial-gradient(80%_70%_at_0%_100%,rgb(var(--aura-2)/0.09),transparent_62%)]"
+        className="accent-pool pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(110%_75%_at_100%_0%,rgb(var(--accent)/0.13),transparent_62%),radial-gradient(80%_70%_at_0%_100%,rgb(var(--aura-2)/0.09),transparent_62%)]"
       />
       <div className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-4">

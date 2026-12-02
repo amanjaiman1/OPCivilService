@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { PwaLayer } from "@/components/pwa/pwa-layer";
 import { CrashReporter } from "@/components/feedback/crash-reporter";
 import { PresenceReporter } from "@/components/platform/presence";
+import { OpticsFilter } from "@/components/layout/optics";
 
 /**
  * The private side: the app (`(app)`) and its sign-in screens (`(auth)`).
@@ -33,6 +34,8 @@ export default function ProductLayout({ children }: { children: React.ReactNode 
           <PwaLayer />
           <CrashReporter />
           <PresenceReporter />
+          {/* The lens Crimson Liquid Glass's toasts and menus refract through. */}
+          <OpticsFilter />
         </ToastProvider>
       </ConfirmProvider>
     </AuthProvider>
