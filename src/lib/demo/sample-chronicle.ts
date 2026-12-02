@@ -17,6 +17,7 @@ import { sleepDayKey, toISODate } from "../utils";
 import { SR_INTERVALS } from "../revision";
 import { monthEnd, monthStart, weekEnd, weekHomeMonth, weekStartOf } from "../roadmap";
 import { SAMPLE_NAME } from "./guide";
+import { DEFAULT_THEME_MODE } from "../theme";
 import type { CloudSnapshot } from "../store";
 import type {
   Book,
@@ -532,7 +533,7 @@ export function buildSampleChronicle(now: Date = new Date()): SampleChronicle {
     plans,
     coach: { decisions: [], briefings: [] },
     // The default theme, so the demo and the screenshots show what a new account sees.
-    themeMode: "lavender",
+    themeMode: DEFAULT_THEME_MODE,
     // Today's sleep question already answered, so nothing stands in front of the pages.
     lastSleepPrompt: sleepDayKey(now),
   };

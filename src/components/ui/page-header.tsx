@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { findNavItem, metricNavItems, isActivePath } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { HowToFillButton, useHasPageWalkthrough } from "@/components/walkthrough/walkthrough-button";
 
 /**
  * The header at the top of every page: the section's icon on a small glass
@@ -15,6 +16,9 @@ import { cn } from "@/lib/utils";
  * the heading, the menu and the browser tab agree and a screen reader's
  * heading list reads as a map of the app. The page's line of voice ("The
  * exam is won in revision.") is the `tagline`: it leads the supporting line.
+ *
+ * On a page with a walkthrough, the "How to fill" button comes first among
+ * the actions, so every such page offers it in the same place.
  */
 export function PageHeader({
   eyebrow,
@@ -38,6 +42,7 @@ export function PageHeader({
   const pathname = usePathname() ?? "";
   const nav = metricNavItems.find((i) => isActivePath(pathname, i.href)) ?? findNavItem(pathname);
   const Icon = icon === null ? null : icon ?? nav?.icon ?? null;
+  const howToFill = useHasPageWalkthrough();
 
   return (
     <header className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
@@ -64,7 +69,12 @@ export function PageHeader({
           )}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {(actions || howToFill) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <HowToFillButton />
+          {actions}
+        </div>
+      )}
     </header>
   );
 }

@@ -1002,8 +1002,8 @@ async function browserScenarios(browser, people) {
     }
     check(!(await page.getByRole("link", { name: "Back to the app" }).count()), "a Super Admin is offered the student app");
 
-    // All three themes.
-    for (const [mode, surface] of [["lavender", "lavender"], ["light", "white"], ["dark", "black"]]) {
+    // Every theme.
+    for (const [mode, surface] of [["crimson-liquid-glass", "crimson"], ["lavender", "lavender"], ["light", "white"], ["dark", "black"]]) {
       await page.evaluate(([id, m]) => localStorage.setItem(`upsc-chronicle-theme:${id}`, m), [owner.id, mode]);
       await page.goto(`${APP}/admin/reviews`);
       await page.getByRole("heading", { name: "Reviews", level: 1 }).waitFor();
@@ -1802,7 +1802,7 @@ async function refreshScenarios(browser, people) {
     await page.waitForTimeout(400); // the panel has finished opening
     await page.screenshot({ path: join(SHOTS, "refresh-phone.png") });
     await page.keyboard.press("Escape");
-    for (const [mode, surface] of [["lavender", "lavender"], ["light", "white"], ["dark", "black"]]) {
+    for (const [mode, surface] of [["crimson-liquid-glass", "crimson"], ["lavender", "lavender"], ["light", "white"], ["dark", "black"]]) {
       await page.evaluate(([id, m]) => localStorage.setItem(`upsc-chronicle-theme:${id}`, m), [owner.id, mode]);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`${APP}/admin/users`);

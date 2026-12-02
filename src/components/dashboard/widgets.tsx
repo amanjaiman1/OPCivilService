@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { CaptureSectionButton } from "@/components/capture/capture-trigger";
+import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
 import {
   ArrowUpRight,
   CalendarCheck,
@@ -154,6 +155,8 @@ export function WelcomePanel({ className }: { className?: string }) {
             Journal
             <ArrowUpRight className="h-4 w-4 text-paper/60" />
           </Link>
+          {/* Home's walkthrough is Daily Capture's: how to fill the day's entry. */}
+          <HowToFillButton />
         </div>
       </div>
     </Card>

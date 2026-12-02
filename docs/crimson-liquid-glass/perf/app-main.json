@@ -1,0 +1,721 @@
+{
+  "label": "main-perf2",
+  "at": "2026-12-02T03:07:29.984Z",
+  "css": {
+    "raw": 146111,
+    "gzip": 28464
+  },
+  "themes": {
+    "lavender": {
+      "runs": [
+        {
+          "load": {
+            "lcp": 916,
+            "loafMs": 513.5,
+            "loafBlocking": 234.5
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 930.9,
+            "UpdateLayoutTree": 191.9,
+            "PrePaint": 169.5,
+            "Layerize": 97.2,
+            "Commit": 125.5,
+            "UpdateLayer": 17,
+            "RasterTask": 48.4,
+            "Layout": 89.7,
+            "Paint": 191.8
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 340.4,
+            "UpdateLayoutTree": 88.7,
+            "PrePaint": 69.5,
+            "Layerize": 24,
+            "Commit": 58.6,
+            "UpdateLayer": 8.2,
+            "RasterTask": 21.4,
+            "Paint": 69.9
+          },
+          "maxEvent": 56,
+          "events": 75
+        },
+        {
+          "load": {
+            "lcp": 584,
+            "loafMs": 322.19999999552965,
+            "loafBlocking": 142.7
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 910,
+            "UpdateLayoutTree": 187,
+            "PrePaint": 175.1,
+            "Layerize": 99.4,
+            "Commit": 111.4,
+            "UpdateLayer": 11.9,
+            "RasterTask": 44.7,
+            "Layout": 88.5,
+            "Paint": 191.9
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 341.1,
+            "UpdateLayoutTree": 90.2,
+            "PrePaint": 78.2,
+            "Layerize": 21.6,
+            "Commit": 63,
+            "UpdateLayer": 7.4,
+            "RasterTask": 19.5,
+            "Paint": 61.2
+          },
+          "maxEvent": 64,
+          "events": 72
+        },
+        {
+          "load": {
+            "lcp": 572,
+            "loafMs": 318.5999999977648,
+            "loafBlocking": 135.6
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 965.8,
+            "UpdateLayoutTree": 198.5,
+            "PrePaint": 184.2,
+            "Layerize": 108.2,
+            "Commit": 121,
+            "UpdateLayer": 20.8,
+            "RasterTask": 45,
+            "Layout": 92,
+            "Paint": 196.1
+          },
+          "journal": {
+            "mean": 17,
+            "p95": 16.8,
+            "max": 66.7,
+            "over20": 1,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 345.9,
+            "UpdateLayoutTree": 85.4,
+            "PrePaint": 78.1,
+            "Layerize": 18.3,
+            "Commit": 69.2,
+            "UpdateLayer": 8,
+            "RasterTask": 19,
+            "Paint": 67.9
+          },
+          "maxEvent": 56,
+          "events": 63
+        },
+        {
+          "load": {
+            "lcp": 628,
+            "loafMs": 415,
+            "loafBlocking": 122.80000000000001
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 933.7,
+            "UpdateLayoutTree": 199.9,
+            "PrePaint": 176.6,
+            "Layerize": 102.9,
+            "Commit": 110.5,
+            "UpdateLayer": 10.5,
+            "RasterTask": 43.6,
+            "Layout": 99,
+            "Paint": 190.6
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 363.3,
+            "UpdateLayoutTree": 84.6,
+            "PrePaint": 74.3,
+            "Layerize": 19.7,
+            "Commit": 75.2,
+            "UpdateLayer": 13.5,
+            "RasterTask": 23.6,
+            "Paint": 72.4
+          },
+          "maxEvent": 64,
+          "events": 76
+        },
+        {
+          "load": {
+            "lcp": 580,
+            "loafMs": 379.19999999925494,
+            "loafBlocking": 83.4
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 892.3,
+            "UpdateLayoutTree": 178.7,
+            "PrePaint": 171,
+            "Layerize": 101.1,
+            "Commit": 113.5,
+            "UpdateLayer": 14.4,
+            "RasterTask": 44.5,
+            "Layout": 87,
+            "Paint": 182.3
+          },
+          "journal": {
+            "mean": 16.78,
+            "p95": 16.7,
+            "max": 33.3,
+            "over20": 1,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 378.4,
+            "UpdateLayoutTree": 100.9,
+            "PrePaint": 75.5,
+            "Layerize": 26.3,
+            "Commit": 73.8,
+            "UpdateLayer": 9.8,
+            "RasterTask": 21.2,
+            "Paint": 70.8
+          },
+          "maxEvent": 48,
+          "events": 74
+        }
+      ],
+      "median": {
+        "lcp": 584,
+        "loafBlocking": 135.6,
+        "dashMean": 16.67,
+        "dashP95": 16.7,
+        "dashOver20": 0,
+        "journalMean": 16.67,
+        "journalP95": 16.8,
+        "journalOver20": 0,
+        "maxEvent": 56,
+        "dashPaintStyleMs": 930.9,
+        "journalPaintStyleMs": 345.9
+      }
+    },
+    "white": {
+      "runs": [
+        {
+          "load": {
+            "lcp": 616,
+            "loafMs": 329.1000000014901,
+            "loafBlocking": 135.6
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 922.1,
+            "UpdateLayoutTree": 176,
+            "PrePaint": 160.9,
+            "Layerize": 95.8,
+            "Commit": 113.1,
+            "UpdateLayer": 15.3,
+            "RasterTask": 80.4,
+            "Layout": 87.9,
+            "Paint": 192.7
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 362.4,
+            "UpdateLayoutTree": 82.8,
+            "PrePaint": 72.1,
+            "Layerize": 19.4,
+            "Commit": 65.7,
+            "UpdateLayer": 12.1,
+            "RasterTask": 48.6,
+            "Paint": 61.6
+          },
+          "maxEvent": 56,
+          "events": 64
+        },
+        {
+          "load": {
+            "lcp": 572,
+            "loafMs": 328.79999999701977,
+            "loafBlocking": 137.6
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 886.2,
+            "UpdateLayoutTree": 167.5,
+            "PrePaint": 155,
+            "Layerize": 98.7,
+            "Commit": 105.8,
+            "UpdateLayer": 14.3,
+            "RasterTask": 75.8,
+            "Layout": 83.9,
+            "Paint": 185.1
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 381,
+            "UpdateLayoutTree": 82.9,
+            "PrePaint": 71.3,
+            "Layerize": 20.7,
+            "Commit": 77.3,
+            "UpdateLayer": 10.8,
+            "RasterTask": 49.5,
+            "Paint": 68.5
+          },
+          "maxEvent": 56,
+          "events": 64
+        },
+        {
+          "load": {
+            "lcp": 596,
+            "loafMs": 524.6999999955297,
+            "loafBlocking": 149.9
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 898.3,
+            "UpdateLayoutTree": 170,
+            "PrePaint": 150.7,
+            "Layerize": 107.8,
+            "Commit": 108.2,
+            "UpdateLayer": 12,
+            "RasterTask": 80.7,
+            "Layout": 89.7,
+            "Paint": 179.1
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 356,
+            "UpdateLayoutTree": 89.4,
+            "PrePaint": 70.4,
+            "Layerize": 24.7,
+            "Commit": 61.8,
+            "UpdateLayer": 8.9,
+            "RasterTask": 44.7,
+            "Paint": 55.9
+          },
+          "maxEvent": 56,
+          "events": 76
+        },
+        {
+          "load": {
+            "lcp": 616,
+            "loafMs": 348.79999999701977,
+            "loafBlocking": 158
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 903.4,
+            "UpdateLayoutTree": 170.6,
+            "PrePaint": 175.1,
+            "Layerize": 89.7,
+            "Commit": 107.1,
+            "UpdateLayer": 14.1,
+            "RasterTask": 76.4,
+            "Layout": 85.8,
+            "Paint": 184.4
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 371.1,
+            "UpdateLayoutTree": 82.6,
+            "PrePaint": 68.2,
+            "Layerize": 21.7,
+            "Commit": 65.6,
+            "UpdateLayer": 10.7,
+            "RasterTask": 50.8,
+            "Paint": 71.5
+          },
+          "maxEvent": 48,
+          "events": 75
+        },
+        {
+          "load": {
+            "lcp": 592,
+            "loafMs": 331.5,
+            "loafBlocking": 137.9
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 949,
+            "UpdateLayoutTree": 188.4,
+            "PrePaint": 162.7,
+            "Layerize": 98.5,
+            "Commit": 117,
+            "UpdateLayer": 13.7,
+            "RasterTask": 80.5,
+            "Layout": 91.5,
+            "Paint": 196.6
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 395,
+            "UpdateLayoutTree": 87.2,
+            "PrePaint": 65.9,
+            "Layerize": 20.9,
+            "Commit": 72.8,
+            "UpdateLayer": 14.1,
+            "RasterTask": 55.2,
+            "Paint": 79
+          },
+          "maxEvent": 72,
+          "events": 64
+        }
+      ],
+      "median": {
+        "lcp": 596,
+        "loafBlocking": 137.9,
+        "dashMean": 16.67,
+        "dashP95": 16.7,
+        "dashOver20": 0,
+        "journalMean": 16.67,
+        "journalP95": 16.7,
+        "journalOver20": 0,
+        "maxEvent": 56,
+        "dashPaintStyleMs": 903.4,
+        "journalPaintStyleMs": 371.1
+      }
+    },
+    "black": {
+      "runs": [
+        {
+          "load": {
+            "lcp": 644,
+            "loafMs": 289.19999999925494,
+            "loafBlocking": 162.2
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 983.5,
+            "UpdateLayoutTree": 179.3,
+            "PrePaint": 174.1,
+            "Layerize": 108.5,
+            "Commit": 123,
+            "UpdateLayer": 23.9,
+            "RasterTask": 73.1,
+            "Layout": 96.8,
+            "Paint": 204.9
+          },
+          "journal": {
+            "mean": 17.12,
+            "p95": 16.7,
+            "max": 66.7,
+            "over20": 2,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 404.9,
+            "UpdateLayoutTree": 96.3,
+            "PrePaint": 78,
+            "Layerize": 21.8,
+            "Commit": 81.9,
+            "UpdateLayer": 11.4,
+            "RasterTask": 37.3,
+            "Paint": 78.1
+          },
+          "maxEvent": 56,
+          "events": 72
+        },
+        {
+          "load": {
+            "lcp": 640,
+            "loafMs": 410.3999999985099,
+            "loafBlocking": 170.60000000000002
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 915.9,
+            "UpdateLayoutTree": 183.2,
+            "PrePaint": 157.7,
+            "Layerize": 99.5,
+            "Commit": 122.8,
+            "UpdateLayer": 14.5,
+            "RasterTask": 66.4,
+            "Layout": 87.4,
+            "Paint": 184.4
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 375.8,
+            "Layerize": 24.1,
+            "Commit": 63.9,
+            "UpdateLayoutTree": 93.4,
+            "PrePaint": 73.9,
+            "UpdateLayer": 9.6,
+            "RasterTask": 38.5,
+            "Paint": 72.4
+          },
+          "maxEvent": 64,
+          "events": 68
+        },
+        {
+          "load": {
+            "lcp": 584,
+            "loafMs": 324.1000000014901,
+            "loafBlocking": 136.4
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 857.1,
+            "UpdateLayoutTree": 167.6,
+            "PrePaint": 160.3,
+            "Layerize": 99.9,
+            "Commit": 102.2,
+            "UpdateLayer": 14.6,
+            "RasterTask": 64.6,
+            "Layout": 80.5,
+            "Paint": 167.5
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 378.5,
+            "UpdateLayoutTree": 92.5,
+            "PrePaint": 72,
+            "Layerize": 22.1,
+            "Commit": 63.4,
+            "UpdateLayer": 10,
+            "RasterTask": 41.5,
+            "Paint": 77.1
+          },
+          "maxEvent": 48,
+          "events": 65
+        },
+        {
+          "load": {
+            "lcp": 600,
+            "loafMs": 401.30000000074506,
+            "loafBlocking": 158.4
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.7,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 946.7,
+            "UpdateLayoutTree": 197,
+            "PrePaint": 172.7,
+            "Layerize": 98.2,
+            "Commit": 114.1,
+            "UpdateLayer": 20.3,
+            "RasterTask": 67.5,
+            "Layout": 98.6,
+            "Paint": 178.1
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 386.1,
+            "UpdateLayoutTree": 97.8,
+            "PrePaint": 86.7,
+            "Layerize": 21.2,
+            "Commit": 67.8,
+            "UpdateLayer": 11.2,
+            "RasterTask": 35.2,
+            "Paint": 66.1
+          },
+          "maxEvent": 64,
+          "events": 76
+        },
+        {
+          "load": {
+            "lcp": 664,
+            "loafMs": 438.79999999701977,
+            "loafBlocking": 192.20000000000002
+          },
+          "dash": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "dashTrace": {
+            "total": 944.6,
+            "UpdateLayoutTree": 194.7,
+            "PrePaint": 165.8,
+            "Layerize": 107.7,
+            "Commit": 112.3,
+            "UpdateLayer": 14.5,
+            "RasterTask": 65.7,
+            "Layout": 94.5,
+            "Paint": 189.4
+          },
+          "journal": {
+            "mean": 16.67,
+            "p95": 16.8,
+            "max": 16.8,
+            "over20": 0,
+            "frames": 148
+          },
+          "journalTrace": {
+            "total": 378.9,
+            "UpdateLayoutTree": 90.1,
+            "PrePaint": 67.1,
+            "Layerize": 19.4,
+            "Commit": 72.5,
+            "UpdateLayer": 9.9,
+            "RasterTask": 39.6,
+            "Paint": 80.3
+          },
+          "maxEvent": 48,
+          "events": 76
+        }
+      ],
+      "median": {
+        "lcp": 640,
+        "loafBlocking": 162.2,
+        "dashMean": 16.67,
+        "dashP95": 16.7,
+        "dashOver20": 0,
+        "journalMean": 16.67,
+        "journalP95": 16.7,
+        "journalOver20": 0,
+        "maxEvent": 56,
+        "dashPaintStyleMs": 944.6,
+        "journalPaintStyleMs": 378.9
+      }
+    }
+  }
+}

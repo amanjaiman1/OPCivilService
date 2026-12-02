@@ -74,12 +74,14 @@ function ReplicaTabs({ tabs, active }: { tabs: NonNullable<ReplicaSchema["tabs"]
               key={t.id}
               role="tab"
               aria-selected={on}
+              // As the real Daily Capture tabs: no icon on a phone, so the
+              // four names fit whole.
               className={cn(
-                "flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-1 text-[0.72rem] font-semibold sm:text-[0.8rem]",
+                "flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 text-[0.7rem] font-semibold sm:text-[0.8rem]",
                 on ? "bg-card text-accent shadow-soft ring-1 ring-line" : "text-paper/65",
               )}
             >
-              <Icon className="h-4 w-4" aria-hidden />
+              <Icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
               <span className="truncate">{t.label}</span>
             </span>
           );

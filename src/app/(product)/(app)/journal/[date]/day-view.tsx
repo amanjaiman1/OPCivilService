@@ -38,6 +38,7 @@ import { FilePreview } from "@/components/attachments/file-preview";
 import { Loading } from "@/components/ui/loading";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/misc";
@@ -266,36 +267,39 @@ export function JournalDayView() {
             {fullDate}
           </h1>
         </div>
-        {entry && (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={() => setOpen(true)}>
-              <Pencil className="h-4 w-4" /> Edit
-            </Button>
-            <Button
-              variant="ghost"
-              aria-label="Delete this entry"
-              onClick={async () => {
-                const own = dayFiles.filter((f) =>
-                  journal.every((j) => j.date === date || !j.fileIds?.includes(f.id)),
-                ).length;
-                if (
-                  await confirm({
-                    title: "Delete this journal entry?",
-                    description:
-                      "This day's entry will be permanently removed" +
-                      (own ? `, with its ${own} attached file${own === 1 ? "" : "s"}.` : "."),
-                    confirmLabel: "Delete entry",
-                  })
-                ) {
-                  deleteJournal(entry.date);
-                  router.push("/journal/history");
-                }
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <HowToFillButton />
+          {entry && (
+            <>
+              <Button variant="ghost" onClick={() => setOpen(true)}>
+                <Pencil className="h-4 w-4" /> Edit
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label="Delete this entry"
+                onClick={async () => {
+                  const own = dayFiles.filter((f) =>
+                    journal.every((j) => j.date === date || !j.fileIds?.includes(f.id)),
+                  ).length;
+                  if (
+                    await confirm({
+                      title: "Delete this journal entry?",
+                      description:
+                        "This day's entry will be permanently removed" +
+                        (own ? `, with its ${own} attached file${own === 1 ? "" : "s"}.` : "."),
+                      confirmLabel: "Delete entry",
+                    })
+                  ) {
+                    deleteJournal(entry.date);
+                    router.push("/journal/history");
+                  }
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {!entry ? (

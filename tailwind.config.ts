@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   darkMode: ["class", '[data-theme="dark"]'],
@@ -162,6 +163,15 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `short:` a phone on its side: little height, so stacked layouts go
+    // side by side. A variant, not a screen: a raw screen would switch off
+    // the `max-*` variants. Tailwind writes it before the screens, so `:root`
+    // lifts it over them: a landscape phone is wider than `sm` and must
+    // still get the short layout.
+    plugin(({ addVariant }) => {
+      addVariant("short", "@media (max-height: 500px) and (orientation: landscape) { :root & }");
+    }),
+  ],
 };
 export default config;
