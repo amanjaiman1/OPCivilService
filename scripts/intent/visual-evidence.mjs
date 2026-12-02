@@ -75,6 +75,16 @@ async function countControls(dialog) {
 
 async function newPage(browser, viewport, { reducedMotion = "no-preference" } = {}) {
   const context = await browser.newContext({ viewport, reducedMotion, deviceScaleFactor: 1 });
+  // The demo's own guide floats over the corner of every page; keep it out of the evidence.
+  await context.addInitScript(() => {
+    const add = () => {
+      const style = document.createElement("style");
+      style.textContent = 'aside[aria-label="Demo guide"]{display:none!important}';
+      document.head.appendChild(style);
+    };
+    if (document.head) add();
+    else document.addEventListener("DOMContentLoaded", add);
+  });
   const page = await context.newPage();
   page.on("pageerror", (e) => results.failures.push({ name: "pageerror", error: e.message.split("\n")[0] }));
   return { context, page };
