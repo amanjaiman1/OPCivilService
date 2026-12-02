@@ -1,13 +1,14 @@
-import { MessageCircleQuestion, PenLine, type LucideIcon } from "lucide-react";
+import { MessageCircleQuestion, PenLine, Timer, type LucideIcon } from "lucide-react";
 import type { FeatureKey } from "./features";
 import { WHEEL_ORDER, type WheelPosition } from "./radial-wheel";
 
 /* ════════════════════════════════════════════════════════════════
    THE RADIAL COMMAND WHEEL — its actions
    What each position on the wheel holds. The centre logs an entry
-   (Daily Capture), the bottom sector opens Help & feedback, and the
-   top, right and left sectors are reserved: drawn as part of the
-   wheel, never controls.
+   (Daily Capture), the right sector opens Focus Mode, the bottom
+   sector opens Help & feedback, and the top and left sectors are
+   reserved (the left for Project Echo, in Phase 05): drawn as part of
+   the wheel, never controls.
 
    An action is defined once here, as data. What it does in the app
    (whether it's available right now, what it runs, what it has
@@ -17,7 +18,7 @@ import { WHEEL_ORDER, type WheelPosition } from "./radial-wheel";
    motion take any position as it comes.
    ════════════════════════════════════════════════════════════════ */
 
-export type RadialActionId = "capture" | "help";
+export type RadialActionId = "capture" | "help" | "focus";
 
 export interface RadialActionDefinition {
   id: RadialActionId;
@@ -53,6 +54,15 @@ export const HELP_ACTION = {
   icon: MessageCircleQuestion,
 } as const satisfies RadialActionDefinition;
 
+/** The right sector: Focus Mode, the study-session timer (components/focus). */
+export const FOCUS_ACTION = {
+  id: "focus",
+  label: "Focus",
+  ariaLabel: "Focus Mode",
+  icon: Timer,
+  feature: "focus",
+} as const satisfies RadialActionDefinition;
+
 /** A position nothing holds yet: part of the wheel's shape, never a control. */
 export const RESERVED = null;
 
@@ -60,8 +70,9 @@ export const RESERVED = null;
 export const WHEEL_LAYOUT: Readonly<Record<WheelPosition, RadialActionDefinition | typeof RESERVED>> = {
   center: CAPTURE_ACTION,
   top: RESERVED,
-  right: RESERVED,
+  right: FOCUS_ACTION,
   bottom: HELP_ACTION,
+  // Kept for Project Echo (Phase 05).
   left: RESERVED,
 };
 
@@ -79,6 +90,8 @@ export interface RadialActionBinding {
   ariaLabel?: string;
   /** What it has waiting, shown as a count. */
   unread?: number;
+  /** Something it has going (a Focus session): a small dot, never a count, so it can't be read as one. */
+  indicator?: "on" | "paused" | null;
   /** Starts loading what it opens, when the pointer or focus reaches the Plus. */
   prepare?: () => void;
   /** For tests to find it by. */
@@ -93,6 +106,7 @@ export interface PlacedRadialAction extends RadialActionDefinition {
   run: () => void;
   ariaLabel: string;
   unread: number;
+  indicator: "on" | "paused" | null;
   prepare?: () => void;
   testId?: string;
 }
@@ -120,6 +134,7 @@ export function placeActions(
       run: bound.run,
       ariaLabel: bound.ariaLabel ?? def.ariaLabel,
       unread: Math.max(0, bound.unread ?? 0),
+      indicator: bound.indicator ?? null,
       prepare: bound.prepare,
       testId: bound.testId,
     });

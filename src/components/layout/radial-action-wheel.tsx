@@ -404,6 +404,7 @@ const WheelSector = forwardRef<HTMLButtonElement, SectorProps>(function WheelSec
             <span className={styles.sectorIcon}>
               <Icon aria-hidden strokeWidth={2} />
               {badge > 0 && <span className={styles.badge}>{badgeText(badge)}</span>}
+              {action.indicator && <span aria-hidden data-wheel-indicator={action.indicator} className={cn(styles.indicator, action.indicator === "paused" && styles.indicatorPaused)} />}
             </span>
             <span className={styles.sectorLabel}>{action.label}</span>
           </span>

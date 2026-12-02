@@ -257,14 +257,17 @@ async function scenarios(browser, { student, waiting, owner }) {
     await search.waitFor({ state: "detached" });
   });
 
-  await scenario("the three reserved sectors are drawn, not controls: nothing to press, focus or hear", async () => {
+  await scenario("the two reserved sectors are drawn, not controls: nothing to press, focus or hear; Focus holds the right", async () => {
     await openWheel(page);
     const items = wheel(page).getByRole("menuitem");
-    check((await items.count()) === 2, `${await items.count()} menu items`);
+    check((await items.count()) === 3, `${await items.count()} menu items`);
     const w = await wheel(page).boundingBox();
     const cx = w.x + w.width / 2;
     const cy = w.y + w.height / 2;
-    for (const [name, x, y] of [["top", cx, w.y + w.height * 0.18], ["right", w.x + w.width * 0.82, cy], ["left", w.x + w.width * 0.18, cy]]) {
+    // The right sector is Focus Mode now: a control, centred on its own quarter.
+    const right = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("[role=menuitem]")?.getAttribute("aria-label") ?? null, [w.x + w.width * 0.82, cy]);
+    check(right === "Focus Mode", `the right sector holds ${right}`);
+    for (const [name, x, y] of [["top", cx, w.y + w.height * 0.18], ["left", w.x + w.width * 0.18, cy]]) {
       const hit = await page.evaluate(([px, py]) => {
         const el = document.elementFromPoint(px, py);
         return { button: Boolean(el?.closest("button, a, [role=menuitem]")), inWheel: Boolean(el?.closest('[role="menu"]')) };
@@ -280,7 +283,8 @@ async function scenarios(browser, { student, waiting, owner }) {
       await page.keyboard.press(key);
       seen.add(await focusedTestId(page));
     }
-    check([...seen].every((id) => id === "wheel-log-entry" || id === "help-feedback-button"), `focus reached ${[...seen]}`);
+    check([...seen].every((id) => id === "wheel-log-entry" || id === "help-feedback-button" || id === "wheel-focus"), `focus reached ${[...seen]}`);
+    check(seen.has("wheel-focus"), "the keys never reached Focus");
     await plus(page).click();
     await closedAndGone(page, "the Plus");
   });
