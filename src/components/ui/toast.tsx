@@ -31,6 +31,13 @@ export interface ToastOptions {
   action?: { label: string; onClick: () => void };
   /** Milliseconds on screen. Errors stay longer. */
   duration?: number;
+  /**
+   * A few short lines under the description: what a save moved ("Weekly
+   * study goal: 24 → 30 of 40 hours"). Kept brief; `more` says how many
+   * weren't shown.
+   */
+  lines?: string[];
+  more?: number;
 }
 
 interface ToastItem extends ToastOptions {
@@ -82,7 +89,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) {
   const tone = item.tone ?? "success";
-  const duration = item.duration ?? (tone === "error" ? 7000 : 4500);
+  const duration = item.duration ?? (tone === "error" ? 7000 : item.lines?.length ? 6500 : 4500);
   const [held, setHeld] = useState(false);
 
   useEffect(() => {
@@ -135,6 +142,19 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="text-[0.86rem] font-semibold leading-snug text-paper">{item.title}</p>
         {item.description && <p className="mt-0.5 text-[0.78rem] leading-relaxed text-paper/65">{item.description}</p>}
+        {item.lines && item.lines.length > 0 && (
+          <div className="mt-1.5">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-paper/45">Your progress</p>
+            <ul className="mt-0.5 space-y-0.5">
+              {item.lines.map((line) => (
+                <li key={line} className="tabular text-[0.76rem] leading-snug text-paper/80">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            {item.more ? <p className="mt-0.5 text-[0.7rem] text-paper/50">and {item.more} more</p> : null}
+          </div>
+        )}
       </div>
       {item.action && (
         <button

@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { habitContext, habitsMovedOn, movedSummary } from "@/lib/habit-engine";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import { FileLinker } from "@/components/attachments/file-linker";
 import { cn, formatDate, toISODate } from "@/lib/utils";
 import { timeFormatOf } from "@/lib/sleep";
@@ -387,13 +387,13 @@ export function LifeForm({
       toast({ title: "Some readings need fixing", description: "They're marked in the form.", tone: "error" });
       return;
     }
+    const before = progressBefore();
     if (entry) upsertLifeEntry(entry);
     else if (saved) deleteLifeEntry(saved.date);
     onClose();
-    const after = useChronicle.getState();
     toast({
       title: entry ? `${formatDate(draft.date)} saved` : `${formatDate(draft.date)} cleared`,
-      description: entry ? movedSummary(habitsMovedOn(after.habits, habitContext(after, today), draft.date, ["life"])) : undefined,
+      ...progressSince(before, draft.date, today),
     });
   }
 

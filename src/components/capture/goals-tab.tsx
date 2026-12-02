@@ -12,7 +12,6 @@ import {
   byPriority,
   computeGoalProgress,
   goalCategory,
-  healthLabel,
   milestoneCounts,
   type GoalData,
   type GoalHealth,
@@ -24,6 +23,8 @@ import { Input, Select } from "@/components/ui/form";
 import { Progress, type ProgressTone } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/misc";
 import { GoalForm, emptyGoal } from "@/components/goals/goal-form";
+import { goalStatusLabel } from "@/components/goals/goal-card";
+import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
 import { cn, formatDate, round } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 
@@ -78,9 +79,12 @@ export function GoalsTab({
   onLinks,
   canLink,
   errors,
+  onRecord,
   outlineEnabled = true,
 }: {
   date: ISODate;
+  /** Switch to the tab where a goal's records are kept. */
+  onRecord?: (section: "day" | "life") => void;
   drafts: Record<string, GoalDraft>;
   onDraft: (goalId: string, next: GoalDraft | null) => void;
   /** Goals the day's journal entry should be linked to. */
@@ -140,7 +144,7 @@ export function GoalsTab({
           description={
             goals.length
               ? "Your goals are paused or finished. Start a new one, or reopen one on the Short Term Goals page."
-              : "Set a goal for study hours, topics, mocks or anything you track by hand, then record progress here each day."
+              : "Set a goal for study hours, topics, mocks or anything you update yourself, then record progress here each day."
           }
           action={
             <Button size="sm" onClick={() => setCreating(emptyGoal())}>
@@ -161,6 +165,7 @@ export function GoalsTab({
               onLink={(on) => onLinks(on ? [...links, p.goal.id] : links.filter((x) => x !== p.goal.id))}
               canLink={canLink}
               error={errors[p.goal.id]}
+              onRecord={onRecord}
               outlineClassName={outline(p.goal.id)}
             />
           ))}
@@ -186,10 +191,12 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
   onLink,
   canLink,
   error,
+  onRecord,
   outlineClassName,
 }: {
   p: GoalProgress;
   date: ISODate;
+  onRecord?: (section: "day" | "life") => void;
   draft?: GoalDraft;
   onDraft: (goalId: string, next: GoalDraft | null) => void;
   linked: boolean;
@@ -200,7 +207,9 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
 }) {
   const g = p.goal;
   const [open, setOpen] = useState(Boolean(draft));
-  const unit = g.unit || p.metric.unit;
+  const cap = goalCapability(goalTypeOf(g));
+  const completionOnly = cap.tracking === "done";
+  const unit = cap.tracking === "self" ? g.unit || "" : goalUnitWord(cap, p.target, g.unit) || g.unit || p.metric.unit;
   const tone = TONE[p.health];
   const changes = goalChanges(g, draft, date);
   const pending = hasGoalChanges(changes) || linked !== (g.journalDates ?? []).includes(date);
@@ -215,10 +224,17 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
   const panelId = `goal-update-${g.id}`;
 
   const figure = isMilestones
-    ? `${steps.done} of ${steps.total} milestones`
-    : p.current != null
-      ? `${round(p.current, 1)}${p.target != null ? ` / ${round(p.target, 1)}` : ""} ${unit}`.trim()
-      : "Not measured yet";
+    ? `${steps.done} of ${steps.total} steps completed`
+    : completionOnly
+      ? status === "Completed"
+        ? "Completed"
+        : "Not done yet"
+      : p.current != null
+        ? `${round(p.current, 1)}${p.target != null ? ` of ${round(p.target, 1)}` : ""} ${unit}`.trim()
+        : "Nothing recorded yet";
+  // Quick additions that suit the size of the target: a 130-lecture goal moves in fives, a 3-chapter one in ones.
+  const steps1 = p.target != null && p.target >= 200 ? [1, 10] : p.target != null && p.target > 10 ? [1, 5] : [1];
+  const tab = cap.module === "Daily Journal" ? "day" : cap.module === "My Health" ? "life" : null;
 
   return (
     <li className={cn("min-w-0", outlineClassName)}>
@@ -231,13 +247,15 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
             <div className="flex min-w-0 items-start justify-between gap-2">
               <h3 className="min-w-0 break-words text-[0.92rem] font-semibold leading-snug text-paper">{g.title}</h3>
               <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.66rem] font-semibold", PILL[tone])}>
-                {g.status === "Active" ? healthLabel(p.health) : g.status}
+                {goalStatusLabel(p)}
               </span>
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] text-paper/55">
               <span>{goalCategory(g)}</span>
               <span aria-hidden>·</span>
               <span>{g.horizon}</span>
+              <span aria-hidden>·</span>
+              <span>{cap.tracking === "auto" ? `Updates from ${cap.module}` : cap.tracking === "self" ? "You update it" : cap.tracking === "steps" ? "Steps you tick off" : "You mark it complete"}</span>
               {g.deadline && (
                 <>
                   <span aria-hidden>·</span>
@@ -255,7 +273,7 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
             <span className="tabular font-semibold text-paper">{figure}</span>
             {p.pct != null && <span className="tabular text-paper/55">{Math.round(p.pct)}%</span>}
           </div>
-          <Progress value={p.pct ?? 0} tone={tone} label={`${g.title} progress`} valueText={figure} />
+          {!completionOnly && <Progress value={p.pct ?? 0} tone={tone} label={`${g.title} progress`} valueText={figure} />}
         </div>
 
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -306,16 +324,16 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
               className="overflow-hidden"
             >
               <div className="mt-4 space-y-4 border-t border-line pt-4">
-                {!p.tracked && (
+                {!p.tracked && !completionOnly && (
                   <div>
-                    <p className="mb-1.5 text-[0.76rem] font-semibold text-paper/75">New total</p>
+                    <p className="mb-1.5 text-[0.76rem] font-semibold text-paper/75">Your new total</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           aria-label="One less"
                           onClick={() => set({ value: String(Math.max(0, round((typed ?? reading.value) - 1, 2))) })}
-                          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-paper/70 hover:text-paper"
+                          className="grid h-11 w-11 place-items-center rounded-xl border border-line text-paper/70 hover:text-paper"
                         >
                           <Minus className="h-4 w-4" />
                         </button>
@@ -326,40 +344,59 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
                           step="any"
                           value={value}
                           onChange={(e) => set({ value: e.target.value })}
-                          aria-label={`New total for ${g.title}`}
+                          aria-label={`Your new total for ${g.title}`}
                           aria-invalid={typed === null}
                           className="w-28 text-center"
                         />
-                        <button
-                          type="button"
-                          aria-label="One more"
-                          onClick={() => set({ value: String(round((typed ?? reading.value) + 1, 2)) })}
-                          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-paper/70 hover:text-paper"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
                       </div>
                       <span className="text-[0.8rem] text-paper/55">{p.target != null ? `of ${p.target} ${unit}` : unit}</span>
+                      <div className="flex items-center gap-1" role="group" aria-label="Add to your total">
+                        {steps1.map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => set({ value: String(round((typed ?? reading.value) + n, 2)) })}
+                            className="inline-flex h-11 min-w-[3rem] items-center justify-center gap-0.5 rounded-xl border border-accent/35 px-2.5 text-[0.8rem] font-semibold text-accent hover:bg-accent/10"
+                            aria-label={`Add ${n} to your total`}
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden />
+                            {n}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <p className={cn("mt-1 text-[0.7rem]", typed === null ? "text-danger" : "text-paper/50")}>
                       {typed === null
                         ? "Enter a number of zero or more."
                         : reading.onDay
-                          ? `${formatDate(date)} already has a reading of ${reading.value}. Saving replaces it.`
-                          : "One reading is kept per day."}
+                          ? `${formatDate(date)} already has an update of ${reading.value}. Saving replaces it.`
+                          : "The plus buttons add to your total; typing a number replaces it. One update is kept per day."}
                     </p>
                   </div>
                 )}
 
+                {completionOnly && status === "Active" && (
+                  <Button type="button" size="sm" onClick={() => set({ status: "Completed" })}>
+                    <Check className="h-3.5 w-3.5" aria-hidden /> Mark complete
+                  </Button>
+                )}
+
                 {p.tracked && !isMilestones && (
-                  <p className="rounded-xl bg-paper/[0.04] px-3.5 py-2.5 text-[0.76rem] leading-relaxed text-paper/65">
-                    This goal counts itself from {p.metric.source}. Record the day in Day Update or Life and it moves on its own.
-                  </p>
+                  <div className="rounded-xl bg-paper/[0.04] px-3.5 py-2.5 text-[0.76rem] leading-relaxed text-paper/65">
+                    <p>
+                      <span className="font-semibold text-paper">Updates automatically.</span> {cap.updates.replace("{subject}", "the subject")} Nothing to enter twice.
+                    </p>
+                    {tab && onRecord && (
+                      <button type="button" onClick={() => onRecord(tab)} className="mt-1.5 font-semibold text-accent hover:underline">
+                        {tab === "day" ? "Record it in the Study tab" : "Record it in the Life tab"}
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {milestones.length > 0 && (
                   <fieldset>
-                    <legend className="mb-1.5 text-[0.76rem] font-semibold text-paper/75">Milestones</legend>
+                    <legend className="mb-1.5 text-[0.76rem] font-semibold text-paper/75">Steps</legend>
                     <ul className="space-y-1">
                       {milestones.map((m) => {
                         const want = draft?.milestones?.[m.id] ?? Boolean(m.doneOn);
@@ -386,7 +423,7 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
                   <Input
                     value={draft?.note ?? ""}
                     onChange={(e) => set({ note: e.target.value })}
-                    placeholder={p.tracked ? "A note for today (optional)" : "What moved it? (optional)"}
+                    placeholder={p.tracked || completionOnly ? "A note for today (optional)" : "What moved it? (optional)"}
                     aria-label={`Note for ${g.title}`}
                     maxLength={200}
                   />
