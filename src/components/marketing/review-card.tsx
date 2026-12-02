@@ -114,15 +114,19 @@ export function TeamReply({ review: r }: { review: Pick<PublicReview, "response"
   );
 }
 
+/** When a student may review DoOrDie, in words: the rule in force, or the general one when it couldn't be read. */
+export function eligibilityRule(minDays?: number, minUsageDays?: number): string {
+  return minDays !== undefined && minUsageDays !== undefined
+    ? `after ${minDays} days of real use, on at least ${minUsageDays} different days`
+    : "after a couple of weeks of real use";
+}
+
 /**
  * The honest state before any review is published: no placeholders, no
  * invented quotes. It says what's true, and offers the product itself.
  */
 export function NoReviewsYet({ minDays, minUsageDays }: { minDays?: number; minUsageDays?: number }) {
-  const rule =
-    minDays !== undefined && minUsageDays !== undefined
-      ? `after ${minDays} days of real use, on at least ${minUsageDays} different days`
-      : "after a couple of weeks of real use";
+  const rule = eligibilityRule(minDays, minUsageDays);
   return (
     <div className="relative overflow-hidden rounded-3xl border border-dashed border-line bg-paper/[0.02] px-6 py-10 text-center sm:px-12">
       <p className="text-lg font-semibold tracking-snugg text-paper">No student reviews published yet</p>

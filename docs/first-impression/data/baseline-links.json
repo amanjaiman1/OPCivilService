@@ -1,0 +1,550 @@
+[
+  {
+    "href": "#main",
+    "text": "Skip to content",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "other"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/",
+    "text": "DoOrDie",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "header",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/features",
+    "text": "Features | See every feature | All features",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "header",
+      "main",
+      "footer"
+    ],
+    "countTotal": 4,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/resources",
+    "text": "Free tools | free tools | All free tools",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "header",
+      "main",
+      "footer"
+    ],
+    "countTotal": 4,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/blog",
+    "text": "Guides | All guides",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "header",
+      "main",
+      "footer"
+    ],
+    "countTotal": 4,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/about",
+    "text": "About",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "header",
+      "footer"
+    ],
+    "countTotal": 3,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/login",
+    "text": "Sign in",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "header"
+    ],
+    "countTotal": 2,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/signup",
+    "text": "Start free | Start tracking free | Create your free account",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "header",
+      "main"
+    ],
+    "countTotal": 4,
+    "countInMain": 2,
+    "dataTrack": [
+      "cta_header",
+      "cta_hero",
+      "cta_footer"
+    ],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/demo",
+    "text": "Try the demo | What's in the demo | Interactive demo",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 3,
+    "countInMain": 2,
+    "dataTrack": [
+      "cta_hero_demo",
+      "home_demo_details"
+    ],
+    "onProduction": true,
+    "onLocal": true,
+    "textLocal": "Try the demo | What's in the demo | Explore the demo | Interactive demo",
+    "countTotalLocal": 4,
+    "countInMainLocal": 3
+  },
+  {
+    "href": "/upsc-syllabus-tracker",
+    "text": "Syllabus tracker | How the syllabus tracker works | syllabus tracker",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 4,
+    "countInMain": 3,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/daily-study-tracker",
+    "text": "Daily study tracker | How the daily study tracker works | daily journal",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 4,
+    "countInMain": 3,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/upsc-revision-tracker",
+    "text": "Revision tracker | How the revision tracker works | revision tracker",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 4,
+    "countInMain": 3,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/upsc-mock-test-tracker",
+    "text": "Mock test tracker | How the mock test tracker works",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 3,
+    "countInMain": 2,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/upsc-study-planner",
+    "text": "Study planner",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/upsc-mock-test-tracker#mistakes",
+    "text": "How the mistake notebook works",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main"
+    ],
+    "countTotal": 1,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/features#current-affairs",
+    "text": "More about it",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main"
+    ],
+    "countTotal": 1,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/features#wellbeing",
+    "text": "More about it",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main"
+    ],
+    "countTotal": 1,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/reviews",
+    "text": "Read the review | Reviews",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true,
+    "textLocal": "Reviews",
+    "inMainLocal": false,
+    "countTotalLocal": 1,
+    "countInMainLocal": 0
+  },
+  {
+    "href": "/disclaimer",
+    "text": "Read the disclaimer | Disclaimer",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/trust",
+    "text": "How DoOrDie handles your data, in the Trust Center | Trust Center",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true,
+    "textLocal": "How DoOrDie works | How DoOrDie handles your data, in the Trust Center | Trust Center",
+    "countTotalLocal": 3,
+    "countInMainLocal": 2
+  },
+  {
+    "href": "/creator",
+    "text": "Aman Jaiman | Meet the Creator",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/trust#status",
+    "text": "Feature status in the Trust Center",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main"
+    ],
+    "countTotal": 1,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/upsc-progress-tracker",
+    "text": "progress tracker | Progress tracker",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/blog/upsc-mistake-notebook",
+    "text": "MOCK TESTS How to Keep a UPSC Mistake Notebook That Works Write each mistake once, turn it into a question, bring it back until it stays, and count the patterns every week. 7 min read | Keeping a mistake notebook",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/blog/how-to-track-upsc-preparation",
+    "text": "PLANNING How to Track Your UPSC Preparation (A Simple System) Six things worth recording, a five-minute daily log, a twenty-minute weekly review, and the mistakes that make tracking feel like a second job. 7 min read | Tracking your preparation",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/blog/how-many-hours-to-study-for-upsc",
+    "text": "STUDY HOURS How Many Hours Should You Study for UPSC Each Day? Why the hours you can repeat for a year matter more than the hours you can manage for a week, and how to measure the right ones. 6 min read | How many hours to study",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/resources/upsc-prelims-2027-countdown",
+    "text": "Prelims 2027 countdown",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/resources/spaced-revision-calculator",
+    "text": "Spaced revision calculator",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/resources/upsc-negative-marking-calculator",
+    "text": "Negative marking calculator",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/resources/weekly-review-template",
+    "text": "Weekly review template",
+    "inMain": true,
+    "internal": true,
+    "regions": [
+      "main",
+      "footer"
+    ],
+    "countTotal": 2,
+    "countInMain": 1,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/blog/upsc-revision-schedule-spaced-repetition",
+    "text": "A revision schedule",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "footer"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/blog/how-to-analyse-upsc-mock-test",
+    "text": "Analysing a mock test",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "footer"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/changelog",
+    "text": "Changelog",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "footer"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/contact",
+    "text": "Contact",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "footer"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/privacy-policy",
+    "text": "Privacy policy",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "footer"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  },
+  {
+    "href": "/terms",
+    "text": "Terms of service",
+    "inMain": false,
+    "internal": true,
+    "regions": [
+      "footer"
+    ],
+    "countTotal": 1,
+    "countInMain": 0,
+    "dataTrack": [],
+    "onProduction": true,
+    "onLocal": true
+  }
+]

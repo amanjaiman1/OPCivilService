@@ -5,7 +5,7 @@
  *
  *   - 200, public, indexable, self-canonical, in the sitemap, one H1;
  *   - ProfilePage and Person JSON-LD that match what the page shows;
- *   - the verified profile links, the footer and About links, the home credit;
+ *   - the verified profile links, the footer and About links, the home page's introduction;
  *   - the social card and every image resolve;
  *   - no horizontal overflow at 320–1920px; Dark and Reduce transparency;
  *   - reduced motion and no JavaScript show everything at once;
@@ -146,7 +146,7 @@ async function scenarios(browser) {
     const about = await (await get("/about")).text();
     check(/href="\/creator"[^>]*>Meet <!-- -->Aman Jaiman|href="\/creator"[^>]*>Meet Aman Jaiman/.test(about), "About's Meet Aman Jaiman link");
     const home = await (await get("/")).text();
-    check(/Built with purpose by/.test(home) && /href="\/creator"[^>]*>Aman Jaiman<\/a>/.test(home), "the home page credit");
+    check(/id="home-creator-name"[^>]*>Aman Jaiman<\/h2>/.test(home) && /<a [^>]*href="\/creator"[^>]*>Meet the creator/.test(home), "the home page's creator introduction");
     const og = await get("/creator/og-creator.png");
     check(og.status === 200 && og.headers.get("content-type") === "image/png", `og image ${og.status}`);
     for (const src of new Set([...html.matchAll(/src="(\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))) {

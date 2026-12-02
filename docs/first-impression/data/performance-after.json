@@ -1,0 +1,341 @@
+{
+  "capturedAt": "2026-12-02T22:03:29.936Z",
+  "method": [
+    "Both builds measured in the same session on this machine: `next build` + `next start` on 127.0.0.1 with the mock Supabase and the production origin (NEXT_PUBLIC_SITE_URL=https://itsdoordie.site, VERCEL_ENV=production). Before = main at 3572d55; after = this branch.",
+    "first15s: the baseline's network script (CDP, page target, first 15 s after navigation, no input), Playwright headless shell, deviceScaleFactor 1 unless named, consent answered 'denied'. Service-worker traffic is counted separately (the same 160 KB of icons and offline page in both).",
+    "fullScroll: scrolling the whole page in 300 px steps with no clicks, service worker blocked so the page's own image requests carry the bytes.",
+    "Lighthouse: the repo's npm run seo:lighthouse (12.8.2, mobile, simulated slow 4G, 3 runs, the median kept).",
+    "Local `next start` compresses with gzip; production on Vercel serves brotli from a CDN, so absolute numbers differ from production. The comparison is like for like."
+  ],
+  "lighthouseMobile": {
+    "beforeBaseline": {
+      "url": "http://127.0.0.1:3201/",
+      "runs": 3,
+      "lighthouseVersion": "12.8.2",
+      "scores": {
+        "performance": 0.93,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcpMs": 3148,
+      "fcpMs": 1356,
+      "tbtMs": 43,
+      "cls": 0,
+      "speedIndexMs": 1356,
+      "totalKB": 400.9,
+      "lcpElement": "section.relative > div.relative > div.film-cover > img.object-cover"
+    },
+    "beforeSameSession": {
+      "url": "http://127.0.0.1:3300/",
+      "runs": 3,
+      "lighthouseVersion": "12.8.2",
+      "scores": {
+        "performance": 0.93,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcpMs": 3154,
+      "fcpMs": 1356,
+      "tbtMs": 46,
+      "cls": 0,
+      "speedIndexMs": 1356,
+      "totalKB": 401,
+      "lcpElement": "section.relative > div.relative > div.film-cover > img.object-cover"
+    },
+    "after": {
+      "url": "http://127.0.0.1:3300/",
+      "runs": 3,
+      "lighthouseVersion": "12.8.2",
+      "scores": {
+        "performance": 0.92,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcpMs": 3324,
+      "fcpMs": 1506,
+      "tbtMs": 56,
+      "cls": 0,
+      "speedIndexMs": 1506,
+      "totalKB": 453.3,
+      "lcpElement": "section#top > div.mx-auto > div.home_heroCopy__w_0Fa > p.home_heroLede__dMMfI"
+    }
+  },
+  "first15s": {
+    "before": {
+      "1440x900": {
+        "transferredKB": 9637.2,
+        "requests": 35,
+        "beforeLoadKB": 367.3,
+        "filmMp4KB": 9217.5,
+        "filmMp4Requests": 1,
+        "captionsRequests": 1,
+        "byTypeKB": {
+          "Document": 37.7,
+          "Font": 60.4,
+          "Image": 80.3,
+          "Stylesheet": 34.2,
+          "Script": 159.9,
+          "TextTrack": 2.1,
+          "Fetch": 45.1,
+          "Media": 9217.5
+        },
+        "serviceWorkerKB": 156.6,
+        "filmAt10s": {
+          "paused": false,
+          "muted": true,
+          "currentTime": 9.62,
+          "source": "http://127.0.0.1:3300/media/doordie-film.mp4"
+        },
+        "unthrottledLcp": {
+          "ms": 184,
+          "element": "img[alt=\"\"] image?url=%2Fmedia%2Fdoordie-film-poster.jpg&w=1920&q=75"
+        },
+        "cls": 0
+      },
+      "390x844": {
+        "transferredKB": 324,
+        "requests": 26,
+        "beforeLoadKB": 308.5,
+        "filmMp4KB": 0,
+        "filmMp4Requests": 0,
+        "captionsRequests": 1,
+        "byTypeKB": {
+          "Document": 37.7,
+          "Font": 60.4,
+          "Image": 21.5,
+          "Stylesheet": 34.2,
+          "Script": 156.3,
+          "TextTrack": 2.1,
+          "Fetch": 11.7
+        },
+        "serviceWorkerKB": 156.6,
+        "filmAt10s": {
+          "paused": true,
+          "muted": true,
+          "currentTime": 0,
+          "source": "http://127.0.0.1:3300/media/doordie-film-720.mp4"
+        },
+        "unthrottledLcp": {
+          "ms": 128,
+          "element": "img[alt=\"\"] image?url=%2Fmedia%2Fdoordie-film-poster.jpg&w=640&q=75"
+        },
+        "cls": 0
+      },
+      "390x844@3x-mobile-touch": {
+        "transferredKB": 352,
+        "requests": 26,
+        "beforeLoadKB": 304,
+        "filmMp4KB": 0,
+        "filmMp4Requests": 0,
+        "captionsRequests": 1,
+        "byTypeKB": {
+          "Document": 37.7,
+          "Font": 60.4,
+          "Image": 49.5,
+          "Stylesheet": 34.2,
+          "Script": 156.3,
+          "TextTrack": 2.1,
+          "Fetch": 11.7
+        },
+        "serviceWorkerKB": 156.6,
+        "filmAt10s": {
+          "paused": true,
+          "muted": true,
+          "currentTime": 0,
+          "source": "http://127.0.0.1:3300/media/doordie-film-720.mp4"
+        },
+        "unthrottledLcp": {
+          "ms": 180,
+          "element": "img[alt=\"\"] image?url=%2Fmedia%2Fdoordie-film-poster.jpg&w=1200&q=75"
+        },
+        "cls": 0
+      }
+    },
+    "after": {
+      "1440x900": {
+        "transferredKB": 505,
+        "requests": 39,
+        "beforeLoadKB": 399.9,
+        "filmMp4KB": 0,
+        "filmMp4Requests": 0,
+        "captionsRequests": 0,
+        "byTypeKB": {
+          "Document": 61.3,
+          "Font": 60.4,
+          "Image": 75.1,
+          "Stylesheet": 57.6,
+          "Script": 171.9,
+          "Fetch": 78.7
+        },
+        "serviceWorkerKB": 156.6,
+        "filmAt10s": {
+          "paused": true,
+          "muted": false,
+          "currentTime": 0,
+          "source": null
+        },
+        "unthrottledLcp": {
+          "ms": 184,
+          "element": "img[alt=\"DoOrDie dashboard for a sample aspirant:\"] image?url=%2Fproduct%2Fdashboard.webp&w=1080&q=80"
+        },
+        "cls": 0
+      },
+      "390x844": {
+        "transferredKB": 355.6,
+        "requests": 26,
+        "beforeLoadKB": 340,
+        "filmMp4KB": 0,
+        "filmMp4Requests": 0,
+        "captionsRequests": 0,
+        "byTypeKB": {
+          "Document": 61.3,
+          "Font": 60.4,
+          "Image": 15.2,
+          "Stylesheet": 46.9,
+          "Script": 159.9,
+          "Fetch": 11.9
+        },
+        "serviceWorkerKB": 156.6,
+        "filmAt10s": {
+          "paused": true,
+          "muted": false,
+          "currentTime": 0,
+          "source": null
+        },
+        "unthrottledLcp": {
+          "ms": 164,
+          "element": "p"
+        },
+        "cls": 0
+      },
+      "390x844@3x-mobile-touch": {
+        "transferredKB": 388.1,
+        "requests": 26,
+        "beforeLoadKB": 372.5,
+        "filmMp4KB": 0,
+        "filmMp4Requests": 0,
+        "captionsRequests": 0,
+        "byTypeKB": {
+          "Document": 61.3,
+          "Font": 60.4,
+          "Image": 47.7,
+          "Stylesheet": 46.9,
+          "Script": 159.9,
+          "Fetch": 11.9
+        },
+        "serviceWorkerKB": 156.6,
+        "filmAt10s": {
+          "paused": true,
+          "muted": false,
+          "currentTime": 0,
+          "source": null
+        },
+        "unthrottledLcp": {
+          "ms": 156,
+          "element": "p"
+        },
+        "cls": 0
+      }
+    }
+  },
+  "fullScroll": {
+    "before": {
+      "1440x900": {
+        "imagesKB": 132,
+        "imageRequests": 8,
+        "notOnScreenKB": 0,
+        "images": [
+          "-: doordie-film-poster.jpg w=1920 32.6 KB",
+          "hero-title: dashboard.webp w=1080 27.9 KB",
+          "hero-title: dashboard-mobile.webp w=256 12.1 KB",
+          "tour-title: journal-entry.webp w=640 7.6 KB",
+          "tour-title: subjects.webp w=640 19 KB",
+          "tour-title: revision.webp w=640 16.7 KB",
+          "tour-title: mocks.webp w=640 14.8 KB",
+          "trust-title: aman-jaiman-1x1.webp w=48 1.3 KB"
+        ]
+      },
+      "390x844": {
+        "imagesKB": 80.9,
+        "imageRequests": 7,
+        "notOnScreenKB": 0,
+        "images": [
+          "-: doordie-film-poster.jpg w=640 7 KB",
+          "hero-title: dashboard.webp w=640 14.5 KB",
+          "tour-title: journal-entry.webp w=640 7.6 KB",
+          "tour-title: subjects.webp w=640 19 KB",
+          "tour-title: revision.webp w=640 16.7 KB",
+          "tour-title: mocks.webp w=640 14.7 KB",
+          "trust-title: aman-jaiman-1x1.webp w=48 1.3 KB"
+        ]
+      }
+    },
+    "after": {
+      "1440x900": {
+        "imagesKB": 238.4,
+        "imageRequests": 9,
+        "notOnScreenKB": 0,
+        "images": [
+          "hero: dashboard-mobile.webp w=256 13.6 KB",
+          "hero: dashboard.webp w=1080 32.5 KB",
+          "creator: aman-jaiman.webp w=384 20.3 KB",
+          "film: doordie-film-poster.jpg w=750 8.7 KB",
+          "ecosystem: roadmap.webp w=1200 46.5 KB",
+          "ecosystem: journal-entry.webp w=1080 22.7 KB",
+          "ecosystem: revision.webp w=1080 37.1 KB",
+          "ecosystem: mocks.webp w=1080 34 KB",
+          "explorer: dashboard.webp w=828 23 KB"
+        ]
+      },
+      "390x844": {
+        "imagesKB": 105.6,
+        "imageRequests": 7,
+        "notOnScreenKB": 0,
+        "images": [
+          "hero: dashboard-mobile.webp w=256 13.6 KB",
+          "creator: aman-jaiman-1x1.webp w=64 1.6 KB",
+          "film: doordie-film-poster.jpg w=384 3.8 KB",
+          "ecosystem: roadmap-mobile.webp w=384 22.4 KB",
+          "ecosystem: journal-entry-mobile.webp w=384 19.2 KB",
+          "ecosystem: revision-mobile.webp w=384 21.2 KB",
+          "ecosystem: mocks-mobile.webp w=384 23.6 KB"
+        ]
+      }
+    }
+  },
+  "homeDocument": {
+    "before": {
+      "htmlKB": 238.7,
+      "htmlGzipKB": 35.8,
+      "htmlBrotliKB": 20.9,
+      "inlineRscPayloadGzipKB": 19.6
+    },
+    "after": {
+      "htmlKB": 364.9,
+      "htmlGzipKB": 59.1,
+      "htmlBrotliKB": 34,
+      "inlineRscPayloadGzipKB": 31.8
+    }
+  },
+  "lcpBreakdownAfter": {
+    "note": "One extra Lighthouse run with the full report kept. The LCP element is text, painted with the first paint (observed, unthrottled: FCP = LCP). The simulated LCP waits for every request that started before that paint, scripts and fonts included, which is why it is later than the simulated FCP.",
+    "element": "section#top > div.mx-auto > div.home_heroCopy__w_0Fa > p.home_heroLede__dMMfI",
+    "phases": {
+      "TTFB": 474,
+      "Load Delay": 0,
+      "Load Time": 0,
+      "Render Delay": 2767
+    },
+    "observed": {
+      "fcpMs": 291,
+      "lcpMs": 291
+    },
+    "simulated": {
+      "fcpMs": 1547,
+      "lcpMs": 3241
+    }
+  }
+}
