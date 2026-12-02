@@ -1,9 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
-  Check,
   Download,
   HeartPulse,
   Layers,
@@ -23,6 +21,10 @@ import { InstallAppInline } from "@/components/marketing/install-app-inline";
 import { TestimonialStrip } from "@/components/marketing/testimonials";
 import { DemoInvite, ProductStatusBand, RecentImprovements } from "@/components/marketing/home-sections";
 import { CreatorCredit } from "@/components/marketing/creator-credit";
+import { Hero } from "@/components/marketing/home/hero";
+import { RevealOnScroll } from "@/components/marketing/creator/reveal";
+import styles from "@/components/marketing/home/home.module.css";
+import { FEATURE_LIST } from "@/content/home";
 import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -31,7 +33,6 @@ import {
   CheckList,
   Container,
   CtaBanner,
-  Eyebrow,
   Faq,
   FeatureCard,
   Screenshot,
@@ -39,7 +40,7 @@ import {
   Steps,
   type FaqItem,
 } from "@/components/marketing/ui";
-import { SAMPLE_NOTE, SHOTS } from "@/components/marketing/shots";
+import { SHOTS } from "@/components/marketing/shots";
 import { POSTS, postPath } from "@/content/blog";
 import { SIGNING_OUT_KEY } from "@/lib/sign-out-marker";
 
@@ -65,37 +66,6 @@ const FILM_SCHEMA = filmVideo();
 
 // An account whose sign-out is still finishing on this device (lib/sign-out-marker.ts) isn't signed in.
 const HOME_REDIRECTS = `try{var h=location.hash;if(/(^|[#&])(access_token|error_description|error_code)=/.test(h)){location.replace((/(^|[#&])type=recovery(&|$)/.test(h)?'/reset-password':'/auth/callback')+h)}else{var s=JSON.parse(localStorage.getItem('upsc-chronicle-auth')||'null');if(s&&s.user&&s.user.id&&s.user.id!==localStorage.getItem('${SIGNING_OUT_KEY}'))location.replace('/dashboard')}}catch(e){}`;
-
-/** Who it is for, what it costs, where it runs and who runs it: the four questions a first visit asks. */
-const AT_A_GLANCE: { term: string; detail: string }[] = [
-  {
-    term: "Who it's for",
-    detail: "UPSC Civil Services aspirants preparing for Prelims and Mains, full-time or alongside a job or college.",
-  },
-  { term: "What it costs", detail: "Nothing. Every feature is free, with no ads, no trial and no paid plan." },
-  {
-    term: "Where it works",
-    detail: "In the browser on a phone, tablet or laptop. Install it as an app; it keeps working offline.",
-  },
-  { term: "Who runs it", detail: "An independent project, not affiliated with UPSC or the Government of India." },
-];
-
-const FEATURE_LIST = [
-  "Topic-wise UPSC syllabus tracker",
-  "Daily study journal with hours per subject",
-  "Spaced repetition revision tracker",
-  "Mock test analytics with negative marking",
-  "Mistake notebook with scheduled reviews",
-  "Goals measured from your own data",
-  "Weekly, monthly and custom performance reviews",
-  "Current affairs notes linked to the syllabus",
-  "Sleep and wellbeing tracking",
-  "Habits that count themselves from your study log",
-  "Yearly, monthly and weekly Roadmap plans",
-  "A private Personal Diary",
-  "A Study Coach that works from your own records",
-  "Works offline and syncs across devices",
-];
 
 const FAQS: FaqItem[] = [
   {
@@ -230,11 +200,13 @@ export default async function HomePage() {
   const guides = POSTS.slice(0, 3);
   const [changelog, asked] = await Promise.all([getPublicChangelog(3), getYouAsked(3)]);
   return (
-    <>
+    <div id="home" className={styles.home}>
       <script dangerouslySetInnerHTML={{ __html: HOME_REDIRECTS }} />
       <JsonLd data={softwareApplication(FEATURE_LIST)} />
 
-      {/* ── The film: the first thing a visitor sees ─────────── */}
+      <Hero />
+
+      {/* ── The film (moves below the creator next) ───────────── */}
       <JsonLd data={FILM_SCHEMA} />
       <HomeFilm
         cta={
@@ -243,65 +215,6 @@ export default async function HomePage() {
           </ButtonLink>
         }
       />
-
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <section aria-labelledby="hero-title" className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-aura opacity-80" aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-grid mask-fade-b opacity-60" aria-hidden />
-        <Container className="relative pb-16 pt-16 sm:pt-24">
-          <div className="mx-auto max-w-3xl text-center">
-            <Eyebrow>Free UPSC study tracker and planner</Eyebrow>
-            <h1
-              id="hero-title"
-              className="mt-4 text-balance font-display text-[2.4rem] font-bold leading-[1.06] tracking-tightest text-paper sm:text-[3.6rem]"
-            >
-              DoOrDie: your complete UPSC preparation tracker
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-pretty text-[1.05rem] leading-relaxed text-paper/70 sm:text-lg">
-              DoOrDie is a free UPSC study tracker and preparation planner for Civil Services aspirants. It keeps your
-              daily study journal, syllabus progress, revision schedule, mock test analysis, goals and habits in one
-              private account, where each day&apos;s entry feeds your streak, your revision queue and your weekly review.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <ButtonLink href="/signup" arrow track="cta_hero">
-                Start tracking free
-              </ButtonLink>
-              <ButtonLink href={PAGES.demo.path} variant="ghost" track="cta_hero_demo">
-                Try the demo
-              </ButtonLink>
-            </div>
-          </div>
-
-          {/* What it is, in four plain answers, before any picture. */}
-          <dl className="mx-auto mt-10 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
-            {AT_A_GLANCE.map((f) => (
-              <div key={f.term} className="rounded-2xl border border-line bg-card/70 p-4 shadow-soft">
-                <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
-                  <Check className="h-3.5 w-3.5" aria-hidden />
-                  {f.term}
-                </dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-paper/70">{f.detail}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="relative mx-auto mt-14 max-w-5xl">
-            {/* Below the film on every screen, so it loads lazily and leaves the bandwidth to the film's cover. */}
-            <Screenshot {...SHOTS.dashboard} sizes="(min-width: 1100px) 1024px, 100vw" />
-            <div className="absolute -bottom-8 -right-3 hidden w-[22%] overflow-hidden rounded-[1.6rem] border-4 border-card shadow-lift lg:block">
-              <Image
-                src={SHOTS.dashboardMobile.src}
-                width={SHOTS.dashboardMobile.width}
-                height={SHOTS.dashboardMobile.height}
-                alt={SHOTS.dashboardMobile.alt}
-                sizes="240px"
-                className="h-auto w-full"
-              />
-            </div>
-          </div>
-          <p className="mt-12 text-center text-xs text-paper/50">{SAMPLE_NOTE}</p>
-        </Container>
-      </section>
 
       {/* ── What you can track ───────────────────────────────── */}
       <Band labelledBy="track-title">
@@ -579,7 +492,8 @@ export default async function HomePage() {
       </Band>
 
       <CtaBanner />
-    </>
+      <RevealOnScroll rootId="home" />
+    </div>
   );
 }
 

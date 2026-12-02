@@ -99,7 +99,7 @@ export function InstallAppButton() {
         aria-label="Install app"
         aria-expanded={canPrompt ? undefined : open}
         aria-controls={canPrompt ? undefined : panelId}
-        className="lg-clear inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold tracking-snugg text-paper/80 transition-all hover:text-paper"
+        className="lg-clear inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold tracking-snugg text-paper/80 transition-all hover:text-paper"
       >
         <Download className="h-4 w-4" aria-hidden />
         {/* One word on the narrowest phones, so it never wraps beside the logo. */}
@@ -112,7 +112,7 @@ export function InstallAppButton() {
           id={panelId}
           role="dialog"
           aria-label="Install DoOrDie"
-          className="absolute right-0 top-12 z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card p-4 shadow-lift"
+          className="absolute right-0 top-11 z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card p-4 shadow-lift"
         >
           <div className="mb-3 flex items-start justify-between gap-3">
             <p className="text-sm font-semibold text-paper">Install DoOrDie</p>
