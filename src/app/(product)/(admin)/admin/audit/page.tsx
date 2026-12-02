@@ -34,6 +34,9 @@ const TARGET_WORD: Record<string, string> = {
   announcement: "Announcement",
   changelog: "Changelog entry",
   setting: "Setting",
+  popup: "Popup campaign",
+  popup_template: "Popup template",
+  popup_config: "Popup Studio",
 };
 
 /** "?targetType=user&targetId=…" narrows the log to one thing, for links from elsewhere. */

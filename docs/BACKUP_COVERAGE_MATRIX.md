@@ -19,9 +19,9 @@ project means losing the data.
 | Data | Backed up by | Restorable through |
 | --- | --- | --- |
 | Students' preparation snapshots (`public.chronicle_state`) | **Data Guardian**, plus the in-database recovery copies, plus the student's own downloads | Admin Center Data Guardian, Restore from file, SQL Editor |
-| The other 31 tables in `public` | Nothing | — |
+| The other 40 tables in `public` | Nothing | — |
 | Sign-in identities (`auth` schema) | Nothing | — |
-| Storage files (attachments, feedback screenshots) | Nothing | — |
+| Storage files (attachments, feedback screenshots, Popup Studio images) | Nothing | — |
 | Project configuration (Auth settings, keys, Vercel variables) | Nothing; keep notes | Re-entered by hand |
 
 ## Student data
@@ -52,7 +52,7 @@ production backup has succeeded; no scheduled run has been seen
 
 ## Every table in `public`
 
-32 tables: 3 from `supabase/schema.sql`, 29 from the migrations.
+41 tables: 3 from `supabase/schema.sql`, 38 from the migrations.
 
 | Table | Holds | Covered | If lost |
 | --- | --- | --- | --- |
@@ -84,6 +84,15 @@ production backup has succeeded; no scheduled run has been seen
 | `platform_dg_reports` | Signed status reports | No | — |
 | `platform_dg_recoveries` | Recovery audit | No | Recovery history gone |
 | `platform_dg_config` | Monitoring settings | No | Set them again |
+| `platform_popup_campaigns` | Popup Studio campaigns, with totals kept after compaction | No | Campaigns gone; write them again |
+| `platform_popup_revisions` | Copies of what students saw | No | — |
+| `platform_popup_receipts` | Who was shown which campaign, and what they did | No | Figures gone; students may see a campaign again |
+| `platform_popup_responses` | Answers to polls and questions | No | Answers gone |
+| `platform_popup_templates` | Templates the team saved | No | Save them again |
+| `platform_popup_media` | Uploaded images' records | No | Images can't be cleaned up automatically |
+| `platform_popup_test_accounts` | The test list | No | Add them again |
+| `platform_popup_tests` | Tests sent, for a day | No | — |
+| `platform_popup_config` | The global pause and delivery limits | No | Defaults (not paused); set them again |
 
 ## Outside `public`
 
@@ -92,6 +101,7 @@ production backup has succeeded; no scheduled run has been seen
 | `auth.users` and the rest of Supabase Auth (identities, sessions, factors) | No | Everyone signs up again with **new** UUIDs; old snapshots can't be matched to people from the backups alone ([DISASTER_RECOVERY_RUNBOOK.md](DISASTER_RECOVERY_RUNBOOK.md), scenario 4) |
 | Storage bucket `chronicle-attachments` (journal and diary attachments) | No | Entries come back from a snapshot; their files don't. Recovery previews count the attachment references missing from Storage |
 | Storage bucket `platform-feedback` (feedback screenshots) | No | Gone |
+| Storage bucket `platform-popup-media` (Popup Studio images, public) | No | Campaigns show no image until uploaded again |
 | Auth settings: site URL, redirect URLs, email templates, providers | No | Keep a note; re-enter |
 | API keys, Vercel environment variables | No | New keys from the new project; re-enter |
 | Data Guardian's own setup (Mac setup folder, GitHub secrets and variables) | The owner's offline copies | [DISASTER_RECOVERY_RUNBOOK.md](DISASTER_RECOVERY_RUNBOOK.md), "What the owner must have" |

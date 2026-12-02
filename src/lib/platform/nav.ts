@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   ScrollText,
   SlidersHorizontal,
+  SquareStack,
   Star,
   Users,
   type LucideIcon,
@@ -38,6 +39,7 @@ export const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
     label: "Publishing",
     items: [
       { href: "/admin/announcements", label: "Announcements", icon: Megaphone, permission: "announcements.manage", description: "Messages inside the app" },
+      { href: "/admin/popups", label: "Popup Studio", icon: SquareStack, permission: "popups.manage", description: "Designed campaigns, delivered at the right moment" },
       { href: "/admin/changelog", label: "Changelog", icon: ScrollText, permission: "changelog.manage", description: "Public product updates" },
     ],
   },

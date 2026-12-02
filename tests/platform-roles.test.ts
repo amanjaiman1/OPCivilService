@@ -57,6 +57,18 @@ test("permissions come out in one fixed order, whatever the role and switches", 
   }
 });
 
+test("Popup Studio: Admins run campaigns, only Super Admins publish critical ones or pause every popup", () => {
+  const studio = ["popups.manage", "popups.publish", "popups.analytics.read"] as const;
+  const superOnly = ["popups.critical.publish", "popups.emergency.manage"] as const;
+  for (const p of [...studio, ...superOnly]) assert.ok(permissionsFor("super_admin").includes(p), `super admin holds ${p}`);
+  const everySwitch = { adminsReadAudit: true, moderatorsHandleFeedback: true, moderatorsHideReviews: true };
+  for (const p of studio) assert.ok(permissionsFor("admin").includes(p), `admin holds ${p}`);
+  for (const p of superOnly) assert.ok(!permissionsFor("admin", everySwitch).includes(p), `no switch gives an admin ${p}`);
+  for (const p of [...studio, ...superOnly]) {
+    assert.ok(!permissionsFor("moderator", everySwitch).includes(p), `no switch gives a moderator ${p}`);
+  }
+});
+
 test("Super Admin can never be granted from the app", () => {
   assert.deepEqual([...GRANTABLE_ROLES], ["admin", "moderator"]);
   assert.equal(isGrantableRole("super_admin"), false);
@@ -90,4 +102,11 @@ test("every Admin Center page names a real permission, and pages resolve to thei
     assert.ok(!permissionsFor(role, { adminsReadAudit: true, moderatorsHandleFeedback: true, moderatorsHideReviews: true }).includes("recovery.manage"));
   }
   assert.equal(activeAdminItem("/admin/data-guardian/history")?.href, "/admin/data-guardian");
+  // A campaign's editor and results are Popup Studio's, and need its permission.
+  const campaign = "/admin/popups/0b5c1f0e-8a52-4c3e-9d0e-3f6a2b1c4d5e";
+  for (const path of [campaign, `${campaign}/results`]) {
+    assert.equal(activeAdminItem(path)?.href, "/admin/popups");
+    assert.equal(activeAdminItem(path)?.permission, "popups.manage");
+  }
+  assert.ok(!permissionsFor("moderator").includes("popups.manage"), "Moderators don't reach Popup Studio");
 });

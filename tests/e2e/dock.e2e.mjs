@@ -152,6 +152,13 @@ const helpItem = (page) => wheel(page).getByRole("menuitem", { name: /^Help & fe
 const capture = (page) => page.getByRole("dialog", { name: "Daily Capture", exact: true });
 const helpPanel = (page) => page.getByRole("dialog", { name: "Help & feedback" });
 const expanded = async (page) => (await plus(page).getAttribute("aria-expanded")) === "true";
+/** The count of what's waiting on the button (its words aren't counted). */
+const plusCount = async (page) => (await plus(page).innerText()).match(/\d+/)?.[0] ?? "";
+const part = (page, name) => plus(page).locator(`[data-dock-part="${name}"]`);
+const shown = (locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity) > 0.5);
+/** CSS animations and transitions running in the button now. */
+const runningIn = (page) =>
+  plus(page).evaluate((b) => b.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
 const focusedTestId = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName);
 
 /** The wheel as it stands: open and usable, or closed and gone from view. */
@@ -196,23 +203,27 @@ async function scenarios(browser, { student, waiting, owner }) {
   const page = await desk.newPage();
   await signInUi(page, student);
 
-  await scenario("the dock holds exactly Home and the Plus, centred, as a black capsule", async () => {
+  await scenario("the dock holds exactly Home and Log today, centred, as a black capsule", async () => {
     const controls = dock(page).locator("a, button");
     check((await controls.count()) === 2, `the dock has ${await controls.count()} controls`);
     check((await dock(page).getByRole("link", { name: "Home", exact: true }).count()) === 1, "no Home in the dock");
     check(!(await dock(page).getByTestId("help-feedback-button").count()), "Help & feedback is still in the dock");
     check(!(await page.locator("[data-dock-lens]").count()), "the sliding lens is still there");
+    check((await plus(page).getAttribute("aria-label")).startsWith("Log today"), `the button is named "${await plus(page).getAttribute("aria-label")}"`);
     const box = await dock(page).locator("> div").last().boundingBox();
-    check(Math.abs(box.width - 180) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
+    check(Math.abs(box.width - 216) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
     check(Math.abs(box.x + box.width / 2 - 720) <= 1, "the dock isn't centred");
     const bg = await dock(page).locator("> div").last().evaluate((el) => getComputedStyle(el).backgroundColor);
     check(bg === "rgb(5, 5, 5)", `the dock is ${bg}, not black`);
     check((await plus(page).getAttribute("aria-haspopup")) === "menu" && !(await expanded(page)), "the Plus isn't a closed menu button");
   });
 
-  await scenario("the Plus opens the wheel above the dock with focus on Log entry, and closes it again", async () => {
+  await scenario("Log today opens the wheel above the dock with focus on Log entry, says Close, and closes it again", async () => {
     await openWheel(page);
     check(await expanded(page), "aria-expanded isn't true");
+    check((await plus(page).getAttribute("aria-label")) === "Close quick actions", `open, it's named "${await plus(page).getAttribute("aria-label")}"`);
+    check((await shown(part(page, "close-label"))) && !(await shown(part(page, "label"))), "open, it doesn't say Close");
+    check(await shown(part(page, "cross")), "open, its centre isn't a ×");
     check((await focusedTestId(page)) === "wheel-log-entry", `focus is on ${await focusedTestId(page)}`);
     const w = await wheel(page).boundingBox();
     const d = await dock(page).locator("> div").last().boundingBox();
@@ -221,6 +232,8 @@ async function scenarios(browser, { student, waiting, owner }) {
     await plus(page).click();
     await closedAndGone(page, "the Plus again");
     check((await focusedTestId(page)) === "quick-actions-plus", "focus didn't stay on the Plus");
+    await waitFor("the words back to Log today", async () => (await shown(part(page, "label"))) && !(await shown(part(page, "close-label"))));
+    check((await plus(page).getAttribute("aria-label")).startsWith("Log today"), "closed, it isn't Log today again");
   });
 
   await scenario("rapid presses leave one wheel, in the state of the last press, and nothing stuck over the page", async () => {
@@ -431,19 +444,19 @@ async function scenarios(browser, { student, waiting, owner }) {
     const ctx = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const p = await ctx.newPage();
     await signInUi(p, waiting);
-    const named = p.getByRole("button", { name: /^Quick actions\. Help & feedback: the team answered a message$/ });
+    const named = p.getByRole("button", { name: /^Log today, nothing logged yet\. Help & feedback: the team answered a message$/ });
     await named.waitFor({ timeout: 20_000 });
-    check((await plus(p).innerText()).trim() === "1", `the Plus shows "${await plus(p).innerText()}"`);
+    check((await plusCount(p)) === "1", `the Plus shows "${await plus(p).innerText()}"`);
     await openWheel(p);
-    check((await plus(p).innerText()).trim() === "", "the Plus kept the count with the wheel open");
+    check((await plusCount(p)) === "", "the Plus kept the count with the wheel open");
     check((await helpItem(p).innerText()).includes("1"), "Help doesn't show the count");
     check((await helpItem(p).getAttribute("aria-label")) === "Help & feedback: the team answered a message", "Help's name doesn't say so");
     await helpItem(p).tap();
     await helpPanel(p).getByText(`It's in the Plus now (${RUN}).`).waitFor();
-    await waitFor("the answer marked as read", async () => !(await plus(p).innerText()).trim());
+    await waitFor("the answer marked as read", async () => !(await plusCount(p)));
     await helpPanel(p).getByRole("button", { name: "Close", exact: true }).tap();
     await helpPanel(p).waitFor({ state: "detached" });
-    check((await plus(p).getAttribute("aria-label")) === "Quick actions", "the Plus still says something's waiting");
+    check((await plus(p).getAttribute("aria-label")) === "Log today, nothing logged yet", "the Plus still says something's waiting");
     await openWheel(p);
     check(!(await helpItem(p).innerText()).match(/\d/), "Help still shows a count");
     await ctx.close();
@@ -464,7 +477,14 @@ async function scenarios(browser, { student, waiting, owner }) {
       check(Math.abs(wb.x + wb.width / 2 - w / 2) <= 1, `${w}×${h}: the wheel isn't centred`);
       if (size) check(Math.abs(wb.width - size) <= 1, `${w}×${h}: the wheel is ${wb.width}px, not ${size}`);
       else check(wb.width >= 180, `${w}×${h}: the wheel shrank to ${wb.width}px`);
-      check(Math.abs(db.width - (w >= 1024 ? 180 : 156)) <= 1, `${w}×${h}: the dock is ${db.width}px`);
+      check(Math.abs(db.width - (w >= 1024 ? 216 : 192)) <= 1, `${w}×${h}: the dock is ${db.width}px`);
+      // Its words fit, whole, on every screen.
+      const words = await part(p, "label").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const b = el.closest("button").getBoundingClientRect();
+        return { cut: el.scrollWidth > el.clientWidth + 1, inside: r.left >= b.left && r.right <= b.right - 4 };
+      });
+      check(!words.cut && words.inside, `${w}×${h}: "Log today" doesn't fit: ${JSON.stringify(words)}`);
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       check(!overflow, `${w}×${h}: the page scrolls sideways`);
       // Every action has a comfortable target.
@@ -475,6 +495,103 @@ async function scenarios(browser, { student, waiting, owner }) {
       await plus(p).click();
       await closedAndGone(p, `${w}×${h}`);
     }
+    await ctx.close();
+  });
+
+  await scenario("Log today invites on arriving at a page while today is empty, and is still again within five seconds", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await signInUi(p, student);
+    for (const [w, h, path] of [[390, 844, "/goals"], [1440, 900, "/revision"]]) {
+      await p.setViewportSize({ width: w, height: h });
+      await p.goto(`${APP}${path}`);
+      await p.locator("main h1").first().waitFor();
+      check((await plus(p).getAttribute("data-today")) === "waiting", `${w}px: today isn't waiting`);
+      check((await plus(p).getAttribute("aria-label")) === "Log today, nothing logged yet", `${w}px: it's named "${await plus(p).getAttribute("aria-label")}"`);
+      check(await shown(part(p, "label")), `${w}px: "Log today" isn't showing`);
+      // The comet, the pen and the ripple play by themselves...
+      await waitFor(`${w}px: the invitation`, async () => (await runningIn(p)) >= 5, 3000);
+      const started = Date.now();
+      // ...and stop inside five seconds (WCAG 2.2.2), leaving a dot parked on the ring.
+      await waitFor(`${w}px: the invitation to end`, async () => (await runningIn(p)) === 0, 5500);
+      check(Date.now() - started <= 5000, `${w}px: it moved for ${Date.now() - started} ms`);
+      check(await shown(part(p, "dot")), `${w}px: no dot on the ring once it's still`);
+      check(!(await shown(part(p, "check"))), `${w}px: a check before anything was logged`);
+      await sleep(1500);
+      check((await runningIn(p)) === 0, `${w}px: it started again by itself`);
+    }
+    // Opening the wheel mid-way stops it, and closing doesn't play it again.
+    await p.goto(`${APP}/subjects`);
+    await p.locator("main h1").first().waitFor();
+    await waitFor("the invitation", async () => (await runningIn(p)) >= 5, 3000);
+    await openWheel(p);
+    await plus(p).click();
+    await closedAndGone(p, "mid-invitation");
+    await sleep(600);
+    check((await runningIn(p)) === 0, "closing the wheel played the invitation again");
+    await ctx.close();
+  });
+
+  await scenario("with reduced motion, Log today is drawn still: no sweep, no ripple, the dot already parked", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const p = await ctx.newPage();
+    await signInUi(p, student);
+    await p.goto(`${APP}/goals`);
+    await p.locator("main h1").first().waitFor();
+    for (let i = 0; i < 8; i++) {
+      check((await runningIn(p)) === 0, `something moves with reduced motion (${i * 200} ms)`);
+      await sleep(200);
+    }
+    check(await shown(part(p, "dot")), "no dot on the ring");
+    check((await plus(p).getAttribute("aria-label")) === "Log today, nothing logged yet", "its name");
+    await ctx.close();
+  });
+
+  await scenario("saving today's entry closes the ring once the form has gone, says so, and then nothing moves", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+    const p = await ctx.newPage();
+    await signInUi(p, student);
+    await p.goto(`${APP}/subjects`);
+    await p.locator("main h1").first().waitFor();
+    await openWheel(p);
+    await logEntry(p).click();
+    await capture(p).waitFor();
+    await capture(p).getByRole("button", { name: /Add a subject/ }).click();
+    await capture(p).getByLabel("Subject 1", { exact: true }).selectOption({ label: "Polity & Governance" });
+    await capture(p).getByLabel("Hours for subject 1", { exact: true }).fill("2");
+    // Every frame from the save on: is the form there, and is the ring closing?
+    const watching = p.evaluate(() => new Promise((resolve) => {
+      const frames = [];
+      const t0 = performance.now();
+      const tick = () => {
+        const dialog = document.querySelector('[role="dialog"]');
+        frames.push({
+          t: Math.round(performance.now() - t0),
+          form: Boolean(dialog) && Number(getComputedStyle(dialog).opacity) > 0.5,
+          closing: Boolean(document.querySelector('[data-testid="quick-actions-plus"] [data-closing]')),
+        });
+        if (performance.now() - t0 < 3000) requestAnimationFrame(tick);
+        else resolve(frames);
+      };
+      tick();
+    }));
+    await capture(p).getByRole("button", { name: "Save All Changes", exact: true }).click();
+    const frames = await watching;
+    check(frames.some((f) => f.closing), "the ring didn't close when today was logged");
+    check(!frames.some((f) => f.form && f.closing), "the ring closed behind the form");
+    await waitFor("today logged", async () => (await plus(p).getAttribute("data-today")) === "done");
+    await waitFor("the closing to end", async () => (await runningIn(p)) === 0, 3000);
+    check(await shown(part(p, "check")), "no check once today is logged");
+    check(!(await shown(part(p, "dot"))), "the dot is still parked once today is logged");
+    check((await plus(p).getAttribute("aria-label")) === "Log today, already logged", `it's named "${await plus(p).getAttribute("aria-label")}"`);
+    // Another page, today done: no invitation, and the ring doesn't close again.
+    await p.goto(`${APP}/goals`);
+    await p.locator("main h1").first().waitFor();
+    for (let i = 0; i < 6; i++) {
+      check((await runningIn(p)) === 0, `something moves with today logged (${i * 300} ms)`);
+      await sleep(300);
+    }
+    check(await shown(part(p, "check")), "the check went on another page");
     await ctx.close();
   });
 

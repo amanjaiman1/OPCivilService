@@ -38,6 +38,7 @@ export const ADMIN_RESOURCE_IDS = [
   "feedback",
   "crashes",
   "announcements",
+  "popups",
   "changelog",
   "settings",
   "access",
@@ -69,6 +70,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
   { id: "feedback", label: "Feedback", covers: "Messages, their status and answers", permission: "feedback.manage" },
   { id: "crashes", label: "Crash reports", covers: "What the app sent when something broke", permission: "feedback.manage" },
   { id: "announcements", label: "Announcements", covers: "Messages in the app, and who opened them", permission: "announcements.manage" },
+  { id: "popups", label: "Popup Studio", covers: "Campaigns, templates, tests and their results", permission: "popups.manage" },
   { id: "changelog", label: "Changelog", covers: "Public product updates", permission: "changelog.manage" },
   { id: "settings", label: "Platform settings", covers: "Reviews, display and the notice", permission: "settings.manage" },
   { id: "access", label: "Admin access", covers: "Who has a role, and every role change", permission: "access.manage" },
@@ -101,6 +103,8 @@ export function adminResourceOf(path: string): AdminResourceId | null {
       return "crashes";
     case "announcements":
       return "announcements";
+    case "popups":
+      return "popups";
     case "changelog":
       return "changelog";
     case "settings":

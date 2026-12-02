@@ -9,6 +9,10 @@ import { hasOpenOverlay, Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { useCapture } from "@/components/capture/capture-provider";
+import { interruptedWithin, noteInterruption } from "./interruptions";
+
+/** A popup campaign this recently, and the invitation waits for another opening (components/platform/interruptions.ts). */
+const AFTER_POPUP_MS = 10 * 60_000;
 
 const ReviewWizard = lazy(() => import("@/components/settings/review-wizard").then((m) => ({ default: m.ReviewWizard })));
 
@@ -41,7 +45,7 @@ export function ReviewInvitation({ userId, blocked }: { userId: string; blocked:
       return document.visibilityState === "visible";
     }
     function ready() {
-      return visible() && !busyOverlay.current && !hasOpenOverlay() &&
+      return visible() && !busyOverlay.current && !hasOpenOverlay() && !interruptedWithin(AFTER_POPUP_MS) &&
         !document.activeElement?.matches("input,textarea,select,[contenteditable=true]");
     }
     async function attempt(id: string) {
@@ -60,7 +64,10 @@ export function ReviewInvitation({ userId, blocked }: { userId: string; blocked:
         }
         if (!alive || !ready()) return;
         shown = await invitation("show", id);
-        if (shown && alive && ready()) setClaim(id);
+        if (shown && alive && ready()) {
+          noteInterruption();
+          setClaim(id);
+        }
       } catch {
         // Subsequent foreground opens can retry an unavailable claim.
       } finally {

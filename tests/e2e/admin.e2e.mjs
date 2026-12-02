@@ -1328,19 +1328,21 @@ async function helpScenarios(browser, people) {
     // Plus while the wheel is closed, then on Help once it's open, and the
     // panel opens on the answer.
     check((await api(owner.token, "PUT", `/api/admin/feedback/${mine.id}/response`, { response: HELP_REPLY })).status === 200, "answering");
-    const waiting = page.getByRole("button", { name: /^Quick actions\. Help & feedback: the team answered/ });
+    // The button is "Log today"; what's waiting comes after how today stands.
+    const waiting = page.getByRole("button", { name: /^Log today[^.]*\. Help & feedback: the team answered/ });
     await waiting.waitFor({ timeout: 15_000 });
-    check((await plus.innerText()).trim() === "1", `the Plus shows "${await plus.innerText()}"`);
+    const count = async () => (await plus.innerText()).match(/\d+/)?.[0] ?? "";
+    check((await count()) === "1", `the Plus shows "${await plus.innerText()}"`);
     await plus.click();
     const answered = page.getByRole("menuitem", { name: /^Help & feedback: the team answered/ });
     await answered.waitFor();
-    check((await plus.innerText()).trim() === "" && (await answered.innerText()).includes("1"), "the count didn't move from the Plus to Help");
+    check((await count()) === "" && (await answered.innerText()).includes("1"), "the count didn't move from the Plus to Help");
     await answered.click();
     await help.getByText(HELP_REPLY).waitFor();
     await waitFor("the answer marked as read", async () => (await rpcAs(s4.token, "platform_my_announcements")).body.unseenResponses === 0);
     await page.keyboard.press("Escape");
     await help.waitFor({ state: "detached" });
-    await waitFor("the count gone from the Plus", async () => (await plus.getAttribute("aria-label")) === "Quick actions" && !(await plus.innerText()).trim());
+    await waitFor("the count gone from the Plus", async () => /^Log today(, (nothing logged yet|already logged))?$/.test(await plus.getAttribute("aria-label")) && !(await count()));
     await ctx.close();
 
     // A laptop: the wider dock sits at the bottom centre, and its wheel opens the same feedback panel.

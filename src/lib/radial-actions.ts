@@ -1,4 +1,4 @@
-import { MessageCircleQuestion, Plus, type LucideIcon } from "lucide-react";
+import { MessageCircleQuestion, PenLine, type LucideIcon } from "lucide-react";
 import type { FeatureKey } from "./features";
 import { WHEEL_ORDER, type WheelPosition } from "./radial-wheel";
 
@@ -32,12 +32,15 @@ export interface RadialActionDefinition {
   shortcut?: string;
 }
 
-/** The centre: the Daily Capture form, for a whole day's entry. */
+/**
+ * The centre: the Daily Capture form, for a whole day's entry. Its pen is
+ * the one on the dock's "Log today" button, which the wheel rises out of.
+ */
 export const CAPTURE_ACTION = {
   id: "capture",
   label: "Log entry",
   ariaLabel: "Log entry",
-  icon: Plus,
+  icon: PenLine,
   feature: "journal",
   shortcut: "Alt+N",
 } as const satisfies RadialActionDefinition;
