@@ -15,7 +15,7 @@ import type {
   RevisionItem,
   Subject,
 } from "./types";
-import { fromISODate, toISODate, daysBetween, round, avg } from "./utils";
+import { fromISODate, toISODate, daysBetween, round, avg, uid } from "./utils";
 import { currentStreak, subjectMastery } from "./selectors";
 import { countCompletedTopics } from "./topics";
 
@@ -797,6 +797,50 @@ export function goalViewCounts(progress: GoalProgress[]): Record<GoalView, numbe
 export function byPriority(a: GoalProgress, b: GoalProgress): number {
   const r = PRIORITY_RANK[goalPriority(a.goal)] - PRIORITY_RANK[goalPriority(b.goal)];
   return r !== 0 ? r : byUrgency(a, b);
+}
+
+/**
+ * A new goal as the goal form starts it: weekly, measured by hours studied,
+ * 10 to reach. `at` fixes the id and the day it was set for a caller that
+ * must not read the device clock (Project Echo).
+ */
+export function emptyGoal(at: { id?: string; createdOn?: ISODate } = {}): Goal {
+  return {
+    id: at.id ?? uid("g"),
+    title: "",
+    horizon: "Weekly",
+    metric: "studyHours",
+    metricLabel: "",
+    target: 10,
+    current: 0,
+    unit: "",
+    status: "Active",
+    createdOn: at.createdOn ?? toISODate(new Date()),
+    category: "Study",
+    priority: "Medium",
+  };
+}
+
+/**
+ * The goal the form saves from a draft: names trimmed, blank labels and
+ * milestones dropped, and a milestone goal's target set to its number of
+ * milestones.
+ */
+export function goalForSave(draft: Goal): Goal {
+  const metric = metricDef(draft.metric);
+  const milestones = (draft.milestones ?? [])
+    .map((m) => ({ ...m, title: m.title.trim() }))
+    .filter((m) => m.title);
+  const goal: Goal = {
+    ...draft,
+    title: draft.title.trim(),
+    metricLabel: draft.metricLabel?.trim() || undefined,
+    unit: draft.unit?.trim() || undefined,
+    milestones: milestones.length ? milestones : undefined,
+    target: metric.id === "milestones" ? milestones.length : draft.target,
+  };
+  if (!goal.milestones) delete goal.milestones;
+  return goal;
 }
 
 /**

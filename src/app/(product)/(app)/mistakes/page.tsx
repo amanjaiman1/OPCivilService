@@ -41,30 +41,13 @@ import {
   mistakesByDate,
   recurring,
   categorySubjectMatrix,
+  emptyMistake,
+  mistakeIsComplete,
 } from "@/lib/mistakes";
-import { formatDate, relativeDay, toISODate, uid, cn } from "@/lib/utils";
+import { formatDate, relativeDay, cn } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 
 const STATUSES: MistakeStatus[] = ["Open", "Reviewing", "Mastered"];
-
-function emptyMistake(subjectId: string): Mistake {
-  return {
-    id: uid("mis"),
-    date: toISODate(new Date()),
-    subjectId,
-    topic: "",
-    category: "Conceptual",
-    question: "",
-    userAnswer: "",
-    correctAnswer: "",
-    explanation: "",
-    source: "",
-    status: "Open",
-    reviewCount: 0,
-    nextReview: toISODate(new Date()),
-    intervalDays: 1,
-  };
-}
 
 /* ── Review queue (spaced-repetition flashcard) ──────────────── */
 
@@ -654,7 +637,7 @@ export default function MistakesPage() {
             </Button>
             <Button
               onClick={() => {
-                if (!draft.topic.trim() && !draft.question?.trim()) {
+                if (!mistakeIsComplete(draft)) {
                   setAttemptedEntry(true);
                   return;
                 }

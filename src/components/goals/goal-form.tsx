@@ -9,6 +9,8 @@ import {
   GOAL_METRICS,
   GOAL_PRIORITIES,
   computeGoalProgress,
+  emptyGoal as emptyGoalRecord,
+  goalForSave,
   metricDef,
   suggestedCategory,
   validateGoal,
@@ -22,22 +24,8 @@ import { cn, formatDate, toISODate, uid } from "@/lib/utils";
 
 const HORIZONS: GoalHorizon[] = ["Daily", "Weekly", "Monthly", "Quarterly", "Long-term"];
 
-export function emptyGoal(): Goal {
-  return {
-    id: uid("g"),
-    title: "",
-    horizon: "Weekly",
-    metric: "studyHours",
-    metricLabel: "",
-    target: 10,
-    current: 0,
-    unit: "",
-    status: "Active",
-    createdOn: toISODate(new Date()),
-    category: "Study",
-    priority: "Medium",
-  };
-}
+/** A new goal as the form starts it (lib/goals.ts, shared with Project Echo). */
+export const emptyGoal = (): Goal => emptyGoalRecord();
 
 function FieldError({ children }: { children?: string }) {
   if (!children) return null;
@@ -103,18 +91,7 @@ export function GoalForm({
   function save() {
     setTouched(true);
     if (!valid) return;
-    const milestones = (draft.milestones ?? [])
-      .map((m) => ({ ...m, title: m.title.trim() }))
-      .filter((m) => m.title);
-    const goal: Goal = {
-      ...draft,
-      title: draft.title.trim(),
-      metricLabel: draft.metricLabel?.trim() || undefined,
-      unit: draft.unit?.trim() || undefined,
-      milestones: milestones.length ? milestones : undefined,
-      target: metric.id === "milestones" ? milestones.length : draft.target,
-    };
-    if (!goal.milestones) delete goal.milestones;
+    const goal = goalForSave(draft);
     upsertGoal(goal);
     // A hand-tracked number typed here is a reading too: keep it in the history.
     if (metric.id === "manual" && (goal.current ?? 0) !== (initial.current ?? 0)) {

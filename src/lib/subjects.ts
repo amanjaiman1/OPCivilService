@@ -8,8 +8,22 @@ import type {
   Topic,
   TopicStatus,
 } from "./types";
-import { daysBetween, round, avg } from "./utils";
+import { daysBetween, round, avg, uid } from "./utils";
 import { completedTopicsOf, normName } from "./topics";
+
+/** A new subject as the syllabus editor starts it. */
+export function emptySubject(): Subject {
+  return { id: "", name: "", paper: "GS1", topics: [], weightage: undefined };
+}
+
+/**
+ * The id a new subject gets: a slug of its name, since revisions, mistakes,
+ * journal blocks and goals all reference subjects by it. `fallback` is used
+ * when the name has no letters or digits to slug.
+ */
+export function subjectIdFor(name: string, fallback: () => string = () => uid("sub")): string {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || fallback();
+}
 
 /* ════════════════════════════════════════════════════════════════
    Reading the syllabus as a whole.

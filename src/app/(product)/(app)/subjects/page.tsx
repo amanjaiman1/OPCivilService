@@ -50,9 +50,11 @@ import {
   syllabusStats,
   daysSinceTouched,
   isStale,
+  emptySubject,
+  subjectIdFor,
   type LinkageIndex,
 } from "@/lib/subjects";
-import { formatDate, uid, cn } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 
 const STATUS_SHADE: Record<TopicStatus, string> = {
@@ -61,10 +63,6 @@ const STATUS_SHADE: Record<TopicStatus, string> = {
   revised: "bg-accent/60",
   mastered: "bg-accent",
 };
-
-function emptySubject(): Subject {
-  return { id: "", name: "", paper: "GS1", topics: [], weightage: undefined };
-}
 
 /** The four statuses as explicit choices, so progress is set rather than cycled. */
 function StatusPicker({
@@ -675,10 +673,7 @@ export default function SubjectsPage() {
     }
     /* A new subject needs a stable slug id, since revisions, mistakes, journal
        blocks and goals all reference subjects by it. */
-    const id = editing
-      ? draft.id
-      : name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") ||
-        uid("sub");
+    const id = editing ? draft.id : subjectIdFor(name);
     if (!editing && subjects.some((s) => s.id === id)) {
       await confirm({
         title: "That subject already exists",

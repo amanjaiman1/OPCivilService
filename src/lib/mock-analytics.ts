@@ -1,5 +1,5 @@
-import type { MockSection, MockTest, MockType } from "./types";
-import { avg, round, fromISODate, dateFormat } from "./utils";
+import type { ISODate, MockSection, MockTest, MockType } from "./types";
+import { avg, round, fromISODate, dateFormat, sum, toISODate, uid } from "./utils";
 
 /* ════════════════════════════════════════════════════════════════
    Mock Test analytics engine. Pure functions over MockTest[] that
@@ -56,6 +56,90 @@ export function normalizeMockSections(sections: MockSection[], type: MockType): 
         timeSpent: Number(s.timeSpent) || 0,
       };
     });
+}
+
+/**
+ * A new mock as the Mock Analytics page opens the composer with it: today,
+ * Prelims GS, out of 200, no sections. `at` fixes the id and the date for a
+ * caller that must not read the device clock (Project Echo).
+ */
+export function emptyMock(at: { id?: string; date?: ISODate } = {}): MockTest {
+  return {
+    id: at.id ?? uid("m"),
+    date: at.date ?? toISODate(new Date()),
+    name: "",
+    type: "Prelims GS",
+    provider: "",
+    score: 0,
+    max: 200,
+    sections: [],
+  };
+}
+
+/** The whole-mock figures the composer works out from its sections. */
+export interface MockTotals {
+  score: number;
+  max: number;
+  attempted: number;
+  correct: number;
+  wrong: number;
+  negative: number;
+  time: number;
+}
+
+/** The composer's totals for a draft, or null when it has no named section. */
+export function mockTotals(sections: MockSection[], type: MockType): MockTotals | null {
+  const norm = normalizeMockSections(sections, type);
+  if (!norm.length) return null;
+  const { neg } = mockMarks(type);
+  return {
+    score: round(sum(norm.map((s) => s.score)), 1),
+    max: sum(norm.map((s) => s.max)),
+    attempted: sum(norm.map((s) => s.attempted)),
+    correct: sum(norm.map((s) => s.correct)),
+    wrong: sum(norm.map((s) => s.wrong)),
+    negative: round(sum(norm.map((s) => s.wrong)) * neg, 1),
+    time: sum(norm.map((s) => s.timeSpent ?? 0)),
+  };
+}
+
+export type ComposedMock = { ok: true; mock: MockTest } | { ok: false; error: "missing_name" | "missing_max" };
+
+/**
+ * What the mock composer saves for a draft, and the two things it refuses:
+ * a mock without a name, and one without maximum marks. With sections the
+ * score, maximum, answer counts, negative marks and time are worked out from
+ * them (normalizeMockSections); without, the score and maximum are the ones
+ * typed. The category follows the type.
+ */
+export function composeMock(draft: MockTest): ComposedMock {
+  if (!draft.name.trim()) return { ok: false, error: "missing_name" };
+  const mains = isMainsType(draft.type);
+  const { mark, neg } = mockMarks(draft.type);
+  const sections = draft.sections ?? [];
+  const norm = normalizeMockSections(sections, draft.type);
+  const totals = mockTotals(sections, draft.type);
+  const score = totals ? totals.score : draft.score;
+  const max = totals ? totals.max : draft.max;
+  if (!max) return { ok: false, error: "missing_max" };
+  return {
+    ok: true,
+    mock: {
+      ...draft,
+      sections: totals ? norm : undefined,
+      score,
+      max,
+      attempted: totals?.attempted,
+      correct: totals?.correct,
+      wrong: totals?.wrong,
+      negative: totals && !mains ? totals.negative : undefined,
+      unattempted: totals && !mains ? sum(norm.map((s) => (s.questions ?? 0) - s.attempted)) : undefined,
+      markPerQ: mains ? undefined : mark,
+      negPerWrong: mains ? undefined : neg,
+      timeTakenMin: totals ? totals.time : draft.timeTakenMin,
+      category: mains ? "Mains" : draft.type.startsWith("Prelims") ? "Prelims" : "Sectional",
+    },
+  };
 }
 
 function shortLabel(iso: string): string {

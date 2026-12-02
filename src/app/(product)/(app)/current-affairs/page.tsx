@@ -23,36 +23,11 @@ import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Textarea, Select } from "@/components/ui/form";
-import { relativeDay, toISODate, uid, cn, formatDate } from "@/lib/utils";
+import { relativeDay, cn, formatDate } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
+import { CA_CATEGORIES, caIsComplete, caTagsFrom, emptyCA } from "@/lib/current-affairs";
 
-const CATEGORIES: CACategory[] = [
-  "Polity",
-  "Economy",
-  "Environment",
-  "International",
-  "Science & Tech",
-  "Society",
-  "Schemes",
-  "Reports & Indices",
-  "Geography",
-  "Misc",
-];
-
-function emptyCA(): CurrentAffair {
-  return {
-    id: uid("ca"),
-    date: toISODate(new Date()),
-    title: "",
-    source: "",
-    category: "Polity",
-    tags: [],
-    summary: "",
-    prelimsRelevant: true,
-    mainsRelevant: true,
-    bookmarked: false,
-  };
-}
+const CATEGORIES: CACategory[] = CA_CATEGORIES;
 
 export default function CurrentAffairsPage() {
   const hydrated = useHasHydrated();
@@ -341,14 +316,11 @@ export default function CurrentAffairsPage() {
             </Button>
             <Button
               onClick={() => {
-                if (!draft.title.trim()) {
+                if (!caIsComplete(draft)) {
                   setAttemptedEntry(true);
                   return;
                 }
-                const tags = tagInput
-                  .split(",")
-                  .map((t) => t.trim())
-                  .filter(Boolean);
+                const tags = caTagsFrom(tagInput);
                 upsert({ ...draft, tags });
                 setTagInput("");
                 setOpen(false);
