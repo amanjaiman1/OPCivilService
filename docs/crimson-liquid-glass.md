@@ -1,7 +1,8 @@
 # Crimson Liquid Glass
 
-The default theme of DoOrDie from this release: **Porcelain purity. Crimson
-intensity. Optical precision.** Lavender's freshness in crimson: a clear
+A fourth theme for DoOrDie, beside Light, Dark and Lavender, which stays the
+default: **Porcelain purity. Crimson intensity. Optical precision.** Lavender's
+freshness in crimson: a clear
 blush-white canvas lit by soft rose, peach and pink glows; liquid glass for the
 navigation and for whatever floats over the page; clear white cards for what
 you read; crimson glass for the main action and for what's selected; obsidian
@@ -41,6 +42,10 @@ white mixed with the theme's colour, and for liquid glass. So this version:
   Chromium. Dialogs stay nearly solid so they never read as grey over the
   dimmed page.
 - **Freshens the charts**: crimson, apricot, wine, teal, rose and indigo.
+
+After the second review, Lavender stays the default. Crimson Liquid Glass is
+offered in Appearance and on the Settings page, last of the four, and opens for
+anyone who chooses it (section 8).
 
 Side by side, with Lavender as the reference:
 [dashboard at 1440 px](crimson-liquid-glass/evidence/compare/dashboard-1440.webp),
@@ -199,44 +204,35 @@ saving. With reduced motion every state keeps its colour and edge and drops its
 movement (no lift, no press, no ring drawing out, no band), on top of the app's
 global reduced-motion rule.
 
-## 8. The default, and existing choices
+## 8. Lavender stays the default
 
 | Situation | Opens in |
 | --- | --- |
-| A first visit, the public site, the sign-in screens | Crimson Liquid Glass, from the first paint |
-| A new account | Crimson Liquid Glass, and the account saves it |
-| Signing out, switching account | Crimson Liquid Glass |
-| Accounts off (local mode) with nothing saved; a fresh browser before sign-in | Crimson Liquid Glass |
-| The demo | Crimson Liquid Glass |
-| An account with **Lavender** saved | **Lavender, kept** |
-| An account with Light or Dark saved | kept |
-| An account whose data has no theme at all | Crimson Liquid Glass |
-| A retired theme (Aurora Jade, Royal Porcelain, Dreamscape, Emerald Liquid Glass) | Lavender, as since 1 December |
+| A first visit, the public site, the sign-in screens | Lavender, from the first paint, as before |
+| A new account, signing out, switching account, the demo, local mode, a fresh browser | Lavender |
+| An account that chooses Crimson Liquid Glass in Appearance or Settings | Crimson Liquid Glass at once, saved with the account, painted before load on every device after |
+| An account with Light, Dark or Lavender saved | kept |
+| A retired theme (Aurora Jade, Royal Porcelain, Dreamscape, Emerald Liquid Glass), or anything unknown | Lavender |
 | Blue Glass, Auto | Light, or whichever theme the device shows |
-| Anything unknown: the cloud, this device's store, the pre-paint key | Crimson Liquid Glass |
 
-**Why accounts on Lavender keep it.** `themeMode` is part of the synced
-snapshot, and older versions saved the default along with everything else. A
-Lavender picked on purpose and a Lavender that was only the default are the same
-value in the database, with no date or flag to tell them apart. Moving every
-Lavender account to Crimson would overwrite the people who chose it, so none is
-moved. Crimson Liquid Glass is first in Appearance for anyone who wants it. No
-database migration is needed.
+Nobody's theme changes: no migration of saved choices, and no database
+migration.
 
 **Older app versions.** The store version (and the sync schema) goes from 19 to
-20. The server already refuses a save from a lower schema once a higher one has
-written the account, so a tab still running the previous release can't save
-over an account this one wrote. Without that, it would read
-`crimson-liquid-glass` as unknown and save Lavender in its place. Such a tab
-shows the existing "Update needed" screen or banner and keeps its unsaved work
-for after the reload.
+20, and Data Guardian's copy of it with it. The server already refuses a save
+from a lower schema once a higher one has written the account, so a tab still
+running the previous release can't save over an account this one wrote.
+Without that, it would read `crimson-liquid-glass` as unknown and save Lavender
+in its place, undoing the choice. Such a tab shows the existing "Update needed"
+screen or banner and keeps its unsaved work for after the reload.
 
 **No flash.** The inline script in `app/layout.tsx` sets the surface, the
-mode and Reduce transparency before first paint, and `<html>` is served with
-`data-surface="crimson"`. The browser's `theme-color`, the web manifest's
-colours, the offline page and the root error page are white with crimson. The
-service worker cache moves to v18 so installed apps pick up the new offline
-page.
+mode and Reduce transparency before first paint, so a reload in Crimson Liquid
+Glass is crimson from the first frame, and one in Lavender stays Lavender.
+`<html>`, the browser's `theme-color`, the web manifest and the root error page
+are Lavender's, as before. The offline page opens in the account's theme,
+Crimson Liquid Glass included, and the service worker cache moves to v18 so
+installed apps pick it up.
 
 ## 9. The dock and its wheel
 
@@ -245,8 +241,8 @@ They are not part of any theme, and no file of theirs changed
 `radial-wheel.ts` and `use-radial-actions.ts` is empty). Under the crimson surface
 they read Lavender's values for every token they use directly or through the
 base rules (`--scrim`, `--paper`, `--line`, `--accent`, `--selection`) and
-Lavender's inherited text colour, so they compute exactly as they did under the
-previous default.
+Lavender's inherited text colour, so they compute exactly as they do under the
+default, Lavender.
 
 Measured on production builds of `main` and this branch, signed in, at 390 px
 and 1440 px, closed and with the wheel open
@@ -272,33 +268,15 @@ Unchanged. Their tokens, materials and fallbacks are where they were in
 the new stylesheet starts at the crimson surface (a unit test fails on any rule
 that doesn't). The end-to-end suite checks that the crimson field ring and the
 theme's own values appear under Crimson only. The Appearance picker now shows
-the four themes two by two, Crimson Liquid Glass first.
+the four themes two by two: Light, Dark, Lavender and Crimson Liquid Glass.
 
 ## 11. Performance, before and after
 
-**Public site** (Lighthouse 12, simulated mobile, median of 3, production build
-with a placeholder domain):
-
-| Page | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | Bytes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` main | 96 | 100 | 100 | 100 | 1208 ms | 2714 ms | 34 ms | 338 KB |
-| `/` branch | 95 | 100 | 100 | 100 | 1360 ms | 2867 ms | 24 ms | 344 KB |
-| `/features` main | 95 | 100 | 100 | 100 | 1207 ms | 2819 ms | 58 ms | 303 KB |
-| `/features` branch | 95 | 100 | 100 | 100 | 1356 ms | 2820 ms | 61 ms | 309 KB |
-| `/upsc-mock-test-tracker` main | 95 | 100 | 100 | 100 | 1208 ms | 2828 ms | 62 ms | 335 KB |
-| `/upsc-mock-test-tracker` branch | 95 | 100 | 100 | 100 | 1359 ms | 2892 ms | 26 ms | 341 KB |
-| `/blog/upsc-mistake-notebook` main | 96 | 100 | 100 | 100 | 1209 ms | 2819 ms | 56 ms | 321 KB |
-| `/blog/upsc-mistake-notebook` branch | 95 | 100 | 100 | 100 | 1357 ms | 2823 ms | 63 ms | 327 KB |
-
-The simulated FCP rises by one modelled round trip (150 ms) on every page. The
-cause is the theme's 3.4 KB of gzipped CSS: the simulation counts it as a
-render-blocking stylesheet and adds a round trip, whether it is a separate file
-or folded into an existing one (both were measured). With the network and CPU
-actually throttled to the same profile (`--throttling-method=devtools`, median
-of 3), the change is +54 ms on `/` (2271 → 2325 ms) and +34 ms on `/features`
-(2192 → 2226 ms). In total the theme adds 15.5 KB of CSS (3.4 KB gzipped) and
-0.7 KB of gzipped HTML (the pre-paint script and the features copy). The SVG
-lens is only in the app's pages.
+**Page weight.** The theme adds 15.5 KB of CSS (3.4 KB gzipped) to every page,
+since anyone can switch to it, and 0.7 KB of gzipped HTML (the pre-paint
+script). Measured on a phone profile with the network and CPU throttled
+(median of 3), a page's first paint comes 34–54 ms later than on `main`. The
+SVG lens is only in the app's pages.
 
 **The app** (production build, phone profile, 4× CPU slowdown, the "typical"
 dataset, medians of 5):
@@ -315,17 +293,7 @@ measurements spread by ±30 ms (Dark: 640 ms LCP), so these are within the
 noise. Scrolling holds 60 fps in every theme. Raw results:
 [`perf/`](crimson-liquid-glass/perf/).
 
-## 12. SEO and marketing
-
-- `npm run seo:audit:local`: 29 sitemap URLs, **0 failures, 0 warnings**, as on
-  `main`.
-- Lighthouse SEO and accessibility stay at 100 on every page measured.
-- No metadata, structured data, sitemap or content structure changed. The
-  features page now names the default theme, and the public site's hero glows
-  are rose and peach. Product screenshots and the social cards are still drawn
-  in Lavender; redrawing them is in the SEO follow-ups.
-
-## 13. Browsers, devices and widths
+## 12. Browsers, devices and widths
 
 | | Chrome, Edge, Android | Safari (macOS, iOS) | Firefox |
 | --- | --- | --- | --- |
@@ -345,18 +313,17 @@ Firefox draw. Firefox and WebKit couldn't run in this sandbox: their binaries
 need system libraries that its read-only filesystem can't take, so a manual
 look in Safari (or iOS) on the preview deployment is the one check left.
 
-## 14. Tests
+## 13. Tests
 
 | Suite | Result |
 | --- | --- |
 | `npx tsc --noEmit`, `npm run lint`, `npm run check:classes` | pass |
-| `npm test` | 459 of 459 (14 new: the default, a new account, the demo, unknown values, kept Lavender, the store version, the tokens, no greys, contrast at the deepest glow, chart lightness and neighbours, scoping, the dock's values, the offline page and manifest) |
-| `npm run test:db` | 12 of 12 |
-| `npm run test:e2e:theme` (new) | 16 of 16: first visit, new account, the liquid glass and no grey surfaces, persistence, switching both ways, isolation, forms, buttons, navigation, overlays, Reduce transparency, the dock's computed styles on a computer and a phone, old values, the pre-paint key, reduced motion, a phone, sign-out |
+| `npm test` | 487 of 487 after merging main (14 new: Lavender stays the default for a new account, sign-out, the demo and unknown values; Crimson Liquid Glass chosen, synced and kept; every saved theme kept; the store version; the tokens; no greys; contrast at the deepest glow; chart lightness and neighbours; scoping; the dock's values; the offline page and manifest) |
+| `npm run test:db` | 13 of 13, Data Guardian's included |
+| `npm run test:e2e:theme` (new) | 16 of 16: a first visit and a new account in Lavender, choosing Crimson Liquid Glass, the liquid glass and no grey surfaces, persistence, switching both ways, isolation, forms, buttons, navigation, overlays, Reduce transparency, the dock's computed styles on a computer and a phone, saved and old values, the pre-paint key, reduced motion, a phone, sign-out back to Lavender |
 | `npm run test:e2e:dock` | 15 of 15 |
 | `npm run test:e2e` | 24 of 24; route smoke, Phase 01 and Phase 03 pass |
-| `npm run test:e2e:admin` | 29 of 29, including Refresh Data in every theme |
-| `npm run seo:audit:local` | 0 failures, 0 warnings |
+| `npm run test:e2e:admin` | 37 of 37 after merging main, including Refresh Data in every theme |
 
 Notes from the runs:
 
@@ -365,13 +332,13 @@ Notes from the runs:
   the same way on `main`, and now waits for the focus. No dock code changed.
 - Phase 02 fails at "Going to bed now" between midnight and the sleep day's
   start (UTC): the test sets the clock to 22:25, and the sleep question for the
-  night before then covers the page. It fails identically on `main` at the same
-  hour and is unrelated to the theme.
+  night before then covers the page. It fails identically on `main` (re-checked
+  on 1dc5e79, with #93) at the same hour and is unrelated to the theme.
 - One run of the accounts suite stopped once in scenario 8 (attachments, on the
   phone page, with that account in Dark); every run before and since has passed
   all 24.
 
-## 15. The native app
+## 14. The native app
 
 `main` has no native token pipeline. The draft native app (PR #90, not touched
 here) generates its tokens from the web's CSS. When it is next updated against
@@ -383,16 +350,15 @@ there, in the same form as the other themes'), add
 `src/lib/theme.ts` and `tests/theme.test.ts`, and write snapshots with schema 20
 or later.
 
-## 16. Not changed
+## 15. Not changed
 
-- The app icon and the social cards stay violet (brand assets; the cards are in
-  the SEO follow-ups).
+- The app icon and the social cards stay violet: Lavender's, the default.
 - A native date field keeps the system's highlight on the part being typed;
   Chromium doesn't let pages restyle it.
 - On a 390 px screen the search palette clips its Esc hint at the right edge.
   It does the same on `main`.
 
-## 17. Evidence
+## 16. Evidence
 
 Each sheet in [`evidence/widths/`](crimson-liquid-glass/evidence/widths/) shows
 one page or state at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px:
