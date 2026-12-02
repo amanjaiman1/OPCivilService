@@ -36,7 +36,14 @@ if (site.errors.length) {
    added here too, or the browser blocks it.
 
    Images may come from any https host: changelog entries can show an
-   image from an address the team chooses (lib/platform/validate.ts). */
+   image from an address the team chooses (lib/platform/validate.ts).
+
+   YouTube, for Popup Studio's videos, and only once a student presses
+   play (components/popups/youtube-video.tsx): the privacy-enhanced
+   player from www.youtube-nocookie.com in a frame, and YouTube's IFrame
+   Player API, whose loader (/iframe_api) and the script it injects
+   (/s/player/…/www-widgetapi.js) are both served from www.youtube.com.
+   Nothing else: the player's own requests are governed by its frame. */
 function contentSecurityPolicy() {
   let supabase = [];
   try {
@@ -58,9 +65,12 @@ function contentSecurityPolicy() {
     "https://www.google.co.in",
     "https://pagead2.googlesyndication.com",
   ];
+  // Popup Studio's YouTube videos (docs/popup-studio/YOUTUBE_INTEGRATION.md).
+  const youtubePlayer = "https://www.youtube-nocookie.com";
+  const youtubeApi = "https://www.youtube.com";
   const directives = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...tagManager, ...(vercel ? ["https://vercel.live"] : [])],
+    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...tagManager, youtubeApi, ...(vercel ? ["https://vercel.live"] : [])],
     "style-src": ["'self'", "'unsafe-inline'", ...tagManager, "https://fonts.googleapis.com", ...(vercel ? ["https://vercel.live"] : [])],
     // The Supabase origin by name too, for attachment previews from a local http one.
     "img-src": ["'self'", "data:", "blob:", "https:", ...supabase.slice(0, 1)],
@@ -74,7 +84,7 @@ function contentSecurityPolicy() {
       ...(dev ? ["ws:"] : []),
     ],
     "media-src": ["'self'", "blob:"],
-    "frame-src": ["'self'", ...supabase.slice(0, 1), "https://www.googletagmanager.com", "https://td.doubleclick.net", ...(vercel ? ["https://vercel.live"] : [])],
+    "frame-src": ["'self'", ...supabase.slice(0, 1), "https://www.googletagmanager.com", "https://td.doubleclick.net", youtubePlayer, ...(vercel ? ["https://vercel.live"] : [])],
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],
