@@ -4,8 +4,30 @@ The dock at the bottom of every screen is a black capsule with two controls:
 **Home**, and **Log today**, the button that opens the radial command wheel
 above it. The wheel is one circle: a central button that opens Daily Capture,
 and four sectors between the arms of an X. The right sector opens **Focus
-Mode** and the bottom sector opens Help & feedback. The left sector is
-reserved for Project Echo (Phase 05) and the top for later; both are empty.
+Mode**, the left sector opens **Echo** (Phase 05, the interactive demo
+only) and the bottom sector opens Help & feedback. The top is reserved for
+later and stays empty.
+
+## Echo in the left sector (Phase 05)
+
+The left sector holds **Echo** (accessible name "Echo — Voice data entry",
+the AudioLines icon), defined as `ECHO_ACTION` in `lib/radial-actions.ts`
+(feature `echo`) and bound in `use-radial-actions.ts` to the Echo provider
+(`components/echo/echo-provider.tsx`). Nothing else in the wheel changed.
+
+- Choosing it closes the wheel and opens Echo's workspace. It never starts
+  the microphone or a download; closing returns focus to the dock's button.
+- It has no dot or count: Echo never records in the background.
+- Left from the centre reaches it; Right goes back.
+- It is offered in the interactive demo only, in builds where
+  `NEXT_PUBLIC_ECHO_MODE` resolves to `demo` (not production by default).
+  Elsewhere, and for every signed-in account, the left sector is empty.
+
+| Hovered | Keyboard focus | A signed-in account |
+| --- | --- | --- |
+| ![Echo in the left sector](echo/evidence/phase05/wheel-echo-hover-desktop.png) | ![Echo reached with the Left arrow](echo/evidence/phase05/wheel-echo-keyboard-desktop.png) | ![No Echo for an account](echo/evidence/phase05/account-wheel-no-echo.png) |
+
+See `docs/echo/WORKSPACE_UX.md`.
 
 ## Focus Mode in the right sector (2 December 2026)
 
@@ -32,8 +54,8 @@ quarter, lit on hover and focus, lifted 2 px, with no tilt.
   only number. The sector's name says it too: "Focus Mode: a session is
   running".
 - The arrow keys reach it as they point: Right from the centre, Left back,
-  Down to Help. The top and left sectors stay drawing only: no element, no
-  focus.
+  Down to Help. The top sector (and the left, where Echo isn't offered) stays
+  drawing only: no element, no focus.
 - Where Focus isn't offered (a production build until it's switched on, a
   signed-in account on a Vercel Preview, an account without the `focus`
   feature) the right sector is empty, as it was before.

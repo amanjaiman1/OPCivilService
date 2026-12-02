@@ -5,7 +5,7 @@
 | Centre | Daily Capture (unchanged) |
 | Right | **Focus Mode** (new) |
 | Bottom | Help & feedback (unchanged) |
-| Left | Reserved for Project Echo (Phase 05) |
+| Left | **Echo** (Phase 05; the interactive demo only, see `docs/echo/WORKSPACE_UX.md`) |
 | Top | Reserved |
 
 ## In the registry

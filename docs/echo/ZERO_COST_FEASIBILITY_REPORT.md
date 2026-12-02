@@ -27,3 +27,7 @@ What it costs the device: Whisper base is a 79 MB download and peaks at
 Small is larger and slower (1291 MB, RTF 1.06) and is offered only for
 Hindi on devices with 4 GB or more. Proposing is 5 ms (median) on a
 202-record account and 15 ms on 1827 records (PHASE_03_BENCHMARKS.md).
+
+## Phase 05: still zero cost
+
+The workspace adds no paid service and no server work. The speech runtime (about 43 MB of WebAssembly plus 254 KB of scripts) is served as static files from the app's own deployment, cached as immutable; the model (79.4 MB) comes once per browser from Hugging Face's public hosting, only on the person's press of Download. Recognition and interpretation run in the browser. The demo writes nothing to the database. On Vercel's Hobby plan the runtime counts towards static bandwidth only for people who choose voice in the demo.

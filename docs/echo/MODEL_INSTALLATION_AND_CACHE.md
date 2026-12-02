@@ -97,3 +97,7 @@ are hashed against the same catalogue.
 3. Run the audio benchmarks against it (dev set, held-out set once, and
    FLEURS) and record them in [AUDIO_BENCHMARKS.md](AUDIO_BENCHMARKS.md).
 4. Prune removes the old revision's files from devices on their next run.
+
+## Phase 05: installing from the app
+
+The app downloads only in a dedicated worker (`public/echo-runtime/<hash>/install.js`, from `workers/echo/install.ts` and `src/lib/echo/browser/install-worker.ts`, protocol `echo.install/1`). That worker's own content security policy allows `https://huggingface.co` and `https://*.hf.co` and nothing else; the pages' policy is unchanged. The page itself only reads Cache Storage (status, checks, removal). The person sees the exact size first and starts the download themselves: `docs/echo/MODEL_INSTALLATION_UX.md`.

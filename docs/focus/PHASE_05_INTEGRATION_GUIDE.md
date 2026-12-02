@@ -41,3 +41,11 @@ Focus's switch is `NEXT_PUBLIC_FOCUS_MODE` (resolved in `next.config.mjs`:
 off in production, demo-only on a Vercel Preview, on elsewhere). Echo's
 switches are its own (`ECHO_CONFIG`); keep them separate so either can ship
 without the other.
+
+## Done in Phase 05
+
+- `ECHO_ACTION` is at `left`, bound in `use-radial-actions.ts` (`wheel-echo`). It has no `indicator`: Echo never records in the background. The radial and dock tests were updated.
+- Echo and Focus import nothing of each other. The app shell passes Focus's busy state into `EchoProvider` as `focusActive`, which Echo only displays. Echo reads `journal[].focusCredits` to warn about counting the same study twice, and writes neither `focusCredits` nor `profile.focus` (unit-tested by source).
+- Popup Studio and the review invitation also wait while Echo's workspace is open (`EchoBusy`).
+- Echo's rollout is its own switch, `NEXT_PUBLIC_ECHO_MODE` (`demo` or `off`), resolved by `resolveEchoMode()` in `scripts/echo-runtime.mjs`.
+- Tested side by side in `tests/e2e/echo.e2e.mjs`; the Focus suite still passes (15/15). See `docs/echo/FOCUS_COEXISTENCE.md`.

@@ -62,3 +62,7 @@ al., 2022, CC BY 4.0.
    use it, decide whether to mirror the pinned files on our own host
    (`artifactUrl` takes a base URL) so availability and terms don't depend
    on a third party.
+
+## Phase 05: what the app offers
+
+`src/lib/echo/models/manifest.ts` now marks each model `product: { approved }`. Only `whisper-base-int8` (declared Apache-2.0, English) is offered in the app. `whisper-small-int8` and `whisper-tiny-int8` stay in the developer lab only: their pinned ONNX exports declare no licence. The download worker refuses any unapproved id (`not_approved`). ONNX Runtime Web 1.31.1 (MIT) is bundled into the self-hosted speech runtime with its notice in `*.LEGAL.txt` (`docs/echo/SPEECH_RUNTIME_HOSTING.md`).
