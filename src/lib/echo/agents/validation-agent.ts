@@ -70,6 +70,42 @@ const STATE_OF: Partial<Record<ReasonCode, ProposalState>> = {
   duplicate_in_request: "duplicate",
   already_recorded: "noop",
   already_completed: "noop",
+  // Phase 03: what a new record or a change needs
+  missing_name: "needs_info",
+  missing_category: "needs_info",
+  missing_paper: "needs_info",
+  missing_metric: "needs_info",
+  missing_pages: "needs_info",
+  missing_questions: "needs_info",
+  missing_section_counts: "needs_info",
+  missing_period: "needs_info",
+  missing_relation_target: "needs_info",
+  missing_mock_type: "needs_info",
+  missing_max_marks: "needs_info",
+  mains_sections_unsupported: "needs_info",
+  alias_target_missing: "needs_info",
+  ambiguous_mock_type: "ambiguous",
+  close_match_exists: "ambiguous",
+  several_plans_for_period: "ambiguous",
+  score_contradicts_marking: "conflicting",
+  sections_contradict_total: "conflicting",
+  counts_contradict_questions: "conflicting",
+  already_exists: "noop",
+  link_exists: "noop",
+  plan_period_taken: "noop",
+  no_plan_for_period: "invalid",
+  not_queued_for_revision: "invalid",
+  plan_archived: "invalid",
+  deadline_in_past: "invalid",
+  target_date_in_past: "invalid",
+  review_completed: "invalid",
+  alias_limit_reached: "invalid",
+  not_a_topic: "invalid",
+  item_carried_forward: "invalid",
+  unsupported_value: "invalid",
+  self_link: "invalid",
+  relation_unsupported: "invalid",
+  name_taken: "invalid",
 };
 
 const PRECEDENCE: ProposalState[] = ["invalid", "conflicting", "ambiguous", "needs_info", "duplicate", "noop", "valid"];
@@ -107,13 +143,16 @@ export function validate(item: WorkItem, virtual: VirtualState, request: EchoReq
   else {
     if (!field.echo.interpretation || !field.echo.adapter) reasons.add("field_not_writable");
     if (field.writability === "derived" || field.writability === "system" || field.writability === "legacy") reasons.add("derived_field_not_written");
-    if (field.echo.adapter && item.action && field.echo.adapter !== item.action) reasons.add("operation_not_allowed");
+    // A field may be written by more than one action (a check-in is set by one and taken back by another).
+    if (item.action && field.echo.actions.length && !field.echo.actions.includes(item.action)) reasons.add("operation_not_allowed");
     if (item.action && !ACTIONS[item.action]?.fields.includes(field.id)) reasons.add("operation_not_allowed");
     const op = MODE_OPERATION[change.mode];
     const effective = op === "unspecified" && !field.echo.operations.includes("unspecified") ? "set" : op;
     if (!field.echo.operations.includes(effective)) reasons.add("operation_not_allowed");
     // ── permissions ───────────────────────────────────────────
     if (field.privacy === "health" && !request.permissions.health) reasons.add("health_permission_required");
+    // Anything written to a Life Dashboard day (a note too) is written with the day's readings, which need the permission.
+    if (item.action === "life.day.apply" && !request.permissions.health) reasons.add("health_permission_required");
     if (field.privacy === "private") {
       if (!request.permissions.diary) reasons.add("diary_permission_required");
       if (change.intent !== "diary.write") reasons.add("diary_requires_explicit_request");

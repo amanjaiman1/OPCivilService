@@ -3,6 +3,8 @@ import type { EchoContext, IndexedEntity } from "../context";
 import type { ComparisonBudget } from "../entities/match";
 import { findMentions, rank, skipSet, statusOf, unmatchedNames, SCORE_WEIGHTS, TIER_RANK, type MentionMatch } from "../entities/resolve";
 import type { Clause, ClauseIntent, EntityCandidate, EntityKind, EntityResolution, EntityRole, Span } from "../types";
+import { PHASE03_INTENTS } from "../modules/map";
+import { inSlot, resolvePhase03 } from "../modules/entities";
 
 /* ════════════════════════════════════════════════════════════════
    THE ENTITY AGENT
@@ -19,6 +21,8 @@ import type { Clause, ClauseIntent, EntityCandidate, EntityKind, EntityResolutio
 export interface EarlierEntities {
   subject?: EntityCandidate;
   topic?: EntityCandidate;
+  /** Phase 03: every topic named so far in the request, in order ("these two topics"). */
+  topics?: EntityCandidate[];
 }
 
 export interface EntityAgentInput {
@@ -29,6 +33,8 @@ export interface EntityAgentInput {
   date: ISODate | null;
   earlier: EarlierEntities;
   budget: ComparisonBudget;
+  /** Phase 03: the text the clause's offsets point into. */
+  original?: string;
 }
 
 const PRONOUNS = new Set(["it", "that", "this", "them", "ise", "use", "wahi", "vahi", "same"]);
@@ -229,7 +235,50 @@ function simple(input: EntityAgentInput, kind: EntityKind, role: EntityRole, fil
   return [{ ...missing(role, [input.clause.span[0], input.clause.span[0]]), mention: unmatchedNames(input.clause, skipSet(input.clause), []) }];
 }
 
+const PHRASE_STARTS = new Set(["my", "the", "a", "an", "mera", "meri", "apna", "apni", "completed", "complete", "did", "done", "finished", "kept", "ticked", "tick", "and", ",", "aaj", "today", "yesterday", "kal"]);
+
+/** The words between a possessive and a noun ("my <meditation> habit"), as a global token range. */
+function phraseBefore(clause: Clause, nouns: string[]): [number, number] | null {
+  const at = clause.tokens.findIndex((t) => nouns.includes(t.norm));
+  if (at <= 0) return null;
+  let start = at;
+  while (start > 0 && !PHRASE_STARTS.has(clause.tokens[start - 1].norm) && clause.tokens[start - 1].kind !== "punct") start--;
+  if (start === at) return null;
+  return [clause.tokens[start].i, clause.tokens[at].i];
+}
+
+/** "first", "2nd", "doosra": the position an ordinal word says, 1-based. */
+const ORDINALS: Record<string, number> = {
+  first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3, fourth: 4, "4th": 4, fifth: 5, "5th": 5, sixth: 6, "6th": 6, seventh: 7, "7th": 7, eighth: 8, "8th": 8, ninth: 9, "9th": 9, tenth: 10, "10th": 10,
+  pehla: 1, pehli: 1, pahla: 1, pahli: 1, doosra: 2, doosri: 2, dusra: 2, dusri: 2, teesra: 3, teesri: 3, tisra: 3, tisri: 3, chautha: 4, chauthi: 4,
+};
+
+/**
+ * "The second milestone of my Economy goal": the goal named, and its
+ * milestones in the order the goal lists them. Only when exactly one goal
+ * is named and it has that many milestones; never a guess.
+ */
+function ordinalMilestone(input: EntityAgentInput): EntityResolution | null {
+  const { clause, ctx } = input;
+  const at = clause.tokens.findIndex((t) => ORDINALS[t.norm] !== undefined && clause.tokens.slice(clause.tokens.indexOf(t) + 1, clause.tokens.indexOf(t) + 3).some((x) => x.norm === "milestone"));
+  if (at < 0) return null;
+  const n = ORDINALS[clause.tokens[at].norm];
+  const goals = mentions(input, ["goal"]).filter((m) => m.status === "resolved");
+  if (goals.length !== 1) return null;
+  const goal = ctx.records.goals.find((g) => g.id === goals[0].candidates[0].id);
+  const ms = goal?.milestones ?? [];
+  const span: Span = [clause.tokens[at].start, goals[0].span[1]];
+  if (!goal || n > ms.length) return { role: "milestone", mention: clause.text.slice(span[0] - clause.span[0], span[1] - clause.span[0]), span, status: "unknown", selected: null, candidates: [] };
+  const m = ms[n - 1];
+  const c: EntityCandidate = { kind: "milestone", id: m.id, label: m.title, parentId: goal.id, tier: "context", score: SCORE_WEIGHTS.context, evidence: [`ordinal:${n}`, `goal:${goal.id}`] };
+  return { role: "milestone", mention: clause.text.slice(span[0] - clause.span[0], span[1] - clause.span[0]), span, status: "resolved", selected: c, candidates: [c] };
+}
+
 export function resolveClauseEntities(input: EntityAgentInput): EntityResolution[] {
+  // Phase 03 commands name their records in their own parts (modules/entities.ts).
+  if (PHASE03_INTENTS.has(input.intent.kind)) {
+    return resolvePhase03({ clause: input.clause, intent: input.intent, ctx: input.ctx, original: input.original ?? input.clause.text, budget: input.budget, earlierTopics: input.earlier.topics ?? [] });
+  }
   switch (input.intent.kind) {
     case "study.log":
       return studySubjects(input);
@@ -242,15 +291,26 @@ export function resolveClauseEntities(input: EntityAgentInput): EntityResolution
     case "roadmap.complete":
       return planItems(input);
     case "goal.progress":
+      // "Add another twenty pages to my reading goal": the goal is the words the command names it with.
+      if (input.intent.slots?.x) return [inSlot({ clause: input.clause, intent: input.intent, ctx: input.ctx, original: input.original ?? input.clause.text, budget: input.budget, earlierTopics: [] }, input.intent.slots.x, ["goal"], "goal")];
       return simple(input, "goal", "goal");
     case "goal.milestone": {
+      const ordinal = ordinalMilestone(input);
+      if (ordinal) return [ordinal];
       const goals = mentions(input, ["goal"]).filter((m) => m.status === "resolved");
       const goalIds = new Set(goals.map((g) => g.candidates[0].id));
       const out = simple(input, "milestone", "milestone", goalIds.size ? (e) => Boolean(e.parentId && goalIds.has(e.parentId)) : undefined);
       return out.filter((r) => !goals.some((g) => g.span[0] === r.span[0] && g.span[1] === r.span[1]));
     }
-    case "habit.check":
-      return simple(input, "habit", "habit");
+    case "habit.check": {
+      const found = simple(input, "habit", "habit");
+      if (found.some((r) => r.status !== "unknown")) return found;
+      // "my meditation habit": the words before "habit" name it, even when one of them is a reading's word.
+      const range = phraseBefore(input.clause, ["habit", "habits"]);
+      if (!range) return found;
+      const r = inSlot({ clause: input.clause, intent: input.intent, ctx: input.ctx, original: input.original ?? input.clause.text, budget: input.budget, earlierTopics: [] }, range, ["habit"], "habit");
+      return r.status === "unknown" ? found : [r];
+    }
     case "book.progress":
       return simple(input, "book", "book");
     default:

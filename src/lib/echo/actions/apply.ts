@@ -81,6 +81,38 @@ export function applyJournalParams(draft: JournalEntry, p: JournalDayParams): Jo
     }
   }
   if (p.rating) next[p.rating.key] = p.rating.value;
+  if (p.text) {
+    const { field, values } = p.text;
+    if (field === "highlights" || field === "reflection") {
+      // A text of the day: the words join what is there on a line of their own.
+      const before = (next[field] ?? "").trim();
+      const text = values.join(" ").trim();
+      if (text && !before.split(/\n+/).some((line) => line.trim() === text)) next[field] = before ? `${before}\n${text}` : text;
+    } else {
+      // A list of the day (wins, setbacks, lessons, tags): each item once.
+      const list = [...((next[field] as string[] | undefined) ?? [])];
+      const same = (a: string, b: string) => (field === "tags" ? a.trim().toLowerCase() === b.trim().toLowerCase() : a.trim() === b.trim());
+      for (const v of values) if (v.trim() && !list.some((x) => same(x, v))) list.push(v.trim());
+      next[field] = list;
+    }
+  }
+  if (p.link) {
+    // As the journal links a book, a mock or a current-affairs item to a day: once.
+    const link = p.link;
+    if (link.field === "booksStudied") {
+      const list = [...(next.booksStudied ?? [])];
+      if (!list.some((b) => b.bookId === link.ref.bookId || normName(b.title) === normName(link.ref.title))) list.push({ ...link.ref });
+      next.booksStudied = list;
+    } else if (link.field === "mocksAttempted") {
+      const list = [...(next.mocksAttempted ?? [])];
+      if (!list.some((m) => m.mockId === link.ref.mockId || normName(m.name) === normName(link.ref.name))) list.push({ ...link.ref });
+      next.mocksAttempted = list;
+    } else {
+      const list = [...(next.currentAffairs ?? [])];
+      if (!list.some((c) => c.caId === link.ref.caId || normName(c.title) === normName(link.ref.title))) list.push({ ...link.ref });
+      next.currentAffairs = list;
+    }
+  }
   return next;
 }
 
@@ -127,6 +159,8 @@ export function applyLifeParams(draft: LifeDraft, p: LifeDayParams): LifeDraft {
     if (p.night.hoursMinutes !== null) next.numbers.sleepHours = asString(p.night.hoursMinutes / 60);
     if (p.night.quality !== null) next.sleepQuality = p.night.quality;
   }
+  // Phase 03: the day's note, as the reconciliation worked it out (what was there, and the new words).
+  if (p.note !== undefined) next.note = p.note;
   return next;
 }
 

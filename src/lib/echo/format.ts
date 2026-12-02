@@ -46,6 +46,11 @@ export function formatValue(v: Value | null): string {
         .filter(Boolean)
         .join(", ") || "no times";
     case "text":
-      return `${v.length} characters`;
+      // Diary text is never shown (it has no `text`); the journal's own words are.
+      return v.text !== undefined ? `“${v.text}”` : `${v.length} characters`;
+    case "list":
+      return v.items.length ? v.items.map((i) => `“${i}”`).join(", ") : "nothing";
+    case "record":
+      return [v.label, ...v.fields.map((f) => `${f.label}: ${f.value}`)].join("; ");
   }
 }

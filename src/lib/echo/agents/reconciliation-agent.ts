@@ -11,6 +11,9 @@ import { fieldById } from "../registry";
 import type { ActionParams, ActionType, CanonicalUnit, ClarificationOption, EchoRequest, IntentMode, MappedChange, Value } from "../types";
 import { blankItem, type VirtualState, type WorkItem } from "./work";
 import { isManualGoal, takesManualCheckin } from "../context";
+import { handlerOf } from "../modules";
+import { shownText } from "../modules/kit";
+import type { BookRead, CARef, JournalEntry, MockRef } from "@/lib/types";
 
 /* ════════════════════════════════════════════════════════════════
    THE RECONCILIATION AGENT
@@ -491,11 +494,166 @@ export function reconcile(change: MappedChange, virtual: VirtualState, request: 
       item.scopes = [`diary:${entryId}`];
       item.proposed = { kind: "text", length: text.length, digest };
       if (blocked || !text) return item;
-      item.params = { action: "diary.entry.create", entryId, date, content: text };
+      // A title the person gave ("titled A Productive Day") is kept with the entry, as the diary's editor keeps one.
+      item.params = { action: "diary.entry.create", entryId, date, content: text, ...(t.title ? { title: t.title } : {}) };
       return item;
+    }
+
+    /* ── Phase 03 ─────────────────────────────────────────── */
+
+    case "journal.text": {
+      item.action = ACTION_OF.journal;
+      item.operation = "append";
+      if (!date) return item;
+      item.recordKey = item.writeGroup = `journal:${date}`;
+      item.scopes = [`journal:${date}|${t.field}`];
+      const draft = virtual.journalDay(date);
+      const values = t.values.map((v) => v.trim()).filter(Boolean);
+      if (blocked || !values.length) return item;
+      if (values.some((v) => v.length > JOURNAL_TEXT_MAX)) {
+        item.state = "invalid";
+        item.reasons.push("text_too_long");
+        return item;
+      }
+      item.operation = draft ? "append" : "create";
+      if (t.field === "highlights" || t.field === "reflection") {
+        const before = (draft?.[t.field] ?? "").trim();
+        const text = values.join(" ");
+        item.existing = before ? shownText(before) : null;
+        if (before.split(/\n+/).some((line) => line.trim() === text)) {
+          item.state = "noop";
+          item.reasons.push("already_recorded");
+          item.proposed = item.existing;
+          return item;
+        }
+        const after = before ? `${before}\n${text}` : text;
+        if (after.length > JOURNAL_TEXT_MAX) {
+          item.state = "invalid";
+          item.reasons.push("text_too_long");
+          return item;
+        }
+        if (before) item.warnings.push("appends_to_existing_text");
+        item.proposed = shownText(after);
+        item.params = { action: "journal.day.apply", date, text: { field: t.field, values: [text] } };
+        return item;
+      }
+      const list = ((draft?.[t.field] as string[] | undefined) ?? []).filter((x) => typeof x === "string");
+      const have = new Set(list.map((x) => (t.field === "tags" ? x.trim().toLowerCase() : x.trim())));
+      const add: string[] = [];
+      for (const v of values) {
+        const k = t.field === "tags" ? v.toLowerCase() : v;
+        if (!have.has(k)) {
+          have.add(k);
+          add.push(v);
+        }
+      }
+      item.existing = list.length ? { kind: "list", items: list } : null;
+      item.proposed = { kind: "list", items: [...list, ...add] };
+      if (!add.length) {
+        item.state = "noop";
+        item.reasons.push("already_recorded");
+        return item;
+      }
+      item.params = { action: "journal.day.apply", date, text: { field: t.field, values: add } };
+      return item;
+    }
+
+    case "journal.link": {
+      item.action = ACTION_OF.journal;
+      item.operation = "append";
+      if (!date) return item;
+      item.recordKey = item.writeGroup = `journal:${date}`;
+      if (blocked || !t.refId) return item;
+      item.scopes = [`journal:${date}|${t.field}:${t.refId}`];
+      const draft = virtual.journalDay(date);
+      const link = linkRef(t.field, t.refId, ctx.records);
+      if (!link) {
+        item.state = "invalid";
+        item.reasons.push("entity_missing");
+        return item;
+      }
+      const label = link.field === "booksStudied" ? link.ref.title : link.field === "mocksAttempted" ? link.ref.name : link.ref.title;
+      item.proposed = { kind: "ref", id: t.refId, label };
+      if (linkedAlready(draft, link)) {
+        item.state = "noop";
+        item.reasons.push("already_recorded");
+        return item;
+      }
+      item.operation = draft ? "append" : "create";
+      item.params = { action: "journal.day.apply", date, link };
+      return item;
+    }
+
+    case "life.note": {
+      item.action = ACTION_OF.life;
+      item.operation = "append";
+      if (!date) return item;
+      item.recordKey = item.writeGroup = `life:${date}`;
+      item.scopes = [`life:${date}|note`];
+      // The note is part of the day's readings: without them it can't be added to safely.
+      if (!ctx.health) return item;
+      const text = t.text.trim();
+      if (blocked || !text) return item;
+      const draft = virtual.lifeDraft(date);
+      const before = draft.note.trim();
+      item.existing = before ? shownText(before) : null;
+      if (before === text || before.split("; ").includes(text)) {
+        item.state = "noop";
+        item.reasons.push("already_recorded");
+        item.proposed = item.existing;
+        return item;
+      }
+      // The Life Dashboard keeps one line; another note joins it.
+      const after = before ? `${before}; ${text}` : text;
+      item.proposed = shownText(after);
+      if (after.length > LIFE_NOTE_MAX) {
+        item.state = "invalid";
+        item.reasons.push("text_too_long");
+        return item;
+      }
+      if (before) item.warnings.push("appends_to_existing_text");
+      item.operation = virtual.lifeStored(date) ? "append" : "create";
+      item.params = { action: "life.day.apply", date, note: after };
+      return item;
+    }
+
+    case "module": {
+      // Phase 03 modules: each action's own handler (src/lib/echo/modules).
+      const handler = handlerOf(t.action);
+      const out = handler.reconcile(change, t.data as never, virtual, request);
+      if (!out.downstream.length) out.downstream = downstreamOf(change.fieldId);
+      return out;
     }
   }
   return item;
+}
+
+/** Longest a journal list item or text may be (the journal's text areas have no limit of their own). */
+const JOURNAL_TEXT_MAX = 2000;
+/** The Life Dashboard keeps a day's note to one line of this length (entryFromDraft). */
+const LIFE_NOTE_MAX = 280;
+
+type JournalLink = NonNullable<Extract<ActionParams, { action: "journal.day.apply" }>["link"]>;
+
+/** A book, mock or current-affairs item as the journal links one to a day. */
+function linkRef(field: "booksStudied" | "mocksAttempted" | "currentAffairs", id: string, records: VirtualState["ctx"]["records"]): JournalLink | null {
+  if (field === "booksStudied") {
+    const b = records.books.find((x) => x.id === id);
+    return b ? { field, ref: { bookId: b.id, title: b.title } satisfies BookRead } : null;
+  }
+  if (field === "mocksAttempted") {
+    const m = records.mocks.find((x) => x.id === id);
+    return m ? { field, ref: { mockId: m.id, name: m.name, score: m.score, max: m.max } satisfies MockRef } : null;
+  }
+  const c = records.currentAffairs.find((x) => x.id === id);
+  return c ? { field, ref: { caId: c.id, title: c.title, ...(c.source ? { source: c.source } : {}) } satisfies CARef } : null;
+}
+
+function linkedAlready(day: JournalEntry | null, link: JournalLink): boolean {
+  if (!day) return false;
+  if (link.field === "booksStudied") return (day.booksStudied ?? []).some((b) => b.bookId === link.ref.bookId || normName(b.title) === normName(link.ref.title));
+  if (link.field === "mocksAttempted") return (day.mocksAttempted ?? []).some((m) => m.mockId === link.ref.mockId || normName(m.name) === normName(link.ref.name));
+  return (day.currentAffairs ?? []).some((c) => c.caId === link.ref.caId || normName(c.title) === normName(link.ref.title));
 }
 
 /** Adds a valid change to the virtual records, so later changes build on it. */
@@ -524,6 +682,10 @@ export function commitToVirtual(item: WorkItem, virtual: VirtualState): void {
       virtual.bookPages.set(p.bookId, p.page);
       break;
     case "diary.entry.create":
+      break;
+    default:
+      // Phase 03 module actions keep their own virtual records.
+      handlerOf(p.action).commit?.(p as never, virtual);
       break;
   }
   virtual.commit(item);

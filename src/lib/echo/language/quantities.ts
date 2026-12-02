@@ -238,13 +238,90 @@ const MERIDIEM: Record<string, "am" | "pm"> = { am: "am", pm: "pm", a: "am", p: 
 const CLOCK_LEADS = new Set(["at", "by", "around", "till", "until", "before", "after"]);
 const CLOCK_TAILS = new Set(["baje", "oclock", "o'clock"]);
 
-/** A clock time starting at `i`: "11:30 pm", "11pm", "at 11:30", "saade gyarah baje", "midnight". */
+/** An hour said in words: one to twelve. */
+function hourWord(w: string): number | null {
+  const n = EN_NUMBERS[w];
+  return n !== undefined && n >= 1 && n <= 12 ? n : null;
+}
+
+/** Minutes said in words after an hour: "thirty", "forty five", "oh five", "fifteen". */
+function minuteWords(tokens: Token[], j: number, end: number): { minutes: number; next: number } | null {
+  const w = norm(tokens, j);
+  if ((w === "oh" || w === "o") && j + 1 < end) {
+    const d = EN_NUMBERS[norm(tokens, j + 1)];
+    if (d !== undefined && d >= 1 && d <= 9) return { minutes: d, next: j + 2 };
+    return null;
+  }
+  const tens = EN_TENS[w];
+  if (tens !== undefined && tens <= 50) {
+    const unit = EN_NUMBERS[norm(tokens, j + 1)];
+    if (unit !== undefined && unit >= 1 && unit <= 9) return { minutes: tens + unit, next: j + 2 };
+    return { minutes: tens, next: j + 1 };
+  }
+  const teen = EN_NUMBERS[w];
+  if (teen !== undefined && teen >= 10 && teen <= 19) return { minutes: teen, next: j + 1 };
+  return null;
+}
+
+/**
+ * A clock time said in English words: "eleven thirty", "six forty five pm",
+ * "half past eleven", "quarter to seven", "eleven o'clock". Without AM/PM it
+ * needs a lead word ("at", "by") or "o'clock", as digits do.
+ */
+function readWordClock(tokens: Token[], i: number, end: number): Quantity | null {
+  const leadBefore = CLOCK_LEADS.has(norm(tokens, i - 1));
+  const w = norm(tokens, i);
+  let hours: number | null = null;
+  let minutes = 0;
+  let j = i;
+  if ((w === "half" || w === "quarter") && norm(tokens, i + 1) === "past" && hourWord(norm(tokens, i + 2)) !== null) {
+    hours = hourWord(norm(tokens, i + 2));
+    minutes = w === "half" ? 30 : 15;
+    j = i + 3;
+  } else if (w === "quarter" && norm(tokens, i + 1) === "to" && hourWord(norm(tokens, i + 2)) !== null) {
+    const h = hourWord(norm(tokens, i + 2)) as number;
+    hours = h === 1 ? 12 : h - 1;
+    minutes = 45;
+    j = i + 3;
+  } else {
+    hours = hourWord(w);
+    if (hours === null) return null;
+    j = i + 1;
+    const mins = minuteWords(tokens, j, end);
+    if (mins) {
+      minutes = mins.minutes;
+      j = mins.next;
+    }
+  }
+  if (hours === null) return null;
+  const mer = MERIDIEM[norm(tokens, j)];
+  const tail = CLOCK_TAILS.has(norm(tokens, j));
+  if (!mer && !tail && !leadBefore) return null;
+  // "at six hours" is not a time; "at eleven thirty" is.
+  if (!mer && !tail && unitAt(tokens, j)) return null;
+  const last = mer || tail ? j + 1 : j;
+  const value = mer ? ((hours % 12) + (mer === "pm" ? 12 : 0)) * 60 + minutes : hours * 60 + minutes;
+  return {
+    kind: "clock",
+    value,
+    unit: "clock",
+    span: span(tokens, i, last),
+    tokens: [i, last],
+    text: tokens.slice(i, last).map((t) => t.raw).join(" "),
+    incremental: false,
+    clock: { hours, minutes, meridiem: mer ?? null, ...(!mer && !tail ? { leadOnly: true } : {}) },
+  };
+}
+
+/** A clock time starting at `i`: "11:30 pm", "11pm", "at 11:30", "saade gyarah baje", "midnight", "eleven thirty". */
 function readClock(tokens: Token[], i: number, end: number): Quantity | null {
   const w = norm(tokens, i);
   if (w === "midnight" || w === "noon") {
     const hours = w === "midnight" ? 0 : 12;
     return { kind: "clock", value: hours * 60, unit: "clock", span: span(tokens, i, i + 1), tokens: [i, i + 1], text: tokens[i].raw, incremental: false, clock: { hours, minutes: 0, meridiem: w === "midnight" ? "am" : "pm" } };
   }
+  const words = readWordClock(tokens, i, end);
+  if (words) return words;
   const leadBefore = CLOCK_LEADS.has(norm(tokens, i - 1));
   let hours: number | null = null;
   let minutes = 0;
@@ -395,6 +472,9 @@ export function readPageNumber(tokens: Token[], from: number, to: number): { pag
     if (norm(tokens, j) === ".") j++;
     const n = digitValue(norm(tokens, j));
     if (n !== null && Number.isInteger(n)) return { page: n, tokens: [i, j + 1] };
+    // "page two hundred and fifty": a page number said in words.
+    const words = n === null ? readEnglish(tokens, j, to) : null;
+    if (words && Number.isInteger(words.value) && !words.fractional) return { page: words.value, tokens: [i, words.next] };
   }
   return null;
 }

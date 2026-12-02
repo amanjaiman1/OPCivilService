@@ -190,14 +190,14 @@ export const ANCHORS: { kind: AnchorKind; phrases: string[][] }[] = [
     kind: "diary",
     phrases: [["dear", "diary"], ["diary", ":"], ["diary", ","], ["write", "in", "my", "diary"], ["note", "in", "my", "diary"], ["add", "to", "my", "diary"], ["in", "my", "diary", ":"], ["meri", "diary", "mein"], ["diary", "mein", "likho"]],
   },
-  { kind: "revision", phrases: [["revised"], ["revise"], ["revising"], ["revision"], ["revisions"], ["dohraya"], ["dohrayi"], ["went", "over"]] },
+  { kind: "revision", phrases: [["revised"], ["revise"], ["revising"], ["revision"], ["revisions"], ["dohraya"], ["dohrayi"], ["went", "over"], ["recalled"]] },
   { kind: "complete", phrases: [["completed"], ["complete"], ["finished"], ["finish"], ["covered"], ["khatam"], ["poora", "kiya"], ["pura", "kiya"], ["done", "with"], ["ticked", "off"], ["checked", "off"]] },
   { kind: "study", phrases: [["studied"], ["study"], ["studying"], ["padha"], ["padhi"], ["padhe"], ["padhai"], ["padhaai"], ["padhunga"], ["padhungi"], ["padhenge"], ["spent"], ["put", "in"], ["worked", "on"]] },
   { kind: "read", phrases: [["read"], ["reading"]] },
   { kind: "run", phrases: [["ran"], ["run"], ["running"], ["jog"], ["jogged"], ["jogging"], ["daud"], ["dauda"], ["daudi"], ["daude"], ["bhaga"], ["bhagi"]] },
   { kind: "walk", phrases: [["walked"], ["walk"], ["walking"], ["tahla"], ["tehla"], ["chala"], ["chali"]] },
   { kind: "water", phrases: [["drank"], ["drink"], ["drinking"], ["water"], ["paani"], ["pani"], ["piya"], ["piye"]] },
-  { kind: "exercise", phrases: [["exercised"], ["exercise"], ["workout"], ["worked", "out"], ["gym"], ["yoga"], ["cycling"], ["cycled"], ["swam"], ["swimming"], ["vyayam"], ["kasrat"]] },
+  { kind: "exercise", phrases: [["exercised"], ["exercise"], ["workout"], ["worked", "out"], ["gym"], ["yoga"], ["cycling"], ["cycled"], ["swam"], ["swimming"], ["vyayam"], ["kasrat"], ["strength", "training"], ["weight", "training"], ["weights"]] },
   { kind: "meditation", phrases: [["meditated"], ["meditate"], ["meditation"], ["meditating"], ["dhyan"], ["dhyaan"]] },
   { kind: "screen", phrases: [["screen", "time"], ["screentime"]] },
   { kind: "weight", phrases: [["weighed"], ["weigh"], ["weight"], ["vajan"], ["wazan"], ["vazan"]] },
@@ -220,6 +220,8 @@ export const LIFE_ANCHORS: AnchorKind[] = ["run", "walk", "water", "exercise", "
 export const EXERCISE_WORDS: Record<string, string> = {
   gym: "Gym", workout: "Gym", yoga: "Yoga", yog: "Yoga", cycling: "Cycling", cycled: "Cycling", swam: "Sports", swimming: "Sports",
   football: "Sports", cricket: "Sports", badminton: "Sports", sports: "Sports",
+  // Strength work is done in a gym or like it: the Life Dashboard's nearest type.
+  strength: "Gym", weights: "Gym",
 };
 
 export const RATING_WORDS: Record<string, "mood" | "energy" | "motivation" | "focus"> = { mood: "mood", energy: "energy", motivation: "motivation", focus: "focus" };

@@ -39,7 +39,7 @@ export const deterministicInterpreter: LanguageInterpreter = {
   },
 };
 
-const ANCHOR_KINDS = new Set<AnchorKind>([...ANCHORS.map((a) => a.kind)]);
+const ANCHOR_KINDS = new Set<AnchorKind>([...ANCHORS.map((a) => a.kind), "capture"]);
 const QUANTITY_KINDS = new Set<QuantityKind>(["duration", "distance", "volume", "pages", "page", "count", "rating", "weight", "clock"]);
 const UNITS = new Set(["minute", "km", "liter", "page", "kg", "rating", "clock", "count"]);
 
@@ -77,6 +77,12 @@ export function validateInterpretation(out: unknown, text: string): string[] {
       if (d.kind === "ambiguous" && !d.candidates.every((x) => isISODate(x))) problems.push(`${at}:date_value`);
     }
     if (c.effectiveDate && c.effectiveDate.kind === "date" && !isISODate(c.effectiveDate.date)) problems.push(`${at}:effective_date`);
+    // A capture's words must be the words said, inside the clause.
+    if (c.capture) {
+      const cap = c.capture;
+      if (!isSpan(cap.span, text.length) || cap.span[0] < c.span[0] || cap.span[1] > c.span[1]) problems.push(`${at}:capture_span`);
+      else if (cap.text && !text.slice(cap.span[0], cap.span[1]).includes(cap.text)) problems.push(`${at}:capture_text_not_in_input`);
+    }
     if (!["past", "present", "future", "unknown"].includes(c.tense)) problems.push(`${at}:tense`);
     if (!Array.isArray(c.tokens) || !Array.isArray(c.markers) || !Array.isArray(c.security)) problems.push(`${at}:shape`);
   });

@@ -14,7 +14,7 @@ import {
   type BuiltInAlias,
 } from "../language/lexicon";
 import type { Clause, EntityCandidate, EntityKind, EntityResolution, MatchTier, Span, Token } from "../types";
-import { boundedDistance, type ComparisonBudget } from "./match";
+import { boundedDistance, ComparisonBudget } from "./match";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — finding the records a clause names
@@ -39,6 +39,25 @@ import { boundedDistance, type ComparisonBudget } from "./match";
 
 export const TIER_RANK: Record<MatchTier, number> = { exact: 0, personal_alias: 1, alias: 2, context: 3, token: 4, fuzzy: 5 };
 export const AMBIGUITY_MARGIN = 0.05;
+/** A word matched as another form of a name's word scores this much below the word itself. */
+export const STEM_PENALTY = 0.04;
+
+/**
+ * Two forms of one word: the shorter whole at the start of the longer
+ * ("walk"/"walking", "read"/"reading"), or at least five first letters
+ * shared and all but the last two of the shorter ("meditation"/"meditate",
+ * "economics"/"economy"). Words under four letters never match this way;
+ * "media"/"meditation" don't (four shared, and "media" isn't a start of
+ * "meditation"), nor "governance"/"government" (six shared of ten).
+ */
+export function sameStem(a: string, b: string): boolean {
+  if (a === b) return true;
+  const short = Math.min(a.length, b.length);
+  if (short < 4 || /\d/.test(a) || /\d/.test(b)) return false;
+  let k = 0;
+  while (k < short && a[k] === b[k]) k++;
+  return k === short || k >= Math.max(5, short - 2);
+}
 
 /** The documented evidence weights the ranking score is built from. */
 export const SCORE_WEIGHTS = {
@@ -53,6 +72,9 @@ export const SCORE_WEIGHTS = {
   fuzzyBase: 0.4,
   fuzzySpan: 0.4,
 } as const;
+
+/** Units inside a record's name ("Meditate 10 min", "Run 5 km"). */
+const AMOUNT_WORDS = new Set(["min", "mins", "minute", "minutes", "hr", "hrs", "hour", "hours", "km", "kms", "litre", "litres", "liter", "liters", "pages", "page", "times", "x"]);
 
 /** Words that never identify a record by themselves. */
 const GENERIC = new Set([
@@ -189,16 +211,29 @@ function matchWords(words: string[], kind: EntityKind, ctx: EchoContext, idx: Ki
   const ident = identifying(words);
   if (!ident.length) return [...out.values()];
 
-  // Token: every identifying word said is in the record's name.
+  // Token: every identifying word said is in the record's name, as is or as a form of it
+  // ("meditation" for "Meditate 10 min", "walking" for "Walk"), the latter a little weaker.
   let pool: IndexedEntity[] | null = null;
+  let stemmed = false;
   for (const w of ident) {
-    const posting = idx.byWord.get(w) ?? [];
+    let posting = idx.byWord.get(w) ?? [];
+    // Only habits and goals are named this way ("my meditation habit", "my reading goal"); a
+    // topic or a book is named by its words, so "judicial" never finds "Judiciary".
+    if (!posting.length && (kind === "habit" || kind === "goal")) {
+      const forms = idx.words.filter((v) => sameStem(w, v));
+      if (forms.length) {
+        posting = [...new Set(forms.flatMap((v) => idx.byWord.get(v) ?? []))];
+        stemmed = true;
+      }
+    }
     pool = pool ? pool.filter((e) => posting.includes(e)) : [...posting];
     if (!pool.length) break;
   }
   for (const e of pool ?? []) {
-    const share = Math.min(1, ident.length / Math.max(1, identifying(e.content).length || e.content.length));
-    add({ entity: e, tier: "token", score: SCORE_WEIGHTS.tokenBase + SCORE_WEIGHTS.tokenSpan * share, evidence: [`words:${ident.join("+")}`] });
+    // A name's amounts ("Meditate 10 min") don't name it: the share is of its other words.
+    const named = identifying(e.content).filter((w) => !/^\d+$/.test(w) && !AMOUNT_WORDS.has(w));
+    const share = Math.min(1, ident.length / Math.max(1, named.length || identifying(e.content).length || e.content.length));
+    add({ entity: e, tier: "token", score: SCORE_WEIGHTS.tokenBase + SCORE_WEIGHTS.tokenSpan * share - (stemmed ? STEM_PENALTY : 0), evidence: [`words:${ident.join("+")}`, ...(stemmed ? ["word_form"] : [])] });
   }
   if (out.size || ident.length > 3) return [...out.values()];
 
@@ -303,6 +338,15 @@ export function rank(hits: EntityCandidate[]): EntityCandidate[] {
   return [...hits]
     .sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier] || b.score - a.score || a.label.localeCompare(b.label) || a.id.localeCompare(b.id))
     .slice(0, ECHO_LIMITS.maxCandidates);
+}
+
+/**
+ * Candidates for a phrase among records that aren't in the account
+ * context's indexes (every goal, whatever its status), by the same tiers
+ * as `findMentions` but without fuzzy spelling.
+ */
+export function matchAmong(words: string[], kind: EntityKind, entities: IndexedEntity[], ctx: EchoContext): EntityCandidate[] {
+  return rank(matchWords(words, kind, ctx, kindIndex(entities), new ComparisonBudget(0)).map(candidateOf));
 }
 
 /**

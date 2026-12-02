@@ -4,6 +4,7 @@ import { ComparisonBudget } from "../entities/match";
 import { findMentions, skipSet, TIER_RANK } from "../entities/resolve";
 import { readPageNumber } from "../language/quantities";
 import { PLAN_ITEM_WORDS, RATING_WORDS } from "../language/lexicon";
+import { classifyNegatedHabit, classifyPhase03 } from "./intent-phase03";
 import type { AnchorKind, Clause, ClauseIntent, EntityKind, IntentCategory, IntentKind, IntentMode, MatchTier, ModuleId, ReasonCode } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
@@ -161,6 +162,7 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
   // Nothing in it is read as a request or an instruction: it is stored as
   // text and never interpreted, so it is checked before the refusals.
   if (clause.anchor?.kind === "diary") return intent(clause, "diary.write", "append", ["explicit_diary_request"]);
+  if (clause.capture?.kind === "create.diary") return intent(clause, "diary.write", "append", ["explicit_diary_request", "capture:create.diary"]);
 
   // ── refusals ────────────────────────────────────────────────
   if (clause.security.includes("embedded_instruction") || clause.security.includes("markup")) return refuse(clause, null, "embedded_instruction_ignored", ["security:embedded_instruction"]);
@@ -169,13 +171,21 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
   const changing = has("complete") || has("correction") || has("habit") || has("goal") || has("milestone") || has("link") || words.has("mark");
   if (clause.security.includes("bulk_request") && changing) return refuse(clause, null, "bulk_operation_unsupported", ["security:bulk_request"]);
   if (clause.question) return nothing(clause, "question_not_a_record", ["question"]);
+  // "I didn't complete my meditation habit yesterday" corrects a check-in; every other denial records nothing.
+  const correction = classifyNegatedHabit(clause);
+  if (correction) return correction;
   if (clause.negated) return nothing(clause, "negated_statement", ["negation"]);
+
+  // ── Phase 03: dictated words and commands ───────────────────
+  const phase03 = classifyPhase03(clause, ctx);
+  if (phase03) return phase03;
+  if (has("mock") && ![...words].some((w) => PLAN_ITEM_WORDS.has(w))) return intent(clause, "mock.record", "set", ev("mock_record"));
 
   for (const k of kinds) {
     const other = UNSUPPORTED_MODULES[k];
-    if (other) return refuse(clause, other, "module_unsupported_in_phase", ev());
+    if (other) return refuse(clause, other, "operation_unsupported_in_phase", ev());
   }
-  if (has("link")) return refuse(clause, "goals", "operation_unsupported_in_phase", ev());
+  if (has("link")) return refuse(clause, null, "operation_unsupported_in_phase", ev());
 
   // ── a correction: a new amount, or another subject ──────────
   if (has("correction")) {
@@ -191,7 +201,11 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
   // ── completing something ────────────────────────────────────
   if (has("complete")) {
     const named = namedKinds(clause, ctx, ["habit", "book", "topic"]);
+    // "Completed the second milestone of my answer writing goal": the goal's name is also a habit's; the milestone decides.
+    if (has("milestone") && !clause.anchors.some((a) => a.kind === "habit" && !a.named)) return intent(clause, "goal.milestone", "mark", ev("completed_milestone"));
     if (has("habit") || named.strongly("habit")) return intent(clause, "habit.check", "mark", ev("completed_habit"));
+    // "Mark reading the newspaper completed": a habit named by its words, and nothing else named.
+    if (named.has("habit") && !named.has("book") && !named.has("topic") && !has("study") && !hasQ("duration") && !hasQ("pages")) return intent(clause, "habit.check", "mark", ev("completed_habit_by_words"));
     if (has("milestone")) return intent(clause, "goal.milestone", "mark", ev("completed_milestone"));
     if (has("goal")) {
       if (hasQ("count")) return intent(clause, "goal.progress", modeOf(clause, "add"), ev("goal_amount"));
@@ -199,7 +213,9 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
     }
     if ([...words].some((w) => PLAN_ITEM_WORDS.has(w)) || clause.markers.includes("week:this")) return intent(clause, "roadmap.complete", "mark", ev("plan_item_words"));
     const reading = has("read") || hasQ("pages") || pageOf(clause) !== null;
-    if (reading || (named.strongly("book") && !named.strongly("topic"))) return intent(clause, "book.progress", hasQ("pages") ? "add" : "set", ev("completed_reading"));
+    // "Mark my NCERT Geography book completed": the word "book" with a book named.
+    const bookWord = words.has("book") && named.has("book") && !named.strongly("topic");
+    if (reading || bookWord || (named.strongly("book") && !named.strongly("topic"))) return intent(clause, "book.progress", hasQ("pages") ? "add" : "set", ev("completed_reading"));
     if (hasQ("duration") && !record) return intent(clause, "study.log", modeOf(clause), ev("duration"));
     if (record && record !== "read" && record !== "study" && record !== "revision") return classifyRecord(clause, ctx, record, undefined, ev());
     return intent(clause, "topic.complete", "mark", ev("completed_topic"));

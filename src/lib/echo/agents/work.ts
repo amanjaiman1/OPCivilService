@@ -1,4 +1,4 @@
-import type { ISODate, JournalEntry, LifeEntry } from "@/lib/types";
+import type { ISODate, JournalEntry, LifeEntry, TopicStatus } from "@/lib/types";
 import type { LifeDraft } from "@/lib/life-entry";
 import type { EchoContext } from "../context";
 import { journalDraftFor, lifeDraftFor } from "../actions/apply";
@@ -83,6 +83,15 @@ export class VirtualState {
   readonly scopes = new Map<string, string[]>();
   /** Records that exist only because this request creates them. */
   readonly createdDays = new Set<string>();
+  /* Phase 03: what this request's earlier valid changes did, so later ones build on them. */
+  readonly topics = new Map<string, { status: TopicStatus; confidence: number }>();
+  readonly createdTopics = new Set<string>();
+  readonly createdRevisions = new Set<string>();
+  readonly createdLinks = new Set<string>();
+  /** Other records created earlier in the request, as `<kind>:<key>` (normalised names, ids). */
+  readonly created = new Set<string>();
+  /** Fields set earlier in the request, as `<recordKey>|<field>` → value. */
+  readonly values = new Map<string, unknown>();
 
   constructor(readonly ctx: EchoContext) {}
 

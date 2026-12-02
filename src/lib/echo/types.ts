@@ -1,4 +1,27 @@
-import type { ISODate } from "@/lib/types";
+import type {
+  Book,
+  BookRead,
+  BookStatus,
+  CACategory,
+  CARef,
+  CurrentAffair,
+  Goal,
+  GoalStatus,
+  HabitSchedule,
+  ISODate,
+  Mistake,
+  MistakeStatus,
+  MockRef,
+  MockTest,
+  PaperCode,
+  PlanItem,
+  PlanItemStatus,
+  PlanPriority,
+  Review,
+  RevisionItem,
+  RoadmapPlan,
+  TopicStatus,
+} from "@/lib/types";
 import type { LifeNumberKey } from "@/lib/life-entry";
 import type { WeeklyTargetIntent } from "@/lib/roadmap";
 import type { CanonicalUnit, DownstreamCode, ModuleId } from "./registry/types";
@@ -149,7 +172,9 @@ export type AnchorKind =
   | "mistake"
   | "currentAffairs"
   | "link"
-  | "read";
+  | "read"
+  /** Phase 03: a command or a dictated text, recognised by language/capture.ts. */
+  | "capture";
 
 export interface ClauseAnchor {
   kind: AnchorKind;
@@ -189,9 +214,59 @@ export interface Clause {
   markers: string[];
   /** Words that look like instructions to software rather than a record. */
   security: SecurityFlag[];
+  /**
+   * Phase 03: a command ("add a book titled …") or dictated text ("my biggest
+   * achievement was …"). Its body is the person's own words: no record,
+   * amount or date is read out of it, and it is stored as said.
+   */
+  capture?: CaptureSpan;
 }
 
 export type SecurityFlag = "account_reference" | "embedded_instruction" | "markup" | "bulk_request";
+
+/** What a capture is for: a field the text goes into, or a record a command creates. */
+export type CaptureKind =
+  | "journal.wins"
+  | "journal.failures"
+  | "journal.lessons"
+  | "journal.highlights"
+  | "journal.reflection"
+  | "journal.tags"
+  | "life.note"
+  | "create.topic"
+  | "create.subject"
+  | "create.book"
+  | "create.currentAffair"
+  | "create.mistake"
+  | "create.habit"
+  | "create.goal"
+  | "create.planItem"
+  | "create.plan"
+  | "create.diary"
+  | "mistake.question"
+  | "mistake.userAnswer"
+  | "mistake.correctAnswer"
+  | "mistake.explanation"
+  | "mistake.source"
+  | "currentAffair.summary"
+  | "currentAffair.source"
+  | "review.answer"
+  | "goal.note"
+  | "plan.notes";
+
+export interface CaptureSpan {
+  kind: CaptureKind;
+  /** The cue's tokens, global indexes [from, to). */
+  cue: [number, number];
+  /** The body's tokens, [from, to); from === to when nothing followed the cue. */
+  body: [number, number];
+  /** The body as said, without a leading "that", colon or comma. */
+  text: string;
+  /** Where the body is in the original text. */
+  span: Span;
+  /** Words the cue itself carried: a plan item's kind, a review question, a goal's category. */
+  detail?: string;
+}
 
 export interface NormalizedInput {
   original: string;
@@ -224,8 +299,56 @@ export type IntentKind =
   | "habit.check"
   | "book.progress"
   | "diary.write"
+  // Phase 03
+  | "journal.text"
+  | "journal.link"
+  | "life.note"
+  | "topic.progress"
+  | "topic.create"
+  | "subject.create"
+  | "revision.add"
+  | "revision.schedule"
+  | "plan.create"
+  | "plan.update"
+  | "planItem.create"
+  | "planItem.update"
+  | "goal.create"
+  | "goal.update"
+  | "goal.link"
+  | "habit.create"
+  | "habit.update"
+  | "habit.correct"
+  | "mock.record"
+  | "mistake.create"
+  | "mistake.update"
+  | "ca.create"
+  | "ca.update"
+  | "book.create"
+  | "book.update"
+  | "review.answer"
+  | "graph.link"
+  | "alias.set"
+  | "record.attribute"
   | "unsupported"
   | "none";
+
+/** Journal fields that take the person's own words. */
+export type JournalTextField = "wins" | "failures" | "lessons" | "highlights" | "reflection" | "tags";
+
+/** Something said about a record created earlier in the same request ("put it under …"). */
+export type AttributeKind =
+  | "category"
+  | "tags"
+  | "bookmark"
+  | "source"
+  | "summary"
+  | "question"
+  | "userAnswer"
+  | "correctAnswer"
+  | "explanation"
+  | "mockSection"
+  | "mockSectionTime"
+  | "mockCounts";
 
 /** How an amount relates to what is already recorded. */
 export type IntentMode = "add" | "set" | "unspecified" | "mark" | "correct" | "append";
@@ -256,11 +379,22 @@ export interface ClauseIntent {
   evidence: string[];
   /** For `unsupported`: the module recognised and why it isn't handled. */
   unsupported?: { module: ModuleId | null; reason: ReasonCode };
+  /** Phase 03: the token ranges a command's parts cover ("x": the record named, "b": a second one…). */
+  slots?: Partial<Record<"x" | "b" | "value" | "date" | "name" | "section", [number, number]>>;
+  /** Phase 03 details the words decided. */
+  textField?: JournalTextField;
+  attribute?: AttributeKind;
+  topicStatus?: TopicStatus;
+  planItemStatus?: PlanItemStatus;
+  priority?: PlanPriority;
+  bookStatus?: BookStatus;
+  goalStatus?: GoalStatus;
+  mistakeStatus?: MistakeStatus;
 }
 
 /* ── entities ──────────────────────────────────────────────── */
 
-export type EntityKind = "subject" | "topic" | "book" | "goal" | "milestone" | "habit" | "plan_item" | "revision_item";
+export type EntityKind = "subject" | "topic" | "book" | "goal" | "milestone" | "habit" | "plan_item" | "revision_item" | "mock" | "mistake" | "current_affair";
 
 /**
  * The strongest kind of evidence behind a match, best first. `context` is a
@@ -284,7 +418,22 @@ export interface EntityCandidate {
   evidence: string[];
 }
 
-export type EntityRole = "subject" | "topic" | "book" | "goal" | "milestone" | "habit" | "plan_item" | "from_subject" | "to_subject";
+export type EntityRole =
+  | "subject"
+  | "topic"
+  | "book"
+  | "goal"
+  | "milestone"
+  | "habit"
+  | "plan_item"
+  | "from_subject"
+  | "to_subject"
+  | "mock"
+  | "mistake"
+  | "current_affair"
+  | "revision_item"
+  | "source_topic"
+  | "target_topic";
 
 export interface EntityResolution {
   role: EntityRole;
@@ -311,7 +460,62 @@ export type ChangeTarget =
   | { kind: "goal.milestone"; goalId: string | null; milestoneId: string | null }
   | { kind: "habit.checkin"; habitId: string | null }
   | { kind: "book.page"; bookId: string | null }
-  | { kind: "diary.entry" };
+  | { kind: "diary.entry"; title?: string }
+  | { kind: "journal.text"; field: JournalTextField; values: string[] }
+  | { kind: "journal.link"; field: "booksStudied" | "mocksAttempted" | "currentAffairs"; refId: string | null }
+  | { kind: "life.note"; text: string }
+  | ModuleTarget;
+
+/* ── Phase 03 module actions ───────────────────────────────── */
+
+/**
+ * The data a module change carries before reconciliation, by action. Ids
+ * are records this account has (or null when not found yet); names and
+ * texts are as said.
+ */
+export interface ModuleData {
+  "topic.progress.set": { subjectId: string | null; topicId: string | null; status: TopicStatus | null; confidence: number | null; start: boolean };
+  "topic.create": { subjectId: string | null; name: string | null };
+  "subject.create": { name: string | null; paper: PaperCode | null };
+  "revision.item.add": { subjectId: string | null; topicId: string | null; name: string | null };
+  "revision.item.reschedule": { itemId: string | null; nextDue: ISODate | null };
+  "roadmap.plan.create": { level: "year" | "month" | "week"; at: ISODate | null; year: number | null; title: string | null; focus: string | null };
+  "roadmap.plan.update": { planId: string | null; focus: string | null; notes: string | null };
+  "roadmap.item.create": { planId: string | null; itemKind: "activity" | "milestone" | "objective"; title: string | null; subjectId: string | null; targetDate: ISODate | null; priority: PlanPriority | null };
+  "roadmap.item.update": { planId: string | null; itemId: string | null; priority: PlanPriority | null; targetDate: ISODate | null; status: PlanItemStatus | null };
+  "goal.create": { title: string | null; category: string | null; horizon: string | null; metric: string | null; target: number | null; unit: string | null; deadline: ISODate | null; subjectId: string | null };
+  "goal.update": { goalId: string | null; target: number | null; unit: string | null; deadline: ISODate | null; status: GoalStatus | null; note: string | null; direction?: "up" | "down" | null };
+  "goal.link.day": { goalId: string | null };
+  "habit.create": { name: string | null; schedule: HabitSchedule | null; category: string | null };
+  "habit.update": { habitId: string | null; name: string | null; schedule: HabitSchedule | null; target: number | null; unit?: CanonicalUnit | null };
+  "habit.correct": { habitId: string | null; done: boolean };
+  "mock.create": { mockId: string | null; name: string | null; type: string | null; typeHint?: "prelims" | null; provider: string | null; score: number | null; max: number | null; correct: number | null; wrong: number | null; attempted: number | null; unattempted: number | null; questions: number | null; negative: number | null; timeTakenMin: number | null; sections: MockSectionDraft[] };
+  "mistake.create": { subjectId: string | null; topic: string | null; category: string | null; question: string | null; userAnswer: string | null; correctAnswer: string | null; explanation: string | null; source: string | null };
+  "mistake.update": { mistakeId: string | null; status: MistakeStatus | null };
+  "currentAffair.create": { title: string | null; summary: string | null; category: CACategory | null; tags: string[]; source: string | null; bookmarked: boolean | null };
+  "currentAffair.update": { caId: string | null; bookmarked: boolean | null; tags: string[]; category: CACategory | null };
+  "book.create": { title: string | null; author: string | null; totalPages: number | null; subjectId: string | null; status: BookStatus | null };
+  "book.update": { bookId: string | null; status: BookStatus | null; rating: number | null };
+  "review.answer.record": { periodType: "Weekly" | "Monthly" | "Yearly"; offset: 0 | -1; key: string | null; text: string | null };
+  "graph.link.create": { source: string | null; target: string | null; relation: string | null };
+  "personal.alias.set": { phrase: string | null; kind: EntityKind | null; recordId: string | null };
+}
+
+export type ModuleAction = keyof ModuleData;
+
+/** One section of a mock, as said: unknown parts are null, never guessed. */
+export interface MockSectionDraft {
+  name: string;
+  questions: number | null;
+  attempted: number | null;
+  correct: number | null;
+  wrong: number | null;
+  timeSpent: number | null;
+  /** Clause the section was said in. */
+  clauseIndex: number;
+}
+
+export type ModuleTarget = { [A in ModuleAction]: { kind: "module"; action: A; data: ModuleData[A] } }[ModuleAction];
 
 /** One field-level change the Field Mapping Agent found in a clause. */
 export interface MappedChange {
@@ -338,6 +542,8 @@ export interface MappedChange {
   clarified: ClarificationChoice[];
   /** Diary text, carried only to the execution parameters; never logged. */
   text?: string;
+  /** Later clauses whose words were folded into this change ("put it under …"). */
+  merged?: { clauseIndex: number; span: Span; text: string; attribute: AttributeKind }[];
 }
 
 /** Something the app will do by itself, worth telling the person, where Echo writes nothing. */
@@ -348,7 +554,14 @@ export interface Notice {
   ref?: { kind: EntityKind; id: string; label: string };
 }
 
-export type NoticeCode = "habit_updates_automatically" | "goal_measures_automatically" | "weekly_target_matches_topic";
+export type NoticeCode =
+  | "habit_updates_automatically"
+  | "goal_measures_automatically"
+  | "weekly_target_matches_topic"
+  /** Phase 03: a clause's words went into a record created earlier in the request. */
+  | "folded_into_earlier_record"
+  /** Phase 03: a goal measured from other records: its target or deadline can change, its figure can't. */
+  | "goal_figure_measured";
 
 /* ── proposals ─────────────────────────────────────────────── */
 
@@ -363,7 +576,8 @@ export type ActionType =
   | "goal.milestone.complete"
   | "habit.checkin.set"
   | "book.progress.set"
-  | "diary.entry.create";
+  | "diary.entry.create"
+  | ModuleAction;
 
 /** What the proposal does to the record it targets. */
 export type RecordOperation = "create" | "increment" | "replace" | "append" | "complete" | "check" | "correct" | "noop";
@@ -376,7 +590,22 @@ export type Value =
   | { kind: "flag"; value: boolean }
   | { kind: "clock"; value: string }
   | { kind: "night"; bedtime: string | null; wakeTime: string | null; hoursMinutes: number | null; quality: number | null }
-  | { kind: "text"; length: number; digest: string };
+  /** Words to keep as said. `text` is shown for journal and record fields; diary text never is. */
+  | { kind: "text"; length: number; digest: string; text?: string }
+  /** Items added to a list ("wins", "tags"), as said. */
+  | { kind: "list"; items: string[] }
+  /** A record a proposal creates or changes, field by field, as the confirmation shows it. */
+  | { kind: "record"; label: string; fields: RecordField[] };
+
+/** One field of a record in a confirmation: what it is called, its value, and where it came from. */
+export interface RecordField {
+  /** Registry field id. */
+  fieldId: string;
+  label: string;
+  value: string;
+  /** "said": from the person's words; "default": the form's own default; "derived": worked out by the app's rules. */
+  origin: "said" | "default" | "derived" | "existing";
+}
 
 export interface Precondition {
   /** e.g. `journal:2026-11-30`, `goal:g1`. */
@@ -389,7 +618,16 @@ export type ClarificationChoice =
   | { kind: "mode"; mode: "add" | "set" }
   | { kind: "entity"; role: EntityRole; id: string }
   | { kind: "date"; date: ISODate }
-  | { kind: "freehand_revision" };
+  | { kind: "freehand_revision" }
+  /**
+   * Phase 03: a value the person picks for something they didn't say, from
+   * the options offered (a paper, a category, a name made from their own
+   * words, the form's default page count), or "create" to make a record
+   * even though a similar one exists.
+   */
+  | { kind: "value"; name: ClarifiedValue; value: string };
+
+export type ClarifiedValue = "name" | "paper" | "category" | "metric" | "pages" | "max" | "type" | "create" | "keep" | "relation" | "questions";
 
 export interface ClarificationOption {
   id: string;
@@ -426,14 +664,51 @@ export type ActionParams =
       topic?: { subjectId: string; topicId: string; name: string };
       revision?: { revisionItemId: string | null; subjectId: string | null; topic: string; recalled: boolean };
       rating?: { key: JournalRatingKey; value: number };
+      /** Phase 03: the person's words added to a list, or appended to a text, of the day. */
+      text?: { field: JournalTextField; values: string[] };
+      /** Phase 03: a book, mock or current-affairs item linked to the day, as the journal links them. */
+      link?: { field: "booksStudied"; ref: BookRead } | { field: "mocksAttempted"; ref: MockRef } | { field: "currentAffairs"; ref: CARef };
     }
-  | { action: "life.day.apply"; date: ISODate; key?: LifeNumberKey; value?: number; exerciseType?: string; night?: { bedtime: string | null; wakeTime: string | null; hoursMinutes: number | null; quality: number | null } }
+  | { action: "life.day.apply"; date: ISODate; key?: LifeNumberKey; value?: number; exerciseType?: string; night?: { bedtime: string | null; wakeTime: string | null; hoursMinutes: number | null; quality: number | null }; note?: string }
   | { action: "roadmap.target.complete"; date: ISODate; intent: WeeklyTargetIntent }
   | { action: "goal.reading.log"; goalId: string; date: ISODate; value: number }
   | { action: "goal.milestone.complete"; goalId: string; milestoneId: string; date: ISODate }
   | { action: "habit.checkin.set"; habitId: string; date: ISODate }
   | { action: "book.progress.set"; bookId: string; page: number }
-  | { action: "diary.entry.create"; entryId: string; date: ISODate; content: string };
+  | { action: "diary.entry.create"; entryId: string; date: ISODate; content: string; title?: string }
+  | ModuleParams;
+
+/** The execution parameters of each Phase 03 action: everything its trusted writer needs, nothing to interpret. */
+export interface ModuleParamsMap {
+  "topic.progress.set": { subjectId: string; topicId: string; status: TopicStatus; confidence?: number; expected: { status: TopicStatus; confidence: number } };
+  "topic.create": { subjectId: string; name: string; topicId: string };
+  "subject.create": { subjectId: string; name: string; paper: PaperCode };
+  "revision.item.add": { item: RevisionItem };
+  "revision.item.reschedule": { itemId: string; nextDue: ISODate; expectedNextDue: ISODate };
+  "roadmap.plan.create": { plan: RoadmapPlan };
+  "roadmap.plan.update": { planId: string; focus?: string; notes?: string; expectedUpdatedAt: string };
+  "roadmap.item.create": { planId: string; item: PlanItem };
+  "roadmap.item.update": { planId: string; itemId: string; priority?: PlanPriority; targetDate?: ISODate; status?: PlanItemStatus; date: ISODate; expected: { status: PlanItemStatus; title: string; priority?: PlanPriority; targetDate?: ISODate } };
+  "goal.create": { goal: Goal };
+  "goal.update": { goalId: string; target?: number; unit?: string; deadline?: ISODate; status?: GoalStatus; note?: { text: string; date: ISODate } };
+  "goal.link.day": { goalId: string; date: ISODate };
+  "habit.create": { name: string; schedule: HabitSchedule; category?: string; createdOn: ISODate };
+  "habit.update": { habitId: string; name?: string; schedule?: HabitSchedule; target?: number };
+  "habit.correct": { habitId: string; date: ISODate; mode: "untick" | "override_missed" };
+  "mock.create": { mock: MockTest };
+  "mistake.create": { mistake: Mistake };
+  "mistake.update": { mistakeId: string; status: MistakeStatus; expectedStatus: MistakeStatus };
+  "currentAffair.create": { item: CurrentAffair };
+  "currentAffair.update": { caId: string; bookmarked?: boolean; addTags?: string[]; category?: CACategory };
+  "book.create": { book: Book };
+  "book.update": { bookId: string; status?: BookStatus; rating?: number };
+  "review.answer.record": { review: Review; key: string; text: string; isNew: boolean };
+  "graph.link.create": { source: string; target: string; relation: string };
+  "personal.alias.set": { phrase: string[]; kind: EntityKind; recordId: string; aliasId: string };
+}
+
+export type ModuleParams = { [A in ModuleAction]: { action: A } & ModuleParamsMap[A] }[ModuleAction];
+export type ParamsOf<A extends ModuleAction> = { action: A } & ModuleParamsMap[A];
 
 export interface ActionProposal {
   protocol: typeof ECHO_ACTION_PROTOCOL;
@@ -508,8 +783,8 @@ export interface EchoResult {
   scope: AccountScope;
   registryVersion: string;
   contextFingerprint: string;
-  /** The day and zone everything was measured against. */
-  reference: { today: ISODate; timeZone: string };
+  /** The day and zone everything was measured against, and the moment ("now") the request was made: an approval is good for a while after it. */
+  reference: { today: ISODate; timeZone: string; now: string };
   /** Which interpreter read the text. */
   interpreter: string;
   input: { original: string; normalized: string };
@@ -592,7 +867,51 @@ export const REASON_CODES = [
   "measured_goal_not_writable",
   "automatic_habit_not_writable",
   "habit_not_active",
+  // Phase 03: what a new record or a change needs, and what already exists
+  "missing_name",
+  "missing_category",
+  "missing_paper",
+  "missing_metric",
+  "missing_pages",
+  "missing_questions",
+  "missing_mock_type",
+  "ambiguous_mock_type",
+  "missing_max_marks",
+  "mains_sections_unsupported",
+  "not_queued_for_revision",
+  "missing_section_counts",
+  "missing_period",
+  "missing_relation_target",
+  "already_exists",
+  "close_match_exists",
+  "no_record_to_attach_to",
+  "no_plan_for_period",
+  "several_plans_for_period",
+  "plan_period_taken",
+  "plan_archived",
+  "score_contradicts_marking",
+  "sections_contradict_total",
+  "counts_contradict_questions",
+  "mock_counts_need_section",
+  "name_taken",
+  "relation_unsupported",
+  "self_link",
+  "link_exists",
+  "deadline_in_past",
+  "target_date_in_past",
+  "device_day_differs",
+  "review_completed",
+  "alias_limit_reached",
+  "alias_target_missing",
+  "not_a_topic",
+  "item_carried_forward",
+  "unsupported_value",
   // execution and verification
+  "invalid_params",
+  "approval_expired",
+  "execution_locked",
+  "concurrent_change",
+  "receipt_unresolved",
   "production_execution_disabled",
   "not_synthetic_account",
   "registry_version_mismatch",
@@ -627,6 +946,23 @@ export const WARNING_CODES = [
   "sleep_long",
   "revision_recorded_as_study_time",
   "transliterated_name",
+  // Phase 03
+  "lowers_topic_status",
+  "lowers_confidence",
+  "lowers_target",
+  "correct_answer_not_given",
+  "form_default_used",
+  "target_date_outside_plan",
+  "reopens_item",
+  "appends_to_existing_text",
+  "existing_review_draft",
+  "relation_defaulted",
+  "rating_not_in_library_form",
+  "subject_not_in_library_form",
+  "connected_habit_override",
+  "unticks_check_in",
+  "text_shortened_whitespace",
+  "date_said_for_scheduling",
 ] as const;
 
 export type WarningCode = (typeof WARNING_CODES)[number];

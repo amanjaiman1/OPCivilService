@@ -1,6 +1,7 @@
-import type { Book, Goal, Habit, ISODate, JournalEntry, LifeEntry, Profile, RevisionItem, RoadmapPlan, Subject } from "@/lib/types";
+import type { Book, CurrentAffair, Goal, Habit, ISODate, JournalEntry, LifeEntry, Mistake, MockTest, Profile, Review, RevisionItem, RoadmapPlan, Subject, TopicLink } from "@/lib/types";
 import { metricDef } from "@/lib/goals";
 import { isAutomatic } from "@/lib/habit-engine";
+import { normName } from "@/lib/topics";
 import { REGISTRY_VERSION } from "../registry";
 import { hashValue } from "../hash";
 import { STOP_WORDS } from "../language/lexicon";
@@ -24,7 +25,8 @@ import type { PersonalAlias } from "../personalization";
 export interface EchoSnapshot {
   /** The account these records were read from. Must equal the request's scope. */
   accountId: string;
-  profile?: Partial<Pick<Profile, "timezone" | "weekStart" | "timeFormat" | "lifeFields">>;
+  /** Preferences read to interpret what was said, and Echo's own data for the account (its personal words and receipts). */
+  profile?: Partial<Pick<Profile, "timezone" | "weekStart" | "timeFormat" | "lifeFields" | "echo">>;
   subjects: Subject[];
   journal: JournalEntry[];
   revisions: RevisionItem[];
@@ -34,10 +36,21 @@ export interface EchoSnapshot {
   books: Book[];
   /** Read only when the request may read health readings. */
   lifeLog?: LifeEntry[];
+  /* Phase 03: read only when a clause is about them (see `OnDemand`). */
+  mocks?: MockTest[];
+  mistakes?: Mistake[];
+  currentAffairs?: CurrentAffair[];
+  /** Performance Reviews: what the person wrote about a period. Read only for a review clause. */
+  reviews?: Review[];
+  topicLinks?: TopicLink[];
 }
 
 /** The collections a snapshot may carry, and nothing else. */
 const SNAPSHOT_COLLECTIONS = ["subjects", "journal", "revisions", "plans", "goals", "habits", "books"] as const;
+
+/** Collections loaded only when a clause of the request needs them: the context stays bounded. */
+export const ON_DEMAND = ["mocks", "mistakes", "currentAffairs", "reviews", "topicLinks"] as const;
+export type OnDemand = (typeof ON_DEMAND)[number];
 
 /** One record Echo can name, with the words its name is matched on. */
 export interface IndexedEntity {
@@ -69,7 +82,14 @@ export interface EchoContext {
     habits: Habit[];
     books: Book[];
     lifeLog: LifeEntry[];
+    mocks: MockTest[];
+    mistakes: Mistake[];
+    currentAffairs: CurrentAffair[];
+    reviews: Review[];
+    topicLinks: TopicLink[];
   }>;
+  /** Which on-demand collections were read for this request. */
+  loaded: ReadonlySet<OnDemand>;
   /** Names that are never split into clauses or read as verbs (multi-word). */
   protectedNames: string[][];
   /** Names that start a clause by themselves: active habits, by their words. */
@@ -120,11 +140,18 @@ function entity(kind: EntityKind, id: string, label: string, names: string[][], 
 
 /* ── the record key scheme ─────────────────────────────────── */
 
+/** Anything shaped like the store or a snapshot: Echo reads records through this, never the store itself. */
+export type RecordSource = Partial<Pick<EchoSnapshot, (typeof SNAPSHOT_COLLECTIONS)[number] | "lifeLog" | OnDemand>> & {
+  profile?: { echo?: { aliases?: { id: string }[] } };
+};
+
+/** The canonical key of a link between two topics: the same either way round. */
+export function linkKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
 /** The record a key names, from any object shaped like the store: a snapshot or the live state. */
-export function recordFor(
-  state: Partial<Pick<EchoSnapshot, (typeof SNAPSHOT_COLLECTIONS)[number] | "lifeLog">>,
-  recordKey: string,
-): unknown | undefined {
+export function recordFor(state: RecordSource, recordKey: string): unknown | undefined {
   const at = recordKey.indexOf(":");
   const kind = recordKey.slice(0, at);
   const id = recordKey.slice(at + 1);
@@ -139,10 +166,29 @@ export function recordFor(
       return state.goals?.find((g) => g.id === id);
     case "habit":
       return state.habits?.find((h) => h.id === id);
+    // A habit a proposal will create: the store makes its id, so until then it is known by its name.
+    case "habit-name":
+      return state.habits?.find((h) => !h.archived && normName(h.name) === id);
     case "book":
       return state.books?.find((b) => b.id === id);
     case "revision":
       return state.revisions?.find((r) => r.id === id);
+    case "subject":
+      return state.subjects?.find((s) => s.id === id);
+    case "mock":
+      return state.mocks?.find((m) => m.id === id);
+    case "mistake":
+      return state.mistakes?.find((m) => m.id === id);
+    case "ca":
+      return state.currentAffairs?.find((c) => c.id === id);
+    case "review":
+      return state.reviews?.find((r) => r.id === id);
+    case "link": {
+      const [a, b] = id.split("|");
+      return state.topicLinks?.find((l) => linkKey(l.source, l.target) === linkKey(a, b));
+    }
+    case "alias":
+      return state.profile?.echo?.aliases?.find((x) => x.id === id);
     default:
       return undefined;
   }
@@ -187,14 +233,32 @@ function habitIndex(habits: readonly Habit[]): IndexedEntity[] {
   return habits.filter((h) => !h.archived).map((h) => entity("habit", h.id, h.name, [nameTokens(h.name)]));
 }
 
+/** Items of every plan that isn't archived. A weekly target's completion still only looks in the day's week. */
 function planItemIndex(plans: readonly RoadmapPlan[]): IndexedEntity[] {
   return plans
-    .filter((p) => p.level === "week" && !p.archivedAt)
+    .filter((p) => !p.archivedAt)
     .flatMap((p) => (p.items ?? []).map((it) => entity("plan_item", it.id, it.title, [nameTokens(it.title)], p.id)));
+}
+
+/** Every goal, whatever its status, for changing a goal's status or target (not its progress). */
+export function allGoalEntities(goals: readonly Goal[]): IndexedEntity[] {
+  return goals.map((g) => entity("goal", g.id, g.title, [nameTokens(g.title)]));
 }
 
 function revisionIndex(revisions: readonly RevisionItem[]): IndexedEntity[] {
   return revisions.map((r) => entity("revision_item", r.id, r.topic, [nameTokens(r.topic)], r.subjectId));
+}
+
+function mockIndex(mocks: readonly MockTest[]): IndexedEntity[] {
+  return mocks.map((m) => entity("mock", m.id, m.name, [nameTokens(m.name)]));
+}
+
+function mistakeIndex(mistakes: readonly Mistake[]): IndexedEntity[] {
+  return mistakes.map((m) => entity("mistake", m.id, m.topic || m.question || m.id, [nameTokens(m.topic), nameTokens(m.question ?? "")], m.subjectId));
+}
+
+function currentAffairIndex(items: readonly CurrentAffair[]): IndexedEntity[] {
+  return items.map((c) => entity("current_affair", c.id, c.title, [nameTokens(c.title)]));
 }
 
 /** Whether a goal's figure is typed by hand (the only goals Echo may write). */
@@ -213,6 +277,8 @@ export interface ContextOptions {
   /** Life Dashboard readings are needed for this request (it names a reading or a night). */
   needsHealth: boolean;
   personal: PersonalAlias[];
+  /** Phase 03: the on-demand collections a clause of the request is about. */
+  needs?: ReadonlySet<OnDemand>;
 }
 
 /**
@@ -223,6 +289,8 @@ export interface ContextOptions {
 export function buildContext(request: EchoRequest, snapshot: EchoSnapshot, options: ContextOptions): EchoContext | ContextRefusal {
   if (!snapshot || snapshot.accountId !== request.scope.accountId) return "scope_mismatch";
   const health = request.permissions.health && options.needsHealth;
+  const loaded = new Set<OnDemand>([...(options.needs ?? [])].filter((k) => ON_DEMAND.includes(k)));
+  const onDemand = <T>(k: OnDemand): T[] => (loaded.has(k) ? arrayOf<T>(snapshot[k]) : EMPTY[k] as unknown as T[]);
   const records = {
     subjects: arrayOf<Subject>(snapshot.subjects),
     journal: arrayOf<JournalEntry>(snapshot.journal),
@@ -232,6 +300,11 @@ export function buildContext(request: EchoRequest, snapshot: EchoSnapshot, optio
     habits: arrayOf<Habit>(snapshot.habits),
     books: arrayOf<Book>(snapshot.books),
     lifeLog: health ? arrayOf<LifeEntry>(snapshot.lifeLog) : ([] as LifeEntry[]),
+    mocks: onDemand<MockTest>("mocks"),
+    mistakes: onDemand<Mistake>("mistakes"),
+    currentAffairs: onDemand<CurrentAffair>("currentAffairs"),
+    reviews: onDemand<Review>("reviews"),
+    topicLinks: onDemand<TopicLink>("topicLinks"),
   };
   // Personal aliases only ever come from this account's own list.
   const personal = options.personal.filter((a) => a.accountId === request.scope.accountId);
@@ -245,6 +318,9 @@ export function buildContext(request: EchoRequest, snapshot: EchoSnapshot, optio
     habit: () => cachedIndex("habit", records.habits, habitIndex),
     plan_item: () => cachedIndex("plan_item", records.plans, planItemIndex),
     revision_item: () => cachedIndex("revision_item", records.revisions, revisionIndex),
+    mock: () => cachedIndex("mock", records.mocks, mockIndex),
+    mistake: () => cachedIndex("mistake", records.mistakes, mistakeIndex),
+    current_affair: () => cachedIndex("current_affair", records.currentAffairs, currentAffairIndex),
   };
 
   const protectedNames = [
@@ -267,6 +343,11 @@ export function buildContext(request: EchoRequest, snapshot: EchoSnapshot, optio
     habits: records.habits.length,
     books: records.books.length,
     lifeLog: records.lifeLog.length,
+    mocks: records.mocks.length,
+    mistakes: records.mistakes.length,
+    currentAffairs: records.currentAffairs.length,
+    reviews: records.reviews.length,
+    topicLinks: records.topicLinks.length,
     diary: 0,
   };
 
@@ -275,7 +356,12 @@ export function buildContext(request: EchoRequest, snapshot: EchoSnapshot, optio
     registryVersion: REGISTRY_VERSION,
     health,
     collections: Object.fromEntries(
-      [...SNAPSHOT_COLLECTIONS.map((k) => [k, collectionHash(records[k])] as const), ["lifeLog", health ? collectionHash(records.lifeLog) : "not-read"] as const],
+      [
+        ...SNAPSHOT_COLLECTIONS.map((k) => [k, collectionHash(records[k])] as const),
+        ["lifeLog", health ? collectionHash(records.lifeLog) : "not-read"] as const,
+        // Phase 03 collections join the fingerprint only when read, so older batch ids are unchanged.
+        ...ON_DEMAND.filter((k) => loaded.has(k)).map((k) => [k, collectionHash(records[k])] as const),
+      ],
     ),
     personal: hashValue(personal.map((a) => [a.phrase, a.kind, a.recordId])),
   });
@@ -299,12 +385,48 @@ export function buildContext(request: EchoRequest, snapshot: EchoSnapshot, optio
     personal,
     fingerprint: (key) => {
       if (key.startsWith("life:") && !health) return "not-read";
+      const need = KEY_COLLECTION[key.slice(0, key.indexOf(":"))];
+      if (need && !loaded.has(need)) return "not-read";
       return fingerprintOf(records, key);
     },
     contextFingerprint,
     reads,
+    loaded,
   };
 }
+
+/**
+ * A snapshot of an account's records as the store holds them: the
+ * collections Echo reads, the preferences it interprets with and its own
+ * data. Nothing else is copied (no diary, files, coach or settings), so a
+ * host can't hand Echo more than it is allowed to see.
+ */
+export function snapshotFromStore(state: Partial<Pick<EchoSnapshot, (typeof SNAPSHOT_COLLECTIONS)[number] | "lifeLog" | OnDemand>> & { profile?: Partial<Profile> }, accountId: string): EchoSnapshot {
+  const p = state.profile ?? {};
+  return {
+    accountId,
+    profile: { timezone: p.timezone, weekStart: p.weekStart, timeFormat: p.timeFormat, lifeFields: p.lifeFields, ...(p.echo ? { echo: p.echo } : {}) },
+    subjects: arrayOf<Subject>(state.subjects),
+    journal: arrayOf<JournalEntry>(state.journal),
+    revisions: arrayOf<RevisionItem>(state.revisions),
+    plans: arrayOf<RoadmapPlan>(state.plans),
+    goals: arrayOf<Goal>(state.goals),
+    habits: arrayOf<Habit>(state.habits),
+    books: arrayOf<Book>(state.books),
+    lifeLog: arrayOf<LifeEntry>(state.lifeLog),
+    mocks: arrayOf<MockTest>(state.mocks),
+    mistakes: arrayOf<Mistake>(state.mistakes),
+    currentAffairs: arrayOf<CurrentAffair>(state.currentAffairs),
+    reviews: arrayOf<Review>(state.reviews),
+    topicLinks: arrayOf<TopicLink>(state.topicLinks),
+  };
+}
+
+/** Record keys whose records are in an on-demand collection. */
+const KEY_COLLECTION: Partial<Record<string, OnDemand>> = { mock: "mocks", mistake: "mistakes", ca: "currentAffairs", review: "reviews", link: "topicLinks" };
+
+/** One shared empty array per collection, so the indexes' caches stay stable while a collection isn't read. */
+const EMPTY: Record<OnDemand, readonly never[]> = { mocks: [], mistakes: [], currentAffairs: [], reviews: [], topicLinks: [] };
 
 function arrayOf<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : [];

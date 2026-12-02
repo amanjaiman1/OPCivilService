@@ -19,6 +19,8 @@ import {
 import { readQuantities } from "./quantities";
 import { readTense } from "./tense";
 import { containsPhrase, longestPhraseAt, normalizedText, tokenize } from "./tokens";
+import { capturedMask, findCaptures } from "./capture";
+import type { CaptureSpan } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — clauses
@@ -49,7 +51,7 @@ export interface SegmentOptions {
 /** Anchors that describe what another record is for ("...for my Economy goal"); they never start a clause after another. */
 const SECONDARY: AnchorKind[] = ["goal", "milestone"];
 /** Anchors that may repeat inside one record: "drank two litres of water", "slept... sleep". */
-const MERGES: AnchorKind[] = ["water", "study", "sleep", "wake", "run", "walk", "exercise", "meditation", "revision", "complete", "read", "diary", "correction"];
+const MERGES: AnchorKind[] = ["water", "study", "sleep", "wake", "run", "walk", "exercise", "meditation", "revision", "complete", "read", "diary", "correction", "mock"];
 /**
  * Anchors that say what is done to the record named after them: "change my
  * Polity study time", "delete my study entry", "completed my meditation
@@ -64,6 +66,10 @@ const NOUN_ANCHORS = new Set([
   "energy", "motivation", "focus", "revision", "revisions", "study", "padhai", "padhaai", "run", "walk", "diary", "goal", "goals",
 ]);
 const SENTENCE = new Set([".", "!", "?", ";", "।", "॥"]);
+/** Verbs that put the completion word after the record: "mark X completed", "get X done". */
+const MARK_VERBS = new Set(["mark", "set", "make", "get", "got", "have", "had", "tick", "check"]);
+/** Words that may follow a trailing completion and still belong to it. */
+const TRAILING_OK = new Set(["today", "yesterday", "now", "already", "too", "also", "last", "night", "this", "morning", "evening", "aaj", "kal", "as", "please"]);
 const CONJUNCTIONS = new Set(["and", "aur", "then", "phir", "also", "plus", "&", "but"]);
 const LEADING_PRONOUNS = new Set(["i", "maine", "main", "mai", "ive", "i've", "id", "also", "then", "phir"]);
 
@@ -84,10 +90,21 @@ function protectedMask(tokens: Token[], names: string[][]): boolean[] {
   return mask;
 }
 
-function findAnchors(tokens: Token[], isProtected: boolean[], inQuantity: boolean[], named: SegmentOptions["anchorNames"] = []): Anchor[] {
+function findAnchors(tokens: Token[], isProtected: boolean[], inQuantity: boolean[], named: SegmentOptions["anchorNames"] = [], captures: CaptureSpan[] = [], inCapture: boolean[] = []): Anchor[] {
   const out: Anchor[] = [];
   let i = 0;
   while (i < tokens.length) {
+    // A capture is one record: its cue is its anchor, and nothing inside it is one.
+    const capture = captures.find((c) => c.cue[0] === i);
+    if (capture) {
+      out.push({ kind: "capture", start: i, length: capture.cue[1] - capture.cue[0] });
+      i = Math.max(capture.cue[1], capture.body[1]);
+      continue;
+    }
+    if (inCapture[i]) {
+      i++;
+      continue;
+    }
     // A record's own name, matched before the protection that hides its words.
     let byName: Anchor | null = null;
     for (const n of named) {
@@ -107,12 +124,23 @@ function findAnchors(tokens: Token[], isProtected: boolean[], inQuantity: boolea
       const len = longestPhraseAt(tokens, i, a.phrases);
       if (len && (!best || len > best.length)) best = { kind: a.kind, start: i, length: len };
     }
+    // "sixteen correct", "65 correct answers": a count of right answers, not a correction.
+    if (best?.kind === "correction" && tokens[i].norm === "correct" && (countBefore(tokens, i) || ANSWER_WORDS.has(tokens[i + 1]?.norm ?? ""))) best = null;
     if (best) {
       out.push(best);
       i += best.length;
     } else i++;
   }
   return out;
+}
+
+const ANSWER_WORDS = new Set(["answer", "answers", "question", "questions", "ones", "option", "options", "attempts", "responses"]);
+
+/** Whether the token before `i` is a number, in digits or words ("sixteen correct"). */
+function countBefore(tokens: Token[], i: number): boolean {
+  const p = tokens[i - 1];
+  if (!p) return false;
+  return p.kind === "number" || EN_NUMBERS[p.norm] !== undefined || HI_NUMBERS[p.norm] !== undefined || /^(twenty|thirty|forty|fourty|fifty|sixty|seventy|eighty|ninety|hundred)$/.test(p.norm);
 }
 
 function tenseOf(tokens: Token[]): Tense {
@@ -182,14 +210,16 @@ function isNounAnchor(tokens: Token[], a: Anchor): boolean {
 }
 
 /** Cut points: indexes where a new clause starts. */
-function cutPoints(tokens: Token[], anchors: Anchor[], inQuantity: boolean[]): number[] {
+function cutPoints(tokens: Token[], anchors: Anchor[], inQuantity: boolean[], inCapture: boolean[] = []): number[] {
   const cuts = new Set<number>([0]);
   // Diary writing is the person's own words to the end: no record is read out of it.
   const diary = anchors.find((a) => a.kind === "diary");
   const diaryStart = diary ? diary.start : tokens.length;
-  // Sentence ends and commas always cut (a comma inside an amount, "1 hour, 30 minutes", doesn't).
+  // Sentence ends and commas always cut (a comma inside an amount, "1 hour, 30 minutes", doesn't;
+  // nor does one inside a person's own words).
   for (const t of tokens) {
     if (t.i >= diaryStart) break;
+    if (inCapture[t.i]) continue;
     if (SENTENCE.has(t.norm) || (t.norm === "," && !inQuantity[t.i])) cuts.add(t.i + 1);
   }
   if (diary) {
@@ -209,6 +239,18 @@ function cutPoints(tokens: Token[], anchors: Anchor[], inQuantity: boolean[]): n
     for (let k = from.start + from.length; k < to.start; k++) if (inQuantity[k] || tokens[k].kind === "number") return true;
     return false;
   };
+  // "Mark the second milestone of my Economy goal completed": a completion said last, after the record it completes.
+  const trailingCompletion = (a: Anchor) => {
+    if (a.kind !== "complete") return false;
+    const start = pieceOf(a.start);
+    if (!MARK_VERBS.has(tokens[start]?.norm ?? "")) return false;
+    for (let k = a.start + a.length; k < tokens.length; k++) {
+      if (cuts.has(k) && k > a.start) break;
+      if (tokens[k].kind === "punct") continue;
+      if (!TRAILING_OK.has(tokens[k].norm)) return false;
+    }
+    return true;
+  };
   let prev: Anchor | null = null;
   for (const a of anchors) {
     if (a.start >= diaryStart) break;
@@ -216,7 +258,7 @@ function cutPoints(tokens: Token[], anchors: Anchor[], inQuantity: boolean[]): n
       const sameRecord = MERGES.includes(a.kind) && a.kind === prev.kind;
       // "change my Polity study time", "completed my meditation habit": one record.
       const joinsPrefix = PREFIX.includes(prev.kind) && !amountBetween(prev, a) && isNounAnchor(tokens, a);
-      if (joinsPrefix) continue;
+      if (joinsPrefix || trailingCompletion(a)) continue;
       // "woke up" right after "slept" is the same night, but its own clause keeps its time apart.
       if (!SECONDARY.includes(a.kind) && !sameRecord) {
         let cut = a.start;
@@ -255,30 +297,37 @@ const TRIM = new Set([...SENTENCE, ",", "and", "aur", "then", "phir", "also", "&
  */
 export function segment(text: string, options: SegmentOptions): NormalizedInput {
   const tokens = tokenize(text);
-  const quantities = readQuantities(tokens);
+  // Commands and dictated words first: what is inside them is never read as a record.
+  const captures = findCaptures(tokens, text);
+  const inCapture = capturedMask(tokens, captures);
+  const quantities = readQuantities(tokens).filter((q) => !inCapture[q.tokens[0]]);
   const inQuantity = new Array<boolean>(tokens.length).fill(false);
   for (const q of quantities) for (let k = q.tokens[0]; k < q.tokens[1]; k++) inQuantity[k] = true;
   const isProtected = protectedMask(tokens, options.protectedNames);
-  const anchors = findAnchors(tokens, isProtected, inQuantity, options.anchorNames);
+  const anchors = findAnchors(tokens, isProtected, inQuantity, options.anchorNames, captures, inCapture);
   const globalTense = tenseOf(tokens);
 
-  const cuts = cutPoints(tokens, anchors, inQuantity);
+  const cuts = cutPoints(tokens, anchors, inQuantity, inCapture);
   const clauses: Clause[] = [];
   let carried: DateResolution | null = null;
   for (let c = 0; c < cuts.length; c++) {
     let from = cuts[c];
     let to = c + 1 < cuts.length ? cuts[c + 1] : tokens.length;
-    const asked = isQuestion(tokens.slice(from, to));
+    const capture = captures.find((x) => x.cue[0] >= from && x.cue[0] < to);
+    // A capture's own words may end in a question mark; the cue says what it is.
+    const asked = capture ? false : isQuestion(tokens.slice(from, to));
     // Leading and trailing punctuation and "and"s belong to no record. Diary
     // writing keeps its own punctuation to the end.
     while (from < to && (tokens[from].kind === "punct" || TRIM.has(tokens[from].norm))) from++;
-    const diaryHere = anchors.some((a) => a.kind === "diary" && a.start >= from && a.start < to);
+    const diaryHere = anchors.some((a) => a.kind === "diary" && a.start >= from && a.start < to) || capture?.kind === "create.diary";
     while (!diaryHere && to > from && (tokens[to - 1].kind === "punct" || TRIM.has(tokens[to - 1].norm))) to--;
     if (to <= from) continue;
     const slice = tokens.slice(from, to);
+    // Inside a capture's body the words are the person's own: no date, marker or flag is read from them.
+    const outside = capture ? slice.filter((t) => t.i < capture.body[0] || t.i >= capture.body[1]) : slice;
     const ownTense = tenseOf(slice);
     const tense = ownTense === "unknown" ? globalTense : ownTense;
-    const hits = readDates(tokens, from, to, options.reference, tense);
+    const hits = readDates(tokens, from, capture ? Math.max(from, Math.min(to, capture.body[0])) : to, options.reference, tense);
     // "Yesterday, I studied…": a piece that is only a date, cut off by a comma (as recognisers
     // punctuate), is the start of the clause after it rather than a clause of its own.
     if (c + 1 < cuts.length && hits.length === 1 && hits[0].tokens[0] <= from && hits[0].tokens[1] >= to && !hits[0].week && tokens[to]?.norm === ",") {
@@ -299,7 +348,7 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
       effectiveDate = carried;
       dateInherited = true;
     }
-    const markers = markersOf(slice);
+    const markers = markersOf(outside);
     for (const h of hits) {
       if (h.week) markers.push(`week:${h.week}`);
       if (h.lastNight) markers.push("last_night");
@@ -310,6 +359,10 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
       .filter((q) => q.tokens[0] >= from && q.tokens[1] <= to)
       .map((q) => (q.kind === "clock" && q.clock?.leadOnly && !aboutSleep && q.clock.minutes === 0 ? asCount(q) : q));
     const raw = text.slice(tokens[from].start, tokens[to - 1].end);
+    const outsideRaw = capture && outside.length ? outside.map((t) => t.raw).join(" ") : raw;
+    const security = capture ? securityFlags(outside, outsideRaw) : securityFlags(slice, raw);
+    // Markup is refused anywhere but a diary entry, whose words are never shown as markup.
+    if (capture && capture.kind !== "create.diary" && /[<>]/.test(capture.text) && !security.includes("markup")) security.push("markup");
     clauses.push({
       index: clauses.length,
       text: raw,
@@ -322,10 +375,11 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
       effectiveDate,
       dateInherited,
       tense,
-      negated: slice.some((t, k) => NEGATION_WORDS.has(t.norm) && !isProtected[from + k] && !inForgotPhrase(slice, k)),
+      negated: outside.some((t) => NEGATION_WORDS.has(t.norm) && !isProtected[t.i] && !inForgotPhrase(slice, t.i - from)),
       question: asked,
       markers,
-      security: securityFlags(slice, raw),
+      security,
+      ...(capture ? { capture } : {}),
     });
     if (effectiveDate) carried = effectiveDate;
     if (clauses.length > options.maxClauses) break;

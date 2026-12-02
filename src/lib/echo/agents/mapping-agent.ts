@@ -13,6 +13,8 @@ import type {
   Clause,
   ClauseIntent,
   DateResolution,
+  EchoReference,
+  EntityKind,
   EntityResolution,
   EntityRole,
   IntentKind,
@@ -24,6 +26,7 @@ import type {
   ReasonCode,
   WarningCode,
 } from "../types";
+import { mapPhase03, PHASE03_INTENTS } from "../modules/map";
 
 /* ════════════════════════════════════════════════════════════════
    THE FIELD MAPPING AGENT
@@ -44,7 +47,34 @@ export interface MappingInput {
   ctx: EchoContext;
   timeFormat: "12h" | "24h";
   clarifications: Clarification[];
+  /** Phase 03: the text the clause's offsets point into, for keeping words as said. */
+  original?: string;
+  /** Phase 03: the reference time, for reading deadlines and target dates. */
+  reference?: EchoReference;
 }
+
+/** Builds one field-level change for the clause being mapped (see `mapClause`). */
+export type MakeChange = (
+  kind: IntentKind,
+  fieldId: string,
+  target: ChangeTarget,
+  entities: EntityResolution[],
+  amount: Quantity | null,
+  value: number | null,
+  extra?: {
+    mode?: IntentMode;
+    issues?: ReasonCode[];
+    warnings?: WarningCode[];
+    text?: string;
+    night?: boolean;
+    /**
+     * Phase 03: the change isn't about a day (a new book, a goal's deadline,
+     * a plan): it is measured against today, and a date said or carried in
+     * the clause is not its date.
+     */
+    dateless?: boolean;
+  },
+) => MappedChange;
 
 export interface MappingOutput {
   changes: MappedChange[];
@@ -115,11 +145,18 @@ function selectEntity(r: EntityResolution, choices: ClarificationChoice[], ctx: 
   if (!chosen) return r;
   const candidate = r.candidates.find((c) => c.id === chosen.id);
   if (candidate) return { ...r, status: "resolved", selected: { ...candidate, evidence: [...candidate.evidence, "clarified"] }, candidates: r.candidates };
-  const kind = r.role === "from_subject" || r.role === "to_subject" ? "subject" : r.role;
+  const kind = roleKind(r.role);
   const indexed = ctx.entities(kind).find((e) => e.id === chosen.id);
   if (!indexed) return r;
   const c = { kind: indexed.kind, id: indexed.id, label: indexed.label, ...(indexed.parentId ? { parentId: indexed.parentId } : {}), tier: "exact" as const, score: 1, evidence: ["clarified"] };
   return { ...r, status: "resolved", selected: c, candidates: [c, ...r.candidates] };
+}
+
+/** The kind of record a role names. */
+export function roleKind(role: EntityRole): EntityKind {
+  if (role === "from_subject" || role === "to_subject") return "subject";
+  if (role === "source_topic" || role === "target_topic") return "topic";
+  return role;
 }
 
 function entityIssues(rs: EntityResolution[]): { issues: ReasonCode[]; warnings: WarningCode[] } {
@@ -148,22 +185,14 @@ export function mapClause(input: MappingInput): MappingOutput {
   const notices: Notice[] = [];
   if (intent.kind === "none" || intent.kind === "unsupported") return { changes, notices };
 
-  const make = (
-    kind: IntentKind,
-    fieldId: string,
-    target: ChangeTarget,
-    entities: EntityResolution[],
-    amount: Quantity | null,
-    value: number | null,
-    extra: { mode?: IntentMode; issues?: ReasonCode[]; warnings?: WarningCode[]; text?: string; night?: boolean } = {},
-  ): MappedChange => {
+  const make: MakeChange = (kind, fieldId, target, entities, amount, value, extra = {}) => {
     const key = `c${clause.index}.${changes.length}`;
     const choices = clarificationsFor(key, input.clarifications);
     const chosenMode = choices.find((c): c is Extract<ClarificationChoice, { kind: "mode" }> => c.kind === "mode")?.mode;
     const resolved = entities.map((r) => selectEntity(r, choices, ctx));
     const { issues, warnings } = entityIssues(resolved);
     const field = fieldById(fieldId);
-    let date = dateOf(clause, ctx, choices);
+    let date: DateResolution | null = extra.dateless ? { kind: "date", date: ctx.today, evidence: "default_today", span: [clause.span[0], clause.span[0]], text: "" } : dateOf(clause, ctx, choices);
     if (extra.night && target.kind === "life.sleep") date = nightDate(clause, date, ctx, target.bedtime);
     const dateIssues: ReasonCode[] = [];
     if (!date) dateIssues.push("multiple_dates_in_clause");
@@ -187,7 +216,7 @@ export function mapClause(input: MappingInput): MappingOutput {
       value,
       entities: resolved,
       issues: [...new Set([...dateIssues, ...issues, ...hedged, ...(extra.issues ?? [])])],
-      warnings: [...new Set([...warnings, ...(extra.warnings ?? []), ...(clause.dateInherited ? (["date_carried_from_earlier_clause"] as WarningCode[]) : [])])],
+      warnings: [...new Set([...warnings, ...(extra.warnings ?? []), ...(clause.dateInherited && !extra.dateless ? (["date_carried_from_earlier_clause"] as WarningCode[]) : [])])],
       sensitive: field ? field.privacy !== "standard" : false,
       clarified: choices,
       ...(extra.text !== undefined ? { text: extra.text } : {}),
@@ -196,6 +225,12 @@ export function mapClause(input: MappingInput): MappingOutput {
   const push = (c: MappedChange) => changes.push(c);
   const q = clause.quantities;
   const of = (kind: Quantity["kind"]) => q.filter((x) => x.kind === kind);
+
+  // Phase 03 commands and dictated words have their own mapping (modules/map.ts).
+  if (PHASE03_INTENTS.has(intent.kind) || (intent.kind === "diary.write" && clause.capture?.kind === "create.diary")) {
+    mapPhase03(input, make, push, (n) => notices.push(n));
+    return { changes, notices };
+  }
 
   switch (intent.kind) {
     case "study.log": {
