@@ -2217,9 +2217,10 @@ begin
          snoozed_until = case when snooze then until else snoozed_until end,
          snooze_count = snooze_count + case when snooze then 1 else 0 end,
          watch_later_at = case when p_action = 'watch_later' then coalesce(watch_later_at, t) else watch_later_at end,
-         primary_at = case when p_action = 'primary' then coalesce(primary_at, t) else primary_at end,
-         secondary_at = case when p_action = 'secondary' then coalesce(secondary_at, t) else secondary_at end,
-         post_video_at = case when p_action = 'post_video' then coalesce(post_video_at, t) else post_video_at end,
+         -- A button that also closes (Got it, Remind me later) says which button it was in `slot`.
+         primary_at = case when p_action = 'primary' or p_detail ->> 'slot' = 'primary' then coalesce(primary_at, t) else primary_at end,
+         secondary_at = case when p_action = 'secondary' or p_detail ->> 'slot' = 'secondary' then coalesce(secondary_at, t) else secondary_at end,
+         post_video_at = case when p_action = 'post_video' or p_detail ->> 'slot' = 'post_video' then coalesce(post_video_at, t) else post_video_at end,
          completed_at = case when p_action = 'completed' then coalesce(completed_at, t) else completed_at end,
          video_requested_at = case when p_action = 'video_requested' then coalesce(video_requested_at, t) else video_requested_at end,
          video_started_at = case when p_action = 'video_started' then coalesce(video_started_at, t) else video_started_at end,
