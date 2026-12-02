@@ -4,8 +4,9 @@
  * account, synthetic data, held in the tab's memory only): intention-first
  * goal and habit creation, templates, one-question clarifications, custom
  * and completion-only goals, checklists, optional personal completion, the
- * "how often?" question, keyboard use, phone widths, reduced motion, and
- * that nothing the demo creates reaches this browser's storage.
+ * "how often?" question, keyboard use, phone widths, reduced motion, that
+ * the page takes clicks again after each save, and that nothing the demo
+ * creates reaches this browser's storage.
  *
  *     npx playwright install chromium   # once
  *     npm run test:e2e:intent
@@ -75,6 +76,21 @@ try {
     const card = page.getByTestId("goal-card").filter({ hasText: "Study 40 hours this week" });
     await card.waitFor();
     await card.getByText("Updates from Daily Journal").waitFor();
+  });
+
+  await scenario("after a save the page takes clicks again, goal after goal, typed key by key", async () => {
+    // A dialog that faded out but stayed over the page took every click.
+    await page.goto(`${APP}/goals`, { waitUntil: "domcontentloaded" });
+    const add = page.getByRole("button", { name: "New goal" }).first();
+    for (const text of ["Study 12 hours this week", "Watch 20 lectures this month"]) {
+      await add.click({ timeout: 120_000 });
+      const d = page.getByRole("dialog", { name: "Create a goal" });
+      await d.getByLabel("What do you want to achieve?").pressSequentially(text, { delay: 20 });
+      await d.getByRole("button", { name: "Create goal", exact: true }).click();
+      await d.waitFor({ state: "detached", timeout: 3000 });
+      // A trial click fails if anything, seen or not, is over the button.
+      await add.click({ trial: true, timeout: 3000 });
+    }
   });
 
   await scenario("a template fills in a named, editable goal; editing the target renames it", async () => {
@@ -193,6 +209,19 @@ try {
     await d.waitFor({ state: "detached" });
     await page.getByRole("heading", { name: "Study for 6 hours every day" }).waitFor();
     await page.getByText("Updates from Daily Journal · or mark it done yourself").first().waitFor();
+  });
+
+  await scenario("after a save the page takes clicks again, habit after habit, typed key by key", async () => {
+    await page.goto(`${APP}/habits`, { waitUntil: "domcontentloaded" });
+    const add = page.getByRole("button", { name: "Create a habit" }).first();
+    for (const text of ["Read 20 pages every day", "Meditate for 10 minutes every morning"]) {
+      await add.click({ timeout: 120_000 });
+      const d = page.getByRole("dialog", { name: "Build a habit" });
+      await d.getByLabel("What would you like to do consistently?").pressSequentially(text, { delay: 20 });
+      await d.getByRole("button", { name: "Create habit", exact: true }).click();
+      await d.waitFor({ state: "detached", timeout: 3000 });
+      await add.click({ trial: true, timeout: 3000 });
+    }
   });
 
   await scenario("an activity with no natural rhythm asks how often before it saves", async () => {
