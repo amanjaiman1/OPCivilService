@@ -1,0 +1,62 @@
+{
+  "base": "http://127.0.0.1:3201",
+  "runs": 3,
+  "thresholds": {
+    "performance": {
+      "fail": 0.8,
+      "warn": 0.9
+    },
+    "accessibility": {
+      "fail": 0.95,
+      "warn": 1
+    },
+    "best-practices": {
+      "fail": 0.9,
+      "warn": 0.95
+    },
+    "seo": {
+      "fail": 0.95,
+      "warn": 1
+    },
+    "cls": {
+      "fail": 0.1,
+      "warn": 0.05
+    },
+    "lcp": {
+      "fail": 4000,
+      "warn": 2500
+    },
+    "tbt": {
+      "fail": 600,
+      "warn": 200
+    }
+  },
+  "results": [
+    {
+      "url": "http://127.0.0.1:3201/",
+      "runs": 3,
+      "scores": {
+        "performance": 0.93,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcp": 3147.5138,
+      "fcp": 1356.2569,
+      "tbt": 42.5,
+      "cls": 0,
+      "si": 1356.2569,
+      "ttfb": 5.755,
+      "bytes": 410570,
+      "lcpElement": "section.relative > div.relative > div.film-cover > img.object-cover",
+      "lighthouseVersion": "12.8.2"
+    }
+  ],
+  "problems": [
+    {
+      "level": "warn",
+      "url": "http://127.0.0.1:3201/",
+      "message": "LCP 3148 ms (lab)"
+    }
+  ]
+}
