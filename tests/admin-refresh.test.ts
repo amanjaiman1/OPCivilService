@@ -479,13 +479,11 @@ test("a retry before any refresh leaves the last refresh unset", async () => {
 
 test("nothing in the Admin Center reloads the page to refresh it", () => {
   const root = process.cwd();
-  const files = [
-    "src/lib/platform/admin-refresh.ts",
-    "src/lib/platform/client.ts",
-    ...readdirSync(join(root, "src/components/admin")).map((f) => `src/components/admin/${f}`),
-  ];
   const pages = (dir: string): string[] =>
-    readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? pages(`${dir}/${d.name}`) : d.name.endsWith(".tsx") ? [`${dir}/${d.name}`] : []));
+    readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? pages(`${dir}/${d.name}`) : /\.tsx?$/.test(d.name) ? [`${dir}/${d.name}`] : []));
+  // Every file under src/components/admin, including its folders (Data Guardian).
+  const files = ["src/lib/platform/admin-refresh.ts", "src/lib/platform/client.ts", ...pages("src/components/admin")];
+  assert.ok(files.some((f) => f.includes("components/admin/data-guardian/")), "the walk reaches sub-folders");
   for (const file of [...files, ...pages("src/app/(product)/(admin)")]) {
     const src = readFileSync(join(root, file), "utf8");
     assert.doesNotMatch(src, /location\.reload\s*\(|router\.refresh\s*\(/, `${file} reloads the page`);

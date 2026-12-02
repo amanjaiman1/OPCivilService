@@ -57,6 +57,7 @@ function trustedStatus(c: DgConfig) {
     recoveryKeyFingerprint: c.recoveryKeyFingerprint,
     sourceLabel: c.sourceLabel,
     recoveryEnabled: c.recoveryEnabled,
+    massRecoveryEnabled: c.massRecoveryEnabled,
     problems: c.problems,
   };
 }
@@ -278,7 +279,15 @@ export const DATA_GUARDIAN_ROUTES: AdminRoute[] = [
       requireRecoveryEnabled(c);
       requireRecentSignIn(ctx);
       const body = asRecord(ctx.body);
+      // The Mass recovery runner marks its requests; it needs its own switch,
+      // and only restores snapshots that are missing.
+      if (body.batch === true && !c.massRecoveryEnabled) {
+        throw new PlatformError(409, "mass_recovery_disabled", "Mass recovery is switched off on this server (DATA_GUARDIAN_MASS_RECOVERY_ENABLED).");
+      }
       const file = verifiedRecoveryFile(c, body.file);
+      if (body.batch === true && file.plan.operation !== "restore_missing") {
+        throw bad("Mass recovery only restores missing snapshots. Replace existing data one account at a time.");
+      }
       if (body.confirmAccount !== file.plan.accountId) throw bad("Type the account's UUID exactly to confirm the target.", "wrong_account");
       try {
         return await ctx.deps.rpc("platform_admin_dg_execute_recovery", {
@@ -316,6 +325,16 @@ export const DATA_GUARDIAN_ROUTES: AdminRoute[] = [
         p_expected_version: body.expectedVersion,
         p_reason: reason,
       });
+    },
+  },
+  {
+    method: "GET",
+    path: "data-guardian/recovery/by-plan",
+    permission: "recovery.manage",
+    run: (ctx) => {
+      const plan = ctx.query.get("plan") ?? "";
+      if (!isUuid(plan)) throw bad("That isn't a plan id.");
+      return ctx.deps.rpc("platform_admin_dg_recovery_by_plan", { ...actorArgs(ctx), p_plan_id: plan.toLowerCase() });
     },
   },
   {

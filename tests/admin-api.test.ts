@@ -111,6 +111,7 @@ const EXPECTED: Record<string, string> = {
   "POST data-guardian/recovery/prepare": "recovery.manage",
   "POST data-guardian/recovery/:id/execute": "recovery.manage",
   "POST data-guardian/recovery/:id/rollback": "recovery.manage",
+  "GET data-guardian/recovery/by-plan": "recovery.manage",
   "GET data-guardian/recoveries": "recovery.manage",
   "GET data-guardian/config": "recovery.manage",
   "PATCH data-guardian/config": "recovery.manage",

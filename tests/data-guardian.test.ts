@@ -450,3 +450,16 @@ test("the migration keeps recovery Super Admin only and closes every new functio
   assert.match(sql, /revoke all on function %s from public, anon, authenticated/);
   assert.doesNotMatch(sql, /grant [^;]*to (anon|authenticated)/i);
 });
+
+test("the Mass recovery runner needs its own switch and only restores missing snapshots", async () => {
+  const one = fakeDeps({ DATA_GUARDIAN_RECOVERY_ENABLED: "true" });
+  const fresh = jwtWithSignInAge("t-super", 30);
+  let r = await api(one.deps, "POST", `data-guardian/recovery/${ACCOUNT}/execute`, fresh, { file: recoveryFile({ operation: "restore_missing" }), confirmAccount: ACCOUNT, batch: true });
+  assert.equal(r.body.code, "mass_recovery_disabled");
+  const mass = fakeDeps({ DATA_GUARDIAN_RECOVERY_ENABLED: "true", DATA_GUARDIAN_MASS_RECOVERY_ENABLED: "true" });
+  r = await api(mass.deps, "POST", `data-guardian/recovery/${ACCOUNT}/execute`, fresh, { file: recoveryFile(), confirmAccount: ACCOUNT, batch: true });
+  assert.match(r.body.error ?? "", /only restores missing snapshots/);
+  r = await api(mass.deps, "POST", `data-guardian/recovery/${ACCOUNT}/execute`, fresh, { file: recoveryFile({ operation: "restore_missing" }), confirmAccount: ACCOUNT, batch: true });
+  assert.equal(r.status, 200);
+  assert.equal(dgConfig({ DATA_GUARDIAN_MASS_RECOVERY_ENABLED: "true" }).massRecoveryEnabled, false, "mass needs recovery enabled too");
+});

@@ -15,6 +15,8 @@
    DATA_GUARDIAN_SOURCE_LABEL          the production backups' label ("doordie").
    DATA_GUARDIAN_RECOVERY_ENABLED      "true" to allow executing recoveries.
                                        Off by default: previews still work.
+   DATA_GUARDIAN_MASS_RECOVERY_ENABLED "true" to allow the Mass recovery
+                                       batch runner as well. Off by default.
 
    Server only.
    ════════════════════════════════════════════════════════════════ */
@@ -28,6 +30,7 @@ export interface DgConfig {
   recoveryKeyFingerprint: string | null;
   sourceLabel: string;
   recoveryEnabled: boolean;
+  massRecoveryEnabled: boolean;
   problems: string[];
 }
 
@@ -66,6 +69,7 @@ export function dgConfig(env: Record<string, string | undefined> = process.env):
     recoveryKeyFingerprint: recoveryKey ? keyFingerprint(recoveryKey) : null,
     sourceLabel: /^[a-z0-9-]{1,40}$/.test(env.DATA_GUARDIAN_SOURCE_LABEL ?? "") ? (env.DATA_GUARDIAN_SOURCE_LABEL as string) : "doordie",
     recoveryEnabled: env.DATA_GUARDIAN_RECOVERY_ENABLED === "true",
+    massRecoveryEnabled: env.DATA_GUARDIAN_RECOVERY_ENABLED === "true" && env.DATA_GUARDIAN_MASS_RECOVERY_ENABLED === "true",
     problems,
   };
 }

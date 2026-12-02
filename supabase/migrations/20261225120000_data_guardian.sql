@@ -630,8 +630,9 @@ declare
   why text := public.platform_clean(p_reason);
 begin
   perform public.platform_dg_expire();
-  if (select count(*) from public.platform_dg_recoveries r where r.actor = p_actor and r.created_at > now() - interval '1 hour') >= 30 then
-    raise exception 'platform:rate_limited' using detail = 'At most 30 recovery previews an hour.';
+  -- Enough for a mass incident (one preview per account), not for a runaway script.
+  if (select count(*) from public.platform_dg_recoveries r where r.actor = p_actor and r.created_at > now() - interval '1 hour') >= 300 then
+    raise exception 'platform:rate_limited' using detail = 'At most 300 recovery previews an hour.';
   end if;
   if why is null or char_length(why) < 10 then
     raise exception 'platform:invalid' using detail = 'Give a recovery reason of at least 10 characters.';
