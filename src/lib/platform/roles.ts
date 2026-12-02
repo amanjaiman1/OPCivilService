@@ -27,6 +27,11 @@ export const PERMISSIONS = [
   "settings.manage",
   "access.manage",
   "audit.read",
+  /**
+   * Data Guardian: backup monitoring and student-data recovery. Super Admin
+   * only, and no setting widens it (supabase/migrations/*_data_guardian.sql).
+   */
+  "recovery.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -63,7 +68,7 @@ export const ROLE_LABEL: Record<PlatformRole, string> = {
 };
 
 export const ROLE_SUMMARY: Record<PlatformRole, string> = {
-  super_admin: "Everything, including settings, access and the audit log.",
+  super_admin: "Everything, including settings, access, the audit log and Data Guardian recovery.",
   admin: "Users, reviews, feedback, announcements, changelog and figures; the audit log if the setting allows it.",
   moderator: "Reviews (hiding them if the setting allows it), and feedback if the setting allows it.",
 };

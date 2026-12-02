@@ -26,6 +26,13 @@ const STATUS: Record<string, number> = {
   audit_append_only: 409,
   invalid: 400,
   rate_limited: 429,
+  // Data Guardian recovery (supabase/migrations/20261225120000_data_guardian.sql).
+  identity_missing: 409,
+  snapshot_exists: 409,
+  snapshot_missing: 409,
+  safety_copy_failed: 409,
+  verification_failed: 500,
+  rollback_unavailable: 409,
 };
 
 export interface DbError {

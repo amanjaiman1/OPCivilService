@@ -42,6 +42,7 @@ export const ADMIN_RESOURCE_IDS = [
   "settings",
   "access",
   "audit",
+  "data-guardian",
   "role",
 ] as const;
 export type AdminResourceId = (typeof ADMIN_RESOURCE_IDS)[number];
@@ -72,6 +73,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
   { id: "settings", label: "Platform settings", covers: "Reviews, display and the notice", permission: "settings.manage" },
   { id: "access", label: "Admin access", covers: "Who has a role, and every role change", permission: "access.manage" },
   { id: "audit", label: "Audit log", covers: "Every administrative action", permission: "audit.read" },
+  { id: "data-guardian", label: "Data Guardian", covers: "Backup history, health and recovery requests", permission: "recovery.manage" },
   { id: "role", label: "Your role", covers: "What your role lets you open", permission: "admin.access" },
 ];
 
@@ -107,6 +109,8 @@ export function adminResourceOf(path: string): AdminResourceId | null {
       return "access";
     case "audit":
       return "audit";
+    case "data-guardian":
+      return "data-guardian";
     default:
       return null;
   }
