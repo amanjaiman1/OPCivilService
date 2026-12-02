@@ -236,4 +236,12 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "changelog.unpublished": "Changelog entry unpublished",
   "changelog.deleted": "Changelog draft deleted",
   "setting.updated": "Setting changed",
+  "data_guardian.backup_imported": "Backup package verified",
+  "data_guardian.account_inspected": "Recovery facts viewed",
+  "data_guardian.inventory_viewed": "Recovery inventory viewed",
+  "data_guardian.recovery_planned": "Recovery previewed",
+  "data_guardian.recovery_executed": "Student data recovered",
+  "data_guardian.recovery_failed": "Recovery failed",
+  "data_guardian.recovery_rolled_back": "Recovery rolled back",
+  "data_guardian.settings_changed": "Data Guardian settings changed",
 };

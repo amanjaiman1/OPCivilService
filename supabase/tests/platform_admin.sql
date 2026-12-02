@@ -140,7 +140,9 @@ declare
   student uuid := '0d000000-0000-4000-8000-000000000004';
 begin
   -- With the default switches (supabase/tests/platform_trust.sql tries the others).
-  if cardinality(public.platform_permissions('super_admin')) <> 12
+  -- 13 since Data Guardian added recovery.manage (Super Admin only; supabase/tests/data_guardian.sql).
+  if cardinality(public.platform_permissions('super_admin')) <> 13
+     or not ('recovery.manage' = any (public.platform_permissions('super_admin')))
      or 'settings.manage' = any (public.platform_permissions('admin'))
      or 'access.manage' = any (public.platform_permissions('admin'))
      or 'audit.read' = any (public.platform_permissions('admin'))

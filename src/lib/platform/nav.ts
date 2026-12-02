@@ -1,5 +1,6 @@
 import {
   Database,
+  DatabaseBackup,
   History,
   KeyRound,
   LayoutDashboard,
@@ -46,6 +47,7 @@ export const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
       { href: "/admin/settings", label: "Platform settings", icon: SlidersHorizontal, permission: "settings.manage", description: "Reviews, display and notices" },
       { href: "/admin/access", label: "Admin access", icon: KeyRound, permission: "access.manage", description: "Who runs the platform" },
       { href: "/admin/audit", label: "Audit log", icon: History, permission: "audit.read", description: "Every administrative action" },
+      { href: "/admin/data-guardian", label: "Data Guardian", icon: DatabaseBackup, permission: "recovery.manage", description: "Backups, verification and student-data recovery" },
     ],
   },
 ];

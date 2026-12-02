@@ -129,6 +129,9 @@ export function adminAreasFor(path: string): LiveArea[] {
       return ["access"];
     case "audit":
       return ["audit"];
+    case "data-guardian":
+      // Every import, preview, recovery and settings change writes an audit entry.
+      return ["audit", "users"];
     default:
       return [];
   }

@@ -55,6 +55,7 @@ const SAFETY_REASONS: Record<SafetyCopy["reason"], string> = {
   unreadable: "This browser's copy, which couldn't be read",
   foreign: "A copy found under this account that wasn't its own",
   before_cloud_removal: "This device's copy before a change from another device removed much of it",
+  before_restore_file: "This device's data just before you restored from a file",
 };
 
 function when(iso: string): string {
