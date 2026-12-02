@@ -55,7 +55,7 @@ function names(p: ActionProposal): string[] {
   return ids;
 }
 
-function check(expected: ExpectedProposal, p: ActionProposal | undefined, at: number): string[] {
+export function check(expected: ExpectedProposal, p: ActionProposal | undefined, at: number): string[] {
   if (!p) return [`#${at}: missing ${expected.field}`];
   const out: string[] = [];
   if (p.fieldId !== expected.field) out.push(`#${at}: field ${p.fieldId} ≠ ${expected.field}`);
