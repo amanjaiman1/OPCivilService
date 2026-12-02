@@ -13,17 +13,17 @@ const css = `
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f7f6fc; color: #181828; }
+  background: #fff; color: #111; }
 .card { width: 100%; max-width: 440px; padding: 32px; border-radius: 20px; background: #fff;
-  border: 1px solid rgba(24, 24, 40, 0.1); box-shadow: 0 24px 60px -30px rgba(24, 24, 40, 0.35); }
+  border: 1px solid #e5e5e7; box-shadow: 0 24px 60px -30px rgba(17, 17, 17, 0.3); }
 h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.01em; }
-p { margin: 0; font-size: 14px; line-height: 1.6; color: rgba(24, 24, 40, 0.7); }
+p { margin: 0; font-size: 14px; line-height: 1.6; color: rgba(17, 17, 17, 0.7); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
   height: 40px; padding: 0 18px; border-radius: 999px; text-decoration: none; display: inline-flex; align-items: center; }
-.primary { background: #6c5ce7; color: #fff; }
-.ghost { background: transparent; color: inherit; border: 1px solid rgba(24, 24, 40, 0.18); }
-.note { margin-top: 20px; font-size: 12px; color: rgba(24, 24, 40, 0.55); }
+.primary { background: #d62740; color: #fff; }
+.ghost { background: transparent; color: inherit; border: 1px solid rgba(17, 17, 17, 0.18); }
+.note { margin-top: 20px; font-size: 12px; color: rgba(17, 17, 17, 0.62); }
 @media (prefers-color-scheme: dark) {
   body { background: #000; color: #ededed; }
   .card { background: #141416; border-color: rgba(255, 255, 255, 0.1); }
