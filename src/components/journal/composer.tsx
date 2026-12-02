@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { habitContext, habitsMovedOn, movedSummary } from "@/lib/habit-engine";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import { AccomplishedModal } from "@/components/celebrate/accomplished-modal";
 import { toISODate, formatDate, daysBetween } from "@/lib/utils";
 import { JournalFields, commitJournalEntry, prepareJournalEntry, useJournalEditor, type JournalCelebration } from "./journal-editor";
@@ -82,6 +82,7 @@ export function JournalComposer({
       if (!ok) return;
     }
     const entry = prepared.entry;
+    const before = progressBefore();
     try {
       const { celebration: earned } = commitJournalEntry(editor, entry, { previousDate: isEdit ? initial.date : undefined, isEdit });
       if (earned) setCelebration(earned);
@@ -90,11 +91,11 @@ export function JournalComposer({
       return;
     }
 
-    // What the day did for the habits that read the journal and revision.
+    // What the day genuinely moved: goals and habits that read the journal and revision.
     const after = useChronicle.getState();
     toast({
       title: isEdit ? "Entry updated" : `${formatDate(entry.date)} saved`,
-      description: movedSummary(habitsMovedOn(after.habits, habitContext(after, todayISO), entry.date, ["journal", "revision"])),
+      ...progressSince(before, entry.date, todayISO),
     });
 
     onSaved?.(after.journal.find((saved) => saved.date === entry.date) ?? entry);

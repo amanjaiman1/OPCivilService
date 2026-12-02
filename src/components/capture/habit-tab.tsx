@@ -5,10 +5,11 @@ import { useEntryEditOutline } from "@/components/ui/entry-edit-outline";
 import { memo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Check, Flame, ListChecks, Lock, Plus, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, Flame, ListChecks, Plus, Sparkles } from "lucide-react";
 import type { Habit, ISODate } from "@/lib/types";
 import {
   SOURCE_LABEL,
+  habitMetric,
   habitSchedule,
   habitSource,
   isAutomatic,
@@ -16,6 +17,8 @@ import {
   type HabitToday,
   type TodaySummary,
 } from "@/lib/habit-engine";
+import type { HabitSource } from "@/lib/types";
+import { habitCapability } from "@/lib/intent/capabilities";
 import { EmptyState } from "@/components/ui/misc";
 import { RadialProgress } from "@/components/ui/progress";
 import { HabitBar, habitIcon, useTimeFormat } from "@/components/habits/habit-ui";
@@ -36,6 +39,8 @@ export function HabitTab({
   onToggle,
   hasHabits,
   previewing,
+  onRecord,
+  isToday = true,
   outlineEnabled = true,
 }: {
   date: ISODate;
@@ -49,11 +54,17 @@ export function HabitTab({
   hasHabits: boolean;
   /** Unsaved Day Update or Life edits are part of what's shown. */
   previewing: boolean;
+  /** Switch to the tab where a habit's activity is recorded. */
+  onRecord?: (source: Exclude<HabitSource, "manual">) => void;
+  /** The day shown is today, so "Completed today" is the right heading. */
+  isToday?: boolean;
   outlineEnabled?: boolean;
 }) {
   const timeFormat = useTimeFormat();
-  const manual = list.filter((t) => !isAutomatic(t.habit));
-  const connected = list.filter((t) => isAutomatic(t.habit));
+  // Grouped by what to do next, which stays true for any day shown.
+  const ready = list.filter((t) => !t.done && !isAutomatic(t.habit));
+  const updating = list.filter((t) => !t.done && isAutomatic(t.habit));
+  const completed = list.filter((t) => t.done);
   const savedById = new Map(saved.map((h) => [h.id, h] as const));
   const outline = useEntryEditOutline(Object.fromEntries(
     list.map(({ habit }) => [habit.id, [drafts[habit.id]]]),
@@ -64,7 +75,7 @@ export function HabitTab({
       <EmptyState
         icon={<ListChecks className="h-5 w-5" />}
         title="No habits yet"
-        description="Create a habit to check off each day, or connect one to your journal, sleep or revision so it fills in by itself."
+        description="Build a habit like “Study 6 hours every day”. Habits that match what you record check themselves off; the rest you tick here."
         action={
           <Link
             href="/habits?new=1"
@@ -80,7 +91,7 @@ export function HabitTab({
   const row = (t: HabitToday) => {
     const before = savedById.get(t.habit.id);
     const unsaved = t.habit.id in drafts && (before?.log?.[date] === true) !== drafts[t.habit.id];
-    return <HabitRow key={t.habit.id} item={t} date={date} unsaved={unsaved} onToggle={onToggle} timeFormat={timeFormat} outlineClassName={outline(t.habit.id)} />;
+    return <HabitRow key={t.habit.id} item={t} date={date} unsaved={unsaved} onToggle={onToggle} onRecord={onRecord} timeFormat={timeFormat} outlineClassName={outline(t.habit.id)} />;
   };
 
   return (
@@ -102,7 +113,7 @@ export function HabitTab({
           <p className="mt-0.5 text-[0.78rem] text-paper/60">
             {summary.due
               ? summary.pending
-                ? `${summary.pending} still open. Connected habits fill in from what you record.`
+                ? `${summary.pending} still open. Habits that update from your records fill in as you record.`
                 : "Everything due is done."
               : "None of your habits is due on this day. Rest days never break a streak."}
           </p>
@@ -117,25 +128,22 @@ export function HabitTab({
         </Link>
       </div>
 
-      {manual.length > 0 && (
-        <section aria-labelledby="habits-manual" className="px-4 pt-4 sm:px-6">
-          <h2 id="habits-manual" className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-paper/50">
-            Check these off
-          </h2>
-          <div>
-            <ul className="divide-y divide-line">{manual.map(row)}</ul>
-          </div>
-        </section>
-      )}
-      {connected.length > 0 && (
-        <section aria-labelledby="habits-connected" className="px-4 pt-4 sm:px-6">
-          <h2 id="habits-connected" className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-paper/50">
-            Filled in from your records
-          </h2>
-          <div>
-            <ul className="divide-y divide-line">{connected.map(row)}</ul>
-          </div>
-        </section>
+      {[
+        { id: "habits-ready", title: "Ready to check off", items: ready },
+        { id: "habits-updating", title: "Updating from your records", items: updating },
+        { id: "habits-completed", title: isToday ? "Completed today" : `Completed on ${formatDate(date)}`, items: completed },
+      ].map(
+        (g) =>
+          g.items.length > 0 && (
+            <section key={g.id} aria-labelledby={g.id} className="px-4 pt-4 sm:px-6">
+              <h2 id={g.id} className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-paper/50">
+                {g.title}
+              </h2>
+              <div>
+                <ul className="divide-y divide-line">{g.items.map(row)}</ul>
+              </div>
+            </section>
+          ),
       )}
     </div>
   );
@@ -146,6 +154,7 @@ const HabitRow = memo(function HabitRow({
   date,
   unsaved,
   onToggle,
+  onRecord,
   timeFormat,
   outlineClassName,
 }: {
@@ -153,6 +162,7 @@ const HabitRow = memo(function HabitRow({
   date: ISODate;
   unsaved: boolean;
   onToggle: (habitId: string, want: boolean) => void;
+  onRecord?: (source: Exclude<HabitSource, "manual">) => void;
   timeFormat: ReturnType<typeof useTimeFormat>;
   outlineClassName?: string;
 }) {
@@ -168,6 +178,7 @@ const HabitRow = memo(function HabitRow({
   const settled = item.day.via === "override";
   const fromSource = auto && item.day.via === "source" && item.day.done;
   const canToggle = checkable && !settled && (!item.done || checked);
+  const cap = habitCapability(habitMetric(h).id);
 
   return (
     <li className={cn("flex min-w-0 items-center gap-3 py-3", outlineClassName)}>
@@ -193,12 +204,14 @@ const HabitRow = memo(function HabitRow({
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.69rem] text-paper/55">
           <span className="truncate">
             {settled
-              ? "Corrected on My Habits"
+              ? "Corrected for this day"
               : fromSource
-                ? `Done from ${SOURCE_LABEL[source]}`
-                : auto
-                  ? `From ${SOURCE_LABEL[source]}${h.allowManual ? " or your check-in" : ""}`
-                  : "You check this off"}
+                ? `Completed from ${SOURCE_LABEL[source]}`
+                : item.day.via === "manual"
+                  ? "Checked off by you"
+                  : auto
+                    ? `Updates from ${SOURCE_LABEL[source]}${checkable ? " · or mark it done yourself" : ""}`
+                    : "You check it off"}
           </span>
           {item.streak > 1 && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-warning">
@@ -209,12 +222,21 @@ const HabitRow = memo(function HabitRow({
           {unsaved && <span className="shrink-0 font-semibold text-accent">Unsaved</span>}
         </p>
       </div>
+      {auto && !item.done && !settled && onRecord && (
+        <button
+          type="button"
+          onClick={() => onRecord(source as Exclude<HabitSource, "manual">)}
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-[0.74rem] font-semibold text-accent transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+        >
+          {cap.record?.label ?? "Record"}
+        </button>
+      )}
       {canToggle ? (
         <button
           type="button"
           role="checkbox"
           aria-checked={checked}
-          aria-label={checked ? `Untick ${h.name}` : `Mark ${h.name} done`}
+          aria-label={checked ? `Untick ${h.name}` : auto ? `Mark ${h.name} done yourself` : `Mark ${h.name} done`}
           onClick={() => onToggle(h.id, !checked)}
           className={cn(
             "grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45",
@@ -223,14 +245,11 @@ const HabitRow = memo(function HabitRow({
         >
           <Check className="h-5 w-5" strokeWidth={2.6} />
         </button>
-      ) : (
-        <span
-          className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", item.done ? "text-positive" : "text-paper/30")}
-          title={settled ? "Corrected on My Habits" : `Filled in from ${SOURCE_LABEL[source]}`}
-        >
-          {item.done ? <Check className="h-5 w-5" strokeWidth={2.6} aria-label="Done" /> : <Lock className="h-4 w-4" aria-label="Filled in automatically" />}
+      ) : item.done ? (
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-positive" title={settled ? "Corrected on My Habits" : `Completed from ${SOURCE_LABEL[source]}`}>
+          <Check className="h-5 w-5" strokeWidth={2.6} aria-label="Done" />
         </span>
-      )}
+      ) : null}
     </li>
   );
 });

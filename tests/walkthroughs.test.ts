@@ -33,6 +33,7 @@ import {
   revisionOutcomes,
   studyOutcomes,
   weeklyTargetOutcomes,
+  intentGoal,
 } from "@/lib/walkthroughs/outcomes";
 import { merge3 } from "@/lib/sync/merge";
 import { computeGoalProgress, type GoalData } from "@/lib/goals";
@@ -296,12 +297,15 @@ test("Daily Capture's closing recap quotes the goal figures its reveal shows", (
   assert.ok(recap.includes(`from ${before}% to ${after}%`), recap);
 });
 
-test("the goal form's live reading is the goal's measured progress", () => {
+test("the goal form's live reading is the measured progress of the goal it would save", () => {
   const w = demoWorld(TODAY);
-  const goal = w.goals.find((g) => g.id === "demo-g-hours")!;
+  // The walkthrough types "Study 40 hours this week"; the form would save a
+  // one-time weekly study-hours goal of 40, measured over this week.
+  const { goal } = intentGoal(w);
+  assert.deepEqual([goal.metric, goal.target, goal.horizon], ["studyHours", 40, "Weekly"]);
   const p = computeGoalProgress(goal, goalDataOf(w), TODAY);
   const reading = String(finalValues("goals", w)["goal.preview"]);
-  assert.ok(reading.startsWith(`${p.current} ${goal.unit} of ${p.target} — ${p.pct}% of the way`), reading);
+  assert.ok(reading.startsWith(`${p.current} of ${p.target} hours so far this week (${p.pct}%)`), reading);
   // And the reveal that follows says the same.
   assert.ok(goalsOutcomes(w)[0].after.includes(`${p.pct}%`));
 });

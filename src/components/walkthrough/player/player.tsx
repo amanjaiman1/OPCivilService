@@ -364,7 +364,7 @@ function SceneCaption({ scene, caption }: { scene: Scene; caption: string }) {
       {compact && scene.tags && (
         <motion.div {...rise(0.3, 6)} className="mt-2 flex flex-wrap justify-center gap-1.5">
           {scene.tags.map((t) => (
-            <span key={t} className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.66rem] font-semibold text-paper/65 shadow-soft">{t}</span>
+            <span key={t} className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.66rem] font-semibold text-paper/65 shadow-soft">{t === "Automatic" ? "Updates automatically" : t}</span>
           ))}
         </motion.div>
       )}

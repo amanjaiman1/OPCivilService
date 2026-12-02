@@ -142,11 +142,10 @@ export function demoWorld(today: ISODate, weekStart = 1): DemoWorld {
   const goals: Goal[] = [
     {
       id: "demo-g-hours",
-      title: "Study 30 hours this week",
+      title: "Study 40 hours a week",
       horizon: "Weekly",
       metric: "studyHours",
-      target: 30,
-      unit: "hrs",
+      target: 40,
       status: "Active",
       createdOn: d(-21),
       category: "Study",
