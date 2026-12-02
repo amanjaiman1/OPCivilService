@@ -169,7 +169,7 @@ export async function eraseAccountFromDevice(accountId: string): Promise<void> {
    account is deleted or the student discards them (Settings → Data). */
 
 export interface SafetyCopy {
-  reason: "unreadable" | "foreign" | "before_cloud_removal";
+  reason: "unreadable" | "foreign" | "before_cloud_removal" | "before_restore_file";
   at?: string;
   /** The stored entry as it was, for copies that couldn't be read. */
   raw?: string;
