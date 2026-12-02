@@ -1,12 +1,14 @@
 # Design system
 
-DoOrDie's look: **calm frosted glass**. Translucent panes on a soft sky-blue
-backdrop with one luminous blue by day, pure black with white buttons by
-night, Poppins throughout the app, and depth from soft wide shadows and lit
-edges rather than hard borders.
+DoOrDie's look: **calm glass**. By default, Crimson Liquid Glass: crystal
+panes and crimson glass on a pure white canvas. Translucent panes on a soft
+sky-blue backdrop with one luminous blue in Light, pure black with white
+buttons in Dark, crisp white on pastel glows in Lavender. Poppins throughout the
+app, and depth from soft wide shadows and lit edges rather than hard borders.
 
-Everything is driven by CSS custom properties in `src/app/globals.css` and
-surfaced to Tailwind in `tailwind.config.ts`, so pages never hard-code a colour.
+Everything is driven by CSS custom properties in `src/app/globals.css` (and,
+for the default theme, `src/app/crimson-liquid-glass.css`) and surfaced to
+Tailwind in `tailwind.config.ts`, so pages never hard-code a colour.
 
 ## Tokens
 
@@ -38,23 +40,31 @@ Note the naming: **`ink` is the background and `paper` is the foreground**, and
 they swap with the theme. A tint like `bg-paper/[0.04]` is therefore a subtle
 recessed fill in every theme, not a light or dark one.
 
-## Themes: Light, Dark and Lavender
+## Themes: Crimson Liquid Glass, Light, Dark and Lavender
 
-Three themes. The choice (`themeMode` on the store: `light`, `dark` or
-`lavender`) syncs with the account, so it follows the person to every device.
-**Lavender is the default**: a new account, the sign-in screens, the public
-site and the offline page start in it, and so does anything that was never
-chosen. An account that already saved Light or Dark keeps it.
-The CSS sees it as `data-surface` on `<html>`: `white` for Light, `black` for
-Dark, `lavender` for Lavender. Each theme sets every token itself, so a
-preview of one drawn inside another (the cards in Appearance) shows its own
-colours.
+Four themes. The choice (`themeMode` on the store: `crimson-liquid-glass`,
+`light`, `dark` or `lavender`) syncs with the account, so it follows the person
+to every device. **Crimson Liquid Glass is the default**: a new account, the
+sign-in screens, the public site, the demo and the offline page start in it,
+and so does anything that was never chosen or that this version doesn't
+recognise. An account that already saved Light, Dark or Lavender keeps it
+(older versions saved the default too, so a chosen Lavender can't be told from
+an inherited one; see [crimson-liquid-glass.md](crimson-liquid-glass.md)).
+The CSS sees it as `data-surface` on `<html>`: `crimson` for Crimson Liquid
+Glass, `white` for Light, `black` for Dark, `lavender` for Lavender. Each theme
+sets every token itself, so a preview of one drawn inside another (the cards in
+Appearance) shows its own colours. Crimson Liquid Glass keeps its values and
+what only it draws (crystal, crimson and obsidian glass, refraction in
+Chromium, the form elevation and the active mark) in its own stylesheet, where
+every rule starts at the crimson surface. Under it, the dock and its wheel read
+Lavender's values, so they look and compute exactly as they always have.
 
 | Theme | Canvas | Panes | Text | Accent |
 | --- | --- | --- | --- | --- |
+| **Crimson Liquid Glass** (default) | pure white `#FFFFFF`, nothing painted on it | crystal white at 86% with a Silver Mist `#E5E5E7` edge, a lit top edge and a frost at the foot; Soft Frost `#F3F3F4` tiles | Obsidian `#111111` | crimson glass on `#D62740` with white text, lit in Signature Crimson `#E63249`; Deep Crimson `#BD1732` for accent text |
 | **Light** | pale sky `rgb(214 238 251)` under a layered sky | white at 60%, a top sheen and a bright rim | navy `#163147` | `#0E6BC4` fills with white text; `#0A58A6` for accent text |
 | **Dark** | pure black `#000`, with no glow | charcoal glass `rgb(28 28 31)` at 72% (a `#141416` card on black), a fine lit top edge | soft white `#EDEDED` | white fills with black text; white for accent text |
-| **Lavender** (default) | near-white `rgb(247 246 252)` under pastel glows | crisp white at 90%, a lavender-grey edge, soft violet-tinted shadows | ink `#181828` | violet `#6C5CE7` fills with white text; `#5848D6` for accent text |
+| **Lavender** | near-white `rgb(247 246 252)` under pastel glows | crisp white at 90%, a lavender-grey edge, soft violet-tinted shadows | ink `#181828` | violet `#6C5CE7` fills with white text; `#5848D6` for accent text |
 
 **Light** is a soft sky of layered cyan and pale-blue light, brightest at the
 top left, with frosted white panes, soft blue-grey shadows and one luminous
@@ -77,18 +87,19 @@ pink, amber and blue.
 **Readable on glass.** Contrast was worked out by compositing each layer
 (backdrop, stage, pane, tile) at the backdrop's darkest and brightest points:
 
-| | Light | Dark | Lavender |
-| --- | --- | --- | --- |
-| text on a pane | 11–13:1 | 13.2–15.7:1 (18:1 on the background) | 16.8–17.5:1 |
-| accent text on a pane | 5.8–6.8:1 | 15.5–18.4:1 (white) | 5.3–6.3:1 |
-| text on an accent fill | 5.4:1 (white) | 18:1 (black on white) | 4.9:1 (white) |
-| status colours on a pane or tile | 4.6–6.3:1 | 5.6–12:1 (4.6:1 on a tile with Reduce transparency) | 4.6–5.7:1 |
+| | Crimson Liquid Glass | Light | Dark | Lavender |
+| --- | --- | --- | --- | --- |
+| text on a pane | 17–18.9:1 | 11–13:1 | 13.2–15.7:1 (18:1 on the background) | 16.8–17.5:1 |
+| accent text on a pane | 5.7–6.3:1 | 5.8–6.8:1 | 15.5–18.4:1 (white) | 5.3–6.3:1 |
+| text on an accent fill | 4.8–5.0:1 (white; 6.3:1 pressed) | 5.4:1 (white) | 18:1 (black on white) | 4.9:1 (white) |
+| status colours on a pane or tile | 5.1–6.7:1 (4.6:1 or more on their own tint) | 4.6–6.3:1 | 5.6–12:1 (4.6:1 on a tile with Reduce transparency) | 4.6–5.7:1 |
 
 Quiet text is written as low-opacity ink (`text-paper/40`), which suits an
 opaque card but is hard to read on glass. Every step below the theme's floor
-is raised to it: `--quiet` is 0.7 on Light panes (0.74 straight on the
-stage), 0.56 on Dark and 0.65 on Lavender (0.66 on the stage), the lowest
-strengths that still clear 4.5:1 there.
+is raised to it: `--quiet` is 0.62 on Crimson Liquid Glass (0.65 straight on
+the stage), 0.7 on Light panes (0.74 on the stage), 0.56 on Dark and 0.65 on
+Lavender (0.66 on the stage), the lowest strengths that still clear 4.5:1
+there.
 Placeholders, chart labels and gridlines are covered the same way. On Dark the
 faint wells and hover fills (`bg-paper/[0.02]` to `[0.06]`) also take one more
 step. These rules keep the weight of a single utility, so hover and focus
@@ -117,6 +128,10 @@ pre-paint script):
 | Auto (`system`) | whichever theme the device shows when it's read |
 | the five surfaces (Ivory, Pure Black, Indigo, Velvet, Abyss) | Ivory is Light, the rest Dark |
 | a colour palette, Liquid Glass, a wallpaper | dropped; nothing else changes |
+| Aurora Jade, Royal Porcelain, Dreamscape, Emerald Liquid Glass (retired 1 December 2026) | Lavender |
+| Lavender, saved while it was the default | Lavender: kept, since a chosen Lavender and an inherited one look the same |
+| Crimson Liquid Glass, read by a device still running a version from before it | that device can't save over the account: the store version went to 20, and the server refuses a save from schema 19 once 20 has written it, so it asks to reload |
+| anything unknown | Crimson Liquid Glass |
 
 The store migrates once (v15 drops wallpapers, v16 settles the theme and drops
 palettes and Liquid Glass), and `normalizeSnapshot` does the same for anything

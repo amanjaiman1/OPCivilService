@@ -1,0 +1,134 @@
+{
+  "base": "http://localhost:3430",
+  "runs": 3,
+  "thresholds": {
+    "performance": {
+      "fail": 0.8,
+      "warn": 0.9
+    },
+    "accessibility": {
+      "fail": 0.95,
+      "warn": 1
+    },
+    "best-practices": {
+      "fail": 0.9,
+      "warn": 0.95
+    },
+    "seo": {
+      "fail": 0.95,
+      "warn": 1
+    },
+    "cls": {
+      "fail": 0.1,
+      "warn": 0.05
+    },
+    "lcp": {
+      "fail": 4000,
+      "warn": 2500
+    },
+    "tbt": {
+      "fail": 600,
+      "warn": 200
+    }
+  },
+  "results": [
+    {
+      "url": "http://localhost:3430/",
+      "runs": 3,
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcp": 2865.0340750000005,
+      "fcp": 1358.5909,
+      "tbt": 36,
+      "cls": 0,
+      "si": 1358.5909,
+      "ttfb": 5.735,
+      "bytes": 351455,
+      "lcpElement": "section.relative > div.relative > div.film-cover > img.object-cover",
+      "lighthouseVersion": "12.8.2"
+    },
+    {
+      "url": "http://localhost:3430/features",
+      "runs": 3,
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcp": 2826.4582000000005,
+      "fcp": 1357.6388,
+      "tbt": 65,
+      "cls": 0,
+      "si": 1357.6388,
+      "ttfb": 4.734,
+      "bytes": 315721,
+      "lcpElement": "div.mx-auto > div.mt-8 > div.mt-5 > p",
+      "lighthouseVersion": "12.8.2"
+    },
+    {
+      "url": "http://localhost:3430/upsc-mock-test-tracker",
+      "runs": 3,
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcp": 2897.9280249999993,
+      "fcp": 1358.5303,
+      "tbt": 29,
+      "cls": 0,
+      "si": 1358.5303,
+      "ttfb": 4.9510000000000005,
+      "bytes": 348453,
+      "lcpElement": "div.mx-auto > div.mt-8 > div.mt-5 > p",
+      "lighthouseVersion": "12.8.2"
+    },
+    {
+      "url": "http://localhost:3430/blog/upsc-mistake-notebook",
+      "runs": 3,
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "lcp": 2821.53875,
+      "fcp": 1359.6925,
+      "tbt": 57,
+      "cls": 0,
+      "si": 1359.6925,
+      "ttfb": 4.362,
+      "bytes": 333914,
+      "lcpElement": "article > header.relative > div.mx-auto > p.mt-5",
+      "lighthouseVersion": "12.8.2"
+    }
+  ],
+  "problems": [
+    {
+      "level": "warn",
+      "url": "http://localhost:3430/",
+      "message": "LCP 2865 ms (lab)"
+    },
+    {
+      "level": "warn",
+      "url": "http://localhost:3430/features",
+      "message": "LCP 2826 ms (lab)"
+    },
+    {
+      "level": "warn",
+      "url": "http://localhost:3430/upsc-mock-test-tracker",
+      "message": "LCP 2898 ms (lab)"
+    },
+    {
+      "level": "warn",
+      "url": "http://localhost:3430/blog/upsc-mistake-notebook",
+      "message": "LCP 2822 ms (lab)"
+    }
+  ]
+}

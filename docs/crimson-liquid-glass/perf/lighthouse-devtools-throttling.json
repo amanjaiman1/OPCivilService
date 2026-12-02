@@ -1,0 +1,101 @@
+{
+  "method": "Lighthouse 12, mobile, --throttling-method=devtools (applied throttling), 3 runs per page, production builds served locally",
+  "results": {
+    "main /": {
+      "runs": [
+        {
+          "fcp": 2293,
+          "lcp": 2293,
+          "tbt": 184
+        },
+        {
+          "fcp": 2271,
+          "lcp": 2271,
+          "tbt": 164
+        },
+        {
+          "fcp": 2265,
+          "lcp": 2265,
+          "tbt": 146
+        }
+      ],
+      "median": {
+        "fcp": 2271,
+        "lcp": 2271,
+        "tbt": 164
+      }
+    },
+    "main /features": {
+      "runs": [
+        {
+          "fcp": 2191,
+          "lcp": 2191,
+          "tbt": 70
+        },
+        {
+          "fcp": 2201,
+          "lcp": 2201,
+          "tbt": 73
+        },
+        {
+          "fcp": 2192,
+          "lcp": 2192,
+          "tbt": 75
+        }
+      ],
+      "median": {
+        "fcp": 2192,
+        "lcp": 2192,
+        "tbt": 73
+      }
+    },
+    "branch /": {
+      "runs": [
+        {
+          "fcp": 2344,
+          "lcp": 2344,
+          "tbt": 136
+        },
+        {
+          "fcp": 2293,
+          "lcp": 2293,
+          "tbt": 151
+        },
+        {
+          "fcp": 2316,
+          "lcp": 2316,
+          "tbt": 138
+        }
+      ],
+      "median": {
+        "fcp": 2316,
+        "lcp": 2316,
+        "tbt": 138
+      }
+    },
+    "branch /features": {
+      "runs": [
+        {
+          "fcp": 2221,
+          "lcp": 2221,
+          "tbt": 67
+        },
+        {
+          "fcp": 2223,
+          "lcp": 2223,
+          "tbt": 68
+        },
+        {
+          "fcp": 1945,
+          "lcp": 1945,
+          "tbt": 66
+        }
+      ],
+      "median": {
+        "fcp": 2221,
+        "lcp": 2221,
+        "tbt": 67
+      }
+    }
+  }
+}
