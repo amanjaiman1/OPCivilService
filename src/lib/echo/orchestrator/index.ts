@@ -24,6 +24,7 @@ import { MemoryExecutionLock, type ExecutionLock } from "./lock";
 import type { PersonalAlias } from "../personalization";
 import { ComparisonBudget } from "../entities/match";
 import { expandClauses } from "./coordination";
+import { applyCorrections } from "../session/corrections";
 import {
   ECHO_RESULT_PROTOCOL,
   type ActionProposal,
@@ -159,7 +160,12 @@ export class EchoOrchestrator {
     if (ctx === "scope_mismatch") return empty("refused", ["scope_mismatch"]);
     diagnostics.push({ stage: "input", code: request.source.kind.replace(/-/g, "_"), count: request.text.length });
 
-    const lang = await runLanguage(request, ctx, this.interpreter, signal);
+    // Repairs said within the words themselves ("three hours today, no, two and a half"), as the
+    // voice session applies them to a recording: typed or spoken, a value taken back never counts.
+    // (A recording already repaired has nothing left to repair: this changes nothing for it.)
+    const repair = applyCorrections("", request.text, request.reference);
+    if (repair.kind === "applied") diagnostics.push({ stage: "input", code: "repaired", count: repair.edits.length });
+    const lang = await runLanguage(repair.kind === "applied" ? { ...request, text: repair.text } : request, ctx, this.interpreter, signal);
     if ("refused" in lang) return empty("refused", [lang.refused]);
     const input = lang.input;
     diagnostics.push({ stage: "language", code: "clauses", count: input.clauses.length }, { stage: "language", code: "tokens", count: input.tokens.length });

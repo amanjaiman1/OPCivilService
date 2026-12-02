@@ -53,6 +53,15 @@ function cueAt(tokens: Token[], i: number): number {
   return longestPhraseAt(tokens, i, CUES);
 }
 
+/**
+ * A bare "no" set off by commas starts a repair: "three hours today, no, two and a half". Only so:
+ * "no" elsewhere is often a record's own word ("no social media", "no sugar").
+ */
+function bareNo(tokens: Token[], i: number): boolean {
+  const pause = (t: Token | undefined) => Boolean(t && [",", ";", "-", "—", "–"].includes(t.norm));
+  return tokens[i]?.norm === "no" && i > 0 && pause(tokens[i - 1]) && pause(tokens[i + 1]);
+}
+
 /** A quantity is "negated" in a repair when "not" comes before it or "nahi" after it: it names the wrong value. */
 function negated(tokens: Token[], q: Quantity): boolean {
   const before = tokens[q.tokens[0] - 1]?.norm;
@@ -102,7 +111,7 @@ export function applyCorrections(draft: string, utterance: string, reference: Ec
   // The repair starts at a cue; with no cue, an amount marked wrong ("teen ghante nahi, …") is a repair too.
   let cue = -1;
   for (let i = startToken; i < tokens.length; i++) {
-    if (cueAt(tokens, i)) {
+    if (cueAt(tokens, i) || bareNo(tokens, i)) {
       cue = i;
       break;
     }
@@ -112,11 +121,23 @@ export function applyCorrections(draft: string, utterance: string, reference: Ec
     const wrong = quantities.filter((q) => q.tokens[0] >= startToken && negated(tokens, q));
     const right = quantities.filter((q) => q.tokens[0] >= startToken && !negated(tokens, q));
     if (wrong.length === 1 && right.length >= 1 && compatible(right[0], wrong[0])) {
-      // Drop "<amount> nahi," and keep the rest: "dhaai ghante polity padhi".
       const w = wrong[0];
       let to = w.tokens[1] + 1;
       while (to < tokens.length && [",", "."].includes(tokens[to].norm)) to++;
       const from = tokens[w.tokens[0] - 1] && NEGATORS_BEFORE.has(tokens[w.tokens[0] - 1].norm) ? w.tokens[0] - 1 : w.tokens[0];
+      // "teen ghante padhi, teen ghante nahi, dhaai ghante": the amount named wrong was said before,
+      // so that one becomes the right one, and the repair itself goes.
+      const same = (q: Quantity) => compatible(q, w) && (Math.abs(numberSaid(q) - numberSaid(w)) < 1e-9 || Math.abs(q.value - w.value) < 1e-9);
+      const earlier = right.filter((q) => q.tokens[1] <= w.tokens[0] && same(q));
+      const next = right.find((q) => q.tokens[0] >= w.tokens[1] && compatible(q, w) && !same(q));
+      if (earlier.length === 1 && next) {
+        const e = earlier[0];
+        const said = textOf(tokens, next.tokens[0], next.tokens[1], full);
+        const between = full.slice(tokens[e.tokens[1] - 1].end, tokens[from].start).replace(/[\s,;]+$/, "");
+        const text = `${full.slice(0, tokens[e.tokens[0]].start)}${said}${between}${full.slice(tokens[next.tokens[1] - 1].end)}`.replace(/\s+/g, " ").trim();
+        return { kind: "applied", text: closeSentence(text, full), edits: [{ kind: "replace_amount", from: e.text, to: said }] };
+      }
+      // Drop "<amount> nahi," and keep the rest: "dhaai ghante polity padhi".
       const text = `${full.slice(0, tokens[from].start)}${full.slice(tokens[to]?.start ?? full.length)}`.replace(/\s+/g, " ").trim();
       return { kind: "applied", text, edits: [{ kind: "drop_negated_amount", text: textOf(tokens, from, to, full) }] };
     }

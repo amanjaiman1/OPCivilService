@@ -407,7 +407,30 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
     if (clauses.length > options.maxClauses) break;
   }
 
-  return { original: text, normalized: normalizedText(tokens), tokens, clauses: joinNameAndAmount(clauses, text), unresolved: [] };
+  return { original: text, normalized: normalizedText(tokens), tokens, clauses: carryAcross(joinNameAndAmount(clauses, text), text), unresolved: [] };
+}
+
+/**
+ * What a cut can separate but the words don't:
+ * - "Don't mark my meditation habit completed" is cut at "habit" and "completed", yet it's one
+ *   instruction not to do something. A piece that follows a negated one with nothing but a space
+ *   between them (no comma, no "and") is negated too.
+ * - "Studied Polity for two hours, or maybe three": the other amount, cut off at the comma, still
+ *   makes the amount before it uncertain.
+ */
+function carryAcross(clauses: Clause[], text: string): Clause[] {
+  const out: Clause[] = [];
+  for (const c of clauses) {
+    const prev = out[out.length - 1];
+    out.push(prev?.negated && !c.negated && /^\s+$/.test(text.slice(prev.span[1], c.span[0])) ? { ...c, negated: true } : c);
+  }
+  return out.map((c, i) => {
+    const next = out[i + 1];
+    if (!next || !c.quantities.length || c.markers.includes("hedge")) return c;
+    const first = next.tokens[0]?.norm;
+    const offers = (first === "or" || first === "ya") && next.tokens.slice(1, 3).some((t) => t.kind === "number" || EN_NUMBERS[t.norm] !== undefined || HI_NUMBERS[t.norm] !== undefined);
+    return offers ? { ...c, markers: [...c.markers, "hedge"] } : c;
+  });
 }
 
 /** A capture cut back to its clause's last word, `end` in the text and `endToken` in the tokens. */

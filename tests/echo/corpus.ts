@@ -285,7 +285,9 @@ export const HELDOUT: BenchCase[] = [
     { text: "logged 3 more lectures for my economy lectures goal", proposals: [P("goals.reading", "valid", { proposed: 3 })] },
   ]),
   ...held("ambiguity", [
-    { text: "Set economy to 1 hour today. Actually set economy to 2 hours today.", proposals: [P(STUDY, "conflicting"), P(STUDY, "conflicting")] },
+    // Phase 06, deliberately changed: "Actually …" repairs what was said, typed as it already did spoken
+    // (session/corrections.ts), so typed and spoken words agree. It was two conflicting values to choose from.
+    { text: "Set economy to 1 hour today. Actually set economy to 2 hours today.", proposals: [P(STUDY, "valid", { proposed: 120 })] },
     { text: "studied for 2 hours", proposals: [P(STUDY, "ambiguous", { reason: "ambiguous_add_or_set" })] },
     { text: "ran 3 miles", proposals: [P("life.runKm", "invalid", { reason: "unsupported_unit" })] },
     { text: "energy 0", proposals: [P("journal.energy", "invalid", { reason: "value_out_of_range" })] },

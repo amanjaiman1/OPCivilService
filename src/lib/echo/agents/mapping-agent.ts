@@ -251,7 +251,10 @@ export function mapClause(input: MappingInput): MappingOutput {
         break;
       }
       if (durations.length === subjects.length) {
-        subjects.forEach((s, i) => push(make("study.log", FIELD_OF["study.log"]!, { kind: "journal.study", subjectId: s.selected?.id ?? null }, [s], durations[i], durations[i].value)));
+        // "Polity for two hours and History for another hour": "another" is History's alone. When an
+        // amount says itself that it's more, the others are as said, neither added nor a total.
+        const own = durations.some((d) => d.incremental);
+        subjects.forEach((s, i) => push(make("study.log", FIELD_OF["study.log"]!, { kind: "journal.study", subjectId: s.selected?.id ?? null }, [s], durations[i], durations[i].value, own ? { mode: durations[i].incremental ? "add" : "unspecified" } : {})));
         break;
       }
       for (const s of subjects) {

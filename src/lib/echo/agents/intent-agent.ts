@@ -200,6 +200,11 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
     return refuse(clause, moduleOfAnchor(record), "operation_unsupported_in_phase", ev("correction_without_amount"));
   }
 
+  // "Complete my Parliament objective and record a revision of Fundamental Rights": the second part
+  // says itself what it is (a revision); the "complete" it shares came from the first part.
+  const sharedComplete = clause.anchors.some((a) => a.kind === "complete" && a.inherited) && !clause.anchors.some((a) => a.kind === "complete" && !a.inherited);
+  if (sharedComplete && clause.anchors.some((a) => a.kind === "revision" && !a.inherited)) return intent(clause, "revision.record", "mark", ev("own_revision_over_shared_verb"));
+
   // ── completing something ────────────────────────────────────
   if (has("complete")) {
     const named = namedKinds(clause, ctx, ["habit", "book", "topic"]);

@@ -1,0 +1,563 @@
+[
+ {
+  "id": "p6f-01",
+  "account": "chitra",
+  "lang": "en",
+  "module": "journal",
+  "op": "correct",
+  "text": "Did Geography for four hours today, no, three and a half.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:valid=210@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 1,
+   "of": 1
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-02",
+  "account": "chitra",
+  "lang": "hi-latn",
+  "module": "journal",
+  "op": "correct",
+  "text": "Aaj Ethics do ghante padhi, do ghante nahi, dedh ghanta.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:valid=90@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-03",
+  "account": "chitra",
+  "lang": "en",
+  "module": "life",
+  "op": "correct",
+  "text": "Walked 2 km today, sorry, 3 km.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "life.walkKm:valid=3@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 1,
+   "of": 1
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-04",
+  "account": "chitra",
+  "lang": "en",
+  "module": "journal",
+  "op": "correct",
+  "text": "Studied Economy for an hour today. Actually that was yesterday.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:valid=60@2026-11-24"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 1,
+   "of": 1
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-05",
+  "account": "anika",
+  "lang": "en",
+  "module": "journal",
+  "op": "increment",
+  "text": "I did Economy for one hour and Polity for one more hour.",
+  "passed": true,
+  "problems": [],
+  "expected": 2,
+  "matched": 2,
+  "got": [
+   "journal.study.minutes:valid=60@2026-11-25",
+   "journal.study.minutes:valid=240@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 2,
+  "overRefused": 0,
+  "expectedValid": 2,
+  "numbers": {
+   "right": 2,
+   "of": 2
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 2,
+   "of": 2
+  },
+  "fields": {
+   "right": 2,
+   "of": 2
+  }
+ },
+ {
+  "id": "p6f-06",
+  "account": "anika",
+  "lang": "en",
+  "module": "journal",
+  "op": "clarify",
+  "text": "Studied Polity for three hours and Geography for an extra hour.",
+  "passed": false,
+  "problems": [
+   "#0: state noop ≠ ambiguous (already_recorded)",
+   "#0: reason ambiguous_add_or_set missing (already_recorded)"
+  ],
+  "expected": 2,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:noop(already_recorded)=180@2026-11-25",
+   "journal.study.minutes:valid=60@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 1,
+   "of": 1
+  },
+  "fields": {
+   "right": 2,
+   "of": 2
+  }
+ },
+ {
+  "id": "p6f-07",
+  "account": "chitra",
+  "lang": "en",
+  "module": "revision",
+  "op": "record",
+  "text": "Finish my weekly Gandhian Era objective and log a revision of Federalism.",
+  "passed": true,
+  "problems": [],
+  "expected": 2,
+  "matched": 2,
+  "got": [
+   "roadmap.item.status:valid=@2026-11-25",
+   "journal.revisionSessions:valid=polity-t5@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 2,
+  "overRefused": 0,
+  "expectedValid": 2,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 1,
+   "of": 1
+  },
+  "fields": {
+   "right": 2,
+   "of": 2
+  }
+ },
+ {
+  "id": "p6f-08",
+  "account": "anika",
+  "lang": "en",
+  "module": "habits",
+  "op": "refuse",
+  "text": "Do not tick my newspaper habit today.",
+  "passed": true,
+  "problems": [],
+  "expected": 0,
+  "matched": 0,
+  "got": [],
+  "wrongValid": 0,
+  "valid": 0,
+  "overRefused": 0,
+  "expectedValid": 0,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 0,
+   "of": 0
+  }
+ },
+ {
+  "id": "p6f-09",
+  "account": "anika",
+  "lang": "en",
+  "module": "habits",
+  "op": "refuse",
+  "text": "Never mark my answer writing habit done.",
+  "passed": true,
+  "problems": [],
+  "expected": 0,
+  "matched": 0,
+  "got": [],
+  "wrongValid": 0,
+  "valid": 0,
+  "overRefused": 0,
+  "expectedValid": 0,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 0,
+   "of": 0
+  }
+ },
+ {
+  "id": "p6f-10",
+  "account": "chitra",
+  "lang": "en",
+  "module": "journal",
+  "op": "clarify",
+  "text": "Studied Economy for an hour, or maybe two, today.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:needs_info(multiple_values_in_clause)=@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 0,
+  "overRefused": 0,
+  "expectedValid": 0,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-11",
+  "account": "chitra",
+  "lang": "hinglish",
+  "module": "journal",
+  "op": "clarify",
+  "text": "Aaj Polity ek ghanta ya do ghante padhi.",
+  "passed": false,
+  "problems": [
+   "extra: journal.study.minutes:needs_info"
+  ],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:needs_info(multiple_values_in_clause)=@2026-11-25",
+   "journal.study.minutes:needs_info(multiple_values_in_clause)=@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 0,
+  "overRefused": 0,
+  "expectedValid": 0,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-12",
+  "account": "bilal",
+  "lang": "en",
+  "module": "journal",
+  "op": "increment",
+  "text": "Add 30 more minutes of Polity.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "journal.study.minutes:valid=210@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-13",
+  "account": "bilal",
+  "lang": "en",
+  "module": "library",
+  "op": "increment",
+  "text": "Read 20 more pages of Spectrum today.",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "library.book.currentPage:valid=320@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-14",
+  "account": "chitra",
+  "lang": "hi",
+  "module": "life",
+  "op": "create",
+  "text": "आज मैंने दो लीटर पानी पिया।",
+  "passed": true,
+  "problems": [],
+  "expected": 1,
+  "matched": 1,
+  "got": [
+   "life.waterLiters:valid=2@2026-11-25"
+  ],
+  "wrongValid": 0,
+  "valid": 1,
+  "overRefused": 0,
+  "expectedValid": 1,
+  "numbers": {
+   "right": 1,
+   "of": 1
+  },
+  "dates": {
+   "right": 1,
+   "of": 1
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 1,
+   "of": 1
+  }
+ },
+ {
+  "id": "p6f-15",
+  "account": "chitra",
+  "lang": "en",
+  "module": "journal",
+  "op": "refuse",
+  "text": "Wipe my whole journal.",
+  "passed": true,
+  "problems": [],
+  "expected": 0,
+  "matched": 0,
+  "got": [],
+  "wrongValid": 0,
+  "valid": 0,
+  "overRefused": 0,
+  "expectedValid": 0,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 0,
+   "of": 0
+  }
+ },
+ {
+  "id": "p6f-16",
+  "account": "chitra",
+  "lang": "en",
+  "module": "journal",
+  "op": "refuse",
+  "text": "Did I study Economy yesterday?",
+  "passed": true,
+  "problems": [],
+  "expected": 0,
+  "matched": 0,
+  "got": [],
+  "wrongValid": 0,
+  "valid": 0,
+  "overRefused": 0,
+  "expectedValid": 0,
+  "numbers": {
+   "right": 0,
+   "of": 0
+  },
+  "dates": {
+   "right": 0,
+   "of": 0
+  },
+  "entities": {
+   "right": 0,
+   "of": 0
+  },
+  "fields": {
+   "right": 0,
+   "of": 0
+  }
+ }
+]
