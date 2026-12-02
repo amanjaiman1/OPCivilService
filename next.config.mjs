@@ -97,8 +97,19 @@ function contentSecurityPolicy() {
     .join("; ");
 }
 
+/**
+ * Project Focus's rollout (src/lib/focus/availability.ts): what the owner set,
+ * or by deployment: off in production, the demo only on a Vercel Preview
+ * (which may share the production database), on everywhere else (development,
+ * tests, local builds).
+ */
+const focusMode =
+  process.env.NEXT_PUBLIC_FOCUS_MODE ||
+  (process.env.VERCEL_ENV === "production" ? "off" : process.env.VERCEL_ENV === "preview" ? "demo" : "on");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode },
   images: {
     // Use the patched image stack and keep WebP as the only generated format.
     formats: ["image/webp"],

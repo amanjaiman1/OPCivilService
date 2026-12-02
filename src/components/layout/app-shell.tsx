@@ -10,6 +10,7 @@ import { PageTransition } from "./page-transition";
 import { Topbar } from "./topbar";
 import { QuickActionsDock } from "./bottom-nav";
 import { CaptureProvider } from "@/components/capture/capture-provider";
+import { FocusBusy, FocusProvider } from "@/components/focus/focus-provider";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { FileJanitor } from "@/components/attachments/file-janitor";
 import { NotificationsProvider } from "@/components/notifications/use-notifications";
@@ -177,6 +178,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MotionConfig reducedMotion="user">
         <WalkthroughProvider>
           <CaptureProvider key={accountId ?? mode}>
+          {/* Focus Mode: one per account, above every page, so a session survives any navigation. */}
+          <FocusProvider key={`focus-${accountId ?? mode}`}>
           <div className="app-root relative flex h-[100dvh] overflow-hidden">
             {/* The page-to-page wait. Driven from the tap rather than from the
                 router; see `route-transition.tsx`. In Suspense because it reads
@@ -299,13 +302,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <QuickActionsDock />
-            {mode === "cloud" && user && <ReviewInvitation key={user.id} userId={user.id}
-              blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen} />}
-            {mode === "cloud" && user && (
-              <Suspense fallback={null}>
-                <PopupHost key={user.id} userId={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen} onOpenAppearance={openAppearance} />
-              </Suspense>
-            )}
+            {/* In-app campaigns and the review invitation wait while a Focus session is
+                going or its workspace is open (docs/focus/ARCHITECTURE.md). Account and
+                security notices (the team banner, sync and sign-in screens) never wait. */}
+            <FocusBusy>
+              {(focusBusy) => (
+                <>
+                  {mode === "cloud" && user && <ReviewInvitation key={user.id} userId={user.id}
+                    blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen || focusBusy} />}
+                  {mode === "cloud" && user && (
+                    <Suspense fallback={null}>
+                      <PopupHost key={user.id} userId={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen || focusBusy} onOpenAppearance={openAppearance} />
+                    </Suspense>
+                  )}
+                </>
+              )}
+            </FocusBusy>
             {demo ? <DemoGuide /> : <FileJanitor />}
 
             {(paletteOpen || paletteUsed) && (
@@ -319,6 +331,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Suspense>
             )}
           </div>
+          </FocusProvider>
           </CaptureProvider>
         </WalkthroughProvider>
       </MotionConfig>

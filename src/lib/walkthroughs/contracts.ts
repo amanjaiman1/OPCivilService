@@ -22,6 +22,13 @@ export interface FieldContract {
 }
 
 export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
+  focus: [
+    { label: "Session mode", source: "src/components/focus/focus-session.tsx" },
+    { label: "Start focusing", source: "src/components/focus/focus-session.tsx" },
+    { label: "Pause", source: "src/components/focus/focus-session.tsx" },
+    { label: "Minimize Focus Mode", source: "src/components/focus/focus-workspace.tsx" },
+    { label: "Add it to your Daily Journal", source: "src/components/focus/focus-summary.tsx" },
+  ],
   "daily-capture": [
     { label: "Save All Changes", source: "src/components/capture/capture-workspace.tsx" },
     { label: "Topics completed", source: "src/components/journal/journal-editor.tsx" },

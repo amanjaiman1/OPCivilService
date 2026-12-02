@@ -14,6 +14,7 @@ import type { ISODate } from "../types";
 
 export type WalkthroughId =
   | "daily-capture"
+  | "focus"
   | "journal"
   | "goals"
   | "habits"

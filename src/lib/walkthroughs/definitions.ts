@@ -1103,11 +1103,130 @@ function productReview(): Definition {
   };
 }
 
+/* ── Focus Mode ───────────────────────────────────────────────── */
+
+/**
+ * A simulated session: nothing here starts a real timer, writes a record or
+ * touches the journal. The figures are the example's own (Polity at 3 h,
+ * then a 45-minute session), and the connections are what crediting really
+ * does: the journal changes, and everything else reads it.
+ */
+function focus(): Definition {
+  return {
+    initial: {
+      "focus.subject": "",
+      "focus.mode": "pomodoro",
+      "focus.length": "25",
+      "focus.timer": "Not started",
+      "focus.control": "start",
+      "focus.minimized": false,
+      "focus.measured": "—",
+      "focus.journal": "3 h 0 min",
+    },
+    chapters: [
+      {
+        id: "setup",
+        label: "Set up",
+        scenes: [
+          {
+            kind: "form",
+            title: "Choose what you're studying",
+            text: "Your own subjects, a mode and a length. The time goes to your journal only when you confirm it at the end.",
+            tags: ["Required", "Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "focus.subject", value: "demo-polity", say: "The subject you'll study." },
+              { do: "pick", at: "focus.mode", value: "deep", say: "Deep Work: one long block." },
+              { do: "pick", at: "focus.length", value: "45", say: "45 minutes." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "session",
+        label: "Session",
+        scenes: [
+          {
+            kind: "form",
+            title: "Start, pause, resume",
+            text: "The timer counts from the clock, so a sleeping screen or another page can't change it. Paused time never counts.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "45:00 · Focus" }, say: "Start focusing." },
+              { do: "set", patch: { "focus.timer": "31:12 · Focus" } },
+              { do: "wait", ms: 500 },
+              { do: "tap", at: "focus.control", patch: { "focus.control": "resume", "focus.timer": "31:12 · Paused" }, say: "Pause: the clock stops counting focus." },
+              { do: "wait", ms: 500 },
+              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "31:10 · Focus" }, say: "Resume where you left off." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Minimize it, open it again",
+            text: "Close the workspace and the session keeps running in a small pill beside the dock. Focus on the dock's wheel opens the same session.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "focus.minimized", patch: { "focus.minimized": true }, say: "Minimized: still running." },
+              { do: "wait", ms: 600 },
+              { do: "tap", at: "focus.minimized", patch: { "focus.minimized": false }, say: "Back to the same session." },
+              { do: "set", patch: { "focus.timer": "0:00 · Time's up", "focus.control": "finish" } },
+              { do: "tap", at: "focus.control", patch: { "focus.measured": "45 min focused · 0 min paused" }, say: "Finish." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "journal",
+        label: "Journal",
+        scenes: [
+          {
+            kind: "form",
+            title: "Review, then add it to the journal",
+            text: "You see the subject's time before and after. Only what the timer measured is added, and only once.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "focus.measured", say: "What the timer measured." },
+              { do: "set", patch: { "focus.journal": "3 h 0 min → 3 h 45 min" } },
+              { do: "point", at: "focus.journal", say: "Your journal, before and after." },
+              { do: "save", at: "focus.save", say: "Add 45 min to the journal." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "One record, read everywhere",
+            text: "The journal keeps the minutes; the rest of DoOrDie reads the journal, so nothing is counted twice.",
+            source: { title: "Polity · 45 min", icon: "NotebookPen", lines: ["Deep Work session", "Added to today's journal"] },
+            links: [
+              { module: "Daily Journal", icon: "NotebookPen", kind: "automatic", before: "Polity 3 h 0 min", after: "Polity 3 h 45 min", detail: "The session's minutes are added to the subject's study for the day, with a marker so it's never added twice." },
+              { module: "Short Term Goals", icon: "Target", kind: "derived", after: "Study goals count the new minutes", detail: "Goals measured from the journal recalculate from it." },
+              { module: "My Habits", icon: "ListChecks", kind: "derived", after: "A study habit reads the day's total", detail: "Connected habits check the journal; nothing is ticked twice." },
+              { module: "Roadmap", icon: "Route", kind: "explicit", after: "Linked only if you tick it", detail: "A chosen activity is linked or marked done only when you say so." },
+            ],
+          },
+          { kind: "finale", title: "That's Focus Mode", text: "Study with a timer you can trust, and keep the journal right.", recap: ["Choose a subject, a mode and a length.", "Pause, minimize, come back: it keeps measuring.", "Confirm, and the journal gets the minutes once."] },
+        ],
+      },
+    ],
+  };
+}
+
 /* ── the builder ──────────────────────────────────────────────── */
 
 export function buildDefinition(id: WalkthroughId, world: DemoWorld, prefs: DemoPrefs): Definition {
   switch (id) {
     case "daily-capture": return dailyCapture(world, prefs);
+    case "focus": return focus();
     case "journal": return journal(world);
     case "goals": return goals(world);
     case "habits": return habits(world);

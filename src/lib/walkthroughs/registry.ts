@@ -17,6 +17,7 @@ import {
   Sparkles,
   Star,
   Target,
+  Timer,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -89,6 +90,19 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     minutes: 3,
     cta: { kind: "capture", label: "Start my entry" },
     related: ["journal", "habits", "revision"],
+  },
+  {
+    id: "focus",
+    version: 1,
+    title: "Focus Mode",
+    purpose: "Time a study session, take breaks, and add the minutes to your journal when you confirm.",
+    icon: Timer,
+    feature: "focus",
+    routes: [],
+    forms: [],
+    minutes: 2,
+    cta: { kind: "close", label: "Start focusing" },
+    related: ["daily-capture", "journal"],
   },
   {
     id: "journal",
