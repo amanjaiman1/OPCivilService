@@ -24,6 +24,9 @@ test("every card's image exists, is a reasonable size and belongs to one page", 
     paths.add(card.path);
     assert.ok(card.alt.length > 30, `${card.file} needs a descriptive alt`);
     if ("shot" in card.visual) assert.ok(existsSync(publicFile(card.visual.shot)), `missing screenshot ${card.visual.shot}`);
+    if ("portrait" in card.visual && card.visual.portrait) {
+      assert.ok(existsSync(publicFile(card.visual.portrait)), `missing portrait ${card.visual.portrait}`);
+    }
   }
 });
 
@@ -45,7 +48,7 @@ test("page metadata carries the page's own card, with its size and alt text", ()
 });
 
 test("titles name DoOrDie exactly once", () => {
-  for (const page of [PAGES.about, PAGES.contact, PAGES.reviews, PAGES.trust, PAGES.changelog, PAGES.home, PAGES.mocks]) {
+  for (const page of [PAGES.about, PAGES.creator, PAGES.contact, PAGES.reviews, PAGES.trust, PAGES.changelog, PAGES.home, PAGES.mocks]) {
     const title = (pageMetadata(page).title as { absolute: string }).absolute;
     assert.equal(title.split("DoOrDie").length - 1, 1, title);
   }

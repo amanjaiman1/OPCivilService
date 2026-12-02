@@ -427,6 +427,27 @@ export function checkStructuredData({ nodes, page, expected, site, findings, now
       }
     }
   }
+  // A profile page (the Creator page): its main entity is a Person on the
+  // page, named in the H1, with https profile links and no private contact
+  // details (Google's profile page guidelines).
+  for (const profile of nodesOfType(nodes, "ProfilePage")) {
+    const ref = profile.mainEntity?.["@id"];
+    const person = ref ? nodes.find((n) => n["@id"] === ref) : profile.mainEntity;
+    if (!person) {
+      findings.fail(check, "ProfilePage mainEntity does not resolve to a node on the page", url);
+      continue;
+    }
+    if (!typesOf(person).some((t) => t === "Person" || t === "Organization")) findings.fail(check, "ProfilePage mainEntity is not a Person or Organization", url);
+    if (!person.name) findings.fail(check, "the profile's Person has no name", url);
+    const h1 = page.h1[0]?.text;
+    if (person.name && h1 && !h1.includes(person.name)) findings.fail(check, `the profile's name "${person.name}" is not in the H1 "${h1}"`, url);
+    if (profile.url && profile.url !== url) findings.fail(check, `ProfilePage url is ${profile.url}, expected ${url}`, url);
+    for (const k of ["dateCreated", "dateModified"]) {
+      if (profile[k] && !ISO_DATE.test(profile[k])) findings.fail(check, `ProfilePage ${k} ${profile[k]} is not ISO 8601`, url);
+    }
+    for (const s of [].concat(person.sameAs ?? [])) if (!/^https:\/\//.test(s)) findings.fail(check, `sameAs ${s} is not an https URL`, url);
+    for (const k of ["email", "telephone", "address"]) if (person[k]) findings.fail(check, `the profile's Person publishes ${k}`, url);
+  }
   // Reviews only where reviews are shown, and ratings in range.
   const reviewed = [...nodesOfType(nodes, "Review"), ...nodes.flatMap((n) => (Array.isArray(n.review) ? n.review : []))];
   if (reviewed.length && !/\/reviews(\/|$)/.test(new URL(url).pathname)) findings.fail(check, "review markup outside the reviews pages", url);

@@ -30,41 +30,52 @@ export function fullTitle(page: Pick<PublicPage, "title"> & { kind?: PublicPage[
  * a page that set `openGraph` without images would silently drop the card.
  */
 export function pageMetadata(
-  page: Pick<PublicPage, "path" | "title" | "description"> & { kind?: PublicPage["kind"]; image?: SocialImage },
+  page: Pick<PublicPage, "path" | "title" | "description" | "socialTitle" | "socialDescription"> & {
+    kind?: PublicPage["kind"];
+    image?: SocialImage;
+  },
   options: {
-    type?: "website" | "article";
+    type?: "website" | "article" | "profile";
     publishedTime?: string;
     modifiedTime?: string;
+    /** For `type: "profile"`: the person the page is about (og:profile). */
+    profile?: { firstName: string; lastName: string; username?: string };
+    /** Who wrote the page: `<meta name="author">` and `<link rel="author">`. */
+    authors?: { name: string; url: string }[];
   } = {},
 ): Metadata {
   const title = fullTitle(page);
+  // A shared link may read differently from the search result (pages.ts).
+  const socialTitle = page.socialTitle ?? title;
+  const socialDescription = page.socialDescription ?? page.description;
   // The page's own card when it has one (lib/seo/social-cards.ts), else the brand card.
   const image = page.image ?? socialImageFor(page.path) ?? { ...SITE.ogImage };
+
+  const shared = {
+    url: page.path,
+    siteName: SITE.name,
+    locale: SITE.locale,
+    title: socialTitle,
+    description: socialDescription,
+    images: [image],
+  };
+  const openGraph: Metadata["openGraph"] =
+    options.type === "article"
+      ? { ...shared, type: "article", publishedTime: options.publishedTime, modifiedTime: options.modifiedTime, authors: [SITE.name] }
+      : options.type === "profile"
+        ? { ...shared, type: "profile", ...options.profile }
+        : { ...shared, type: "website" };
 
   return {
     title: { absolute: title },
     description: page.description,
     alternates: { canonical: page.path },
-    openGraph: {
-      type: options.type ?? "website",
-      url: page.path,
-      siteName: SITE.name,
-      locale: SITE.locale,
-      title,
-      description: page.description,
-      images: [image],
-      ...(options.type === "article"
-        ? {
-            publishedTime: options.publishedTime,
-            modifiedTime: options.modifiedTime,
-            authors: [SITE.name],
-          }
-        : {}),
-    },
+    ...(options.authors?.length ? { authors: options.authors } : {}),
+    openGraph,
     twitter: {
       card: "summary_large_image",
-      title,
-      description: page.description,
+      title: socialTitle,
+      description: socialDescription,
       images: [{ url: image.url, alt: image.alt }],
     },
   };

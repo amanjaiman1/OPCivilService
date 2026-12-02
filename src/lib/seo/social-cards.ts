@@ -16,6 +16,7 @@
 
 import { PAGES, type PageId } from "./pages";
 import { POSTS, postPath } from "@/content/blog";
+import { CREATOR } from "@/content/creator";
 import { CSE_2027, longDate } from "@/content/upsc-calendar";
 import type { SocialImage } from "./metadata";
 
@@ -28,8 +29,11 @@ export interface SocialCard {
   kicker: string;
   /** The large text. Short: it is set at 52px in a 520px column. */
   heading: string;
-  /** A product screenshot under public/, or a large figure for a tool card. */
-  visual: { shot: string } | { figure: string; caption: string };
+  /**
+   * A product screenshot under public/, a large figure for a tool card, or
+   * the approved portrait for the Creator page's card.
+   */
+  visual: { shot: string } | { figure: string; caption: string } | { portrait: string };
   /** What the image shows, for og:image:alt. */
   alt: string;
 }
@@ -75,6 +79,19 @@ export const SOCIAL_CARDS: SocialCard[] = [
   tool("revisionCalculator", "spaced-revision-calculator", "Spaced repetition revision calculator", "1 · 3 · 7 · 14 · 30 · 60", "days between revisions"),
   tool("negativeMarking", "upsc-negative-marking-calculator", "UPSC negative marking calculator for GS and CSAT", "+2 −⅔", "per right and wrong answer in GS"),
   tool("weeklyReview", "weekly-review-template", "UPSC weekly review template, printable", "1 page", "every week, printable"),
+  // The Creator page: his name, designation and the approved portrait (or,
+  // without one, the AJ monogram). A PNG, as the page's brief asked; kept
+  // under WhatsApp's ~300 KB limit by the renderer's palette compression.
+  {
+    path: PAGES.creator.path,
+    file: "/creator/og-creator.png",
+    kicker: "The mind behind DoOrDie",
+    heading: CREATOR.name,
+    visual: { portrait: CREATOR.portrait?.src ?? "" },
+    alt: CREATOR.portrait
+      ? `${CREATOR.name}, ${CREATOR.designation}: his portrait beside his name and the DoOrDie mark`
+      : `${CREATOR.name}, ${CREATOR.designation}, with the DoOrDie mark`,
+  },
   ...POSTS.flatMap((post): SocialCard[] => {
     const shot = GUIDE_SHOT[post.feature];
     if (!shot) return [];

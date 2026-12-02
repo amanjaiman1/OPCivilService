@@ -4,12 +4,15 @@
  *
  *   - one per feature page, free tool and guide, from the list in
  *     src/lib/seo/social-cards.ts, to public/og/<name>.jpg;
+ *   - the Creator page's card, public/creator/og-creator.png, from the
+ *     approved portrait (src/content/creator.ts);
  *   - with --brand, also the brand card every other page uses,
  *     public/og/doordie.png, from the dashboard screenshot.
  *
  *     npm run seo:og               # the page cards
  *     npm run seo:og -- --brand    # and the brand card
  *     npm run seo:og -- --only upsc-mock-test-tracker
+ *     npm run seo:og -- --only og-creator
  *
  * Product cards use the screenshots made by scripts/seo-screenshots.ts (a
  * sample account with made-up data). Re-run after re-taking them, changing a
@@ -93,6 +96,81 @@ function cardHtml(card) {
 </body></html>`;
 }
 
+/**
+ * The Creator page's card: his name, designation and approved portrait (the
+ * AJ monogram without one), in the page's white, obsidian and crimson.
+ */
+function creatorHtml(card) {
+  const portrait = card.visual.portrait;
+  const mark = logo.replace(/#6c5ce7/g, "#d62740").replace(/rgba\(108,92,231,0\.55\)/g, "rgba(214,39,64,0.6)").replace(/rgba\(24,24,40,/g, "rgba(17,17,17,");
+  const visual = portrait
+    ? `<div class="frame"><img src="${dataUri(portrait)}" alt=""></div>`
+    : `<div class="frame mono"><span>AJ</span></div>`;
+  return `<!doctype html><html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Poppins:wght@500;600&display=block" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: ${width}px; height: ${height}px; overflow: hidden; position: relative; background: #fff; color: #111;
+         font-family: Poppins, system-ui, sans-serif; letter-spacing: -0.015em; }
+  .grid { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(17,17,17,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,17,0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(60% 80% at 78% 40%, #000, transparent 75%); mask-image: radial-gradient(60% 80% at 78% 40%, #000, transparent 75%); }
+  .glow { position: absolute; width: 900px; height: 900px; right: -260px; top: -260px;
+    background: radial-gradient(closest-side, rgba(230,50,73,0.2), rgba(230,50,73,0.07) 46%, transparent 74%); }
+  .rule { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: linear-gradient(180deg, #e63249, #bd1732); }
+  .text { position: absolute; left: 84px; top: 70px; width: 620px; height: 490px; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand span { font-family: Comfortaa, sans-serif; font-weight: 700; font-size: 30px; letter-spacing: -0.04em; }
+  .kicker { margin-top: 58px; display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 600;
+            letter-spacing: 0.16em; text-transform: uppercase; color: #bd1732; }
+  .kicker i { width: 9px; height: 9px; border-radius: 99px; background: #e63249; box-shadow: 0 0 0 6px rgba(230,50,73,0.14); }
+  h1 { margin-top: 22px; font-family: Comfortaa, sans-serif; font-weight: 700; font-size: 92px; line-height: 0.98; letter-spacing: -0.055em; white-space: nowrap; }
+  .role { margin-top: 26px; font-size: 28px; font-weight: 500; color: rgba(17,17,17,0.78); }
+  .role b { color: #bd1732; font-weight: 600; }
+  .foot { margin-top: auto; display: flex; align-items: center; gap: 14px; font-size: 19px; font-weight: 500; color: rgba(17,17,17,0.6); }
+  .foot .pill { padding: 10px 18px; border-radius: 999px; background: #d62740; color: #fff; font-weight: 600; font-size: 18px;
+                box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 12px 26px -14px rgba(214,39,64,0.8); }
+  .halo { position: absolute; left: 700px; top: 110px; width: 470px; height: 470px;
+          background: radial-gradient(50% 50% at 50% 55%, rgba(230,50,73,0.28), transparent 72%); }
+  .frame { position: absolute; left: 768px; top: 64px; width: 360px; height: 502px; border-radius: 36px; overflow: hidden; background: #f7f7f8;
+           box-shadow: 0 0 0 1px rgba(17,17,17,0.08), 0 4px 10px rgba(36,18,26,0.08), 0 50px 90px -40px rgba(36,18,26,0.55); }
+  .frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+  .frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.55); }
+  .mono { display: grid; place-items: center; background: radial-gradient(80% 70% at 80% 100%, rgba(230,50,73,0.22), transparent 70%), linear-gradient(160deg, #fff, #f7f7f8); }
+  .mono span { font-family: Comfortaa, sans-serif; font-weight: 700; font-size: 170px; letter-spacing: -0.08em; color: #111; }
+</style></head><body>
+  <div class="grid"></div><div class="glow"></div><div class="rule"></div>
+  <div class="halo"></div>
+  ${visual}
+  <div class="text">
+    <div class="brand">${mark.replace(/56/g, "46")}<span>DoOrDie</span></div>
+    <div class="kicker"><i></i>${esc(card.kicker)}</div>
+    <h1>${esc(card.heading)}</h1>
+    <div class="role">Software Engineer <b>&amp;</b> Creator of DoOrDie</div>
+    <div class="foot"><span class="pill">Meet the creator</span><span>itsdoordie.site/creator</span></div>
+  </div>
+</body></html>`;
+}
+
+/**
+ * A PNG of a photograph straight from the browser runs to about a megabyte,
+ * and WhatsApp drops link previews whose image is much over 300 KB. Squeezed
+ * to a 256-colour palette with dithering it keeps the photograph and the type
+ * clean at a fraction of that. Uses sharp, which Next.js installs for its
+ * image optimiser; without it the PNG is written as rendered.
+ */
+async function compressPng(buffer) {
+  try {
+    const { default: sharp } = await import("sharp");
+    return await sharp(buffer).png({ palette: true, quality: 92, effort: 10, compressionLevel: 9, dither: 0.6 }).toBuffer();
+  } catch (e) {
+    console.warn(`  sharp unavailable (${e.message}); writing the PNG uncompressed`);
+    return buffer;
+  }
+}
+
 /** The brand card, unchanged from the original design. */
 function brandHtml() {
   return `<!doctype html><html><head><meta charset="utf-8">
@@ -122,17 +200,21 @@ function brandHtml() {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  const render = async (html, out, type) => {
+  const render = async (html, out, type, { compress = false } = {}) => {
     await page.setContent(html, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, await page.screenshot(type === "png" ? { type: "png" } : { type: "jpeg", quality: 82 }));
-    console.log(`Wrote ${out.replace(`${root}/`, "")}`);
+    const shot = await page.screenshot(type === "png" ? { type: "png" } : { type: "jpeg", quality: 82 });
+    const bytes = compress ? await compressPng(shot) : shot;
+    writeFileSync(out, bytes);
+    console.log(`Wrote ${out.replace(`${root}/`, "")} (${Math.round(bytes.length / 1024)} KB)`);
   };
   if (args.includes("--brand")) await render(brandHtml(), join(root, "public", "og", "doordie.png"), "png");
   for (const card of SOCIAL_CARDS) {
     if (only && !card.file.includes(only)) continue;
-    await render(cardHtml(card), join(root, "public", card.file.replace(/^\//, "")), "jpeg");
+    const out = join(root, "public", card.file.replace(/^\//, ""));
+    if ("portrait" in card.visual) await render(creatorHtml(card), out, card.file.endsWith(".png") ? "png" : "jpeg", { compress: true });
+    else await render(cardHtml(card), out, "jpeg");
   }
 } finally {
   await browser.close();

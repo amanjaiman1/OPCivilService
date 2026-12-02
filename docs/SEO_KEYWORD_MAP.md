@@ -49,6 +49,7 @@ The primary keyword of every indexable page. The same values are in
 | URL | Primary keyword | Secondary keywords |
 | --- | --- | --- |
 | `/` | UPSC study tracker (since 1 December 2026; brand-first title) | DoOrDie, DoOrDie UPSC, UPSC preparation tracker, UPSC preparation planner, free UPSC tracker, upsc tracker, upsc tracker app, upsc tracker website, IAS preparation tracker |
+| `/creator` | Aman Jaiman (since 2 December 2026) | Aman Jaiman software engineer, Aman Jaiman DoOrDie, DoOrDie creator, who built DoOrDie, Aman Jaiman Lovely Professional University. Proposed search intents, not measured volumes; personal identity and product authorship only ([`creator-page/SEO_STRATEGY.md`](creator-page/SEO_STRATEGY.md)) |
 | `/features` | UPSC preparation app | free upsc preparation app, free upsc app, upsc study tracker app |
 | `/upsc-syllabus-tracker` | UPSC syllabus tracker | upsc syllabus tracker app, upsc prelims / mains / cse syllabus tracker, optional syllabus tracker |
 | `/upsc-study-planner` | UPSC study planner | upsc study planner app, upsc planner, upsc planner 2027 |
@@ -70,7 +71,7 @@ The primary keyword of every indexable page. The same values are in
 | `/blog/upsc-mistake-notebook` | how to keep a UPSC mistake notebook | mistake notebook, upsc mistake notebook |
 | `/blog/consistency-in-upsc-preparation` | how to maintain consistency in UPSC preparation | consistency in upsc preparation |
 
-About, contact, the legal pages and the 404 page target no keyword.
+About, contact, the legal pages and the 404 page target no keyword. The Creator page targets its subject's name only.
 
 Two pairs sit close together and are kept apart on purpose:
 

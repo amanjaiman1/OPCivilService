@@ -22,6 +22,7 @@ import { HomeFilm } from "@/components/marketing/home-film";
 import { InstallAppInline } from "@/components/marketing/install-app-inline";
 import { TestimonialStrip } from "@/components/marketing/testimonials";
 import { DemoInvite, ProductStatusBand, RecentImprovements } from "@/components/marketing/home-sections";
+import { CreatorCredit } from "@/components/marketing/creator-credit";
 import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -514,6 +515,7 @@ export default async function HomePage() {
           <Link href={PAGES.trust.path} className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
             How DoOrDie handles your data, in the Trust Center <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
+          <CreatorCredit className="mt-10 border-t border-line pt-6" />
         </Container>
       </Band>
 
