@@ -146,6 +146,7 @@ Not covered: every state in every theme (themes were captured on the goal sugges
 
 ## Delivery
 
+- Pull request: https://github.com/amanjaiman1/OPCivilService/pull/100 (ready for review; not merged).
 - Branch: `feat/intent-intelligent-simplification`, from `main` at `3572d55`.
 - Commits, in review order: capability registry → recognition engine and adapters → goals → habits → roadmap → capture and connected feedback → e2e updates → terminology → real-browser polish → browser tests → more feedback surfaces → docs and evidence.
 - Recommended review: `docs/intent/IMPLEMENTATION.md`, then `src/lib/intent/` with `tests/intent.test.ts`, then `goal-form.tsx` and `habit-form.tsx` beside screenshots 01–20, then the two behaviour changes in `lib/goals.ts` (`goalWindow`) and `lib/habit-engine.ts` (`targetRange`).
