@@ -1,6 +1,7 @@
 "use client";
 
-import { BootRing } from "@/components/ui/loading";
+import { useEffect, useLayoutEffect } from "react";
+import { LiquidRipple } from "@/components/ui/loaders";
 import { Logo } from "@/components/layout/logo";
 import { cn } from "@/lib/utils";
 
@@ -25,17 +26,50 @@ export function FullScreen({
   );
 }
 
-/** A wait with nothing to show yet: auth resolving, an account loading. */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+/** The words on the start-up screen showing now, kept while one hands over to the next (client only). */
+let carried: string | undefined;
+let showing = 0;
+
+/**
+ * A wait with nothing to show yet: the account check, an account loading,
+ * this device's records, the Admin Center's first check. The Liquid Ripple,
+ * the name and the tagline, and what's happening when there's something
+ * true to say ("Loading your chronicle…").
+ *
+ * It is in the server-rendered HTML of every app page, so a cold start
+ * shows it, moving, before any JavaScript has run, and it goes the moment
+ * the workspace can render: nothing waits for a cycle to finish. The line
+ * for the message is kept even when empty, so a message arriving moves
+ * nothing.
+ */
 export function BootScreen({ label }: { label?: string }) {
+  // One start-up crosses several of these screens; one without words of its
+  // own keeps the last one's ("Loading your chronicle…") for its moment,
+  // rather than blanking the line for a frame.
+  const text = label ?? carried;
+  useIsoLayoutEffect(() => {
+    showing++;
+    return () => {
+      showing--;
+      queueMicrotask(() => {
+        if (showing === 0) carried = undefined;
+      });
+    };
+  }, []);
+  useIsoLayoutEffect(() => {
+    if (label) carried = label;
+  }, [label]);
   return (
     <FullScreen>
-      <div className="flex flex-col items-center gap-5 text-center">
-        <BootRing className="h-[5.25rem] w-[5.25rem]" />
-        {label && (
-          <span className="text-sm text-paper/55" aria-live="polite">
-            {label}
-          </span>
-        )}
+      <div className="fluid-boot">
+        <LiquidRipple />
+        <p className="font-brand text-[1.7rem] font-bold leading-none tracking-[-0.03em] text-paper sm:text-[1.9rem]">DoOrDie</p>
+        {/* The left padding balances the letter-spacing after the last letter. */}
+        <p className="mt-3 pl-[0.3em] text-[0.7rem] font-semibold uppercase tracking-[0.3em] text-paper/60">Make every day count</p>
+        <p role="status" className="mt-6 min-h-5 text-sm leading-5 text-paper/60">
+          {text ?? <span className="sr-only">Loading DoOrDie</span>}
+        </p>
       </div>
     </FullScreen>
   );

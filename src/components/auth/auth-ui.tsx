@@ -1,12 +1,12 @@
 "use client";
 
 import { forwardRef, useState } from "react";
-import { AlertTriangle, Eye, EyeOff, Info, Loader2, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Info, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { Input } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { FullScreen } from "@/components/account/boot-screen";
-import { BootRing } from "@/components/ui/loading";
+import { LoadingState, ThreeBody } from "@/components/ui/loaders";
 import { cn } from "@/lib/utils";
 
 /** The brand, a card, and an optional footer — every auth screen's frame. */
@@ -160,21 +160,21 @@ export function SubmitButton({
   className?: string;
 }) {
   return (
-    <Button type="submit" size="lg" disabled={busy} className={cn("w-full", className)}>
-      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+    <Button type="submit" size="lg" disabled={busy} aria-busy={busy || undefined} className={cn("w-full", className)}>
+      {busy && <ThreeBody size="inline" tone="current" />}
       {children}
     </Button>
   );
 }
 
-/** A wait inside the auth frame (the frame already fills the screen). */
+/**
+ * A wait inside the auth frame ("Checking your reset link…"). The frame is
+ * already on screen, so this is a wait inside it: Three-Body, with the words.
+ */
 export function AuthPending({ label }: { label: string }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-3xl border border-line bg-card px-6 py-10 text-center shadow-lift">
-      <BootRing className="h-14 w-14" />
-      <span className="text-sm text-paper/55" aria-live="polite">
-        {label}
-      </span>
+    <div className="rounded-3xl border border-line bg-card px-6 py-4 shadow-lift">
+      <LoadingState scope="section" size="large" label={label} delay={false} />
     </div>
   );
 }

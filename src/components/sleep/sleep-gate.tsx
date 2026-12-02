@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { BootRing } from "@/components/ui/loading";
+import { BootScreen } from "@/components/account/boot-screen";
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import { useMounted } from "@/lib/hooks";
 import { promptStartMinutes, sleepPromptKey } from "@/lib/sleep";
@@ -59,17 +59,10 @@ export function SleepGate({ children }: { children: React.ReactNode }) {
   // Avoid deciding before the persisted store has loaded, otherwise we'd flash
   // the prompt over an already-answered day.
   //
-  // This gate wraps the whole app from `app/layout.tsx`, which makes it *the*
-  // screen you see on a browser refresh — so it carries the cold-start ring.
-  if (!mounted || !hydrated) {
-    return (
-      <FullScreen>
-        {/* CSS, not the Lottie: this wait ends at hydration, so a JS player
-            cannot start until it is over. One animation, no hand-off. */}
-        <BootRing className="h-[5.25rem] w-[5.25rem]" />
-      </FullScreen>
-    );
-  }
+  // This gate wraps the whole app from `app/layout.tsx`, which makes it part
+  // of what you see on a browser refresh, so it shows the same start-up
+  // screen as the account before it, ripple and words carried straight on.
+  if (!mounted || !hydrated) return <BootScreen />;
 
   const promptKey = sleepPromptKey(new Date(), startMinutes);
   // Before the day's start it's still the previous day's check-in, which can't
@@ -77,13 +70,7 @@ export function SleepGate({ children }: { children: React.ReactNode }) {
   const answered = lastSleepPrompt === promptKey || loggedToday || promptKey !== todayISO;
   if (!answered) {
     return (
-      <Suspense
-        fallback={
-          <FullScreen>
-            <BootRing className="h-[5.25rem] w-[5.25rem]" />
-          </FullScreen>
-        }
-      >
+      <Suspense fallback={<BootScreen />}>
         <SleepPrompt promptKey={promptKey} />
       </Suspense>
     );
