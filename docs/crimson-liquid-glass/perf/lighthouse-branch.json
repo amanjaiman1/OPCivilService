@@ -41,13 +41,13 @@
         "best-practices": 1,
         "seo": 1
       },
-      "lcp": 2865.0340750000005,
-      "fcp": 1358.5909,
-      "tbt": 36,
+      "lcp": 2867.0387,
+      "fcp": 1359.7364,
+      "tbt": 24,
       "cls": 0,
-      "si": 1358.5909,
-      "ttfb": 5.735,
-      "bytes": 351455,
+      "si": 1359.7364,
+      "ttfb": 10.131,
+      "bytes": 351967,
       "lcpElement": "section.relative > div.relative > div.film-cover > img.object-cover",
       "lighthouseVersion": "12.8.2"
     },
@@ -60,13 +60,13 @@
         "best-practices": 1,
         "seo": 1
       },
-      "lcp": 2826.4582000000005,
-      "fcp": 1357.6388,
-      "tbt": 65,
+      "lcp": 2820.18615,
+      "fcp": 1356.1241,
+      "tbt": 61,
       "cls": 0,
-      "si": 1357.6388,
-      "ttfb": 4.734,
-      "bytes": 315721,
+      "si": 1356.1241,
+      "ttfb": 6.621,
+      "bytes": 316235,
       "lcpElement": "div.mx-auto > div.mt-8 > div.mt-5 > p",
       "lighthouseVersion": "12.8.2"
     },
@@ -79,13 +79,13 @@
         "best-practices": 1,
         "seo": 1
       },
-      "lcp": 2897.9280249999993,
-      "fcp": 1358.5303,
-      "tbt": 29,
+      "lcp": 2891.9425499999998,
+      "fcp": 1358.5386,
+      "tbt": 26,
       "cls": 0,
-      "si": 1358.5303,
-      "ttfb": 4.9510000000000005,
-      "bytes": 348453,
+      "si": 1358.5386,
+      "ttfb": 4.699,
+      "bytes": 348967,
       "lcpElement": "div.mx-auto > div.mt-8 > div.mt-5 > p",
       "lighthouseVersion": "12.8.2"
     },
@@ -98,13 +98,13 @@
         "best-practices": 1,
         "seo": 1
       },
-      "lcp": 2821.53875,
-      "fcp": 1359.6925,
-      "tbt": 57,
+      "lcp": 2822.9183000000003,
+      "fcp": 1356.6122,
+      "tbt": 63,
       "cls": 0,
-      "si": 1359.6925,
-      "ttfb": 4.362,
-      "bytes": 333914,
+      "si": 1356.6122,
+      "ttfb": 4.347,
+      "bytes": 334429,
       "lcpElement": "article > header.relative > div.mx-auto > p.mt-5",
       "lighthouseVersion": "12.8.2"
     }
@@ -113,22 +113,22 @@
     {
       "level": "warn",
       "url": "http://localhost:3430/",
-      "message": "LCP 2865 ms (lab)"
+      "message": "LCP 2867 ms (lab)"
     },
     {
       "level": "warn",
       "url": "http://localhost:3430/features",
-      "message": "LCP 2826 ms (lab)"
+      "message": "LCP 2820 ms (lab)"
     },
     {
       "level": "warn",
       "url": "http://localhost:3430/upsc-mock-test-tracker",
-      "message": "LCP 2898 ms (lab)"
+      "message": "LCP 2892 ms (lab)"
     },
     {
       "level": "warn",
       "url": "http://localhost:3430/blog/upsc-mistake-notebook",
-      "message": "LCP 2822 ms (lab)"
+      "message": "LCP 2823 ms (lab)"
     }
   ]
 }
