@@ -25,7 +25,7 @@ export type AudioLanguage = "en" | "en-hi-voice" | "hi" | "hinglish" | "none";
 export type Noise = "none" | "white20" | "white10" | "babble15";
 
 /** Changes to the synthetic account before the clip is interpreted. */
-export type Setup = "default" | "water_1_5" | "objective_done";
+export type Setup = "default" | "water_1_5" | "objective_done" | "phase03";
 
 export interface AudioCase {
   id: string;

@@ -12,11 +12,13 @@ import { applyCorrections } from "@/lib/echo/session/corrections";
 import type { ChronicleData } from "@/lib/types";
 import type { ActionProposal, EchoResult } from "@/lib/echo/types";
 import type { AudioCase } from "../../tests/echo/audio/corpus";
-import { accountId, request, snapshotOf, syntheticData, TODAY } from "../../tests/echo/fixtures";
+import { accountId, phase03Data, request, snapshotOf, syntheticData, TODAY } from "../../tests/echo/fixtures";
 import { check, score } from "../../tests/echo/bench";
 import type { BenchCase } from "../../tests/echo/corpus";
 
 export function accountFor(c: AudioCase): ChronicleData {
+  // Phase 03 clips are about the Phase 03 account (fixture v3).
+  if (c.setup === "phase03") return phase03Data();
   const d = syntheticData("medium");
   if (c.setup === "water_1_5") d.lifeLog = d.lifeLog.map((l) => (l.date === TODAY ? { ...l, waterLiters: 1.5 } : l));
   if (c.setup === "objective_done") {

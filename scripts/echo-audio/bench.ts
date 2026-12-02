@@ -18,6 +18,7 @@ import { detectSpeech } from "@/lib/echo/speech/vad";
 import { heardNothing, isSilenceArtefact } from "@/lib/echo/speech/merge";
 import { vocabularyPrompt, vocabularyPrompts } from "@/lib/echo/speech/vocabulary";
 import { AUDIO_CORPUS, type AudioCase } from "../../tests/echo/audio/corpus";
+import { AUDIO_PHASE03 } from "../../tests/echo/audio/corpus-phase03";
 import { evaluate } from "./evaluate";
 import { amountsPreserved, errorCounts, rate, scriptNeutralCounts } from "./metrics";
 import { loadRecognizer } from "./node-recognizer";
@@ -31,7 +32,9 @@ const languageMode = arg("language", "auto");
 const which = arg("set", "all");
 const threads = Number(arg("threads", "2"));
 const modelDir = arg("models", ".echo-cache/models");
-const audioDir = arg("audio", ".echo-cache/audio");
+/** "phase03": the Phase 03 held-out commands (tests/echo/audio/corpus-phase03.ts), audio in .echo-cache/audio-p3. */
+const corpusName = arg("corpus", "phase02");
+const audioDir = arg("audio", corpusName === "phase03" ? ".echo-cache/audio-p3" : ".echo-cache/audio");
 const only = arg("only", "");
 /**
  * The exam-vocabulary prompt (speech/vocabulary.ts): "lang" (one per detected language,
@@ -80,7 +83,8 @@ interface Row {
 }
 
 async function main() {
-  const cases = AUDIO_CORPUS.filter((c) => (which === "all" || c.set === which) && (!only || c.id === only));
+  const corpus = corpusName === "phase03" ? AUDIO_PHASE03 : AUDIO_CORPUS;
+  const cases = corpus.filter((c) => (which === "all" || c.set === which) && (!only || c.id === only));
   const rssBefore = process.memoryUsage().rss;
   const { recognizer, loadMs } = await loadRecognizer(modelId, join(modelDir, modelId), threads, { constrainScripts: constrain });
   const rssAfterLoad = process.memoryUsage().rss;
@@ -173,7 +177,7 @@ async function main() {
     bySet: Object.fromEntries(["dev", "heldout"].map((s) => [s, summarize(by((r) => r.set === s))])),
   };
   mkdirSync(".echo-cache/results", { recursive: true });
-  const file = `.echo-cache/results/${modelId}-${languageMode}-${which}${variant}${only ? `-${only}` : ""}.json`;
+  const file = `.echo-cache/results/${corpusName === "phase03" ? "p3-" : ""}${modelId}-${languageMode}-${which}${variant}${only ? `-${only}` : ""}.json`;
   writeFileSync(file, JSON.stringify({ summary, rows }, null, 1));
   console.log(JSON.stringify(summary, null, 1));
   await recognizer.dispose();

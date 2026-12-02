@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { EchoOrchestrator } from "@/lib/echo/orchestrator";
 import { AUDIO_CORPUS } from "../../tests/echo/audio/corpus";
+import { AUDIO_PHASE03 } from "../../tests/echo/audio/corpus-phase03";
 import { evaluate } from "./evaluate";
 
 interface SavedRow {
@@ -33,7 +34,8 @@ async function main() {
   const rows: SavedRow[] = [];
   const changed: string[] = [];
   for (const r of saved.rows) {
-    const c = AUDIO_CORPUS.find((x) => x.id === r.id);
+    // Phase 02 and Phase 03 clip ids never overlap (dev-/heldout- and p3-).
+    const c = [...AUDIO_CORPUS, ...AUDIO_PHASE03].find((x) => x.id === r.id);
     if (!c) throw new Error(`${r.id} is no longer in the corpus`);
     const v = await evaluate(echo, c, r.transcript);
     const next = { ...r, interpreted: v.text, repaired: v.repaired, passed: v.problems.length === 0, problems: v.problems, proposals: (v.result?.proposals ?? []).map((p) => ({ field: p.fieldId, state: p.state, reasons: p.reasons })), incorrectValidProposal: v.wrongValid.length > 0, incorrectValid: v.wrongValid.map((p) => `${p.fieldId} ${p.operation} ${JSON.stringify(p.proposed)}`) };
