@@ -46,6 +46,24 @@ export function resolveEchoMode(set, deployment) {
   return { mode: deployment === "production" ? "off" : "demo", warning: null };
 }
 
+/**
+ * Echo's voice, apart from Echo itself (Phase 06): "en" (English speech, the one
+ * approved configuration) or "off" (typed entry only). Nothing turns on Hindi or
+ * Hinglish speech: no model has passed for them, so "hi", "hinglish" or anything
+ * else is off, with a warning. With Echo off, voice is off. Unset: English
+ * wherever Echo is offered.
+ *
+ * @param {string | undefined} set  NEXT_PUBLIC_ECHO_VOICE as the build sees it
+ * @param {"demo" | "off"} mode  resolveEchoMode's
+ * @returns {{ voice: "en" | "off"; warning: string | null }}
+ */
+export function resolveEchoVoice(set, mode) {
+  if (mode === "off") return { voice: "off", warning: null };
+  if (!set || set === "en") return { voice: "en", warning: null };
+  if (set === "off") return { voice: "off", warning: null };
+  return { voice: "off", warning: `[echo] NEXT_PUBLIC_ECHO_VOICE=${set} isn't "en" or "off" (no other spoken language is approved): voice is off, typing still works.` };
+}
+
 /** The worker entries and the one .wasm file each runtime build loads. */
 export const ECHO_RUNTIME_FILES = {
   "transcribe-wasm.js": { entry: "workers/echo/transcribe-wasm.ts", wasm: "ort-wasm-simd-threaded.wasm" },

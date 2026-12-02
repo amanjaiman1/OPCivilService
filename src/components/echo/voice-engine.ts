@@ -9,7 +9,7 @@ import { RecognizerClient, type JobResult, type TranscribeJob, type WorkerPort }
 import { SpeechError } from "@/lib/echo/speech/contracts";
 import type { Device } from "@/lib/echo/speech/protocol";
 import type { RecognizerPort } from "@/lib/echo/session/voice-session";
-import { echoRuntimeBase } from "./availability";
+import { echoRuntimeBase, echoVoiceOffered } from "./availability";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — voice, on this device
@@ -29,7 +29,7 @@ import { echoRuntimeBase } from "./availability";
    Phase 05: spoken Hindi and Hinglish aren't accurate enough yet.
    ════════════════════════════════════════════════════════════════ */
 
-export type VoiceBlocker = PlanBlocker | "no_runtime_in_build" | "no_approved_model";
+export type VoiceBlocker = PlanBlocker | "no_runtime_in_build" | "no_approved_model" | "voice_off_in_build";
 
 export interface VoicePlan {
   /** Local recognition can run here (typed entry works either way). */
@@ -55,10 +55,11 @@ const NO_NETWORK: Fetcher = {
   },
 };
 
-export function planVoice(report: CapabilityReport, runtimeBase: string = echoRuntimeBase()): VoicePlan {
+export function planVoice(report: CapabilityReport, runtimeBase: string = echoRuntimeBase(), voiceOffered: boolean = echoVoiceOffered()): VoicePlan {
   const model = productModels()[0] ?? null;
   const free = report.storage.quotaBytes !== null && report.storage.usageBytes !== null ? Math.max(0, report.storage.quotaBytes - report.storage.usageBytes) : null;
   const empty = { capture: false, device: null, threads: 1, partials: false, freeBytes: free, webgpu: report.webgpu };
+  if (!voiceOffered) return { ...empty, available: false, model, blockers: ["voice_off_in_build"], downloadBytes: model ? downloadSize(model) : 0 };
   if (!runtimeBase) return { ...empty, available: false, model, blockers: ["no_runtime_in_build"], downloadBytes: model ? downloadSize(model) : 0 };
   if (!model) return { ...empty, available: false, model: null, blockers: ["no_approved_model"], downloadBytes: 0 };
   const plan: ExecutionPlan = planExecution(report, model);

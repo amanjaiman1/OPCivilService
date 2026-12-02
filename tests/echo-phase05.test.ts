@@ -196,7 +196,7 @@ test("only the product-approved model is planned, and a build without the runtim
   assert.deepEqual(productModels().map((m) => m.id), ["whisper-base-int8"]);
   assert.ok(MODEL_CATALOGUE.filter((m) => !productApproved(m)).every((m) => m.product.approved === false && m.product.reason.length > 0));
   const report = { storage: { quotaBytes: 1e10, usageBytes: 1e6 }, webgpu: { api: false } } as never;
-  const plan = planVoice(report, "");
+  const plan = planVoice(report, "", true);
   assert.equal(plan.available, false);
   assert.deepEqual(plan.blockers, ["no_runtime_in_build"]);
   assert.equal(plan.model?.id, "whisper-base-int8");

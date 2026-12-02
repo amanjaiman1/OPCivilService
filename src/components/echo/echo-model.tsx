@@ -28,6 +28,7 @@ const BLOCKER_TEXT: Record<VoiceBlocker, string> = {
   no_microphone_api: "This browser can't capture audio.",
   no_runtime_in_build: "This version of DoOrDie was built without the speech runtime.",
   no_approved_model: "No speech model is approved for the app yet.",
+  voice_off_in_build: "Voice is switched off in this version of DoOrDie. Typing works the same way.",
 };
 
 const INSTALL_TEXT: Record<string, { what: string; kept: string; next: string }> = {

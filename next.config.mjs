@@ -1,5 +1,5 @@
 import { hostMatcher, resolveSite } from "./src/lib/seo/site-origin.mjs";
-import { buildEchoRuntime, resolveEchoMode } from "./scripts/echo-runtime.mjs";
+import { buildEchoRuntime, resolveEchoMode, resolveEchoVoice } from "./scripts/echo-runtime.mjs";
 
 /* ── The canonical address ─────────────────────────────────────────
    Resolved once per build from the environment (src/lib/seo/
@@ -117,13 +117,16 @@ const focusMode =
  */
 const { mode: echoMode, warning: echoWarning } = resolveEchoMode(process.env.NEXT_PUBLIC_ECHO_MODE, site.deployment);
 if (echoWarning) console.warn(echoWarning);
+/** Echo's voice on its own switch (NEXT_PUBLIC_ECHO_VOICE): "en" or "off"; typed Echo works either way. */
+const { voice: echoVoice, warning: voiceWarning } = resolveEchoVoice(process.env.NEXT_PUBLIC_ECHO_VOICE, echoMode);
+if (voiceWarning) console.warn(voiceWarning);
 
 /**
  * The speech runtime (scripts/echo-runtime.mjs): the app's Echo workers and
  * onnxruntime-web's .wasm, in a content-hashed folder under public/. Built only
  * when this build offers Echo, so a production build with Echo off ships none of it.
  */
-const echoRuntime = echoMode === "demo" && process.env.ECHO_RUNTIME !== "skip" ? await buildEchoRuntime() : "";
+const echoRuntime = echoVoice === "en" && process.env.ECHO_RUNTIME !== "skip" ? await buildEchoRuntime() : "";
 
 /**
  * The Echo workers' own policies. A dedicated worker is governed by the policy
@@ -140,7 +143,7 @@ const IMMUTABLE = { key: "Cache-Control", value: "public, max-age=31536000, immu
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime },
+  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_VOICE: echoVoice, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime },
   images: {
     // Use the patched image stack and keep WebP as the only generated format.
     formats: ["image/webp"],
@@ -212,7 +215,7 @@ const nextConfig = {
             // The microphone for this site's own pages only where Echo is offered (its
             // workspace asks for it on a press of Record, and the browser asks the person);
             // never for a frame from anywhere else.
-            value: `camera=(), microphone=(${echoMode === "demo" ? "self" : ""}), geolocation=(), payment=(), usb=(), browsing-topics=()`,
+            value: `camera=(), microphone=(${echoVoice === "en" ? "self" : ""}), geolocation=(), payment=(), usb=(), browsing-topics=()`,
           },
         ],
       },

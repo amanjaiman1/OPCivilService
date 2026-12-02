@@ -16,6 +16,7 @@ import { TranscriptEditor, VoicePanel } from "./echo-entry";
 import { ModelSettings } from "./echo-model";
 import { AliasOffer, Review } from "./echo-review";
 import { useEchoInternals, useEchoState } from "./echo-runtime";
+import { echoVoiceOffered } from "./availability";
 import { megabytes } from "./labels";
 import styles from "./echo.module.css";
 
@@ -135,7 +136,7 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
 /* ── first use ───────────────────────────────────────────────── */
 
 function FirstUse({ controller, full }: { controller: EchoController; full: boolean }) {
-  const model = productModels()[0];
+  const model = echoVoiceOffered() ? productModels()[0] : undefined;
   return (
     <div className={cn(styles.enter, "mx-auto flex min-h-full max-w-[46rem] flex-col justify-center gap-4 py-2")} data-testid="echo-first-use">
       {full && (
@@ -153,14 +154,21 @@ function FirstUse({ controller, full }: { controller: EchoController; full: bool
       )}
       {!full && <p className="text-[0.95rem] font-semibold text-paper">How would you like to tell Echo?</p>}
       <div className={styles.choices}>
-        <button type="button" className={styles.choice} onClick={() => controller.choose("voice")} data-testid="echo-choose-voice">
-          <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
-            <Mic className="h-5 w-5 text-accent" aria-hidden /> Speak
-          </span>
-          <span className="text-[0.8rem] leading-relaxed text-paper/65">
-            Recognised on this device, in English. {model ? `It needs a one-time ${megabytes(downloadSize(model))} download, and asks before it starts.` : "No speech model is approved yet, so typing is the way in."}
-          </span>
-        </button>
+        {model ? (
+          <button type="button" className={styles.choice} onClick={() => controller.choose("voice")} data-testid="echo-choose-voice">
+            <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
+              <Mic className="h-5 w-5 text-accent" aria-hidden /> Speak
+            </span>
+            <span className="text-[0.8rem] leading-relaxed text-paper/65">Recognised on this device, in English. It needs a one-time {megabytes(downloadSize(model))} download, and asks before it starts.</span>
+          </button>
+        ) : (
+          <div className={cn(styles.choice, "opacity-70")} data-testid="echo-voice-off">
+            <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
+              <MicOff className="h-5 w-5 text-paper/50" aria-hidden /> Speak
+            </span>
+            <span className="text-[0.8rem] leading-relaxed text-paper/65">Voice isn&apos;t offered in this version. Typing does everything voice does.</span>
+          </div>
+        )}
         <button type="button" className={styles.choice} onClick={() => controller.choose("typed")} data-testid="echo-choose-typed">
           <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
             <Keyboard className="h-5 w-5 text-accent" aria-hidden /> Type
@@ -192,7 +200,7 @@ function Entry({ state, controller, demo }: { state: EchoViewState; controller: 
         <Segmented
           label="How to tell Echo"
           className="w-fit"
-          options={MODES}
+          options={echoVoiceOffered() ? MODES : MODES.filter((m) => m.value === "typed")}
           value={state.mode ?? "typed"}
           onChange={(m) => {
             if (!busy || m === "typed") controller.choose(m);

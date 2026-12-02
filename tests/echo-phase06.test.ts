@@ -73,3 +73,24 @@ test("no Phase 06 case, as corrected, and no unseen variation is a valid proposa
     });
   }
 });
+
+/* ── feature controls (Phase 06) ─────────────────────────────── */
+
+test("voice has its own switch: English or off; Hindi, Hinglish and typos are off; Echo off means voice off", async () => {
+  const { resolveEchoVoice } = await import("../scripts/echo-runtime.mjs");
+  const { echoVoiceOffered } = await import("@/components/echo/availability");
+  const { planVoice } = await import("@/components/echo/voice-engine");
+  assert.deepEqual(resolveEchoVoice(undefined, "demo"), { voice: "en", warning: null });
+  assert.deepEqual(resolveEchoVoice("off", "demo"), { voice: "off", warning: null });
+  assert.deepEqual(resolveEchoVoice("en", "off"), { voice: "off", warning: null });
+  for (const v of ["hi", "hinglish", "EN", "on", "all"]) {
+    const r = resolveEchoVoice(v, "demo");
+    assert.equal(r.voice, "off", v);
+    assert.match(r.warning ?? "", /voice is off, typing still works/);
+  }
+  assert.equal(echoVoiceOffered("en"), true);
+  for (const v of ["off", "hi", undefined, ""]) assert.equal(echoVoiceOffered(v), false, String(v));
+  // Voice off: the plan offers typing only, whatever the device could do.
+  const plan = planVoice({ storage: { quotaBytes: 1e10, usageBytes: 0 }, webgpu: { api: false } } as never, "/echo-runtime/4330d397379b", false);
+  assert.deepEqual([plan.available, plan.blockers], [false, ["voice_off_in_build"]]);
+});

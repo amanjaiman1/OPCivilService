@@ -34,6 +34,15 @@ export function echoAvailable(mode: AccountMode, rollout: EchoRollout = echoRoll
 }
 
 /**
+ * Whether this build offers Echo's voice (NEXT_PUBLIC_ECHO_VOICE, resolved by
+ * scripts/echo-runtime.mjs): English speech or none. There is no value that
+ * turns on Hindi or Hinglish speech. Typed entry doesn't depend on it.
+ */
+export function echoVoiceOffered(raw: string | undefined = process.env.NEXT_PUBLIC_ECHO_VOICE): boolean {
+  return raw === "en";
+}
+
+/**
  * Where the speech runtime was built to (next.config.mjs), or "" when this
  * build has none: then voice is unavailable and typed entry still works.
  */

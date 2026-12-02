@@ -37,6 +37,8 @@ const PASSWORD = `Echo-${Date.now()}!`;
 const RUN = Date.now().toString(36);
 const SHOTS = process.argv.includes("--screenshots");
 const OFF = process.argv.includes("--off");
+/** Built with NEXT_PUBLIC_ECHO_VOICE=off: Echo typed, no voice (Phase 06's separate switch). */
+const VOICE_OFF = process.argv.includes("--voice-off");
 const EVIDENCE = join(root, "docs/echo/evidence/phase05");
 const WORK = join(root, ".echo-cache/e2e");
 mkdirSync(WORK, { recursive: true });
@@ -55,7 +57,7 @@ const mockEnv = Object.fromEntries(
     .map((line) => line.split(/=(.*)/s).slice(0, 2)),
 );
 // Unset, a local build offers Echo in the demo (scripts/echo-runtime.mjs resolveEchoMode); --off builds it as production would.
-const env = { ...process.env, ...mockEnv, NEXT_TELEMETRY_DISABLED: "1", MOCK_APP_URL: APP, ...(OFF ? { NEXT_PUBLIC_ECHO_MODE: "off" } : {}) };
+const env = { ...process.env, ...mockEnv, NEXT_TELEMETRY_DISABLED: "1", MOCK_APP_URL: APP, ...(OFF ? { NEXT_PUBLIC_ECHO_MODE: "off" } : {}), ...(VOICE_OFF ? { NEXT_PUBLIC_ECHO_VOICE: "off" } : {}) };
 const ANON = mockEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /* ── processes and checks ──────────────────────────────────────── */
@@ -297,8 +299,24 @@ async function demoScenarios(browser) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // Which of the app's scripts carry Echo's engine (the confirmation contract's protocol name is in it, and only there).
+  const engineScripts = [];
+  page.on("response", async (r) => {
+    if (!/\/_next\/static\/.*\.js$/.test(r.url())) return;
+    try {
+      if ((await r.text()).includes("echo.confirmation/1")) engineScripts.push(r.url());
+    } catch {}
+  });
   await enterDemo(page);
   const sample = sampleToday();
+
+  await scenario("an ordinary page loads none of Echo's engine and none of its speech runtime", async () => {
+    await page.goto(`${APP}/journal`);
+    await plus(page).waitFor({ timeout: 30_000 });
+    await sleep(1500);
+    check(engineScripts.length === 0, `Echo's engine loaded on an ordinary page: ${engineScripts.join(", ")}`);
+    check(!net.all.some((r) => r.includes("/echo-runtime/")), "the speech runtime loaded on an ordinary page");
+  });
 
   await scenario("the demo's wheel holds Echo in its left sector, named for what it does, beside Log entry and Focus", async () => {
     await openWheel(page);
@@ -420,6 +438,9 @@ async function demoScenarios(browser) {
     check(!net.all.some((r) => r.includes(":54321/")), "the demo reached the (mock) cloud");
     check(net.model.length === 0, "typing reached the model host");
     check((await page.evaluate(() => window.__gum)) === 0, "typing asked for the microphone");
+    // Typed Echo needs its engine, and nothing of speech: no worker, no WebAssembly, no model.
+    check(engineScripts.length > 0, "the check for Echo's engine never saw it load (the marker moved?)");
+    check(!net.all.some((r) => r.includes("/echo-runtime/")) && (await page.evaluate(() => window.__workers.length)) === 0, "typing loaded the speech runtime");
     await shot(page, "echo-typed-recorded-desktop.png");
     void saved;
   });
@@ -613,6 +634,86 @@ async function focusScenarios(page) {
     await shot(page, "echo-focus-overlap-desktop.png");
     await page.getByTestId("echo-clear").click();
     await closeEcho(page);
+  });
+}
+
+/* ── the whole journey, in one sitting (Phase 06 acceptance) ────── */
+
+async function journeyScenario(browser) {
+  await scenario("the journey: Focus runs, Echo records a corrected compound entry, Focus credits once, and repeating changes nothing twice", async () => {
+    const { ctx, net } = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await enterDemo(page);
+    const focusItem = (p) => p.getByTestId("wheel-focus");
+    const focusWs = (p) => p.getByRole("dialog", { name: "Focus Mode" });
+    // 1–6: Focus, a 15-minute countdown on Polity, paused, resumed, minimized.
+    await openWheel(page, focusItem);
+    await focusItem(page).click();
+    await focusWs(page).waitFor();
+    await page.getByTestId("focus-mode-countdown").click();
+    await page.getByRole("button", { name: "15 min", exact: true }).click();
+    await page.getByTestId("focus-subject").selectOption("polity");
+    await page.getByTestId("focus-start").click();
+    await page.getByTestId("focus-digits").waitFor();
+    await page.getByTestId("focus-pause").click();
+    await page.getByTestId("focus-resume").click();
+    await page.getByTestId("focus-minimize").click();
+    await page.getByTestId("focus-minimized").waitFor();
+    // 7–10: Echo, typed, then the words corrected (three hours → two) before reading.
+    await openEcho(page);
+    await typeAndRead(page, MANDATORY.replace("two more hours", "three more hours"));
+    const box = page.getByTestId("echo-transcript-text");
+    await box.fill(MANDATORY);
+    await waitFor("the review gone after the edit", async () => (await page.getByTestId("echo-review").count()) === 0);
+    await page.getByTestId("echo-read").click();
+    await page.getByTestId("echo-review").waitFor();
+    // 11–14: resolved against the records; what's missing is asked (health readings), and answered.
+    await page.getByTestId("echo-allow-health").click();
+    await waitFor("six ready", async () => (await proposals(page)).filter((p) => p.state === "valid").length === 6);
+    await shot(page, "journey-review-desktop.png");
+    // 15–18: all six selected, one Save, recorded in the demo.
+    await page.getByTestId("echo-save").click();
+    await page.getByTestId("echo-outcome").waitFor();
+    check((await page.getByTestId("echo-outcome-label").allInnerTexts()).every((l) => l === "Recorded in demo"), "not every change was recorded in the demo");
+    await shot(page, "journey-recorded-desktop.png");
+    await page.getByTestId("echo-start-over").click();
+    await closeEcho(page);
+    // 19–22: back to the same Focus session; it ends at its deadline and is credited once.
+    await page.getByTestId("focus-minimized").click();
+    await focusWs(page).waitFor();
+    await page.evaluate(() => window.__e2eAdvance(16 * 60_000));
+    await sleep(1500);
+    // The countdown stopped counting at its deadline; Finish closes it, if the summary isn't up already.
+    if (!(await page.getByTestId("focus-summary").count()) && (await page.getByTestId("focus-finish").count())) await page.getByTestId("focus-finish").click();
+    await page.getByTestId("focus-summary").waitFor({ timeout: 20_000 });
+    const focused = await page.getByTestId("focus-summary-focused").innerText().catch(() => "");
+    check(!/1[6-9] min|[2-9]\d min/.test(focused), `the countdown credited more than its 15 minutes: ${focused}`);
+    await page.getByTestId("focus-credit-confirm").click();
+    await waitFor("the credit", async () => (await page.getByTestId("focus-summary").getAttribute("data-credit")) === "applied");
+    check(!(await page.getByTestId("focus-credit-confirm").count()), "the credit can be confirmed a second time");
+    await shot(page, "journey-focus-credited-desktop.png");
+    await page.keyboard.press("Escape");
+    await focusWs(page).waitFor({ state: "detached" });
+    // 25–26: the same words again: what's already there is "already recorded"; what would add again needs a separate yes.
+    await openEcho(page);
+    await typeAndRead(page, MANDATORY);
+    if (await page.getByTestId("echo-allow-health").count()) await page.getByTestId("echo-allow-health").click();
+    // (The page's clock moved on 16 minutes for the countdown, past the ten in which the same words are
+    // flagged as said twice: that flag is tested above. Here, what's already there can't be added again.)
+    const again = await proposals(page);
+    const noop = again.filter((p) => p.state === "noop");
+    check(noop.length >= 3, `the repeat isn't 'already recorded' where it should be: ${JSON.stringify(again.map((p) => [p.title, p.state]))}`);
+    // Only amounts said as more ("two more hours", "another litre", "thirty more pages") can be new again, and only with a press of Save.
+    check(again.filter((p) => p.state === "valid").every((p) => ["journal", "life", "library"].includes(p.module) && !/Topics completed|Revision/.test(p.title)), `a completion or revision would apply twice: ${JSON.stringify(again.map((p) => [p.title, p.state]))}`);
+    await shot(page, "journey-repeat-refused-desktop.png");
+    await page.getByTestId("echo-clear").click();
+    await closeEcho(page);
+    // 24: a reload ends the demo's sitting: its records are the sample again, so nothing carries over to repeat.
+    await page.reload();
+    await plus(page).waitFor({ timeout: 30_000 });
+    check(!(await page.getByTestId("focus-minimized").count()), "a demo Focus session survived the reload");
+    check(net.external.length === 0 && !net.all.some((r) => r.includes(":54321/")), "the journey reached outside the tab");
+    await ctx.close();
   });
 }
 
@@ -912,7 +1013,7 @@ async function signInUi(page, who) {
 }
 
 async function accountScenarios(browser) {
-  await scenario("a signed-in account gets no Echo: the left sector is empty, and none of Echo's code or runtime loads", async () => {
+  await scenario("a signed-in account gets no Echo: the left sector is empty, and no speech runtime, worker or microphone is touched", async () => {
     const student = await signUpApi("Meera Nair", `echo-student-${RUN}@example.com`);
     const { ctx, net } = await newContext(browser, { viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
@@ -947,8 +1048,31 @@ async function offScenarios(browser) {
   });
 }
 
+async function voiceOffScenarios(browser) {
+  await scenario("built with voice off: Echo still opens and types, offers no voice, ships no runtime, and allows the microphone nowhere", async () => {
+    const { ctx, net } = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const res = await page.goto(`${APP}/demo`);
+    const policy = res.headers()["permissions-policy"] ?? "";
+    check(policy.includes("microphone=()"), `Permissions-Policy: ${policy}`);
+    await page.getByRole("button", { name: /Start the demo/ }).first().click();
+    await plus(page).waitFor({ timeout: 30_000 });
+    await sleep(800);
+    await openEcho(page);
+    await page.getByTestId("echo-voice-off").waitFor();
+    check(!(await page.getByTestId("echo-choose-voice").count()), "voice is offered in a build with voice off");
+    await typeAndRead(page, "Revised Parliament");
+    check((await proposals(page)).length === 1, "typed Echo doesn't work with voice off");
+    check(!(await page.getByRole("group", { name: "How to tell Echo" }).getByRole("button", { name: "Speak" }).count()), "the Speak switch is there with voice off");
+    check(!existsSync(join(root, "public/echo-runtime")) || !execFileSync("ls", [join(root, "public/echo-runtime")], { encoding: "utf8" }).trim(), "a runtime was built with voice off");
+    check(!net.all.some((r) => r.includes("/echo-runtime/")) && (await page.evaluate(() => window.__gum)) === 0, "voice parts loaded with voice off");
+    await shot(page, "echo-voice-off-desktop.png");
+    await ctx.close();
+  });
+}
+
 async function main() {
-  if (!OFF && !HAVE_MODEL) {
+  if (!OFF && !VOICE_OFF && !HAVE_MODEL) {
     console.error(`Missing ${MODEL.id}. Run: npm run echo:models -- --model ${MODEL.id}`);
     process.exit(1);
   }
@@ -956,16 +1080,18 @@ async function main() {
   await start("node", ["scripts/mock-supabase.mjs"], "Mock Supabase on");
   if (!process.argv.includes("--no-build")) {
     console.log(`Building the app against it${OFF ? " with Echo off" : ""} (a minute or two)…`);
-    if (OFF) execFileSync("rm", ["-rf", join(root, "public/echo-runtime")]);
+    if (OFF || VOICE_OFF) execFileSync("rm", ["-rf", join(root, "public/echo-runtime")]);
     execFileSync("npx", ["next", "build"], { cwd: root, env, stdio: "ignore" });
   }
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
   try {
     if (OFF) await offScenarios(browser);
+    else if (VOICE_OFF) await voiceOffScenarios(browser);
     else {
       const { ctx, page } = await demoScenarios(browser);
       await focusScenarios(page);
+      await journeyScenario(browser);
       if (SHOTS) await themeShots(page);
       await ctx.close();
       await voiceScenarios();
