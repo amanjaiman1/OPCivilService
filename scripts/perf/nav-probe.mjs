@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Page-to-page, as the person sees it: for each tap, when the progress bar
- * appeared, when it finished, when the address changed, and when the new
- * page's heading was on screen. A bar that finishes before the page is there
- * shows as a positive "gap".
+ * Page-to-page, as the person sees it: for each tap, when the page-change
+ * loader appeared (Three-Body in the top bar since Project FLUID; the
+ * progress bar on older builds), when it finished, when the address changed,
+ * and when the new page's heading was on screen. A loader that finishes
+ * before the page is there shows as a positive "gap".
  *
  *     npm run perf:nav -- --no-build                 # after a build against the mock
  *     npm run perf:nav -- --profile desktop --label nav-desktop
@@ -140,10 +141,14 @@ const RECORDER = `(() => {
   let bar = 'idle', fallback = false, heading = '';
   const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const tick = () => {
-    const b = document.querySelector('.route-progress');
+    // The page-change loader: Three-Body in the top bar since Project FLUID
+    // (route-transition.tsx), a bar along the top before it. Either is read,
+    // so a run on an older build still compares.
+    const b = document.querySelector('[data-testid="route-pending"]') || document.querySelector('.route-progress');
     const state = b ? b.getAttribute('data-state') || 'on' : 'idle';
     if (state !== bar) { bar = state; log('bar', state); }
-    const f = Boolean(document.querySelector('[data-route-loading], [aria-label="Loading page"]'));
+    // A stand-in page: Three-Body in the content area now, the dots before.
+    const f = Boolean(document.querySelector('.fluid-wait[data-scope="page"], [data-route-loading], [aria-label="Loading page"]'));
     if (f !== fallback) { fallback = f; log('fallback', f); }
     const h = [...document.querySelectorAll('main h1')].find(visible);
     const text = h ? h.textContent.trim().slice(0, 40) : '';
