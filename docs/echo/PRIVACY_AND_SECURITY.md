@@ -98,3 +98,11 @@ and in `tests/echo-security.test.ts` (10 tests, including 26 malicious
 inputs). Two held-out runs found five security failures between them; all
 were fixed and the fixes are listed in
 [INTELLIGENCE_BENCHMARKS.md](INTELLIGENCE_BENCHMARKS.md).
+
+## Phase 02: audio
+
+Microphone, audio buffers, model downloads and the recogniser's
+boundaries: [AUDIO_PRIVACY_AND_SECURITY.md](AUDIO_PRIVACY_AND_SECURITY.md).
+The isolation test now allows exactly three openings, each in one file:
+model download and Cache Storage (`browser/model-store.ts`) and the
+microphone (`browser/capture.ts`).

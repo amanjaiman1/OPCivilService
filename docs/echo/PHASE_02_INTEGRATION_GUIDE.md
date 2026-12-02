@@ -125,3 +125,9 @@ Good next candidates: journal wins and lessons (append-only text), mistakes
 2. Opt-in students, typed input only, journal and Life Dashboard fields.
 3. Then speech, then more fields, each step with its own review of
    [PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md).
+
+## Status (Phase 02 done)
+
+Section 4 (speech) is built: [PHASE_02_ARCHITECTURE.md](PHASE_02_ARCHITECTURE.md).
+The rest of this guide (confirmation UI, production execution, aliases,
+rollout) carries on in [PHASE_03_INTEGRATION_GUIDE.md](PHASE_03_INTEGRATION_GUIDE.md).

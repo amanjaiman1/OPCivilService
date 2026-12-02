@@ -65,3 +65,8 @@ now calls `prepareJournalDraft` in `lib/journal-draft.ts`.
 `next build` lists the same 90 routes with the same page and first-load
 sizes as `main`, and 103 kB of shared JS. No page or component imports Echo,
 so none of its code is in any bundle.
+
+## Phase 02
+
+[PHASE_02_TEST_RESULTS.md](PHASE_02_TEST_RESULTS.md): 654/654 tests,
+held-out 118/118, the lab's browser test 12/12.

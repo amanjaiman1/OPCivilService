@@ -134,3 +134,12 @@ again. `tests/echo-benchmark.test.ts` asserts loose bounds (100 ms small,
 - Calibration. Entity scores rank candidates and are not probabilities.
 - Coverage of everything people say. The rules cover the lexicon in
   `language/lexicon.ts`; anything else is left uninterpreted, never guessed.
+
+## Phase 02 update
+
+- Held-out: **118/118**. The three Phase 01 failures are fixed by general
+  rules (`FIXED_IN_PHASE_02` in `tests/echo/corpus.ts`).
+- A new, independent text corpus of 61 cases ran **54/61** the first time
+  (five rule gaps, two expectation errors, recorded in
+  `PHASE02_FIRST_RUN`), 61/61 after.
+- Speech: [AUDIO_BENCHMARKS.md](AUDIO_BENCHMARKS.md).

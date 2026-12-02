@@ -141,3 +141,11 @@ routes build to the same sizes as `main`, with 103 kB of shared JS
 - [INTELLIGENCE_BENCHMARKS.md](INTELLIGENCE_BENCHMARKS.md) and [TEST_RESULTS.md](TEST_RESULTS.md)
 - [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)
 - [PHASE_02_INTEGRATION_GUIDE.md](PHASE_02_INTEGRATION_GUIDE.md)
+
+## Phase 02
+
+Local speech in front of this engine: capture, a Whisper recogniser in a
+worker, the voice session and the developer lab. See
+[PHASE_02_ARCHITECTURE.md](PHASE_02_ARCHITECTURE.md). The engine gained
+general rules (Hindi tense, particles, coordinated objects, decimals, date
+pieces, goal precedence); its contracts are unchanged.

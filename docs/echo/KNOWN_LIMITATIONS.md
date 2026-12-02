@@ -83,3 +83,9 @@
   cases still fail and are listed in
   [INTELLIGENCE_BENCHMARKS.md](INTELLIGENCE_BENCHMARKS.md).
 - Entity scores rank candidates; they are not calibrated probabilities.
+
+## Since Phase 02
+
+The three held-out failures listed for Phase 01 are fixed
+([PHASE_02_TEST_RESULTS.md](PHASE_02_TEST_RESULTS.md)). Speech has its own
+list: [PHASE_02_KNOWN_LIMITATIONS.md](PHASE_02_KNOWN_LIMITATIONS.md).
