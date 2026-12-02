@@ -35,8 +35,8 @@ const ITEMS: PaletteItem[] = [
   })),
   {
     key: "walkthrough",
-    label: "Walkthrough for this page",
-    short: "HTF: see how to fill this page's form",
+    label: "How to fill this page",
+    short: "Watch this page's form fill itself in",
     icon: HtfMark,
     terms: ["htf", "how to fill", "fill", "walkthrough", "tour", "demonstration", "help", "guide", "tutorial", "how to", "show me"],
     walkthrough: true,
@@ -72,6 +72,19 @@ export function CommandPalette({
     }
   }, [open]);
 
+  // Escape closes it wherever focus is: the input only takes focus a moment
+  // after opening, and a quick Escape before that must not be lost.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   useEffect(() => {
     setActive(0);
   }, [query]);
@@ -102,8 +115,6 @@ export function CommandPalette({
       e.preventDefault();
       const item = results[active];
       if (item) go(item);
-    } else if (e.key === "Escape") {
-      onClose();
     }
   }
 
