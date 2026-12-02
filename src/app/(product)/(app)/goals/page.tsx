@@ -271,7 +271,7 @@ export default function GoalsPage() {
             icon={Target}
             label="Active"
             value={`${counts.active}`}
-            hint={portfolio.total > 0 ? `${portfolio.tracked} of ${portfolio.total} personal goals track progress` : undefined}
+            hint={portfolio.total > 0 ? `${portfolio.tracked} of ${portfolio.total} update automatically` : undefined}
             onClick={() => setView("active")}
           />
           <SummaryTile

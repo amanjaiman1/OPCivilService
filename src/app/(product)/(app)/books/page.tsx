@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import { Plus, BookOpen, Star } from "lucide-react";
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import type { Book, BookStatus } from "@/lib/types";
@@ -14,7 +15,7 @@ import { Chip, EmptyState } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Select } from "@/components/ui/form";
-import { uid, sum, cn } from "@/lib/utils";
+import { toISODate, uid, sum, cn } from "@/lib/utils";
 
 const STATUSES: BookStatus[] = ["Reading", "To Read", "Completed", "Reference"];
 
@@ -218,11 +219,14 @@ export default function BooksPage() {
                   return;
                 }
                 const added = !books.some((b) => b.id === draft.id);
+                const before = progressBefore();
                 upsert(draft);
                 setOpen(false);
+                const day = toISODate(new Date());
                 toast({
                   title: added ? `“${draft.title.trim()}” added to your library` : "Book updated",
                   description: added ? "Update the page you're on as you read." : undefined,
+                  ...progressSince(before, draft.finishedOn ?? day, day),
                 });
               }}
             >

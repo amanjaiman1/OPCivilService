@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import {
   Plus,
   Search,
@@ -349,10 +350,12 @@ export default function CurrentAffairsPage() {
                   .split(",")
                   .map((t) => t.trim())
                   .filter(Boolean);
+                const before = progressBefore();
                 upsert({ ...draft, tags });
                 setTagInput("");
                 setOpen(false);
-                toast({ title: isEditing ? "Note updated" : "Note added to the vault" });
+                const day = toISODate(new Date());
+                toast({ title: isEditing ? "Note updated" : "Note added to the vault", ...progressSince(before, draft.date ?? day, day) });
               }}
             >
               Save
