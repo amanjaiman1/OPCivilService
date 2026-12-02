@@ -101,6 +101,20 @@ const EXPECTED: Record<string, string> = {
   "PATCH access/:id": "access.manage",
   "DELETE access/:id": "access.manage",
   "GET audit": "audit.read",
+  // Data Guardian: Super Admin only (recovery.manage), every route.
+  "GET data-guardian/overview": "recovery.manage",
+  "GET data-guardian/backups": "recovery.manage",
+  "GET data-guardian/backup": "recovery.manage",
+  "POST data-guardian/import": "recovery.manage",
+  "GET data-guardian/account": "recovery.manage",
+  "POST data-guardian/inventory": "recovery.manage",
+  "POST data-guardian/recovery/prepare": "recovery.manage",
+  "POST data-guardian/recovery/:id/execute": "recovery.manage",
+  "POST data-guardian/recovery/:id/rollback": "recovery.manage",
+  "GET data-guardian/recovery/by-plan": "recovery.manage",
+  "GET data-guardian/recoveries": "recovery.manage",
+  "GET data-guardian/config": "recovery.manage",
+  "PATCH data-guardian/config": "recovery.manage",
 };
 
 test("each address needs the permission the design gives it", () => {

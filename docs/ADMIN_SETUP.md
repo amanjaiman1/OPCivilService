@@ -60,6 +60,11 @@ They are all safe to run again.
 12. `supabase/migrations/20261214120000_last_active.sql` (the table visits are kept in)
 13. `supabase/migrations/20261215120000_presence.sql` (Last visit in Users: on the
     site now, when each account opened the app and when it left)
+14. Every later file in `supabase/migrations/`, in filename order:
+    `20261216120000_sync_safety.sql` through
+    `20261224120000_feedback_seen_scope.sql`, then
+    `20261225120000_data_guardian.sql` (Data Guardian: backup history and
+    recovery, see [DATA_GUARDIAN_ADMIN_SETUP.md](DATA_GUARDIAN_ADMIN_SETUP.md))
 
 If you use the Supabase CLI, `supabase db push` runs the same migrations.
 
@@ -85,6 +90,10 @@ Nothing in the Admin Center sends email. If `RESEND_API_KEY`,
 earlier version, nothing reads them now and they can be deleted.
 
 Without the service-role key, `/admin` says the Admin Center isn't set up.
+
+The Data Guardian section has its own, optional variables
+(`DATA_GUARDIAN_*`). Without them it says "Integration not configured" and
+everything else works: [DATA_GUARDIAN_ADMIN_SETUP.md](DATA_GUARDIAN_ADMIN_SETUP.md).
 
 ### 3. Make yourself the first Super Admin
 
@@ -435,6 +444,16 @@ area. Entries can't be edited or deleted by anyone, including a Super Admin
 and the service role: the database refuses it. The log stores ids and
 labels, never what students wrote, and email addresses are looked up when
 the log is read, not copied into it.
+
+### Data Guardian (Super Admin)
+
+Backup history and health, verification of a backup's three files, and
+controlled recovery of students' snapshots from the independent Data
+Guardian backups. Only Super Admin has it (`recovery.manage`), and executing
+a recovery is off until the server's `DATA_GUARDIAN_RECOVERY_ENABLED` is
+set. Setup: [DATA_GUARDIAN_ADMIN_SETUP.md](DATA_GUARDIAN_ADMIN_SETUP.md).
+Procedures: [DATA_GUARDIAN_RECOVERY.md](DATA_GUARDIAN_RECOVERY.md). Losing
+Super Admin access: [EMERGENCY_ADMIN_RECOVERY.md](EMERGENCY_ADMIN_RECOVERY.md).
 
 ### Supabase usage
 

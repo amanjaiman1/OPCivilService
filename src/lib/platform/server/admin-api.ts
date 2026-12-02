@@ -42,10 +42,12 @@ import { PUBLIC_TAGS } from "../public-content";
 import { sameSite } from "@/lib/report-server";
 import { errorResponse, json, PlatformError } from "./errors";
 import { requireAdmin, type AuthDeps } from "./auth";
+import { bearerToken } from "./rpc";
+import { DATA_GUARDIAN_ROUTES, type DataGuardianDeps } from "@/lib/data-guardian/admin-routes";
 
 export { PUBLIC_TAGS };
 
-export interface AdminDeps extends AuthDeps {
+export interface AdminDeps extends AuthDeps, DataGuardianDeps {
   rpc: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<T>;
   /** Supabase Auth's ban: "none" lifts it, "<n>h" sets it. */
   setBan: (userId: string, banDuration: string) => Promise<void>;
@@ -58,12 +60,14 @@ export interface AdminDeps extends AuthDeps {
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-interface Ctx {
+export interface Ctx {
   actor: Actor;
   params: Record<string, string>;
   query: URLSearchParams;
   body: unknown;
   deps: AdminDeps;
+  /** The caller's verified bearer token, for routes that need a recent sign-in. */
+  token: string;
 }
 
 export interface AdminRoute {
@@ -71,6 +75,8 @@ export interface AdminRoute {
   /** Segments after /api/admin/, with `:name` for an id. */
   path: string;
   permission: Permission;
+  /** Largest request body accepted, in bytes (default 64 KB). */
+  maxBody?: number;
   run: (ctx: Ctx) => Promise<unknown>;
 }
 
@@ -534,6 +540,9 @@ export const ADMIN_ROUTES: AdminRoute[] = [
       return ctx.deps.rpc("platform_admin_audit", { ...actorArgs(ctx), p_filters: q.filters, p_limit: q.limit, p_before: q.before });
     },
   },
+
+  /* ── Data Guardian: Super Admin only (recovery.manage) ── */
+  ...DATA_GUARDIAN_ROUTES,
 ];
 
 /** Adds a short-lived screenshot link to a feedback item, for its viewer only. */
@@ -570,9 +579,11 @@ export function matchRoute(method: string, segments: string[]): { route: AdminRo
 
 const MAX_BODY = 64_000;
 
-async function readJson(request: Request): Promise<unknown> {
+async function readJson(request: Request, max = MAX_BODY): Promise<unknown> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > max) throw new PlatformError(413, "too_large", "That request is too large.");
   const raw = await request.text().catch(() => "");
-  if (raw.length > MAX_BODY) throw new PlatformError(413, "too_large", "That request is too large.");
+  if (raw.length > max) throw new PlatformError(413, "too_large", "That request is too large.");
   if (!raw.trim()) return {};
   try {
     return JSON.parse(raw);
@@ -601,8 +612,15 @@ export async function handleAdminRequest(request: Request, segments: string[], d
     if (mutating && !deps.allowMutation(actor.userId)) {
       throw new PlatformError(429, "rate_limited", "That's a lot of changes in a short time. Wait a few minutes.");
     }
-    const body = mutating ? await readJson(request) : undefined;
-    const data = await match.route.run({ actor, params: match.params, query: new URL(request.url).searchParams, body, deps });
+    const body = mutating ? await readJson(request, match.route.maxBody) : undefined;
+    const data = await match.route.run({
+      actor,
+      params: match.params,
+      query: new URL(request.url).searchParams,
+      body,
+      deps,
+      token: bearerToken(request) ?? "",
+    });
     return json({ data: data ?? null });
   } catch (e) {
     return errorResponse(e);

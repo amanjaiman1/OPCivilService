@@ -1,42 +1,47 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Download, Upload, ShieldCheck, AlertTriangle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, Upload, ShieldCheck, AlertTriangle, Loader2 } from "lucide-react";
 import {
   useChronicle,
   readCloudSnapshot,
   SNAPSHOT_KEYS,
+  STORE_VERSION,
 } from "@/lib/store";
 import type { CloudSnapshot } from "@/lib/store";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useConfirmedDownload } from "@/components/ui/confirm-download";
-import { useAccount } from "@/components/account/account-session";
+import { useAccount, useSyncStatus } from "@/components/account/account-session";
 import { dropForeignFiles } from "@/lib/files";
+import { BACKUP_APP_ID, MAX_RESTORE_BYTES, checkRestoreFile } from "@/lib/backup-file";
+import { keepSafetyCopy } from "@/lib/account/session";
+import { countRecords, destructiveSummary, LIST_LABELS } from "@/lib/sync/integrity";
+import type { Snapshot } from "@/lib/sync/engine";
+import { supabase } from "@/lib/supabase";
 
-/** Bumped alongside the store's persisted `version`. Stamped into backups. */
-const BACKUP_SCHEMA_VERSION = 17;
-const BACKUP_APP_ID = "the-upsc-chronicle";
+type Note = { kind: "ok" | "err" | "busy"; text: string } | null;
 
-type Note = { kind: "ok" | "err"; text: string } | null;
-
-interface BackupFile {
-  app?: string;
-  account?: { id?: string };
-  data?: Partial<CloudSnapshot>;
-  /** The browser-storage format (`{ state, version }`) is accepted too. */
-  state?: Partial<CloudSnapshot>;
-}
+/** How long a restore waits for the cloud to confirm before saying it hasn't yet. */
+const CLOUD_CONFIRM_MS = 20_000;
 
 /**
  * Export / import the signed-in account's chronicle as a portable JSON file.
  *
  * Exports contain this account's data and nothing else — the store only ever
- * holds the active account. Restoring replaces this account's data and, when
- * signed in, syncs it to the cloud.
+ * holds the active account. A restore is checked first (lib/backup-file.ts):
+ * a file from another account is refused, so is a damaged or newer one.
+ * Before applying, this device's data is kept as a safety copy (Settings →
+ * Data → Recovery). Success is only shown once the cloud has accepted the
+ * restored data and reading it back matches what was applied.
  */
 export function DataBackup() {
   const applyCloudSnapshot = useChronicle((s) => s.applyCloudSnapshot);
-  const { accountId } = useAccount();
+  const { accountId, mode, flush } = useAccount();
+  const { sync } = useSyncStatus();
+  const syncRef = useRef(sync);
+  useEffect(() => {
+    syncRef.current = sync;
+  }, [sync]);
   const confirm = useConfirm();
   const download = useConfirmedDownload();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -56,7 +61,8 @@ export function DataBackup() {
           JSON.stringify(
             {
               app: BACKUP_APP_ID,
-              schemaVersion: BACKUP_SCHEMA_VERSION,
+              // The store's own version, so a restore knows how old the data is.
+              schemaVersion: STORE_VERSION,
               exportedAt: new Date().toISOString(),
               account: { id: accountId },
               data: readCloudSnapshot(),
@@ -72,38 +78,99 @@ export function DataBackup() {
     }
   }
 
+  /** The cloud's copy read back, compared record list by record list with what this device applied. */
+  async function cloudMatches(applied: Snapshot, beforeVersion: number | null): Promise<{ ok: boolean; version: number | null }> {
+    if (!supabase) return { ok: false, version: null };
+    const { data, error } = await supabase.from("chronicle_state").select("version, data").eq("user_id", accountId).maybeSingle();
+    if (error || !data) return { ok: false, version: null };
+    const row = data as { version: number; data: Snapshot };
+    const a = countRecords(applied);
+    const b = countRecords(row.data);
+    const same = (Object.keys(a) as (keyof typeof a)[]).every((k) => a[k] === b[k]);
+    return { ok: same && (beforeVersion === null || row.version > beforeVersion), version: row.version };
+  }
+
   async function handleImport(file: File) {
-    try {
-      const parsed = JSON.parse(await file.text()) as BackupFile & Partial<CloudSnapshot>;
-      // Our export ({ data }), the browser-storage format ({ state }), or a raw snapshot.
-      const data = (parsed?.data ?? parsed?.state ?? parsed) as Partial<CloudSnapshot>;
-
-      const known = SNAPSHOT_KEYS.some(
-        (k) => data && Object.prototype.hasOwnProperty.call(data, k),
-      );
-      if (!known) {
-        setNote({ kind: "err", text: "That doesn't look like a Chronicle backup file." });
-        return;
-      }
-
-      const otherAccount = parsed.account?.id && parsed.account.id !== accountId;
-      const ok = await confirm({
-        title: "Restore this backup?",
-        description:
-          (otherAccount ? "This file was exported from a different account. " : "") +
-          "It will replace the data in your account, on this device and in the cloud. " +
-          "Download a backup of your current data first if you might want it back.",
-        confirmLabel: "Restore backup",
-        tone: "danger",
-      });
-      if (!ok) return;
-
-      // Files exported from another account can't be opened from this one.
-      applyCloudSnapshot(dropForeignFiles(data, accountId));
-      setNote({ kind: "ok", text: "Backup restored. Your chronicle is back." });
-    } catch {
-      setNote({ kind: "err", text: "Couldn't read that file. Make sure it's a valid backup." });
+    setNote(null);
+    if (file.size > MAX_RESTORE_BYTES) {
+      setNote({ kind: "err", text: "That file is larger than any backup this app makes (12 MB)." });
+      return;
     }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setNote({ kind: "err", text: "Couldn't read that file." });
+      return;
+    }
+    const check = checkRestoreFile(text, { accountId, appSchema: STORE_VERSION, knownKeys: SNAPSHOT_KEYS, bytes: file.size });
+    if (!check.ok) {
+      setNote({ kind: "err", text: check.message });
+      return;
+    }
+
+    const current = readCloudSnapshot() as unknown as Snapshot;
+    const incoming = dropForeignFiles(check.data as Partial<CloudSnapshot>, accountId) as unknown as Snapshot;
+    const loss = destructiveSummary(current, incoming);
+    const lost = loss
+      ? (Object.entries(loss.lists) as [string, [number, number]][])
+          .filter(([, [before, after]]) => after < before)
+          .map(([k, [before, after]]) => `${LIST_LABELS[k as keyof typeof LIST_LABELS] ?? k} ${before} → ${after}`)
+      : [];
+    const ok = await confirm({
+      title: check.kind === "recovery" ? "Restore this recovery file?" : "Restore this backup?",
+      description: [
+        check.origin ? `Recovered by the DoOrDie team from backup ${check.origin.backupId}.` : "",
+        ...check.notes,
+        "It replaces the data in your account, on this device and in the cloud.",
+        lost.length ? `It has fewer records than you have now: ${lost.join(", ")}.` : "",
+        "Your data as it is now is kept as a safety copy first (Settings → Data → Recovery).",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      confirmLabel: "Restore backup",
+      tone: "danger",
+    });
+    if (!ok) return;
+
+    // A copy of this device's data first. If it can't be kept, nothing is restored.
+    if (!keepSafetyCopy(accountId, { reason: "before_restore_file", data: current })) {
+      setNote({ kind: "err", text: "This browser couldn't keep a safety copy of your current data (storage is full), so nothing was restored." });
+      return;
+    }
+
+    let beforeVersion: number | null = null;
+    if (mode === "cloud" && supabase) {
+      const { data } = await supabase.from("chronicle_state").select("version").eq("user_id", accountId).maybeSingle();
+      beforeVersion = (data as { version?: number } | null)?.version ?? null;
+    }
+
+    applyCloudSnapshot(incoming as Partial<CloudSnapshot>);
+    if (mode !== "cloud") {
+      setNote({ kind: "ok", text: "Restored on this device. You're not signed in to the cloud, so this browser holds the only copy." });
+      return;
+    }
+
+    setNote({ kind: "busy", text: "Restoring… waiting for the cloud to confirm." });
+    const synced = await flush(CLOUD_CONFIRM_MS);
+    const status = syncRef.current.status;
+    if (!synced) {
+      setNote({
+        kind: "err",
+        text:
+          status === "held"
+            ? "The cloud is holding this restore because it removes records. Confirm it in the message that appeared, and it will finish."
+            : "Restored on this device, but the cloud hasn't confirmed it yet. Keep the app open while it syncs; your previous data is in the safety copy.",
+      });
+      return;
+    }
+    const applied = readCloudSnapshot() as unknown as Snapshot;
+    const back = await cloudMatches(applied, beforeVersion);
+    setNote(
+      back.ok
+        ? { kind: "ok", text: `Restored and confirmed in the cloud${back.version ? ` (version ${back.version})` : ""}. Your other devices pick it up as they sync.` }
+        : { kind: "err", text: "Restored on this device, but reading the cloud back didn't match yet. Open Settings → Data → Recovery and check again in a minute." },
+    );
   }
 
   return (
@@ -118,7 +185,8 @@ export function DataBackup() {
         </button>
         <button
           onClick={() => fileRef.current?.click()}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-paper/[0.03] px-4 py-2.5 text-sm font-medium text-paper/80 transition-all hover:border-paper/30 hover:bg-paper/[0.06]"
+          disabled={note?.kind === "busy"}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-paper/[0.03] px-4 py-2.5 text-sm font-medium text-paper/80 transition-all hover:border-paper/30 hover:bg-paper/[0.06] disabled:opacity-60"
         >
           <Upload className="h-4 w-4" />
           Restore from file
@@ -138,15 +206,16 @@ export function DataBackup() {
 
       {note && (
         <p
+          role={note.kind === "err" ? "alert" : "status"}
           className={
             "mt-3 flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs " +
-            (note.kind === "ok"
-              ? "border border-accent/30 bg-accent/10 text-paper/80"
-              : "border border-danger/30 bg-danger/10 text-paper/80")
+            (note.kind === "err" ? "border border-danger/30 bg-danger/10 text-paper/80" : "border border-accent/30 bg-accent/10 text-paper/80")
           }
         >
           {note.kind === "ok" ? (
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+          ) : note.kind === "busy" ? (
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
           ) : (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           )}

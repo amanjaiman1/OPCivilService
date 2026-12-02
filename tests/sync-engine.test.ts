@@ -726,3 +726,75 @@ test("the client's destructive rule matches the server's thresholds", () => {
   assert.ok(destructiveSummary(small, { ...small, journal: [], goals: [] }), "two lists of three emptied at once");
   assert.equal(destructiveSummary(small, { ...small, journal: [] }), null, "one small list emptied is not");
 });
+
+/* ── Data Guardian recovery seen from the devices ─────────────────────────
+   A Super Admin recovery (platform_admin_dg_execute_recovery) replaces the
+   row and bumps its version, exactly as below. */
+
+function recoverOnServer(cloud: FakeCloud, data: Snapshot) {
+  cloud.row = { ...cloud.row!, data: structuredClone(data), version: cloud.row!.version + 1, updatedAt: "2026-11-16T09:00:00.000Z" };
+}
+
+test("RECOVERY: an offline device with unsynced work reconnects, keeps its work, and can't undo the recovery", async () => {
+  const damaged = { ...month(), journal: (month().journal as Day[]).slice(0, 1) };
+  const cloud = new FakeCloud();
+  cloud.seed(damaged, 5);
+  const phone = new Device(cloud, blankAccount());
+  await phone.engine.start();
+  assert.equal((phone.state.journal as Day[]).length, 1);
+
+  cloud.online = false;
+  phone.edit((s) => (s.revisions as { id: string }[]).push({ id: "r-offline" }));
+  assert.equal(await phone.engine.sync(), false);
+
+  recoverOnServer(cloud, month()); // 30 journal days back, version 6
+  const writesBefore = cloud.writes;
+  cloud.online = true;
+  assert.ok(await phone.engine.sync());
+
+  const journal = cloud.row!.data.journal as Day[];
+  assert.equal(journal.length, 30, "the recovered month is still in the cloud");
+  assert.ok((cloud.row!.data.revisions as { id: string }[]).some((r) => r.id === "r-offline"), "the offline edit was kept");
+  assert.equal(cloud.row!.version, 7, "the device saved on top of the recovered version, not under it");
+  assert.equal(cloud.writes, writesBefore + 1);
+  assert.equal((phone.state.journal as Day[]).length, 30, "the device now shows the recovered data");
+  phone.engine.stop();
+});
+
+test("RECOVERY: a device with stale storage and no edits adopts the recovered copy and writes nothing", async () => {
+  const cloud = new FakeCloud();
+  cloud.seed({ ...month(), journal: [] }, 5);
+  const laptop = new Device(cloud, blankAccount());
+  await laptop.engine.start();
+  laptop.restart(); // closed and reopened later, with the old stamped copy in storage
+  recoverOnServer(cloud, month());
+  const writesBefore = cloud.writes;
+  await laptop.engine.start();
+  assert.ok(await laptop.engine.sync());
+  assert.equal(cloud.writes, writesBefore, "nothing was written back");
+  assert.equal((laptop.state.journal as Day[]).length, 30);
+  assert.equal(cloud.row!.version, 6);
+  laptop.engine.stop();
+});
+
+test("RECOVERY: two devices with pending edits both reconnect after a recovery and nothing is lost", async () => {
+  const cloud = new FakeCloud();
+  cloud.seed({ ...month(), journal: [] }, 5);
+  const phone = new Device(cloud, blankAccount());
+  const laptop = new Device(cloud, blankAccount());
+  await phone.engine.start();
+  await laptop.engine.start();
+  cloud.online = false;
+  phone.edit((s) => (s.revisions as { id: string }[]).push({ id: "from-phone" }));
+  laptop.edit((s) => (s.habits as { id: string }[]).push({ id: "from-laptop" }));
+  recoverOnServer(cloud, month());
+  cloud.online = true;
+  assert.ok(await phone.engine.sync());
+  assert.ok(await laptop.engine.sync());
+  const data = cloud.row!.data;
+  assert.equal((data.journal as Day[]).length, 30);
+  assert.ok((data.revisions as { id: string }[]).some((r) => r.id === "from-phone"));
+  assert.ok((data.habits as { id: string }[]).some((h) => h.id === "from-laptop"));
+  phone.engine.stop();
+  laptop.engine.stop();
+});

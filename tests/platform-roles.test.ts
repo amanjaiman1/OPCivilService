@@ -82,7 +82,12 @@ test("every Admin Center page names a real permission, and pages resolve to thei
   assert.equal(activeAdminItem("/admin")?.href, "/admin");
   assert.equal(activeAdminItem("/admin/users")?.href, "/admin/users");
   assert.equal(activeAdminItem("/admin/feedback/anything")?.href, "/admin/feedback");
-  // The pages only Super Admins hold are the three control pages.
+  // The pages only Super Admins hold: the three control pages and Data Guardian.
   const superOnly = ADMIN_NAV_ITEMS.filter((i) => !permissionsFor("admin").includes(i.permission)).map((i) => i.href);
-  assert.deepEqual(superOnly.sort(), ["/admin/access", "/admin/audit", "/admin/settings"]);
+  assert.deepEqual(superOnly.sort(), ["/admin/access", "/admin/audit", "/admin/data-guardian", "/admin/settings"]);
+  // No setting can widen an Admin or a Moderator into recovery.
+  for (const role of ["admin", "moderator"] as const) {
+    assert.ok(!permissionsFor(role, { adminsReadAudit: true, moderatorsHandleFeedback: true, moderatorsHideReviews: true }).includes("recovery.manage"));
+  }
+  assert.equal(activeAdminItem("/admin/data-guardian/history")?.href, "/admin/data-guardian");
 });
