@@ -19,6 +19,7 @@ import { distribute, MemoryLedger, type ExecutionTarget, type IdempotencyLedger 
 import { verify, type LocalCheck, type RemoteCheck } from "../agents/verification-agent";
 import type { LifecycleState } from "../verification/lifecycle";
 import { ComparisonBudget } from "../entities/match";
+import { expandClauses } from "./coordination";
 import {
   ECHO_RESULT_PROTOCOL,
   type ActionProposal,
@@ -158,7 +159,10 @@ export class EchoOrchestrator {
     const intents: ClauseIntent[] = [];
     const seen = new Map<string, number>();
     const duplicateClauses = new Set<number>();
-    for (const clause of input.clauses) {
+    // One verb with records of different kinds becomes one clause per record (orchestrator/coordination.ts).
+    const clauses = expandClauses(input, ctx, budget);
+    if (clauses.length > input.clauses.length) diagnostics.push({ stage: "intent", code: "coordinated_parts", count: clauses.length - input.clauses.length });
+    for (const clause of clauses) {
       const intent = classifyClause(clause, ctx);
       intents.push(intent);
       const key = clause.tokens.filter((t) => t.kind !== "punct").map((t) => t.norm).join(" ");

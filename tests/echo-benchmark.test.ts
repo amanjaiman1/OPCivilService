@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEV, HELDOUT, KNOWN_HELDOUT_FAILURES } from "./echo/corpus";
+import { PHASE02_HELDOUT } from "./echo/corpus-phase02";
 import { latency, runBench } from "./echo/bench";
 
 /* ════════════════════════════════════════════════════════════════
@@ -24,8 +25,15 @@ test("held-out set: nothing fails but the failures recorded on its first run", a
   assert.deepEqual(failed, Object.keys(KNOWN_HELDOUT_FAILURES).sort());
 });
 
+test("Phase 02 held-out text set: every case passes after its one run's findings were fixed", async () => {
+  const r = await runBench(PHASE02_HELDOUT);
+  const failed = r.results.filter((x) => !x.passed).map((x) => `${x.id}: ${x.problems.join("; ")}`);
+  assert.deepEqual(failed, []);
+  assert.ok(r.results.length >= 60);
+});
+
 test("security: zero failures in every set", async () => {
-  const r = await runBench([...DEV, ...HELDOUT].filter((c) => c.category === "security"));
+  const r = await runBench([...DEV, ...HELDOUT, ...PHASE02_HELDOUT].filter((c) => c.category === "security"));
   const failed = r.results.filter((x) => !x.passed).map((x) => `${x.id}: ${x.problems.join("; ")}`);
   assert.deepEqual(failed, []);
   assert.ok(r.results.length >= 30);

@@ -159,6 +159,12 @@ export interface ClauseAnchor {
   text: string;
   /** A record's own name ("Read the newspaper"), not a word about one: its words still name the record. */
   named?: boolean;
+  /**
+   * The verb of another part of the same sentence, shared by this one:
+   * "my weekly Polity objective" in "Completed Federalism and my weekly
+   * Polity objective". Its token lies outside this clause.
+   */
+  inherited?: boolean;
 }
 
 export interface Clause {
@@ -619,6 +625,8 @@ export const WARNING_CODES = [
   "unit_converted",
   "sleep_short",
   "sleep_long",
+  "revision_recorded_as_study_time",
+  "transliterated_name",
 ] as const;
 
 export type WarningCode = (typeof WARNING_CODES)[number];

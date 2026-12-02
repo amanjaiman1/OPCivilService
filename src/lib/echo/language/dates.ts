@@ -159,6 +159,25 @@ export function readDates(tokens: Token[], from: number, to: number, reference: 
       i += 3;
       continue;
     }
+    // "a week ago", "two weeks back", "ek hafte pehle", "a fortnight ago"
+    const weeks = w === "a" || w === "an" ? 1 : count;
+    const AGO = ["ago", "pehle", "pahle", "back"];
+    if (weeks !== null && weeks > 0 && weeks <= 8 && (WEEK_WORDS.has(next) || next === "weeks") && AGO.includes(n(tokens, i + 2))) {
+      hit(i, i + 3, addDaysIso(today, -7 * weeks), "weeks_ago");
+      i += 3;
+      continue;
+    }
+    if ((w === "a" || w === "one" || w === "ek") && next === "fortnight" && AGO.includes(n(tokens, i + 2))) {
+      hit(i, i + 3, addDaysIso(today, -14), "fortnight_ago");
+      i += 3;
+      continue;
+    }
+    // "two months ago": a calendar month has no fixed length, so it isn't guessed.
+    if ((weeks !== null || w === "few" || w === "kuch") && ["month", "months", "mahine", "mahina", "year", "years", "saal"].includes(next) && AGO.includes(n(tokens, i + 2))) {
+      out.push({ resolution: { kind: "unresolved", reason: "unparsed_date", ...at(tokens, i, i + 3) }, tokens: [i, i + 3] });
+      i += 3;
+      continue;
+    }
     // "this week", "is hafte", "last week", "pichhle hafte", "weekly"
     if ((THIS_WORDS.has(w) || LAST_WORDS.has(w)) && WEEK_WORDS.has(next)) {
       if (LAST_WORDS.has(w)) out.push({ resolution: { kind: "unresolved", reason: "past_week_reference", ...at(tokens, i, i + 2) }, tokens: [i, i + 2], week: "last" });
@@ -255,6 +274,16 @@ export function readDates(tokens: Token[], from: number, to: number, reference: 
       continue;
     }
     i++;
+  }
+  // "ago" (or "pehle"/"back" after a span of time) that no rule above read
+  // is a date that wasn't understood: never let it fall back to today.
+  const SPANS = new Set(["day", "days", "din", "week", "weeks", "hafte", "hafta", "month", "months", "mahine", "year", "years", "saal", "fortnight", "while"]);
+  for (let k = from; k < to; k++) {
+    const w = n(tokens, k);
+    const timed = w === "ago" || ((w === "pehle" || w === "pahle" || w === "back") && SPANS.has(n(tokens, k - 1)));
+    if (!timed || out.some((h) => k >= h.tokens[0] && k < h.tokens[1])) continue;
+    const start = Math.max(from, k - 2);
+    out.push({ resolution: { kind: "unresolved", reason: "unparsed_date", ...at(tokens, start, k + 1) }, tokens: [start, k + 1] });
   }
   return out;
 }

@@ -99,8 +99,23 @@ function contentOf(words: string[]): string[] {
   return words.filter((w) => !STOP_WORDS.has(w) && w !== "and");
 }
 
+/**
+ * Particles and adverbs that occur inside names ("Wake up early", "Daily
+ * study") but never identify a record by themselves: "up" in "bump my
+ * History up by 30 minutes" is not the habit. A record named only by such
+ * words is still found by its full name (the exact tier).
+ */
+export const PARTICLES = new Set([
+  "up", "down", "off", "out", "over", "away", "back", "early", "late", "later", "soon", "daily", "every", "each", "more", "less",
+  "much", "many", "very", "really", "just", "only", "even", "still", "yet", "ago", "now", "then", "here", "there", "well", "also",
+  "too", "already", "any", "all", "both", "few", "lot", "lots", "bit", "little", "quite", "maybe", "perhaps", "around", "per",
+  "via", "plus", "minus", "full", "whole", "new", "good", "bad", "best", "next", "last", "own", "same", "other", "into", "onto",
+  "upon", "within", "without", "through", "across", "since", "until", "till", "while", "during", "against", "between", "under",
+]);
+
+/** Words of a phrase that can identify a record: content words of three letters or more, or numbers ("1857"). */
 function identifying(words: string[]): string[] {
-  return contentOf(words).filter((w) => !GENERIC.has(w) && (w.length >= 3 || /^\d+$/.test(w) || w.length === 2));
+  return contentOf(words).filter((w) => !GENERIC.has(w) && !PARTICLES.has(w) && (w.length >= 3 || /^\d+$/.test(w)));
 }
 
 export interface MentionOptions {

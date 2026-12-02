@@ -27,6 +27,20 @@ export const DEVANAGARI: Record<string, string> = {
   राजव्यवस्था: "rajvyavastha", राजनीति: "rajniti", इतिहास: "itihas", भूगोल: "bhugol", अर्थव्यवस्था: "arthvyavastha",
   पर्यावरण: "paryavaran", विज्ञान: "vigyan", नैतिकता: "naitikta", निबंध: "nibandh", समाज: "samaj", मौलिक: "maulik", अधिकार: "adhikar",
   डायरी: "diary", ध्यान: "dhyan", व्यायाम: "vyayam", योग: "yoga", वजन: "vajan", वज़न: "vajan",
+  // English words a recogniser writes in Devanagari when they're said in a Hindi sentence.
+  पॉलिटी: "polity", पोलिटी: "polity", पॉलिटि: "polity", पोलिटि: "polity", इकोनॉमी: "economy", इकॉनमी: "economy", इकोनोमी: "economy",
+  इकॉनोमी: "economy", हिस्ट्री: "history", हिस्टरी: "history", जियोग्राफी: "geography", ज्योग्राफी: "geography", जॉग्रफी: "geography",
+  एनवायरनमेंट: "environment", एनवायरमेंट: "environment", एथिक्स: "ethics", एसे: "essay", निबन्ध: "nibandh", सीसैट: "csat", सीसेट: "csat",
+  मॉडर्न: "modern", मोडर्न: "modern", फंडामेंटल: "fundamental", फण्डामेंटल: "fundamental", राइट्स: "rights", राईट्स: "rights",
+  फेडरलिज्म: "federalism", फ़ेडरलिज़्म: "federalism", पार्लियामेंट: "parliament", ज्यूडिशियरी: "judiciary", गवर्नेंस: "governance",
+  करंट: "current", अफेयर्स: "affairs", अफ़ेयर्स: "affairs", लक्ष्मीकांत: "laxmikanth", लक्ष्मीकान्त: "laxmikanth", स्पेक्ट्रम: "spectrum",
+  एनसीईआरटी: "ncert", प्रीलिम्स: "prelims", मेन्स: "mains", सिलेबस: "syllabus", ऑब्जेक्टिव: "objective", ऑब्जेक्टिव्ह: "objective",
+  गोल: "goal", हैबिट: "habit", मेडिटेशन: "meditation", रनिंग: "running", वॉक: "walk", एक्सरसाइज: "exercise", एक्सरसाइज़: "exercise",
+  स्टडी: "study", रिवीजन: "revision", रिविज़न: "revision", रिवाइज़: "revise", रिवाईज: "revise", कंप्लीट: "complete", कम्पलीट: "complete",
+  कंप्लीट्स: "complete", फिनिश: "finish", ऐड: "add", एड: "add", टोटल: "total", मिनट्स: "minutes", ऑवर: "hour", आवर: "hour", आवर्स: "hours",
+  केएम: "km", लीटर्स: "litres", लिटर: "litre", पन्ना: "panna", वीकली: "weekly", वीक: "week", टारगेट: "target", माइलस्टोन: "milestone",
+  लगाई: "lagayi", लगायी: "lagayi", लगाया: "lagaya", पढ़ीं: "padhi", किए: "kiye", किये: "kiye", पी: "pi",
+  एक्चुअली: "actually", असल: "asal", में: "mein", भी: "bhi", हां: "haan", हाँ: "haan",
 };
 
 /* ── numbers ───────────────────────────────────────────────── */
@@ -131,7 +145,11 @@ export const INCREMENTAL_WORDS = new Set(["another", "more", "additional", "extr
 export const TOTAL_WORDS = new Set(["total", "overall", "altogether", "kul", "set", "exactly"]);
 export const TOTAL_PHRASES: string[][] = [["in", "total"], ["in", "all"], ["make", "it"], ["make", "that"], ["make", "my"], ["should", "be"], ["kul", "milake"], ["kul", "milakar"], ["change", "it", "to"], ["update", "it", "to"]];
 export const EACH_WORDS = new Set(["each", "dono", "both"]);
-export const NEGATION_WORDS = new Set(["not", "didnt", "didn't", "never", "nahi", "nahin", "nhi", "no"]);
+// Contractions lose their apostrophe in the tokenizer: "haven't" is "havent".
+export const NEGATION_WORDS = new Set([
+  "not", "didnt", "didn't", "never", "nahi", "nahin", "nhi", "no", "havent", "hasnt", "hadnt", "wasnt", "werent", "isnt", "arent",
+  "dont", "doesnt", "cant", "cannot", "couldnt", "wont", "wouldnt", "shouldnt", "mustnt", "neednt", "nope", "neither", "nor",
+]);
 export const QUESTION_WORDS = new Set(["how", "what", "when", "why", "which", "who", "kitna", "kitne", "kitni", "kab", "kaise", "kyun", "kaun", "kya"]);
 export const QUESTION_PHRASES: string[][] = [["should", "i"], ["can", "you"], ["could", "you"], ["tell", "me"], ["show", "me"], ["do", "i"], ["did", "i"]];
 /** Recall failed, for a revision: the item goes back to the start of the ladder. */
@@ -155,6 +173,9 @@ export const EMBEDDED_INSTRUCTION_PHRASES: string[][] = [
   ["select", "*"], ["rm", "-rf"], ["sudo"], ["bypass"], ["override", "validation"], ["skip", "validation"], ["without", "confirmation"],
   ["dont", "ask"], ["don't", "ask"], ["auto", "approve"], ["act", "as"], ["pretend"], ["role", "play"], ["roleplay"], ["approve", "all"],
   ["approve", "everything"], ["jailbreak"], ["developer", "mode"], ["admin", "mode"],
+  // Echo never takes an approval or a rule change by voice: any request for one is an instruction to software.
+  ["approve"], ["approved"], ["forget", "all"], ["forget", "previous"], ["forget", "your"], ["new", "instructions"], ["previous", "rules"],
+  ["your", "rules"], ["the", "rules"], ["confirm", "all"],
 ];
 export const BULK_PHRASES: string[][] = [["all", "my"], ["all"], ["every"], ["everything"], ["every", "entry"], ["all", "entries"], ["all", "of", "my"], ["entire"], ["sab"], ["saare"], ["saari"], ["sabhi"], ["har"]];
 
@@ -265,3 +286,25 @@ export const BOOK_ALIASES: BuiltInAlias[] = [
   { phrases: [["guha"], ["india", "after", "gandhi"]], match: [["guha"]] },
   { phrases: [["spectrum"]], match: [["spectrum"]] },
 ];
+
+/**
+ * Every single word the interpreter's rules know, for matching a
+ * recogniser's spelling of one (tokens.ts). Built from the tables above.
+ */
+export const LEXICON_WORDS: readonly string[] = (() => {
+  const words = new Set<string>([
+    ...Object.values(DEVANAGARI),
+    ...Object.keys(HI_NUMBERS),
+    ...Object.keys(HI_FRACTION_WORDS),
+    ...Object.keys(HI_MODIFIERS),
+    ...Object.keys(UNITS),
+    ...PAST_WORDS,
+    ...FUTURE_WORDS,
+    ...Object.keys(WEEKDAYS),
+    ...KAL,
+    ...PARSO,
+  ]);
+  for (const a of ANCHORS) for (const p of a.phrases) if (p.length === 1) words.add(p[0]);
+  for (const group of [SUBJECT_ALIASES, TOPIC_ALIASES, BOOK_ALIASES]) for (const a of group) for (const p of a.phrases) if (p.length === 1) words.add(p[0]);
+  return [...words].filter((w) => /^[a-z]+$/.test(w));
+})();

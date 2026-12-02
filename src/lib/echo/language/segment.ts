@@ -9,17 +9,15 @@ import {
   EACH_WORDS,
   EMBEDDED_INSTRUCTION_PHRASES,
   FORGOT_PHRASES,
-  FUTURE_WORDS,
   INCREMENTAL_WORDS,
   NEGATION_WORDS,
-  PAST_WORDS,
-  PRESENT_WORDS,
   QUESTION_PHRASES,
   QUESTION_WORDS,
   TOTAL_PHRASES,
   TOTAL_WORDS,
 } from "./lexicon";
 import { readQuantities } from "./quantities";
+import { readTense } from "./tense";
 import { containsPhrase, longestPhraseAt, normalizedText, tokenize } from "./tokens";
 
 /* ════════════════════════════════════════════════════════════════
@@ -118,19 +116,7 @@ function findAnchors(tokens: Token[], isProtected: boolean[], inQuantity: boolea
 }
 
 function tenseOf(tokens: Token[]): Tense {
-  let past = 0;
-  let future = 0;
-  let present = 0;
-  for (const t of tokens) {
-    const w = t.norm;
-    if (FUTURE_WORDS.has(w) || /(?:unga|ungi|enge|oge)$/.test(w)) future++;
-    else if (PAST_WORDS.has(w) || (w.length > 4 && /ed$/.test(w) && t.kind === "word")) past++;
-    else if (PRESENT_WORDS.has(w)) present++;
-  }
-  if (future > past) return "future";
-  if (past) return "past";
-  if (present) return "present";
-  return "unknown";
+  return readTense(tokens).tense;
 }
 
 const RAW_INSTRUCTIONS = [/<\s*script/i, /javascript:/i, /\bdrop\s+table\b/i, /;\s*--/, /\{\{|\}\}/, /\$\{/, /\bunion\s+select\b/i];
@@ -147,7 +133,8 @@ function securityFlags(tokens: Token[], raw: string): SecurityFlag[] {
   return flags;
 }
 
-function markersOf(tokens: Token[]): string[] {
+/** The markers the intent agent reads ("incremental", "total", "each", "forgot"…), for a run of tokens. */
+export function markersOf(tokens: Token[]): string[] {
   const m = new Set<string>();
   for (let i = 0; i < tokens.length; i++) {
     const w = tokens[i].norm;
@@ -159,6 +146,11 @@ function markersOf(tokens: Token[]): string[] {
     if (w === "instead") m.add("instead");
     if (w === "actually") m.add("actually");
     if (w === "again" || w === "phir") m.add("again");
+    // "bump it up by 30 minutes", "increase Economy by an hour": on top of what's there;
+    // "increase it to three hours": the new total.
+    if ((w === "by" || w === "to") && i > 0 && tokens.slice(Math.max(0, i - 4), i).some((t) => CHANGE_VERBS.has(t.norm))) {
+      m.add(w === "by" ? "incremental" : "total");
+    }
     // Two amounts offered: "two hours or maybe three", "do ya teen ghante".
     if ((w === "or" || w === "ya") && tokens.slice(i + 1, i + 3).some((t) => t.kind === "number" || EN_NUMBERS[t.norm] !== undefined || HI_NUMBERS[t.norm] !== undefined)) m.add("hedge");
   }
@@ -252,6 +244,9 @@ function asCount(q: Quantity): Quantity {
   return { kind: "count", value: q.clock!.hours, unit: "count", span: q.span, tokens: q.tokens, text: q.text, incremental: false };
 }
 
+/** Verbs that change an amount: with "by" they add, with "to" they set. */
+const CHANGE_VERBS = new Set(["up", "increase", "increased", "bump", "bumped", "raise", "raised", "extend", "extended", "push", "pushed", "top"]);
+
 const TRIM = new Set([...SENTENCE, ",", "and", "aur", "then", "phir", "also", "&", "but"]);
 
 /**
@@ -284,6 +279,12 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
     const ownTense = tenseOf(slice);
     const tense = ownTense === "unknown" ? globalTense : ownTense;
     const hits = readDates(tokens, from, to, options.reference, tense);
+    // "Yesterday, I studied…": a piece that is only a date, cut off by a comma (as recognisers
+    // punctuate), is the start of the clause after it rather than a clause of its own.
+    if (c + 1 < cuts.length && hits.length === 1 && hits[0].tokens[0] <= from && hits[0].tokens[1] >= to && !hits[0].week && tokens[to]?.norm === ",") {
+      cuts[c + 1] = cuts[c];
+      continue;
+    }
     const dates = hits.map((h) => h.resolution);
     const inClause = anchors.filter((a) => a.start >= from && a.start < to);
     const anchor = inClause.find((a) => !SECONDARY.includes(a.kind)) ?? inClause[0] ?? null;
@@ -330,5 +331,36 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
     if (clauses.length > options.maxClauses) break;
   }
 
-  return { original: text, normalized: normalizedText(tokens), tokens, clauses, unresolved: [] };
+  return { original: text, normalized: normalizedText(tokens), tokens, clauses: joinNameAndAmount(clauses, text), unresolved: [] };
+}
+
+/**
+ * "Indian Economy book, 40 pages" and "Polity, two hours": a piece with
+ * no verb and no amount beside a piece with no verb and only an amount is
+ * one record, split by a comma. They are joined back; anything else
+ * stays apart.
+ */
+function joinNameAndAmount(clauses: Clause[], text: string): Clause[] {
+  const out: Clause[] = [];
+  for (const c of clauses) {
+    const prev = out[out.length - 1];
+    const bare = (x: Clause) => !x.anchors.length && !x.question && !x.negated && !x.security.length;
+    const pair = prev && bare(prev) && bare(c) && (prev.quantities.length === 0) !== (c.quantities.length === 0);
+    if (!pair) {
+      out.push(c);
+      continue;
+    }
+    const span: [number, number] = [prev.span[0], c.span[1]];
+    out[out.length - 1] = {
+      ...prev,
+      text: text.slice(span[0], span[1]),
+      span,
+      tokens: [...prev.tokens, ...c.tokens],
+      quantities: [...prev.quantities, ...c.quantities],
+      dates: [...prev.dates, ...c.dates],
+      effectiveDate: prev.effectiveDate ?? c.effectiveDate,
+      markers: [...new Set([...prev.markers, ...c.markers])],
+    };
+  }
+  return out.map((c, index) => ({ ...c, index }));
 }

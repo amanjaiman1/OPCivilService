@@ -106,7 +106,40 @@ function readEnglish(tokens: Token[], i: number, end: number): NumberRead | null
   return { value, next: j, hindi: false, article: false, fractional };
 }
 
+/** A single spoken digit, in English or Hindi: "five", "paanch", "zero", "shunya". */
+function digitWord(w: string): number | null {
+  if (/^\d$/.test(w)) return Number(w);
+  if (w === "zero" || w === "oh" || w === "shunya" || w === "shoonya") return 0;
+  const en = EN_NUMBERS[w];
+  if (en !== undefined && en < 10) return en;
+  const hi = HI_NUMBERS[w];
+  return hi !== undefined && hi < 10 ? hi : null;
+}
+
+const POINT = new Set(["point", "dot", "decimal", "poin", "pt"]);
+
+/** "one point five", "ek point paanch", "2 point 2 5": the decimal digits after a whole number. */
+function decimalTail(tokens: Token[], j: number, end: number): { value: number; next: number } | null {
+  if (j >= end || !POINT.has(norm(tokens, j))) return null;
+  let k = j + 1;
+  let digits = "";
+  while (k < end && digits.length < 3) {
+    const d = digitWord(norm(tokens, k));
+    if (d === null) break;
+    digits += String(d);
+    k++;
+  }
+  return digits ? { value: Number(`0.${digits}`), next: k } : null;
+}
+
 function readNumber(tokens: Token[], i: number, end: number): NumberRead | null {
+  const whole = readWholeNumber(tokens, i, end);
+  if (!whole || whole.fractional) return whole;
+  const tail = decimalTail(tokens, whole.next, end);
+  return tail ? { ...whole, value: whole.value + tail.value, next: tail.next, fractional: true, article: false } : whole;
+}
+
+function readWholeNumber(tokens: Token[], i: number, end: number): NumberRead | null {
   if (i >= end) return null;
   const w = norm(tokens, i);
 
@@ -329,7 +362,10 @@ export function readQuantities(tokens: Token[], from = 0, to = tokens.length): Q
         k = mins.next + 1;
       }
     }
-    if (norm(tokens, k) === "more" || (norm(tokens, k) === "aur" && !tokens[k + 1])) {
+    // "two hours more", "ek litre aur (paani)": on top. "aur" before another amount is "and".
+    const after = norm(tokens, k + 1);
+    const amountNext = Boolean(tokens[k + 1]) && (tokens[k + 1].kind === "number" || digitWord(after) !== null || readWholeNumber(tokens, k + 1, to) !== null);
+    if (norm(tokens, k) === "more" || (norm(tokens, k) === "aur" && !amountNext)) {
       q.incremental = true;
       k++;
     }

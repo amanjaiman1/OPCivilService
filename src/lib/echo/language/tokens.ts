@@ -1,5 +1,6 @@
 import type { Token, TokenKind } from "../types";
-import { DEVANAGARI } from "./lexicon";
+import { DEVANAGARI, LEXICON_WORDS } from "./lexicon";
+import { hasDevanagari, looseKey, transliterate } from "./transliterate";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — tokens
@@ -22,15 +23,38 @@ function fold(text: string): string {
 
 const DEVANAGARI_FOLDED = new Map(Object.entries(DEVANAGARI).map(([k, v]) => [fold(k), v] as const));
 
+/** Lexicon words by loose key; a key two different words share is left out rather than guessed. */
+const LOOSE_LEXICON = (() => {
+  const map = new Map<string, string>();
+  const clash = new Set<string>();
+  for (const w of LEXICON_WORDS) {
+    if (w.length < 3) continue;
+    const k = looseKey(w);
+    if (k.length < 3) continue;
+    const was = map.get(k);
+    if (was !== undefined && was !== w) clash.add(k);
+    else map.set(k, w);
+  }
+  for (const k of clash) map.delete(k);
+  return map;
+})();
+
 function normalizeWord(raw: string): string {
   let n = fold(raw);
   n = n.replace(/[०-९]/g, (d) => String(DEVA_DIGITS.indexOf(d)));
   const roman = DEVANAGARI_FOLDED.get(n);
   if (roman) return roman;
+  // A Devanagari word the lexicon doesn't know is read through its Latin spelling, and as
+  // the lexicon word it sounds like when there is exactly one (a recogniser's "गंता" is "ghanta").
+  if (hasDevanagari(n)) {
+    const latin = transliterate(raw.normalize("NFC").toLowerCase());
+    return LOOSE_LEXICON.get(looseKey(latin)) ?? latin;
+  }
   if (n === "a.m" || n === "a.m.") return "am";
   if (n === "p.m" || n === "p.m.") return "pm";
   if (n === "&") return "and";
-  return n.replace(/['’]/g, "");
+  // "yesterday's", "Rahul's": the possessive says nothing about the record.
+  return n.replace(/['’]s$/, "").replace(/['’]/g, "");
 }
 
 function kindOf(norm: string): TokenKind {

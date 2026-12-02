@@ -124,6 +124,15 @@ class Named {
     const t = this.best.get(kind);
     return t !== undefined && TIER_RANK[t] <= TIER_RANK.alias;
   }
+  /** `kind` is named, by better evidence than any of `others`. */
+  beats(kind: EntityKind, ...others: EntityKind[]): boolean {
+    const t = this.best.get(kind);
+    if (t === undefined) return false;
+    return others.every((o) => {
+      const u = this.best.get(o);
+      return u === undefined || TIER_RANK[t] < TIER_RANK[u];
+    });
+  }
 }
 
 function namedKinds(clause: Clause, ctx: EchoContext, kinds: EntityKind[]): Named {
@@ -205,10 +214,14 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
 
   // ── no anchor: what the clause names decides ───────────────
   const named = namedKinds(clause, ctx, ["subject", "topic", "habit", "book", "goal"]);
-  if (hasQ("duration") && !named.has("habit")) return intent(clause, "study.log", modeOf(clause), ["duration_without_verb"]);
+  // A time beside a subject or topic is study, unless a habit is named by better evidence.
+  const study = !named.has("habit") || named.beats("subject", "habit") || named.beats("topic", "habit");
+  if (hasQ("duration") && study) return intent(clause, "study.log", modeOf(clause), ["duration_without_verb"]);
   if (hasQ("pages") || pageOf(clause) !== null) return intent(clause, "book.progress", pageOf(clause) !== null ? "set" : modeOf(clause, "add"), ["book_pages"]);
   if (named.has("habit")) return intent(clause, "habit.check", "mark", ["habit_named"]);
-  if (named.has("goal") && hasQ("count")) return intent(clause, "goal.progress", modeOf(clause), ["goal_named_with_amount"]);
+  // A bare number is a goal's progress only when the goal is what the words name best: "Economy 8"
+  // names the subject Economy before the goal "Economy lectures", and says nothing to record.
+  if (named.has("goal") && hasQ("count") && (named.strongly("goal") || named.beats("goal", "subject", "topic", "book"))) return intent(clause, "goal.progress", modeOf(clause), ["goal_named_with_amount"]);
   return nothing(clause, "no_recordable_information", ["no_record_words"]);
 }
 

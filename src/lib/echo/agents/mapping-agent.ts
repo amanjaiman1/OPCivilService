@@ -233,6 +233,14 @@ export function mapClause(input: MappingInput): MappingOutput {
     case "topic.complete":
     case "revision.record": {
       const forgot = clause.markers.includes("forgot");
+      // "Revised Economy for an hour and a half": no topic, but a subject and a time. The time is study time.
+      const subjectOnly = input.entities.find((r) => r.role === "subject" && r.status === "resolved");
+      const topicKnown = input.entities.some((r) => r.role === "topic" && r.status !== "unknown");
+      if (intent.kind === "revision.record" && subjectOnly && !topicKnown && of("duration").length === 1) {
+        const d = of("duration")[0];
+        push(make("study.log", FIELD_OF["study.log"]!, { kind: "journal.study", subjectId: subjectOnly.selected!.id }, [subjectOnly], d, d.value, { mode: modeFrom(clause, d), warnings: ["revision_recorded_as_study_time"] }));
+        break;
+      }
       for (const t of input.entities.filter((r) => r.role === "topic")) {
         const sel = t.selected;
         const topic = sel?.kind === "topic" ? ctx.records.subjects.find((s) => s.id === sel.parentId)?.topics.find((x) => x.id === sel.id) : undefined;

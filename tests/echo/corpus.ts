@@ -178,10 +178,17 @@ export const DEV: BenchCase[] = [
  * docs/echo/INTELLIGENCE_BENCHMARKS.md). The benchmark test fails if any
  * other case fails, or if one of these starts passing unnoticed.
  */
-export const KNOWN_HELDOUT_FAILURES: Record<string, string> = {
-  "heldout2-intent-3": "'up' in 'Bump … up by 30 minutes' matches the habit 'Wake up early' by a two-letter word; the habit is automatic, so only a notice comes back.",
-  "heldout2-hindi_hinglish-3": "'lagayi' isn't known as a past-tense verb, so 'kal' stays ambiguous and Echo asks which day.",
-  "heldout2-multi_module-2": "One clause carries one intent: 'Completed Federalism and my weekly polity objective' completes the objective and not the topic.",
+export const KNOWN_HELDOUT_FAILURES: Record<string, string> = {};
+
+/**
+ * The three Phase 01 held-out failures, fixed in Phase 02 by general rules
+ * (not by matching these sentences), with regression tests in
+ * tests/echo-phase02-fixes.test.ts. Kept for the record.
+ */
+export const FIXED_IN_PHASE_02: Record<string, string> = {
+  "heldout2-intent-3": "Particles and two-letter words no longer identify a record by themselves; 'up by' marks an increment.",
+  "heldout2-hindi_hinglish-3": "Tense is read from Hindi grammar: the ergative 'maine', perfective verbs such as 'lagayi', clause-final light verbs.",
+  "heldout2-multi_module-2": "One verb with records of different kinds becomes one clause per record when each part names a record the account has.",
 };
 
 export const HELDOUT: BenchCase[] = [
@@ -244,7 +251,9 @@ export const HELDOUT: BenchCase[] = [
   ...held("hindi_hinglish", [
     { text: "maine aaj paryavaran do ghante padha", proposals: [P(STUDY, "valid", { entity: "environment", proposed: 120 })] },
     { text: "kal naitikta ek ghanta padhi", proposals: [P(STUDY, "valid", { entity: "ethics", date: "2026-11-24", proposed: 60 })] },
-    { text: "do litre aur paani piya", proposals: [P("life.waterLiters", "ambiguous", { reason: "ambiguous_add_or_set" })] },
+    // Phase 02: "do litre aur paani" is "two more litres of water" ("aur" after the amount), as the
+    // Phase 02 brief requires of "ek litre aur paani piya". Phase 01 expected a question here.
+    { text: "do litre aur paani piya", proposals: [P("life.waterLiters", "valid", { operation: "increment", proposed: 3 })] },
     { text: "aaj 5 km daud", proposals: [P("life.runKm", "valid", { proposed: 5 })] },
     { text: "subah 5 baje utha", proposals: [P("life.wakeTime", "valid", { proposed: "-05:00" })] },
     { text: "मैंने आज दो घंटे भूगोल पढ़ा", proposals: [P(STUDY, "valid", { entity: "geography", proposed: 120 })] },

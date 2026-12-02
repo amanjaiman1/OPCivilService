@@ -161,6 +161,17 @@ function revisionTopics(input: EntityAgentInput): EntityResolution[] {
   if (syllabus.some((r) => r.status !== "unknown")) return syllabus;
   const queued = mentions(input, ["revision_item"]);
   if (queued.length) return queued.map((m) => ({ ...resolution("topic", m) }));
+  // "Kal maine Economy revise ki": a subject, not a topic. Offer what that subject has on the queue.
+  const subjects = mentions(input, ["subject"]).filter((m) => m.status === "resolved");
+  if (subjects.length === 1) {
+    const subject = subjects[0].candidates[0];
+    const due = input.ctx.records.revisions
+      .filter((r) => r.subjectId === subject.id)
+      .sort((a, b) => a.nextDue.localeCompare(b.nextDue))
+      .slice(0, 5)
+      .map((r): EntityCandidate => ({ kind: "revision_item", id: r.id, label: r.topic, parentId: r.subjectId, tier: "context", score: SCORE_WEIGHTS.context, evidence: [`queue_of_subject:${subject.id}`] }));
+    return [{ role: "topic", mention: "", span: subjects[0].span, status: "unknown", selected: null, candidates: due }, { role: "subject", mention: subjects[0].text, span: subjects[0].span, status: "resolved", selected: subject, candidates: [subject] }];
+  }
   return syllabus;
 }
 
@@ -181,15 +192,20 @@ function planItems(input: EntityAgentInput): EntityResolution[] {
   const byTitle = mentions(input, ["plan_item"], (e) => inWeek.has(e.id) && kindOk(e.id));
   const hits: EntityCandidate[] = byTitle.flatMap((m) => m.candidates);
   // The subject an item is for: "my weekly History objective".
-  for (const m of mentions(input, ["subject"])) {
-    if (m.status !== "resolved") continue;
-    const subjectId = m.candidates[0].id;
-    for (const { plan, item } of items) {
-      if (item.subjectId !== subjectId || !kindOk(item.id)) continue;
-      if (hits.some((h) => h.id === item.id)) continue;
-      hits.push({ kind: "plan_item", id: item.id, label: item.title, parentId: plan.id, tier: "token", score: SCORE_WEIGHTS.tokenBase + SCORE_WEIGHTS.tokenSpan, evidence: [`item_subject:${subjectId}`] });
-    }
+  const bySubject = (subjectId: string): EntityCandidate[] =>
+    items
+      .filter(({ item }) => item.subjectId === subjectId && kindOk(item.id))
+      .map(({ plan, item }) => ({ kind: "plan_item", id: item.id, label: item.title, parentId: plan.id, tier: "token", score: SCORE_WEIGHTS.tokenBase + SCORE_WEIGHTS.tokenSpan, evidence: [`item_subject:${subjectId}`] }));
+  const subjects = mentions(input, ["subject"]).filter((m) => m.status === "resolved");
+  // "my weekly Polity and History objectives": one item for each subject named.
+  if (!byTitle.length && subjects.length > 1) {
+    return subjects.map((m) => {
+      const ranked = rank(bySubject(m.candidates[0].id));
+      const status = ranked.length ? statusOf(ranked) : "unknown";
+      return { role: "plan_item" as const, mention: m.text, span: m.span, status, selected: status === "resolved" ? ranked[0] : null, candidates: ranked };
+    });
   }
+  for (const m of subjects) for (const c of bySubject(m.candidates[0].id)) if (!hits.some((h) => h.id === c.id)) hits.push(c);
   if (!hits.length) {
     // One item of the asked kind in the week, and nothing else said: it's the one.
     const only = items.filter((x) => kindOk(x.item.id));
