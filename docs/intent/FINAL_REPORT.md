@@ -66,7 +66,7 @@ Before/after screenshots: `evidence/before-goal-create-default.jpg` vs `01-goal-
 | `npm run check:classes` | Pass |
 | `npm test` | 596 / 596 pass (541 existing + 55 new in `tests/intent.test.ts`) |
 | `npm run build` | Pass |
-| `npm run test:e2e:intent` (new) | 16 / 16 scenarios pass |
+| `npm run test:e2e:intent` (new) | 18 / 18 scenarios pass (two added with the fix below) |
 | `npm run test:e2e` (accounts, mock Supabase) | 24 / 24 pass (its goal and habit steps updated to the new forms) |
 | `npm run test:e2e:dock` | 18 / 18 pass |
 | `npm run test:e2e:theme` | 16 / 16 pass |
@@ -144,10 +144,14 @@ Not covered: every state in every theme (themes were captured on the goal sugges
 9. **Bundle size** grows by 23 to 31 kB on the goals and habits pages (offline reliability chosen over lazy loading).
 10. **Open PR #96** (Project Echo) edits `goal-form.tsx`; expect a conflict there. `emptyGoal` and `goalForSave` were added to `lib/goals.ts` exactly as #96 adds them, to keep that file's merge clean.
 
+## Fixed after review
+
+**The page stopped taking clicks after a goal or habit was saved.** The understood chips under the intention box moved into place with a framer-motion `layout` animation. Inside a dialog, that kept the dialog from finishing its exit: it faded out but stayed over the page, invisible, and took every click until a reload. In the browser runs it happened on Short Term Goals from the first save after typing a sentence key by key, and on My Habits from the second save. Daily Capture wasn't affected, because it removes its goal form outright. The chips now only fade in, which is how `Segmented` was already fixed for the same failure (`ui/misc.tsx`). Two e2e scenarios now save twice in a row, typing key by key, and check that the dialog leaves and the page takes a click. They fail without the fix. The earlier scenarios missed it because they filled the box in one step and reloaded the page between scenarios.
+
 ## Delivery
 
 - Pull request: https://github.com/amanjaiman1/OPCivilService/pull/100 (ready for review; not merged).
 - Branch: `feat/intent-intelligent-simplification`, from `main` at `3572d55`.
-- Commits, in review order: capability registry → recognition engine and adapters → goals → habits → roadmap → capture and connected feedback → e2e updates → terminology → real-browser polish → browser tests → more feedback surfaces → docs and evidence.
+- Commits, in review order: capability registry → recognition engine and adapters → goals → habits → roadmap → capture and connected feedback → e2e updates → terminology → real-browser polish → browser tests → more feedback surfaces → docs and evidence → fix for the dialog left over the page after a save.
 - Recommended review: `docs/intent/IMPLEMENTATION.md`, then `src/lib/intent/` with `tests/intent.test.ts`, then `goal-form.tsx` and `habit-form.tsx` beside screenshots 01–20, then the two behaviour changes in `lib/goals.ts` (`goalWindow`) and `lib/habit-engine.ts` (`targetRange`).
 - CI: the "SEO quality" workflow runs on this pull request (it touches `src/app/**`): type check, lint, `npm test` and the local SEO audit, all of which pass here. No workflow runs the end-to-end suites; those results are from this environment.

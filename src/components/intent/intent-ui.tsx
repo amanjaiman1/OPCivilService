@@ -144,10 +144,14 @@ export function IntentInput({
       <div id={describedBy} className="min-h-[1.75rem] pt-2">
         {understood.length > 0 ? (
           <ul className="flex flex-wrap items-center gap-1.5" aria-label="What DoOrDie understood">
+            {/* A new item fades in; none slides with `layout`. This sits inside
+                a dialog, and a layout animation there kept the dialog from
+                finishing its exit: it faded out but stayed over the page,
+                invisible, taking every click (the same as the `layoutId`
+                pill in Segmented, ui/misc.tsx). */}
             {understood.map((u) => (
               <motion.li
                 key={u.key}
-                layout={reduce ? false : "position"}
                 initial={reduce ? false : { opacity: 0, y: 2 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
