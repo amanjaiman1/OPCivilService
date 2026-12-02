@@ -77,6 +77,9 @@ app.
   ratio) in Chromium; no physical device or mobile browser was used.
 - **Notifications and sound**: wired up, but no automated test plays audio
   or shows a system notification.
+- **Campaigns waiting during a session**: wired (`FocusBusy` adds to the
+  existing `blocked` of Popup Studio and the review invitation), but no test
+  runs a campaign while a session is going.
 
 ## Evidence
 
