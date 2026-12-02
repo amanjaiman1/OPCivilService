@@ -18,6 +18,7 @@ import {
 import { usePushSubscription, sendTestPush } from "@/lib/push";
 import { useAccount } from "@/components/account/account-session";
 import { Switch } from "@/components/ui/switch";
+import { ThreeBody } from "@/components/ui/loaders";
 
 function Row({
   title,
@@ -260,8 +261,10 @@ function TestPushRow() {
             );
           }}
           disabled={state.kind === "sending"}
-          className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:bg-paper/[0.06] disabled:opacity-40"
+          aria-busy={state.kind === "sending" || undefined}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:bg-paper/[0.06] disabled:opacity-40"
         >
+          {state.kind === "sending" && <ThreeBody size="inline" />}
           {state.kind === "sending" ? "Sending…" : "Send"}
         </button>
       </Row>

@@ -12,6 +12,7 @@ import { LIST_LABELS, type CountedList } from "@/lib/sync/integrity";
 import type { HoldSummary, RecoveryReason } from "@/lib/sync/engine";
 import { StatusScreen } from "./boot-screen";
 import { useAccount, useSyncStatus } from "./account-session";
+import { ThreeBody } from "@/components/ui/loaders";
 
 /* ════════════════════════════════════════════════════════════════
    WHAT THE STUDENT SEES WHEN SYNC STOPS TO PROTECT THEIR DATA
@@ -148,7 +149,7 @@ export function RecoveryScreen({
                 <p className="text-sm text-paper">{when(p.created_at)}</p>
                 <p className="truncate text-xs text-paper/50">{pointSummary(p.counts)}</p>
               </div>
-              <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void restore(p)}>
+              <Button size="sm" variant="ghost" disabled={busy !== null} busy={busy === p.id} onClick={() => void restore(p)}>
                 <History className="h-3.5 w-3.5" /> {busy === p.id ? "Restoring…" : "Restore"}
               </Button>
             </div>
@@ -276,7 +277,7 @@ export function SyncGuard() {
             {sync.error && <p className="mt-3 text-xs text-paper/50">{sync.error}</p>}
             <div className="mt-5 flex flex-col gap-2.5">
               <Button disabled={busy} onClick={() => act({ kind: "resolveHold", choice: "restore" })}>
-                <RefreshCw className={busy ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Bring my data back
+                {busy ? <ThreeBody size="inline" tone="current" /> : <RefreshCw className="h-4 w-4" />} Bring my data back
               </Button>
               <Button variant="subtle" disabled={busy} onClick={() => void confirmRemoval()}>
                 I deleted them on purpose

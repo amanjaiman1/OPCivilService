@@ -14,6 +14,7 @@ import { useAccount, useSyncStatus } from "@/components/account/account-session"
 import { describeSync } from "@/components/account/sync-label";
 import { SettingsSection } from "./section";
 import { RecoveryPanel } from "./recovery-panel";
+import { ThreeBody } from "@/components/ui/loaders";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -66,13 +67,13 @@ export function DataSettings() {
     >
       <div className="space-y-6">
         <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper/[0.03] p-4 sm:flex-row sm:items-center">
-          <status.icon
-            className={cn(
-              "h-5 w-5 shrink-0",
-              status.tone === "warn" ? "text-danger" : "text-accent",
-              status.spin && "animate-spin",
-            )}
-          />
+          {status.spin ? (
+            <span className="grid h-5 w-5 shrink-0 place-items-center">
+              <ThreeBody size="inline" />
+            </span>
+          ) : (
+            <status.icon className={cn("h-5 w-5 shrink-0", status.tone === "warn" ? "text-danger" : "text-accent")} />
+          )}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-paper">{status.label}</p>
             <p className="text-xs leading-relaxed text-paper/55">{status.detail}</p>

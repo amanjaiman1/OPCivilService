@@ -9,6 +9,7 @@ import { captureLink, withoutCaptureParams, type CaptureTarget } from "@/lib/cap
 import { toISODate } from "@/lib/utils";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { LoadingState } from "@/components/ui/loaders";
 
 const loadCapture = () => import("./capture-workspace");
 const Workspace = lazy(() => loadCapture().then((module) => ({ default: module.CaptureWorkspace })));
@@ -127,7 +128,14 @@ export function CaptureProvider({ children }: { children: React.ReactNode }) {
       {children}
       {available && <Suspense fallback={null}><CaptureDeepLink onOpen={openFromLink} /></Suspense>}
       {active && available && active.pathname === pathname && (
-        <Suspense fallback={<p className="sr-only" role="status">Opening Daily Capture</p>}>
+        <Suspense
+          fallback={
+            // Where the dialog will open, only if its code is slower than a glance; never in the way.
+            <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
+              <LoadingState scope="inline" size="standard" delay srLabel="Opening Daily Capture" />
+            </div>
+          }
+        >
           <Workspace target={active.target} returnFocus={active.opener} onClose={close} />
         </Suspense>
       )}

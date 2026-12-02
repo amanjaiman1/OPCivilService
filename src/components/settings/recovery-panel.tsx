@@ -12,6 +12,7 @@ import { STORE_VERSION } from "@/lib/store";
 import { deviceLabel } from "@/lib/sync/device";
 import { LIST_LABELS } from "@/lib/sync/integrity";
 import { lossLines } from "@/components/account/sync-safety";
+import { LoadingState } from "@/components/ui/loaders";
 
 /* ════════════════════════════════════════════════════════════════
    RECOVERY (Settings → Data)
@@ -193,7 +194,7 @@ export function RecoveryPanel() {
       </div>
 
       {points === null ? (
-        <p className="text-xs text-paper/45">Loading…</p>
+        <LoadingState scope="inline" label="Loading…" className="text-xs text-paper/55" />
       ) : points.length === 0 ? (
         <p className="text-xs text-paper/45">No recovery copies yet. The first is kept after a day of use.</p>
       ) : (

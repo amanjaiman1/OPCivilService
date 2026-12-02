@@ -12,7 +12,6 @@ import {
   ChevronRight,
   CircleCheck,
   CloudOff,
-  Loader2,
   NotebookPen,
   RotateCcw,
   Target,
@@ -63,6 +62,7 @@ import { GoalsTab } from "./goals-tab";
 import { HabitTab } from "./habit-tab";
 import { draftDates, readDraft, writeDraft } from "./draft-store";
 import { cn, formatDate, formatHours, toISODate } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 const SECTIONS: { id: CaptureSection; label: string; icon: LucideIcon }[] = [
   { id: "day", label: "Study", icon: NotebookPen },
@@ -758,7 +758,7 @@ const SaveAllButton = forwardRef<
 >(function SaveAllButton({ saving, disabled, onClick, className, size = "md" }, ref) {
   return (
     <Button ref={ref} size={size} onClick={onClick} disabled={disabled || saving} aria-busy={saving} className={className}>
-      {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
+      {saving ? <ThreeBody size="inline" tone="current" /> : <Check className="h-4 w-4" aria-hidden />}
       {saving ? "Saving…" : "Save All Changes"}
     </Button>
   );
@@ -787,7 +787,8 @@ function SaveStatus({
   let retry = false;
 
   if (saving) {
-    icon = <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />;
+    // The Save button shows the loader for this save: one save, one loader.
+    icon = null;
     text = outcome ? "Saving to your account…" : "Saving…";
   } else if (outcome?.cloud === "memory") {
     tone = "text-danger";
@@ -815,7 +816,7 @@ function SaveStatus({
       text = `Saved at ${time} on this device · syncs when you're back online`;
       retry = true;
     } else {
-      icon = <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />;
+      icon = <ThreeBody size="inline" />;
       text = `Saved at ${time} · syncing to your account…`;
     }
     if (tone === "text-paper/60" && !offline) tone = "text-positive";

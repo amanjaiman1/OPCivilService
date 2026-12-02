@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Upload, ShieldCheck, AlertTriangle, Loader2 } from "lucide-react";
+import { Download, Upload, ShieldCheck, AlertTriangle } from "lucide-react";
 import {
   useChronicle,
   readCloudSnapshot,
@@ -18,6 +18,7 @@ import { keepSafetyCopy } from "@/lib/account/session";
 import { countRecords, destructiveSummary, LIST_LABELS } from "@/lib/sync/integrity";
 import type { Snapshot } from "@/lib/sync/engine";
 import { supabase } from "@/lib/supabase";
+import { ThreeBody } from "@/components/ui/loaders";
 
 type Note = { kind: "ok" | "err" | "busy"; text: string } | null;
 
@@ -215,7 +216,7 @@ export function DataBackup() {
           {note.kind === "ok" ? (
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
           ) : note.kind === "busy" ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
+            <ThreeBody size="inline" tone="current" />
           ) : (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           )}

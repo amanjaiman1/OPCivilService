@@ -24,11 +24,12 @@ import { useInbox } from "@/components/platform/inbox";
 import { useAccountUpdates, usePlatformUpdates } from "@/lib/platform/live-updates";
 import { useAccount } from "@/components/account/account-session";
 import { Modal } from "@/components/ui/modal";
-import { Segmented, Skeleton } from "@/components/ui/misc";
+import { Segmented } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { EMPTY_DRAFT, FeedbackForm, technicalDetails, type FeedbackDraft, type FormState } from "./feedback-form";
 import { FeedbackHistory } from "./feedback-history";
+import { LoadingState } from "@/components/ui/loaders";
 
 export type HelpView = "send" | "messages";
 
@@ -176,7 +177,7 @@ function HelpFeedbackOn({ children }: { children: React.ReactNode }) {
             <CrashReportsSetting />
           </>
         ) : history === null ? (
-          <Skeleton className="h-28 w-full rounded-2xl" />
+          <LoadingState scope="section" className="h-28 min-h-0" srLabel="Loading what you've sent" />
         ) : history.length ? (
           <FeedbackHistory items={history} onSeen={() => inbox?.responsesSeen()} />
         ) : (

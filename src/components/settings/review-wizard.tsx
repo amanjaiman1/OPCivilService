@@ -471,7 +471,7 @@ export function ReviewWizard({
             </Button>
           )}
           {last ? (
-            <Button onClick={() => void send()} disabled={busy}>
+            <Button onClick={() => void send()} busy={busy}>
               <Send className="h-4 w-4" aria-hidden /> {busy ? "Sending…" : initial && initial.status !== "withdrawn" ? "Save changes" : "Send review"}
             </Button>
           ) : (

@@ -110,18 +110,6 @@ export function EmptyState({
   );
 }
 
-/** Shimmer skeleton block. */
-export function Skeleton({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        "animate-pulse rounded-lg bg-paper/[0.06]",
-        className,
-      )}
-    />
-  );
-}
-
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**

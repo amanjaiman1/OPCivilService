@@ -394,7 +394,7 @@ export function DiaryEditor({
             {words} {words === 1 ? "word" : "words"} · {chars} {chars === 1 ? "character" : "characters"}
           </span>
           <span className={cn("inline-flex items-center gap-1.5", status === "saved" && "text-positive")}>
-            <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", status === "waiting" ? "animate-pulse bg-warning" : status === "saved" ? "bg-positive" : "bg-paper/30")} />
+            <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", status === "waiting" ? "bg-warning" : status === "saved" ? "bg-positive" : "bg-paper/30")} />
             {statusText}
           </span>
         </p>

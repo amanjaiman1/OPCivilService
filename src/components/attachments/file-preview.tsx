@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, ExternalLink, FileText, Loader2, NotebookPen, Target, HeartPulse } from "lucide-react";
+import { Download, ExternalLink, FileText, NotebookPen, Target, HeartPulse } from "lucide-react";
 import type { FileRecord } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import { buildFileRefs, fileKind } from "@/lib/files";
@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
 import { FileThumb, fileMeta, useFileLink } from "./file-tile";
+import { LoadingState, ThreeBody } from "@/components/ui/loaders";
 
 function TextPreview({ path }: { path: string }) {
   const [state, setState] = useState<{ text?: string; truncated?: boolean; error?: string }>({});
@@ -26,9 +27,7 @@ function TextPreview({ path }: { path: string }) {
   if (state.error) return <p className="text-sm text-danger">{state.error}</p>;
   if (state.text == null)
     return (
-      <div className="flex items-center gap-2 text-sm text-paper/55">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-      </div>
+      <LoadingState scope="inline" label="Loading…" className="text-sm text-paper/55" />
     );
   return (
     <div>
@@ -110,7 +109,7 @@ export function FilePreview({
                 // eslint-disable-next-line @next/next/no-img-element -- signed, private link
                 <img src={view.url} alt={record.name} className="max-h-[60dvh] w-auto max-w-full object-contain" />
               ) : (
-                <Loader2 className="h-5 w-5 animate-spin text-paper/45" />
+                <ThreeBody label="Loading the preview" />
               )}
             </div>
           ) : kind === "text" ? (
@@ -125,7 +124,7 @@ export function FilePreview({
                 />
               ) : (
                 <div className="hidden h-40 place-items-center rounded-xl border border-line sm:grid">
-                  <Loader2 className="h-5 w-5 animate-spin text-paper/45" />
+                  <ThreeBody label="Loading the preview" />
                 </div>
               )}
               <p className="text-[0.72rem] text-paper/50 sm:hidden">

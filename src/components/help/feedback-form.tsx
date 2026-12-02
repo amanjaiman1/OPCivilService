@@ -174,7 +174,7 @@ export function FeedbackForm({
             </Button>
           </div>
         ) : (
-          <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()} disabled={preparing.busy}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()} busy={preparing.busy}>
             <ImagePlus className="h-4 w-4" aria-hidden /> {preparing.busy ? "Preparing…" : "Add a screenshot"}
           </Button>
         )}
@@ -204,7 +204,7 @@ export function FeedbackForm({
         />
       </div>
 
-      <Button type="submit" disabled={busy || preparing.busy} className="w-full">
+      <Button type="submit" disabled={preparing.busy} busy={busy} className="w-full">
         <Send className="h-4 w-4" aria-hidden />
         {busy ? "Sending…" : "Send to the team"}
       </Button>

@@ -686,20 +686,17 @@ function TalkView({
 }) {
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState("");
-  const [typing, setTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // The reply is worked out here and now, from the records on this device,
+  // so it's shown at once. It used to wait 550ms behind "typing" dots: a
+  // loader for a wait that didn't exist (Project FLUID).
   function send(prompt: string) {
     const text = prompt.trim();
-    if (!text || typing) return;
-    setMessages((m) => [...m, { role: "user", text }]);
-    setInput("");
-    setTyping(true);
+    if (!text) return;
     const answer = mentorReply(ctx, data, text);
-    setTimeout(() => {
-      setMessages((m) => [...m, { role: "coach", text: answer }]);
-      setTyping(false);
-    }, 550);
+    setMessages((m) => [...m, { role: "user", text }, { role: "coach", text: answer }]);
+    setInput("");
   }
 
   useEffect(() => {
@@ -707,7 +704,7 @@ function TalkView({
       top: scrollRef.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [messages, typing]);
+  }, [messages]);
 
   return (
     <div className="space-y-3">
@@ -763,22 +760,6 @@ function TalkView({
               </div>
             </div>
           ))}
-          {typing && (
-            <div className="flex gap-3">
-              <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-accent-fg">
-                <Sparkles className="h-3.5 w-3.5" />
-              </span>
-              <div className="flex items-center gap-1 rounded-2xl border border-line bg-paper/[0.03] px-4 py-3">
-                {[0, 1, 2].map((d) => (
-                  <span
-                    key={d}
-                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-paper/50"
-                    style={{ animationDelay: `${d * 150}ms` }}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* suggestions */}

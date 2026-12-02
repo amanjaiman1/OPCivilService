@@ -12,6 +12,7 @@ import { parseText, type Inline } from "@/lib/popups/text";
 import type { ImageAspect, PollResults, PopupAnswer, PopupBlock, PopupMediaRef, PopupTone } from "@/lib/popups/types";
 import { POPUP_ICON, TONE_CLASS, popupMediaUrl } from "./media";
 import type { PopupIcon } from "@/lib/popups/types";
+import { ThreeBody } from "@/components/ui/loaders";
 
 /* ── text ─────────────────────────────────────────────────────── */
 
@@ -296,8 +297,10 @@ export function PollBlock({
           type="button"
           onClick={onSend}
           disabled={!state.draft || state.busy}
+          aria-busy={state.busy || undefined}
           className="lg-clear inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-xs font-semibold text-paper transition-colors hover:border-paper/30 disabled:opacity-40"
         >
+          {state.busy && <ThreeBody size="inline" />}
           {state.busy ? "Sending…" : saved ? "Change vote" : "Vote"}
         </button>
       )}
@@ -434,8 +437,10 @@ export function RatingBlock({
           type="button"
           onClick={onSend}
           disabled={value === null || state.busy}
+          aria-busy={state.busy || undefined}
           className="lg-clear inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-xs font-semibold text-paper hover:border-paper/30 disabled:opacity-40"
         >
+          {state.busy && <ThreeBody size="inline" />}
           {state.busy ? "Sending…" : "Send"}
         </button>
       )}

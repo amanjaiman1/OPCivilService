@@ -76,7 +76,7 @@ export function AccountSecurity() {
             </Field>
           </div>
           <div className="flex items-center gap-3">
-            <Button type="submit" variant="ghost" disabled={busy}>
+            <Button type="submit" variant="ghost" busy={busy}>
               {busy ? "Saving…" : "Change password"}
             </Button>
             <SaveNote note={note} />
@@ -208,7 +208,7 @@ function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => 
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={() => void remove()} disabled={busy}>
+          <Button variant="danger" onClick={() => void remove()} busy={busy}>
             {busy ? "Deleting…" : "Delete forever"}
           </Button>
         </>

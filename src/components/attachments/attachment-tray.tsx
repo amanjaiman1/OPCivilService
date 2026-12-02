@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, CloudOff, Loader2, Paperclip, Replace, RotateCcw, Trash2, Upload, X } from "lucide-react";
+import { AlertCircle, CloudOff, Paperclip, Replace, RotateCcw, Trash2, Upload, X } from "lucide-react";
 import type { FileRecord, ISODate } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import {
@@ -23,6 +23,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { cn, formatDate, uid } from "@/lib/utils";
 import { FileAction, FileTile } from "./file-tile";
 import { FilePreview } from "./file-preview";
+import { ThreeBody } from "@/components/ui/loaders";
 
 interface Pending {
   key: string;
@@ -304,7 +305,7 @@ export function AttachmentTray({
                     p.status === "error" ? "text-danger" : "text-accent",
                   )}
                 >
-                  {p.status === "error" ? <AlertCircle className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+                  {p.status === "error" ? <AlertCircle className="h-4 w-4" /> : <ThreeBody size="small" />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-paper">
