@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════
-   INTERACTIVE WALKTHROUGHS — the HTF ("How to fill") mark
+   INTERACTIVE WALKTHROUGHS — the "How to fill" mark
    A clipboard whose fields fill in: the first line writes itself, then
-   the second, then a tick lands. On the HTF buttons it plays on a loop,
+   the second, then a tick lands. On the How to fill buttons it plays on a loop,
    so the button shows what it's for before it's read; the motion is CSS
    (`.htf-glyph` in globals.css), and with Reduce motion it rests on the
    filled form. Elsewhere (Settings, search, the offer card) it sits

@@ -35,3 +35,12 @@ export function useWalkthrough(): WalkthroughContextValue {
   if (!ctx) throw new Error("useWalkthrough must be used within a WalkthroughProvider");
   return ctx;
 }
+
+/**
+ * The same handle, or null outside the student app (the Admin Center and
+ * the public site have no walkthroughs). For shared parts such as the page
+ * header, which render in both.
+ */
+export function useOptionalWalkthrough(): WalkthroughContextValue | null {
+  return useContext(WalkthroughContext);
+}

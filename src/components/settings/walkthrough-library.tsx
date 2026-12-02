@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 /* ════════════════════════════════════════════════════════════════
    INTERACTIVE WALKTHROUGHS — the library in Settings
    Every walkthrough in one place, so a person can replay any of them.
-   Each one plays where it belongs, so the HTF button on a page always
+   Each one plays where it belongs, so the How to fill button on a page always
    opens the same thing; from here, a walkthrough whose page differs
    from the current one takes you there first.
    ════════════════════════════════════════════════════════════════ */
@@ -29,7 +29,7 @@ export function WalkthroughLibrary() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-paper/65">
-        {done} of {items.length} watched. Replay any of them, or use the <span className="font-medium text-paper">HTF</span> (How to fill) button at the top of each page.
+        {done} of {items.length} watched. Replay any of them, or use the <span className="font-medium text-paper">How to fill</span> button beside each page&apos;s title.
       </p>
       <ul className="grid gap-2.5 sm:grid-cols-2">
         {items.map((w) => {
@@ -38,7 +38,7 @@ export function WalkthroughLibrary() {
           const Icon = w.icon;
           const route = w.routes[0]?.path;
           const launch = () => {
-            // A walkthrough tied to a page plays there, so its HTF button and
+            // A walkthrough tied to a page plays there, so its How to fill button and
             // this always open the same thing; one without a page (Help,
             // reviews) plays in place, since its demonstration is self-contained.
             if (!route || (typeof window !== "undefined" && window.location.pathname === route)) {

@@ -506,9 +506,9 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
     return JSON.stringify(clone);
   };
   const before = withoutWalkthroughs((await cloudOf(student.email))?.data);
-  // The contextual HTF ("How to fill") button opens this page's interactive
+  // The page's "How to fill" button opens this page's interactive
   // walkthrough. It runs entirely on synthetic data and must change no real record.
-  const tourButton = page.getByRole("button", { name: /^HTF: how to fill the form on this page/ }).first();
+  const tourButton = page.getByRole("button", { name: /^How to fill the form on this page/ }).first();
   await tourButton.click();
   const walk = page.locator(".walk-root").first();
   await walk.waitFor();
@@ -632,19 +632,111 @@ async function webRouteSmoke(page, student) {
   await passSleepPromptIfShown(page);
   await passTourIfShown(page);
 
-  const routes = ["/dashboard", "/journal", "/subjects", "/revision", "/goals", "/roadmap", "/habits",
-    "/wellbeing", "/wellbeing/sleep", "/coach", "/performance-review", "/books", "/current-affairs",
+  const routes = ["/dashboard", "/journal", "/journal/history", "/journal/2026-11-30", "/subjects", "/revision", "/goals", "/roadmap", "/habits",
+    "/wellbeing", "/wellbeing/sleep", "/wellbeing/running", "/coach", "/performance-review", "/books", "/current-affairs",
     "/mistakes", "/mocks", "/knowledge-graph", "/diary", "/heatmap", "/settings", "/announcements"];
+  // Pages with no form to demonstrate, so no walkthrough and no button.
+  const noWalkthrough = new Set(["/heatmap", "/settings", "/announcements"]);
   const elapsed = [];
-  for (const path of routes) {
-    const start = Date.now();
-    await page.goto(`${APP}${path}`);
-    await page.locator("main h1").first().waitFor();
-    check(new URL(page.url()).pathname === path, `${path} redirected unexpectedly`);
-    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${path} overflows on mobile`);
-    elapsed.push(`${path}=${Date.now() - start}ms`);
+  for (const [width, height] of [[390, 844], [1280, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of routes) {
+      const start = Date.now();
+      await page.goto(`${APP}${path}`);
+      await page.locator("main h1").first().waitFor();
+      check(new URL(page.url()).pathname === path, `${path} redirected unexpectedly`);
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${path} overflows at ${width}px`);
+      await checkHowToFill(page, path, width, !noWalkthrough.has(path));
+      if (width === 390) elapsed.push(`${path}=${Date.now() - start}ms`);
+    }
   }
   console.log(`\nLocal mobile viewport route checks: ${elapsed.join(", ")}`);
+
+  // The walkthrough a How to fill button opens, on a small phone, a common
+  // one and a phone on its side.
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ["/dashboard", "/goals", "/wellbeing/sleep"]) await checkPlayerFits(page, path, width, height);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
+/**
+ * The player on a phone: every control in its top and bottom bars a touch
+ * size (44px tall; the chapter dots at least 24px wide), nothing past the
+ * edges, the form keeping at least a third of the height, and the replica's
+ * section names whole. Checked on each step, paused.
+ */
+async function checkPlayerFits(page, path, width, height) {
+  await page.goto(`${APP}${path}`);
+  await page.locator("main h1").first().waitFor();
+  await page.locator("main").getByRole("button", { name: /^How to fill the form on this page/ }).click();
+  const walk = page.locator(".walk-root").first();
+  await walk.waitFor();
+  await walk.getByRole("button", { name: "Pause" }).click();
+  for (let step = 1; step <= 12; step++) {
+    await page.waitForTimeout(700);
+    const problems = await page.evaluate(() => {
+      const root = document.querySelector(".walk-root");
+      const W = innerWidth, H = innerHeight;
+      const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+      const name = (el) => (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30);
+      const out = [];
+      for (const el of root.querySelectorAll(":scope > header button, :scope > footer button")) {
+        if (!shown(el)) continue;
+        const r = el.getBoundingClientRect();
+        const dot = el.closest("nav");
+        if (r.height < 44 - 0.5 || r.width < (dot ? 24 : 44) - 0.5) out.push(`"${name(el)}" is ${Math.round(r.width)}×${Math.round(r.height)}`);
+        if (r.left < -1 || r.right > W + 1) out.push(`"${name(el)}" runs off the screen`);
+      }
+      const stage = root.querySelector("[data-walk-scene]")?.parentElement?.getBoundingClientRect();
+      if (stage && stage.height < H / 3) out.push(`the stage is ${Math.round(stage.height)}px of ${H}px`);
+      for (const tab of root.querySelectorAll('[role="tab"] span')) {
+        if (shown(tab) && tab.scrollWidth > tab.clientWidth + 1) out.push(`the section name "${tab.textContent}" is cut`);
+      }
+      if (document.documentElement.scrollWidth > W + 1) out.push("the page scrolls sideways");
+      return out;
+    });
+    check(!problems.length, `${path} walkthrough at ${width}×${height}, step ${step}: ${problems.join("; ")}`);
+    const next = walk.getByRole("button", { name: /^Next/ });
+    if (!(await next.isVisible())) break;
+    await next.click();
+  }
+  await page.keyboard.press("Escape");
+  await walk.waitFor({ state: "detached" });
+}
+
+/**
+ * The "How to fill" button belongs to the page: spelled out, visible
+ * without opening anything, beside the page's title, and never in the
+ * shared top bar.
+ */
+async function checkHowToFill(page, path, width, expected) {
+  const main = page.locator("main");
+  const button = main.getByRole("button", { name: /^How to fill the form on this page/ });
+  if (!expected) {
+    await page.waitForLoadState("networkidle");
+    check((await button.count()) === 0, `${path} shows How to fill without a walkthrough (${width}px)`);
+  } else {
+    await button.first().waitFor({ timeout: 10_000 });
+    check((await button.count()) === 1, `${path} has ${await button.count()} How to fill buttons (${width}px)`);
+    const label = button.getByText("How to fill", { exact: true });
+    check(await label.isVisible(), `${path}: the words "How to fill" aren't visible (${width}px)`);
+    const box = await label.boundingBox();
+    check(box && box.width >= 50, `${path}: the "How to fill" label is cut short (${width}px)`);
+    // Beside the title: the nearest element holding both the page's heading
+    // and the button is at most three levels above the heading.
+    const near = await page.evaluate(() => {
+      const h1 = document.querySelector("main h1");
+      const b = document.querySelector("main [data-walkthrough-button]");
+      let el = h1;
+      for (let up = 0; el && up <= 3; up++, el = el.parentElement) if (el.contains(b)) return true;
+      return false;
+    });
+    check(near, `${path}: How to fill isn't beside the page's title (${width}px)`);
+  }
+  const outside = await page.evaluate(() => [...document.querySelectorAll("[data-walkthrough-button]")].filter((b) => !b.closest("main")).length);
+  check(outside === 0, `${path}: a How to fill button is outside the page, in the shared chrome (${width}px)`);
 }
 
 /* ── run ───────────────────────────────────────────────────────── */

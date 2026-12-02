@@ -108,7 +108,7 @@ async function onPageWithButton(page, path) {
   await page.locator("header [data-walkthrough-button]").first().waitFor({ state: "visible", timeout: 15000 });
 }
 
-// Holds the HTF mark's loop at `ms` into its cycle (Web Animations API), so a
+// Holds the How to fill mark's loop at `ms` into its cycle (Web Animations API), so a
 // frame shows an exact moment rather than wherever the clock happened to be.
 // It targets the mark inside `scope` as it is now, then checks that all three
 // strokes are held there, retrying if the button re-rendered in between.
@@ -130,7 +130,7 @@ async function htfAt(page, scope, ms) {
     if (held) return;
     await sleep(300);
   }
-  throw new Error(`could not hold the HTF mark at ${ms}ms in ${scope}`);
+  throw new Error(`could not hold the How to fill mark at ${ms}ms in ${scope}`);
 }
 
 async function closeUp(page, locator, name) {
@@ -221,7 +221,7 @@ const run = async () => {
       const dlg = page.getByRole("dialog", { name: "Daily Capture" });
       await dlg.waitFor({ timeout: 15000 });
       await sleep(1200);
-      // The HTF control inside the Daily Capture dialog, not the top bar's.
+      // The How to fill control inside the Daily Capture dialog, not the page's.
       const btn = dlg.locator("[data-walkthrough-button]").first();
       await btn.waitFor({ state: "visible", timeout: 15000 });
       await btn.click();
@@ -257,7 +257,7 @@ const run = async () => {
       if (await next.isVisible().catch(() => false)) { await next.click(); await sleep(1200); await shoot(page, "life-reduced-2"); }
       await context.close();
     });
-    // 6. The HTF ("How to fill") button, close up: its form at four moments
+    // 6. The How to fill button (beside the page title), close up: its form at four moments
     //    of the loop (empty, the first line, the second, the tick), at rest
     //    under reduced motion, in Dark, on a phone, and in Daily Capture.
     //    The loop is held at each moment, so the frames are exact.
