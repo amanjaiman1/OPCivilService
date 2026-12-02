@@ -8,7 +8,7 @@
    path that would need them on can't be written by accident.
    ════════════════════════════════════════════════════════════════ */
 
-export const ECHO_PHASE = 1 as const;
+export const ECHO_PHASE = 3 as const;
 
 export const ECHO_CONFIG = {
   /** No student sees Echo in Phase 01: no button, page or endpoint uses it. */

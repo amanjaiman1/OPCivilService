@@ -906,6 +906,9 @@ export const REASON_CODES = [
   "not_a_topic",
   "item_carried_forward",
   "unsupported_value",
+  // the runtime's switches
+  "echo_disabled",
+  "kill_switch_engaged",
   // execution and verification
   "invalid_params",
   "approval_expired",

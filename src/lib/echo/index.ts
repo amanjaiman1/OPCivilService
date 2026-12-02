@@ -1,13 +1,16 @@
 /* ════════════════════════════════════════════════════════════════
-   PROJECT ECHO — Phase 01: the data intelligence foundation
+   PROJECT ECHO — the data intelligence engine (Phases 01-03)
    An account-aware, deterministic, rule-based engine that turns what a
-   student says about their day into field-level proposals, and applies
-   approved ones through the app's own trusted store actions.
+   student says about their day into field-level proposals across the
+   app's modules, and applies approved ones through the app's own
+   trusted store actions, with a receipt in the account so each applies
+   once, and reads them back from the store and the cloud.
 
-   Phase 01 is internal. No page, component or route imports Echo
-   (tests/echo-isolation.test.ts holds that), it uses no network, no
-   model and no external service, and it executes only against
-   synthetic accounts. See docs/echo/ARCHITECTURE.md.
+   Echo is internal. No page, component or route imports it
+   (tests/echo-isolation.test.ts holds that), it uses no network but the
+   model download, no hosted model and no external service, and it
+   executes only against synthetic accounts. Phase 04 wires it in
+   through EchoAccountRuntime. See docs/echo/PHASE_03_ARCHITECTURE.md.
    ════════════════════════════════════════════════════════════════ */
 
 export { ECHO_CONFIG, ECHO_LIMITS, ECHO_PHASE, SYNTHETIC_ACCOUNT_PREFIX, isSyntheticAccount } from "./config";
@@ -27,4 +30,10 @@ export { readDates, referenceDay } from "./language/dates";
 export { tokenize } from "./language/tokens";
 export { FIELD_REGISTRY, FIELD_AUDIT, REGISTRY_VERSION, fieldById, coverageSummary } from "./registry";
 export { Lifecycle, TRANSITIONS, type LifecycleState } from "./verification/lifecycle";
+export { MODULE_HANDLERS, isModuleAction } from "./modules";
+export { coverageMatrix, coverageMarkdown } from "./registry/coverage";
+export { buildConfirmation, REASON_TEXT, WARNING_TEXT, NOTICE_TEXT, ECHO_CONFIRMATION_PROTOCOL, type ConfirmationContract, type ConfirmationItem } from "./confirmation";
+export { EchoAccountRuntime, type EchoHost, type RuntimeRefusal } from "./runtime";
+export { MemoryExecutionLock, type ExecutionLock } from "./orchestrator/lock";
+export { snapshotFromStore } from "./context";
 export * from "./types";
