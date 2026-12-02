@@ -25,7 +25,7 @@ export const BACKUP_ID = /^\d{8}T\d{9}Z-[0-9a-f]{6}$/;
  * tests/data-guardian.test.ts checks the two agree). A recovery whose
  * snapshot is newer than this is refused.
  */
-export const APP_SNAPSHOT_SCHEMA = 19;
+export const APP_SNAPSHOT_SCHEMA = 20;
 export const MANIFEST_FORMAT = "doordie-dataguardian-manifest";
 export const SUPPORTED_MANIFEST_VERSIONS = [2] as const;
 export const SUPPORTED_CONTENT_FORMATS = [1] as const;

@@ -50,6 +50,7 @@
 - Use the existing feature setting to turn off review invitations and pause
   dispatch in the scheduler if necessary. Prefer a forward fix for database and
   worker issues. Keep additive metadata tables and backups. If reverting the
-  web build, use a build that can still read/write snapshot schema 19, or hold
+  web build, use a build that can still read/write snapshot schema 20 (19
+  before Crimson Liquid Glass became the default), or hold
   older clients in the upgrade-required state until a compatible build is
   available. Do not lower the schema guard or delete user records as rollback.
