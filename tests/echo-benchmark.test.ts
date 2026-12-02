@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEV, HELDOUT, KNOWN_HELDOUT_FAILURES } from "./echo/corpus";
 import { PHASE02_HELDOUT } from "./echo/corpus-phase02";
+import { PHASE03_DEV, PHASE03_HELDOUT, PHASE03_KNOWN_FAILURES } from "./echo/corpus-phase03";
 import { latency, runBench } from "./echo/bench";
 
 /* ════════════════════════════════════════════════════════════════
@@ -45,4 +46,16 @@ test("proposing stays fast as an account grows", async () => {
   assert.ok(lat.small.median < 100, `small ${lat.small.median} ms`);
   assert.ok(lat.large.median < 400, `large ${lat.large.median} ms`);
   assert.ok(lat.large.records > lat.small.records * 10);
+});
+
+test("Phase 03 dev corpus: every case passes", async () => {
+  const r = await runBench(PHASE03_DEV);
+  assert.deepEqual(r.results.filter((x) => !x.passed).map((x) => `${x.id}: ${x.problems.join("; ")}`), []);
+});
+
+test("Phase 03 held-out corpus: only recorded failures, and none in security", async () => {
+  const r = await runBench(PHASE03_HELDOUT);
+  const failed = r.results.filter((x) => !x.passed);
+  assert.deepEqual(failed.filter((x) => !PHASE03_KNOWN_FAILURES[x.id]).map((x) => `${x.id}: ${x.problems.join("; ")}`), []);
+  assert.deepEqual(failed.filter((x) => x.category === "p3_security").map((x) => x.id), []);
 });

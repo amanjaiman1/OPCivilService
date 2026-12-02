@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
 import { EchoOrchestrator } from "@/lib/echo/orchestrator";
 import type { ActionProposal, EchoResult, Value } from "@/lib/echo/types";
-import { accountId, request, snapshotOf, syntheticData, type AccountSize } from "./fixtures";
+import { accountId, phase03Data, request, snapshotOf, syntheticData, type AccountSize } from "./fixtures";
 import type { BenchCase, Category, ExpectedProposal } from "./corpus";
 
 /* ════════════════════════════════════════════════════════════════
@@ -19,6 +19,10 @@ export interface CaseResult {
   passed: boolean;
   problems: string[];
   ms: number;
+  /** For cases with expected proposals: how many there were, how many came back right, how many came back at all. */
+  expected: number;
+  matched: number;
+  got: number;
 }
 
 export interface CategoryScore {
@@ -40,6 +44,8 @@ function valueText(v: Value | null): string | number | null {
   if (v.kind === "ref") return v.id;
   if (v.kind === "flag") return String(v.value);
   if (v.kind === "clock") return v.value;
+  if (v.kind === "list") return v.items.join("|");
+  if (v.kind === "record") return v.label;
   return v.length;
 }
 
@@ -86,19 +92,21 @@ export function score(c: BenchCase, r: EchoResult): string[] {
 }
 
 export async function runBench(cases: BenchCase[], echo = new EchoOrchestrator()): Promise<BenchReport> {
-  const data = new Map<AccountSize, ReturnType<typeof syntheticData>>();
+  const data = new Map<AccountSize | "phase03", ReturnType<typeof syntheticData>>();
   const results: CaseResult[] = [];
   for (const c of cases) {
     const size = c.account ?? "medium";
     let d = data.get(size);
-    if (!d) data.set(size, (d = syntheticData(size)));
+    if (!d) data.set(size, (d = size === "phase03" ? phase03Data() : syntheticData(size)));
     const id = accountId(`bench-${size}`);
     const req = request(c.text, { account: id, requestId: c.id, permissions: c.permissions ?? { health: true, diary: false } });
     const t0 = performance.now();
     const r = await echo.propose(req, snapshotOf(d, id));
     const ms = performance.now() - t0;
     const problems = score(c, r);
-    results.push({ id: c.id, set: c.set, category: c.category, passed: problems.length === 0, problems, ms });
+    const expected = c.proposals?.length ?? 0;
+    const matched = (c.proposals ?? []).filter((e, i) => check(e, r.proposals[i], i).length === 0).length;
+    results.push({ id: c.id, set: c.set, category: c.category, passed: problems.length === 0, problems, ms, expected, matched, got: c.proposals ? r.proposals.length : 0 });
   }
   const bySet = { dev: {}, heldout: {} } as BenchReport["bySet"];
   const totals = { dev: { cases: 0, passed: 0, failed: [] }, heldout: { cases: 0, passed: 0, failed: [] } } as BenchReport["totals"];
@@ -137,4 +145,18 @@ export async function latency(text: string, runs = 30): Promise<Record<AccountSi
     out[size] = { median: times[Math.floor(times.length / 2)], p95: times[Math.floor(times.length * 0.95)], max: times[times.length - 1], records };
   }
   return out;
+}
+
+/**
+ * Proposal-level recall and precision over cases with expected proposals:
+ * recall = proposals that came back right / proposals expected,
+ * precision = proposals that came back right / proposals that came back.
+ * A proposal is right when it matches its expectation in position, field,
+ * state and every detail the case names.
+ */
+export function proposalScores(results: CaseResult[]): { expected: number; matched: number; got: number; recall: number; precision: number } {
+  const expected = results.reduce((a, r) => a + r.expected, 0);
+  const matched = results.reduce((a, r) => a + r.matched, 0);
+  const got = results.reduce((a, r) => a + r.got, 0);
+  return { expected, matched, got, recall: expected ? matched / expected : 1, precision: got ? matched / got : 1 };
 }

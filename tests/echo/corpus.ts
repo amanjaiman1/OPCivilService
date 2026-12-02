@@ -13,7 +13,26 @@ import type { AccountSize } from "./fixtures";
             not tuned away.
    ════════════════════════════════════════════════════════════════ */
 
-export type Category = "intent" | "reconciliation" | "numbers" | "dates" | "entities" | "hindi_hinglish" | "multi_module" | "ambiguity" | "security";
+export type Category =
+  | "intent"
+  | "reconciliation"
+  | "numbers"
+  | "dates"
+  | "entities"
+  | "hindi_hinglish"
+  | "multi_module"
+  | "ambiguity"
+  | "security"
+  // Phase 03 (corpus-phase03.ts)
+  | "p3_commands"
+  | "p3_captures"
+  | "p3_folding"
+  | "p3_multi_intent"
+  | "p3_defaults"
+  | "p3_entities"
+  | "p3_dates"
+  | "p3_hinglish"
+  | "p3_security";
 
 export interface ExpectedProposal {
   field: string;
@@ -32,7 +51,8 @@ export interface BenchCase {
   set: "dev" | "heldout";
   category: Category;
   text: string;
-  account?: AccountSize;
+  /** "phase03": the Phase 03 synthetic account (fixture v3). */
+  account?: AccountSize | "phase03";
   permissions?: EchoPermissions;
   /** The proposals, in order. */
   proposals?: ExpectedProposal[];
