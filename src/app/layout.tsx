@@ -81,9 +81,9 @@ export const metadata: Metadata = {
 const DEFAULT_SURFACE = THEME_SURFACES[DEFAULT_THEME_MODE];
 
 export const viewport: Viewport = {
-  // The canvas of the default theme, Crimson Liquid Glass: pure white.
+  // The canvas of the default theme, Crimson Liquid Glass: blush white.
   // ThemeColorSync follows the theme once the app loads.
-  themeColor: "#ffffff",
+  themeColor: "#fff7f8",
   width: "device-width",
   initialScale: 1,
   // Pinch-zoom stays available — an installed app shouldn't cost accessibility.

@@ -13,9 +13,9 @@ const css = `
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #fff; color: #111; }
+  background: #fff7f8 radial-gradient(60% 50% at 50% 10%, rgba(255, 150, 172, 0.35), transparent 70%); color: #111; }
 .card { width: 100%; max-width: 440px; padding: 32px; border-radius: 20px; background: #fff;
-  border: 1px solid #e5e5e7; box-shadow: 0 24px 60px -30px rgba(17, 17, 17, 0.3); }
+  border: 1px solid #f6dee4; box-shadow: 0 24px 60px -30px rgba(128, 24, 48, 0.35); }
 h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.01em; }
 p { margin: 0; font-size: 14px; line-height: 1.6; color: rgba(17, 17, 17, 0.7); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }

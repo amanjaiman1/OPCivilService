@@ -235,12 +235,13 @@ async function scenarios(browser) {
       check(first?.surface === "crimson" && first.mode === "crimson-liquid-glass", `${path} painted ${JSON.stringify(first)} first`);
       check((await html(visitor)).surface === "crimson", `${path} isn't in Crimson Liquid Glass`);
     }
-    check((await visitor.locator('meta[name="theme-color"]').getAttribute("content")) === "#ffffff", "the browser chrome isn't the white canvas");
+    check((await visitor.locator('meta[name="theme-color"]').getAttribute("content")) === "#fff7f8", "the browser chrome isn't the blush canvas");
     const canvas = await visitor.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    check(canvas === "rgb(255, 255, 255)", `the canvas is ${canvas}`);
-    await visitor.goto(`${APP}/`);
+    check(canvas === "rgb(255, 247, 248)", `the canvas is ${canvas}, not the blush white`);
+    // The public site's heroes glow in rose and peach, as Lavender's do in violet and peach.
+    await visitor.goto(`${APP}/features`);
     const auras = await visitor.evaluate(() => [...document.querySelectorAll(".bg-aura")].map((el) => getComputedStyle(el).backgroundImage));
-    check(auras.length > 0 && auras.every((b) => b === "none"), `the public site paints glows on the canvas: ${auras}`);
+    check(auras.length > 0 && auras.every((b) => b.includes("radial-gradient") && b.includes("rgba(255, 122, 144")), `the hero glow isn't rose: ${auras}`);
   });
 
   const a = await signUpApi("Asha Rao", `theme-a-${RUN}@example.com`);
@@ -256,6 +257,39 @@ async function scenarios(browser) {
     const hint = page.getByText("Porcelain purity. Crimson intensity. Optical precision.");
     check(await hint.isVisible(), "the preview doesn't describe it");
     await waitFor("the default in the account's cloud copy", async () => (await cloudOf(a.email))?.data?.themeMode === "crimson-liquid-glass");
+  });
+
+  await scenario("liquid glass: the glows show through the navigation, the cards stay clear white, nothing is grey", async () => {
+    await page.goto(`${APP}/dashboard`);
+    await page.locator("main .bg-card").first().waitFor();
+    await sleep(800);
+    const backdrop = await styleOf(page.locator(".app-backdrop").first(), "background-image");
+    check((backdrop.match(/radial-gradient/g) ?? []).length === 5 && backdrop.includes("rgba(255, 150, 172, 0.42)"), `the canvas isn't lit by the rose glows: ${backdrop.slice(0, 120)}`);
+    // The rail, the sidebar and the top bar are translucent, blurred and saturated, with a bright rim.
+    for (const bar of await page.locator(".chrome-glass").all()) {
+      if (!(await bar.isVisible())) continue;
+      const [bg, filter] = [await styleOf(bar, "background-color"), await styleOf(bar, "backdrop-filter")];
+      if (bg === "rgba(0, 0, 0, 0)") continue;
+      check(bg === "rgba(255, 255, 255, 0.5)" && /blur\(24px\) saturate\(1\.8\)/.test(filter), `a bar isn't liquid glass: ${bg} ${filter}`);
+    }
+    // Cards are clear white over the glow; tiles inside them a blush white.
+    check((await styleOf(page.locator("main .bg-card").first(), "background-color")) === "rgba(255, 255, 255, 0.84)", "cards aren't clear white");
+    const greys = await page.evaluate(() => {
+      // Anything drawn in a neutral light grey, as the first version's frost, tiles and edges were.
+      const neutral = (c) => {
+        const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(c);
+        if (!m) return false;
+        const [r, g, b, a = 1] = m.slice(1).map(Number);
+        return a > 0.3 && Math.max(r, g, b) - Math.min(r, g, b) <= 2 && r >= 225 && r < 255;
+      };
+      const found = [];
+      for (const el of document.querySelectorAll("main *, header *, aside *")) {
+        const cs = getComputedStyle(el);
+        for (const p of ["background-color", "border-top-color"]) if (neutral(cs[p]) && (p !== "border-top-color" || parseFloat(cs.borderTopWidth) > 0)) found.push(`${el.tagName.toLowerCase()}.${[...el.classList].slice(0, 3).join(".")} ${p} ${cs[p]}`);
+      }
+      return found;
+    });
+    check(greys.length === 0, `grey surfaces under Crimson Liquid Glass:\n  ${greys.slice(0, 8).join("\n  ")}`);
   });
 
   await scenario("it persists: a reload paints it before the app loads, from the account's own key", async () => {
@@ -375,7 +409,7 @@ async function scenarios(browser) {
     check(optics === "refract", `Chromium isn't marked for optics: ${optics}`);
     const filter = await styleOf(menu, "backdrop-filter");
     check(filter.includes("url(") && filter.includes("blur("), `the menu doesn't refract: ${filter}`);
-    check((await styleOf(menu, "background-color")) === "rgba(255, 255, 255, 0.86)", "the menu isn't crystal");
+    check((await styleOf(menu, "background-color")) === "rgba(255, 255, 255, 0.76)", "the menu isn't clear glass");
     await page.keyboard.press("Escape");
     // Appearance, a dialog over a blurred scrim: crystal, with one blur, the scrim's.
     await page.getByRole("button", { name: "Appearance" }).first().click();
@@ -383,7 +417,7 @@ async function scenarios(browser) {
     await dialog.waitFor();
     await sleep(500);
     check((await styleOf(dialog, "backdrop-filter")) === "none", "a dialog on its scrim blurs twice");
-    check((await styleOf(dialog, "background-color")) === "rgba(255, 255, 255, 0.92)", "the dialog isn't crystal");
+    check((await styleOf(dialog, "background-color")) === "rgba(255, 255, 255, 0.95)", "the dialog isn't nearly solid white");
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     // A tooltip, on hover.
