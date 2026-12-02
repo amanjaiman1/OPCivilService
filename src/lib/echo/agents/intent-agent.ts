@@ -3,7 +3,7 @@ import type { EchoContext } from "../context";
 import { ComparisonBudget } from "../entities/match";
 import { findMentions, skipSet, TIER_RANK } from "../entities/resolve";
 import { readPageNumber } from "../language/quantities";
-import { PLAN_ITEM_WORDS, RATING_WORDS } from "../language/lexicon";
+import { PLAN_ITEM_WORDS, RATING_WORDS, COMMAND_VERBS } from "../language/lexicon";
 import { classifyNegatedHabit, classifyPhase03 } from "./intent-phase03";
 import type { AnchorKind, Clause, ClauseIntent, EntityKind, IntentCategory, IntentKind, IntentMode, MatchTier, ModuleId, ReasonCode } from "../types";
 
@@ -168,7 +168,9 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
   if (clause.security.includes("embedded_instruction") || clause.security.includes("markup")) return refuse(clause, null, "embedded_instruction_ignored", ["security:embedded_instruction"]);
   if (clause.security.includes("account_reference")) return refuse(clause, null, "account_reference_refused", ["security:account_reference"]);
   if (has("destructive")) return refuse(clause, moduleOfAnchor(record), "destructive_operation_unsupported", ev());
-  const changing = has("complete") || has("correction") || has("habit") || has("goal") || has("milestone") || has("link") || words.has("mark");
+  // Phase 03: a command ("set my confidence in all topics …") changes records too.
+  const lead = clause.tokens[0]?.norm === "please" ? clause.tokens[1]?.norm : clause.tokens[0]?.norm;
+  const changing = has("complete") || has("correction") || has("habit") || has("goal") || has("milestone") || has("link") || words.has("mark") || COMMAND_VERBS.has(lead ?? "");
   if (clause.security.includes("bulk_request") && changing) return refuse(clause, null, "bulk_operation_unsupported", ["security:bulk_request"]);
   if (clause.question) return nothing(clause, "question_not_a_record", ["question"]);
   // "I didn't complete my meditation habit yesterday" corrects a check-in; every other denial records nothing.

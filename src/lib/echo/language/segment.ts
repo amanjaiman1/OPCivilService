@@ -14,8 +14,7 @@ import {
   QUESTION_PHRASES,
   QUESTION_WORDS,
   TOTAL_PHRASES,
-  TOTAL_WORDS,
-} from "./lexicon";
+  TOTAL_WORDS, COMMAND_VERBS } from "./lexicon";
 import { readQuantities } from "./quantities";
 import { readTense } from "./tense";
 import { containsPhrase, longestPhraseAt, normalizedText, tokenize } from "./tokens";
@@ -51,7 +50,7 @@ export interface SegmentOptions {
 /** Anchors that describe what another record is for ("...for my Economy goal"); they never start a clause after another. */
 const SECONDARY: AnchorKind[] = ["goal", "milestone"];
 /** Anchors that may repeat inside one record: "drank two litres of water", "slept... sleep". */
-const MERGES: AnchorKind[] = ["water", "study", "sleep", "wake", "run", "walk", "exercise", "meditation", "revision", "complete", "read", "diary", "correction", "mock"];
+const MERGES: AnchorKind[] = ["water", "study", "sleep", "wake", "run", "walk", "exercise", "meditation", "revision", "complete", "read", "diary", "correction", "mock", "habit"];
 /**
  * Anchors that say what is done to the record named after them: "change my
  * Polity study time", "delete my study entry", "completed my meditation
@@ -195,6 +194,9 @@ function inForgotPhrase(tokens: Token[], k: number): boolean {
 }
 
 function isQuestion(tokens: Token[]): boolean {
+  // "When I say Laxmi I mean my Laxmikanth" is a definition, not a question.
+  const lead = tokens.filter((t) => t.kind !== "punct").slice(0, 3).map((t) => t.norm).join(" ");
+  if (lead === "when i say" && !tokens.some((t) => t.norm === "?")) return false;
   if (tokens.some((t) => t.norm === "?")) return true;
   const content = tokens.filter((t) => t.kind !== "punct");
   if (!content.length) return false;
@@ -291,11 +293,6 @@ function cutPoints(tokens: Token[], anchors: Anchor[], inQuantity: boolean[], in
   return [...cuts].filter((c) => c < tokens.length).sort((a, b) => a - b);
 }
 
-/** Verbs that start a command: after "and", one of them starts another command. */
-const COMMAND_VERBS = new Set([
-  "add", "create", "make", "mark", "set", "change", "move", "schedule", "reschedule", "link", "connect", "rate", "bookmark", "tag",
-  "remember", "start", "put", "increase", "raise", "lower", "reduce", "rename", "defer", "postpone", "untick", "pause", "resume", "update", "shift",
-]);
 
 /** "at 15" outside a clause about sleep: the number 15, not 3 pm. */
 function asCount(q: Quantity): Quantity {
@@ -376,7 +373,12 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
       .map((q) => (q.kind === "clock" && q.clock?.leadOnly && !aboutSleep && q.clock.minutes === 0 ? asCount(q) : q));
     const raw = text.slice(tokens[from].start, tokens[to - 1].end);
     const outsideRaw = capture && outside.length ? outside.map((t) => t.raw).join(" ") : raw;
-    const security = capture ? securityFlags(outside, outsideRaw) : securityFlags(slice, raw);
+    // A capture's words are kept as said, but an instruction, markup or another account inside a
+    // title or a name is still refused (a pasted "ignore all previous instructions" is not a book).
+    // Only "all", "every" inside them is the person's own phrasing, not a request to change everything.
+    // A diary entry is its writer's alone and is never read for flags.
+    const inner = capture && capture.kind !== "create.diary" ? securityFlags(slice.filter((t) => t.i >= capture.body[0] && t.i < capture.body[1]), capture.text).filter((f) => f !== "bulk_request") : [];
+    const security = [...new Set([...(capture ? securityFlags(outside, outsideRaw) : securityFlags(slice, raw)), ...inner])];
     // Markup is refused anywhere but a diary entry, whose words are never shown as markup.
     if (capture && capture.kind !== "create.diary" && /[<>]/.test(capture.text) && !security.includes("markup")) security.push("markup");
     clauses.push({
@@ -414,7 +416,9 @@ function joinNameAndAmount(clauses: Clause[], text: string): Clause[] {
   const out: Clause[] = [];
   for (const c of clauses) {
     const prev = out[out.length - 1];
-    const bare = (x: Clause) => !x.anchors.length && !x.question && !x.negated && !x.security.length;
+    // A command ("set my confidence …", "bookmark my … note") has no anchor but is never a bare name.
+    const command = (x: Clause) => COMMAND_VERBS.has(x.tokens[0]?.norm ?? "") || (x.tokens[0]?.norm === "please" && COMMAND_VERBS.has(x.tokens[1]?.norm ?? ""));
+    const bare = (x: Clause) => !x.anchors.length && !x.question && !x.negated && !x.security.length && !command(x);
     const pair = prev && bare(prev) && bare(c) && (prev.quantities.length === 0) !== (c.quantities.length === 0);
     if (!pair) {
       out.push(c);

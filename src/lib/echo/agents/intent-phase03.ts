@@ -90,6 +90,8 @@ const PLAN_STATUS: Record<string, PlanItemStatus> = { "in progress": "inProgress
 const PRIORITY: Record<string, PlanPriority> = { high: "High", medium: "Medium", low: "Low" };
 
 const NUM = String.raw`(?<value>[\w.%-]+(?: [\w.%-]+){0,5}?)`;
+/** A pronoun standing for a record named earlier in the request. */
+const PRONOUN = /^(?:it|this|that|this topic|that topic|the same|use|ise|isko|usko)$/;
 const ITEM_NOUN = String.raw`(?:activity|objective|milestone|task|target)`;
 
 /** Negated habit corrections: "I didn't complete my meditation habit yesterday". Checked before negations are refused. */
@@ -140,8 +142,15 @@ export function classifyPhase03(clause: Clause, ctx: EchoContext): ClauseIntent 
   if (m) return intent(clause, "record.attribute", "set", ev("attribute:mock_section_time"), { attribute: "mockSectionTime", slots: { section: m.groups.section, value: m.groups.value } });
 
   /* ── the syllabus ───────────────────────────────────────── */
-  m = firstMatch(t, [/^(?:please )?(?:mark|set|move|put) (?:my |the )?(?<x>.+?) (?:topic )?(?:as|to|at) (?<s>untouched|not started|learning|revised|mastered)$/, /^(?<x>.+?) is (?:now )?(?<s>untouched|learning|revised|mastered)$/]);
+  m = firstMatch(t, [
+    /^(?:please )?(?:mark|set|move|put) (?:my |the )?(?<x>.+?) (?:topic )?(?:as|to|at) (?<s>untouched|not started|learning|revised|mastered)$/,
+    /^(?<x>.+?) is (?:now )?(?<s>untouched|learning|revised|mastered)$/,
+    // Hindi word order: "Federalism ko learning mark kar do".
+    /^(?<x>.+?) ko (?<s>untouched|learning|revised|mastered) (?:mark|set) (?:kar do|kardo|kar dijiye|kijiye|karo|kar)$/,
+  ]);
   if (m?.groups.x) {
+    // "… and mark it as revised": the topic named just before (entity agent: earlier topics).
+    if (PRONOUN.test(m.words.x)) return intent(clause, "topic.progress", "set", ev("topic_status", "pronoun"), { topicStatus: TOPIC_STATUS[m.words.s], slots: { x: m.groups.x } });
     const k = bestKind(clause, ctx, m.groups.x, ["topic", "subject", "book", "habit"]);
     if (k?.kind === "topic") return intent(clause, "topic.progress", "set", ev("topic_status"), { topicStatus: TOPIC_STATUS[m.words.s], slots: { x: m.groups.x } });
   }
@@ -160,12 +169,16 @@ export function classifyPhase03(clause: Clause, ctx: EchoContext): ClauseIntent 
   }
 
   /* ── revision ───────────────────────────────────────────── */
-  m = firstMatch(t, [/^(?:please )?(?:add|put) (?<x>.+?) (?:to|on|in|into) (?:my |the )?revision(?: queue| list| schedule| tracker)?$/]);
+  m = firstMatch(t, [
+    /^(?:please )?(?:add|put) (?<x>.+?) (?:to|on|in|into) (?:my |the )?revision(?: queue| list| schedule| tracker)?$/,
+    // "Inflation ko revision queue mein add karo".
+    /^(?<x>.+?) ko (?:meri |apni |my )?revision(?: queue| list)? (?:mein|me|main|par) (?:add|daal|dal|daalo|dalo|daal do|dal do)(?: karo| kar do| kardo| kijiye| do)?$/,
+  ]);
   if (m?.groups.x) return intent(clause, "revision.add", "set", ev("revision_queue_add"), { slots: { x: m.groups.x } });
   m = firstMatch(t, [
     /^(?:please )?(?:schedule|reschedule|move|set|shift|push|plan) (?:my |the )?(?:next )?revision (?:of|for|on) (?<x>.+?) (?:for|to|on) (?<date>.+)$/,
     /^(?:please )?(?:schedule|reschedule) (?<x>.+?) (?:for )?revision (?:for|to|on) (?<date>.+)$/,
-    /^(?:please )?reschedule (?:my |the )?(?<x>.+?) revision (?:for|to|on) (?<date>.+)$/,
+    /^(?:please )?(?:reschedule|move|shift|push|change) (?:my |the )?(?<x>.+?) revision (?:for|to|on) (?<date>.+)$/,
   ]);
   if (m?.groups.x && m.groups.date) return intent(clause, "revision.schedule", "set", ev("revision_reschedule"), { slots: { x: m.groups.x, date: m.groups.date } });
 
@@ -199,7 +212,10 @@ export function classifyPhase03(clause: Clause, ctx: EchoContext): ClauseIntent 
   if (m?.groups.x) return intent(clause, "goal.link", "set", ev("goal_journal_day"), { slots: { x: m.groups.x } });
 
   /* ── habits ─────────────────────────────────────────────── */
-  m = firstMatch(t, [/^(?:please )?(?:change|set|make|update|move) (?:my |the )?(?<x>.+?) habit (?:to )?(?<value>.+?) (?:days|times) (?:a|per|each|every) week$/, /^(?:please )?(?:change|set|make|update|move) (?:my |the )?(?<x>.+?) habit (?:to )?(?<value>daily|every day|weekdays|on weekdays|every weekday)$/]);
+  m = firstMatch(t, [
+    /^(?:please )?(?:change|set|make|update|move) (?:my |the )?(?<x>.+?) habit (?:to )?(?<value>.+?) (?:days|times) (?:a|per|each|every) week(?: only)?$/,
+    /^(?:please )?(?:change|set|make|update|move) (?:my |the )?(?<x>.+?) habit (?:to )?(?<value>daily|every day|weekdays|on weekdays|every weekday)(?: only)?$/,
+  ]);
   if (m?.groups.x) return intent(clause, "habit.update", "set", ev("habit_schedule"), { slots: { x: m.groups.x, value: m.groups.value } });
   m = firstMatch(t, [/^(?:please )?rename (?:my |the )?(?<x>.+?) habit (?:to|as) (?<name>.+)$/]);
   if (m?.groups.x && m.groups.name) return intent(clause, "habit.update", "set", ev("habit_rename"), { slots: { x: m.groups.x, name: m.groups.name } });
@@ -248,7 +264,7 @@ export function classifyPhase03(clause: Clause, ctx: EchoContext): ClauseIntent 
   if (m?.groups.x) return intent(clause, "journal.link", "set", ev("journal_link"), { slots: { x: m.groups.x } });
 
   /* ── personal words ─────────────────────────────────────── */
-  m = firstMatch(t, [/^(?:please )?remember (?:that )?(?<x>.+?) (?:means|is|refers to|stands for) (?:my |the )?(?<b>.+)$/, /^(?:when i say )(?<x>.+?) ,? i mean (?:my |the )?(?<b>.+)$/]);
+  m = firstMatch(t, [/^(?:please )?remember (?:that )?(?<x>.+?) (?:means|is|refers to|stands for) (?:my |the )?(?<b>.+)$/, /^(?:when i say )(?<x>.+?)(?: ,)? i mean (?:my |the )?(?<b>.+)$/]);
   if (m?.groups.x && m.groups.b) return intent(clause, "alias.set", "set", ev("personal_alias"), { slots: { x: m.groups.x, b: m.groups.b } });
 
   return null;

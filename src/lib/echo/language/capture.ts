@@ -1,5 +1,5 @@
 import type { CaptureKind, CaptureSpan, Token } from "../types";
-import { ANCHORS } from "./lexicon";
+import { ANCHORS, COMMAND_VERBS } from "./lexicon";
 import { longestPhraseAt } from "./tokens";
 
 /* ════════════════════════════════════════════════════════════════
@@ -74,9 +74,9 @@ const CUES: CueDef[] = [
   /* ── commands that make a record ───────────────────────── */
   // "Create a diary entry titled A Productive Day. Today I felt …": the title, then the entry to the end.
   { kind: "create.diary", body: "end", slots: [W(...CREATE, "write"), O(...ARTICLE), O("new"), W("diary"), W("entry", "note"), O("titled", "called", "named", ":")] },
-  { kind: "create.topic", body: "sentence", slots: [W("add", "create"), O(...ARTICLE), O("new"), W("topic"), O("called", "named", "titled")] },
-  { kind: "create.subject", body: "sentence", slots: [W("add", "create"), O(...ARTICLE), O("new"), W("subject"), O("called", "named", "titled")] },
-  { kind: "create.book", body: "sentence", slots: [W("add", "create"), O(...ARTICLE), O("new"), W("book"), O("called", "named", "titled")] },
+  { kind: "create.topic", body: "sentence", slots: [W("add", "create", "make"), O(...ARTICLE), O("new"), W("topic"), O("called", "named", "titled")] },
+  { kind: "create.subject", body: "sentence", slots: [W("add", "create", "make"), O(...ARTICLE), O("new"), W("subject"), O("called", "named", "titled")] },
+  { kind: "create.book", body: "sentence", slots: [W("add", "create", "make"), O(...ARTICLE), O("new"), W("book"), O("called", "named", "titled")] },
   { kind: "create.currentAffair", body: "sentence", slots: [W(...CREATE), O(...ARTICLE), O("new"), W("current"), W("affairs", "affair"), O("note", "item", "entry", "story"), O("titled", "called", "named", "on", "about")] },
   { kind: "create.mistake", body: "sentence", slots: [W("record", "log", "add", "note", "save"), O(...ARTICLE), O("new"), O(...MISTAKE_WORDS), O(...MISTAKE_WORDS), W("mistake", "error")] },
   { kind: "create.mistake", body: "sentence", slots: [W("i"), W("made"), O(...ARTICLE), O(...MISTAKE_WORDS), O(...MISTAKE_WORDS), W("mistake", "error")] },
@@ -160,6 +160,8 @@ function bodyEnd(tokens: Token[], from: number, to: "sentence" | "end"): number 
     const w = tokens[k].norm;
     if (SENTENCE_END.has(w)) return k;
     if (k > from && JOINERS.has(w)) {
+      // "… every weekday and add Inflation to my revision queue": the next command starts here.
+      if (w !== "," && COMMAND_VERBS.has(tokens[k + 1]?.norm ?? "")) return k;
       let j = k + 1;
       if (tokens[j] && SUBJECT_WORDS.has(tokens[j].norm)) j++;
       while (tokens[j] && SOFT.has(tokens[j].norm)) j++;

@@ -36,8 +36,16 @@ export function inSlot(input: Phase03EntityInput, slot: [number, number] | undef
   const at: Span = [clause.span[0], clause.span[0]];
   if (!slot) return missing(role, at);
   const sub = subClause(clause, slot, original);
-  const mentions = findMentions(sub, ctx, { kinds, skip: skipSet(sub), budget: input.budget, filter });
   const text = textIn(clause, slot, original);
+  // First, the slot as one name: a record whose name holds every word said ("a brief history of
+  // modern india" is the Spectrum book, though "modern india" alone would be Modern History).
+  const words = sub.tokens.filter((t) => t.kind === "word" || t.kind === "number").map((t) => t.norm);
+  const whole = rank(kinds.flatMap((k) => matchAmong(words, k, filter ? ctx.entities(k).filter(filter) : ctx.entities(k), ctx)));
+  if (whole.length) {
+    const status = statusOf(whole);
+    return { role, mention: text, span: sub.span, status, selected: status === "resolved" ? whole[0] : null, candidates: whole };
+  }
+  const mentions = findMentions(sub, ctx, { kinds, skip: skipSet(sub), budget: input.budget, filter });
   if (!mentions.length) return missing(role, sub.span, text);
   // The best mention: the one with the best evidence, then the longest.
   const best = mentions.reduce((a, b) => (b.candidates.length && (!a.candidates.length || better(b, a)) ? b : a));
@@ -118,9 +126,18 @@ export function resolvePhase03(input: Phase03EntityInput): EntityResolution[] {
   const s = input.intent.slots ?? {};
   switch (input.intent.kind) {
     case "topic.progress":
+    case "revision.add": {
+      // "… and mark it as revised": the topic named last, earlier in the request.
+      const said = s.x ? tokensIn(input.clause, s.x).map((t) => t.norm).join(" ") : "";
+      if (/^(?:it|this|that|this topic|that topic|the same|use|ise|isko|usko)$/.test(said)) {
+        const last = input.earlierTopics[input.earlierTopics.length - 1];
+        const at: Span = [input.clause.span[0], input.clause.span[0]];
+        if (!last) return [missing("topic", at, said)];
+        const c: EntityCandidate = { ...last, tier: "context", evidence: ["context:named_earlier"] };
+        return [{ role: "topic", mention: said, span: at, status: "resolved", selected: c, candidates: [c] }];
+      }
       return [inSlot(input, s.x, ["topic"], "topic")];
-    case "revision.add":
-      return [inSlot(input, s.x, ["topic"], "topic")];
+    }
     case "revision.schedule": {
       const queued = inSlot(input, s.x, ["revision_item"], "revision_item");
       if (queued.status !== "unknown") return [queued];

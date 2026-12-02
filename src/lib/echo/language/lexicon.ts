@@ -310,3 +310,13 @@ export const LEXICON_WORDS: readonly string[] = (() => {
   for (const group of [SUBJECT_ALIASES, TOPIC_ALIASES, BOOK_ALIASES]) for (const a of group) for (const p of a.phrases) if (p.length === 1) words.add(p[0]);
   return [...words].filter((w) => /^[a-z]+$/.test(w));
 })();
+
+/**
+ * Phase 03: verbs that start a command. After "and" one of them starts
+ * another command ("mark Federalism as learning and add Inflation to my
+ * revision queue"), and a command's name or text stops before it.
+ */
+export const COMMAND_VERBS: ReadonlySet<string> = new Set([
+  "add", "create", "make", "mark", "set", "change", "move", "schedule", "reschedule", "link", "connect", "rate", "bookmark", "tag",
+  "remember", "start", "put", "increase", "raise", "lower", "reduce", "rename", "defer", "postpone", "untick", "pause", "resume", "update", "shift",
+]);
