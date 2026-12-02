@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import type { Habit, HabitCategory, HabitMetric, HabitSource } from "@/lib/types";
 import {
@@ -39,9 +39,9 @@ import {
   type HabitPlan,
   type HabitPlanErrors,
   type HabitPlanField,
+  habitTemplates,
 } from "@/lib/intent/habit-adapter";
 import { resolveIntent } from "@/lib/intent/recognize";
-import { habitTemplates } from "@/lib/intent/templates";
 import type { IntentAnswer } from "@/lib/intent/types";
 import { normalizeWeekStart } from "@/lib/roadmap";
 import { formatClock } from "@/lib/sleep";
@@ -269,6 +269,11 @@ export function HabitForm({
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
     setSubmitted(true);
+    // Nothing chosen yet: the place to start is the sentence.
+    if (!hasSuggestion) {
+      document.getElementById(`${formId}-intent`)?.focus();
+      return;
+    }
     const first = FIELD_ORDER.find((k) => errors[k]);
     if (first) {
       if (first === "countFrom") setMoreOpen(true);
@@ -341,9 +346,9 @@ export function HabitForm({
       className="sm:max-w-2xl"
       footer={
         <>
-          {submitted && Object.keys(errors).length > 0 && (
+          {submitted && (!hasSuggestion || Object.keys(errors).length > 0) && (
             <p className="mr-auto text-xs text-danger" role="alert">
-              Fix the highlighted fields to save.
+              {hasSuggestion ? "Fix the highlighted fields to save." : "Say what you'd like to do, or pick a suggestion."}
             </p>
           )}
           <Button variant="ghost" onClick={onClose}>
@@ -369,7 +374,8 @@ export function HabitForm({
               helper="Type it in your own words, or start from a suggestion."
               autoFocus
             />
-            {templates.length > 1 && <TemplateGrid items={templates} selected={templateId} onSelect={pickTemplate} label="Suggested habits" />}
+            {/* Suggestions while there's nothing typed; once there is, the sentence leads. */}
+            {templates.length > 1 && !text.trim() && <TemplateGrid items={templates} selected={templateId} onSelect={pickTemplate} label="Suggested habits" />}
           </section>
         )}
 
@@ -473,6 +479,7 @@ export function HabitForm({
               <ChoiceList
                 name={`${formId}-how-often`}
                 legend="How often?"
+                hint={plan.scheduleKind ? undefined : "Choose how often you'd like to do it."}
                 value={plan.scheduleKind}
                 onChange={(v) => set("scheduleKind", v)}
                 choices={scheduleChoices}
@@ -604,7 +611,10 @@ export function HabitForm({
               )}
             </TrackingNote>
 
-            {preview && (
+            {preview && !plan.scheduleKind && (
+              <p className="inset-panel p-4 text-[0.8rem] text-paper/65">Choose how often, and you&apos;ll see how it would look today.</p>
+            )}
+            {preview && plan.scheduleKind && (
               <section aria-label="How it would look today" className="inset-panel space-y-3 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="eyebrow">How it would look today</p>
@@ -630,8 +640,14 @@ export function HabitForm({
                     <p>
                       <span className="text-paper/55">Streak: </span>
                       <span className="font-semibold text-paper">
-                        {streakBefore && streakBefore.current !== preview.streak.current ? `${streakBefore.current} → ` : ""}
-                        {preview.streak.current} {preview.streak.unit === "week" ? "weeks" : "days"}
+                        {streakBefore && streakBefore.current !== preview.streak.current ? (
+                          <>
+                            {streakBefore.current}
+                            <ArrowRight className="mx-0.5 inline h-3 w-3 -translate-y-px text-paper/50" aria-hidden />
+                            <span className="sr-only"> to </span>
+                          </>
+                        ) : null}
+                        {preview.streak.current} {preview.streak.unit === "week" ? (preview.streak.current === 1 ? "week" : "weeks") : preview.streak.current === 1 ? "day" : "days"}
                       </span>
                     </p>
                   )}

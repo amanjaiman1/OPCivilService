@@ -676,7 +676,9 @@ export function GoalsPanel({ className }: { className?: string }) {
                   }
                 />
                 <p className="tabular mt-1 text-[0.7rem] text-paper/60">
-                  {p.current ?? 0} of {p.target} {goalUnitWord(goalCapability(goalTypeOf(p.goal)), p.target, p.goal.unit) || p.goal.unit || p.metric.unit}
+                  {goalCapability(goalTypeOf(p.goal)).percent
+                    ? `${p.current ?? 0}% of ${p.target}%`
+                    : `${p.current ?? 0} of ${p.target} ${goalUnitWord(goalCapability(goalTypeOf(p.goal)), p.target, p.goal.unit) || p.goal.unit || p.metric.unit}`}
                   {p.pct != null && ` · ${Math.round(p.pct)}%`}
                   <span className="text-paper/45"> · {p.tracked ? `Updates from ${p.metric.source}` : "You update it"}</span>
                 </p>

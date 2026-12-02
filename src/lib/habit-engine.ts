@@ -13,8 +13,7 @@ import { completedTopicsOf, normName } from "./topics";
 import { clockMinutes, countedSleepHours, formatClock } from "./sleep";
 import { addDays, normalizeWeekStart, weekStartOf } from "./roadmap";
 import { daysBetween, fromISODate, toISODate } from "./utils";
-import { connectionFor } from "./intent/activities";
-import { habitCapability } from "./intent/capabilities";
+import { RECORDS, connectionFor } from "./intent/activities";
 
 /* ════════════════════════════════════════════════════════════════
    THE HABIT ENGINE
@@ -1215,8 +1214,7 @@ export function suggestConnection(h: Habit): { source: HabitSource; metric: Habi
   if (isAutomatic(h) || h.archived) return null;
   const found = connectionFor(h.name);
   if (!found) return null;
-  const cap = habitCapability(found.metric);
-  return { ...found, reason: `We can use the ${cap.records} you already record in ${cap.module ?? SOURCE_LABEL[found.source]}.` };
+  return { ...found, reason: `We can use the ${RECORDS[found.metric]} you already record in ${SOURCE_LABEL[found.source]}.` };
 }
 
 /* ── Calendars and periods ───────────────────────────────────── */

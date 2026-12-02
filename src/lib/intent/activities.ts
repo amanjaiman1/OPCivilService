@@ -57,6 +57,31 @@ const RULES: Rule[] = [
   { activity: "study", test: /\bstud(?:y|ies|ying|ied)\b|\bself[- ]study\b|\bprep(?:aration)?\b/ },
 ];
 
+/**
+ * What a habit metric reads from its module, in a few words: "We can use the
+ * study hours you already record in Daily Journal." Kept here, beside the
+ * rules, so the Habit Engine can say it without loading the whole registry;
+ * the registry (capabilities.ts) reads the same table.
+ */
+export const RECORDS: Record<HabitMetric, string> = {
+  check: "check-offs",
+  studyHours: "study hours",
+  subjectHours: "study hours",
+  topicsCompleted: "topics you finish",
+  sleepHours: "sleep",
+  bedtimeBy: "bedtime",
+  wakeBy: "wake-up time",
+  exerciseMinutes: "exercise",
+  walkKm: "walks",
+  runKm: "runs",
+  meditationMinutes: "meditation",
+  waterLiters: "water",
+  screenTimeUnder: "screen time",
+  revisionPasses: "topics you revise",
+  revisionMinutes: "revision sessions",
+  roadmapActivities: "planned activities you finish",
+};
+
 /** Words that, before an activity, mean the student wants to do less of it, or none. */
 const NEGATION = /\b(?:don'?t|do not|never|stop|quit|avoid|no more|cut down|give up|without)\b/;
 

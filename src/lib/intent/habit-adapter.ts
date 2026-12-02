@@ -1,9 +1,11 @@
-import type { Habit, HabitCategory, HabitMetric, HabitSchedule, HabitSource, ISODate } from "../types";
+import type { Habit, HabitCategory, HabitMetric, HabitSchedule, HabitSource, ISODate, Profile } from "../types";
 import type { HabitInput } from "../store";
 import {
   HABIT_METRICS,
   clockToTarget,
   habitMetric,
+  habitPresets,
+  nightMinutes,
   habitSchedule,
   habitSource,
   habitTarget,
@@ -321,6 +323,49 @@ export function targetWords(p: HabitPlan, formatTime: (hhmm: string) => string):
   if (!Number.isFinite(n)) return "your target";
   const unit = n === 1 ? cap.unit.one : cap.unit.many;
   return unit ? `${n} ${unit}` : String(n);
+}
+
+/* ── templates ────────────────────────────────────────────────── */
+
+export interface HabitTemplate {
+  id: string;
+  label: string;
+  icon: string;
+  preset: HabitPreset;
+}
+
+/**
+ * The habit templates: the Habit Engine's own presets where it has one,
+ * so a habit made from a template is named and set up exactly as before.
+ */
+export function habitTemplates(profile: Pick<Profile, "dailyHourTarget">): HabitTemplate[] {
+  const presets = new Map(habitPresets(profile).map((p) => [p.key, p]));
+  const make = (key: string, name: string, category: HabitPreset["category"], source: HabitSource, metric: HabitMetric, target: number | undefined, schedule: HabitSchedule, icon: string): HabitPreset => ({
+    key,
+    name,
+    category,
+    source,
+    metric,
+    target,
+    schedule,
+    icon,
+  });
+  const daily: HabitSchedule = { kind: "daily" };
+  const list: [string, string, HabitPreset][] = [
+    ["study", "Study daily", presets.get("study")!],
+    ["revise", "Revise regularly", presets.get("revise")!],
+    ["sleep", "Sleep well", presets.get("sleep")!],
+    ["wake", "Wake up early", { ...presets.get("wake")!, name: "Wake up early" }],
+    ["exercise", "Exercise", presets.get("exercise")!],
+    ["walk", "Walk", make("walk", "Walk every day", "Health", "life", "walkKm", 3, daily, "footprints")],
+    ["run", "Run", make("run", "Go for a run", "Health", "life", "runKm", 5, { kind: "weekly", timesPerWeek: 3 }, "footprints")],
+    ["meditate", "Meditate", make("meditate", "Meditate", "Mind", "life", "meditationMinutes", 10, daily, "lotus")],
+    ["water", "Drink water", make("water", "Drink enough water", "Health", "life", "waterLiters", 2.5, daily, "droplets")],
+    ["bed", "Go to bed on time", { ...presets.get("bed")!, target: nightMinutes(23 * 60) }],
+    ["plan", "Finish planned activities", presets.get("plan")!],
+    ["news", "Read the newspaper", presets.get("news")!],
+  ];
+  return list.map(([id, label, preset]) => ({ id, label, icon: preset.icon, preset }));
 }
 
 export { metricsFor };

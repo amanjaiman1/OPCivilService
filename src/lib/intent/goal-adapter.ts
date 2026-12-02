@@ -1,8 +1,8 @@
 import type { Goal, GoalCategory, GoalHorizon, GoalMilestone, GoalPriority, ISODate } from "../types";
-import { NO_RECORD, goalWindow, validateGoal, type GoalProgress } from "../goals";
+import { NO_RECORD, goalWindow, healthLabel, validateGoal, type GoalProgress } from "../goals";
 import { formatDate, round, uid } from "../utils";
 import { goalCapability, goalTypeOf, goalUpdatesText, type GoalCapability, type GoalTypeId } from "./capabilities";
-import { PERIOD_LABEL } from "./text";
+import { PERIOD_LABEL } from "./labels";
 import type { IntentResult, PeriodChoice } from "./types";
 
 /* ════════════════════════════════════════════════════════════════
@@ -374,4 +374,29 @@ export function periodLabelOf(goal: Pick<Goal, "horizon" | "deadline" | "created
   if (choice === "byDate") return `Until ${formatDate(goal.deadline!)}`;
   if (choice === "keep") return goal.deadline ? `${goal.horizon}, until ${formatDate(goal.deadline)}` : goal.horizon;
   return PERIOD_LABEL[choice];
+}
+
+/**
+ * The goal's state in the words used on every screen. A goal with no number
+ * is "Not done yet" rather than "No target set", and a measured goal with
+ * nothing recorded says so, instead of asking to be set up.
+ */
+export function goalStatusLabel(p: GoalProgress): string {
+  if (p.goal.status === "Completed") return "Completed";
+  if (p.goal.status === "Paused") return "Paused";
+  if (p.goal.status === "Missed") return "Missed";
+  if (p.overdue && p.health !== "achieved") return "Overdue";
+  if (p.problem === NO_RECORD) return "No record yet";
+  if (goalTypeOf(p.goal) === "done") return "Not done yet";
+  if (p.pct === 0 && p.health !== "unmeasurable" && p.target != null) return "Not started";
+  return healthLabel(p.health);
+}
+
+/** Where a goal's progress comes from, in a few words: "Updates from Daily Journal". */
+export function goalSourceText(p: GoalProgress): string {
+  const cap = goalCapability(goalTypeOf(p.goal));
+  if (cap.tracking === "auto") return `Updates from ${cap.module}`;
+  if (cap.tracking === "self") return "You update it";
+  if (cap.tracking === "steps") return "Steps you tick off";
+  return "You mark it complete";
 }

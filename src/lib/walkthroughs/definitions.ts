@@ -25,7 +25,8 @@ import { formatClock } from "../sleep";
 import { formatDate } from "../utils";
 import { goalCapability, habitCapability, habitCompletesText } from "../intent/capabilities";
 import { recognizeIntent } from "../intent/recognize";
-import { goalTemplates, habitTemplates } from "../intent/templates";
+import { goalTemplates } from "../intent/templates";
+import { habitTemplates } from "../intent/habit-adapter";
 
 /* ════════════════════════════════════════════════════════════════
    INTERACTIVE WALKTHROUGHS — the scripts

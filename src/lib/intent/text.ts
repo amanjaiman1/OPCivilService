@@ -465,18 +465,7 @@ export function saysTotal(text: string): boolean {
 
 /* ── words for what was read ─────────────────────────────────── */
 
-export const PERIOD_LABEL: Record<PeriodChoice, string> = {
-  today: "Today",
-  thisWeek: "This week",
-  thisMonth: "This month",
-  thisQuarter: "This quarter",
-  everyDay: "Every day",
-  everyWeek: "Every week",
-  everyMonth: "Every month",
-  everyQuarter: "Every quarter",
-  byDate: "By a date",
-  none: "No end date",
-};
+export { PERIOD_LABEL } from "./labels";
 
 export function scheduleLabel(s: HabitSchedule): string {
   switch (s.kind) {

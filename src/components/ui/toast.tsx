@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { AlertTriangle, Info, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/hooks";
 
@@ -148,7 +148,18 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
             <ul className="mt-0.5 space-y-0.5">
               {item.lines.map((line) => (
                 <li key={line} className="tabular text-[0.76rem] leading-snug text-paper/80">
-                  {line}
+                  {/* "24 → 30": the arrow drawn, not a glyph every font may lack. */}
+                  {line.split(" → ").map((part, i) => (
+                    <span key={i}>
+                      {i > 0 && (
+                        <>
+                          <ArrowRight className="mx-0.5 inline h-3 w-3 -translate-y-px text-paper/50" aria-hidden />
+                          <span className="sr-only"> to </span>
+                        </>
+                      )}
+                      {part}
+                    </span>
+                  ))}
                 </li>
               ))}
             </ul>

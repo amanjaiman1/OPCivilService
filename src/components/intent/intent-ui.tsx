@@ -126,7 +126,8 @@ export function IntentInput({
         {label}
       </label>
       <div className="relative">
-        <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" aria-hidden />
+        {/* Above the field: some themes paint fields solid. */}
+        <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-accent" aria-hidden />
         <input
           id={id}
           value={value}
@@ -232,8 +233,9 @@ export interface TemplateItem {
 }
 
 /**
- * Compact templates: two columns on a phone, four from `sm`, no sideways
- * scrolling. Each is a toggle button, so the chosen one is announced.
+ * Compact templates as pills that wrap: every label whole, at any width,
+ * with no sideways scrolling. Each is a toggle button, so the chosen one is
+ * announced; its hint is read out too, and shown on hover.
  */
 export function TemplateGrid({
   items,
@@ -247,7 +249,7 @@ export function TemplateGrid({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {items.map(({ id, label: text, hint, icon: Icon }) => {
         const on = selected === id;
         return (
@@ -255,26 +257,17 @@ export function TemplateGrid({
             key={id}
             type="button"
             aria-pressed={on}
+            title={hint}
             onClick={() => onSelect(id)}
             className={cn(
-              "group flex min-h-[3.25rem] items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98]",
+              "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.8rem] font-semibold transition-[border-color,background-color,color,transform] duration-200 active:scale-[0.97]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45",
-              on ? "border-accent/50 bg-accent/10" : "border-line bg-paper/[0.02] hover:border-paper/25 hover:bg-paper/[0.04]",
+              on ? "border-accent/50 bg-accent/10 text-accent" : "border-line bg-paper/[0.02] text-paper/80 hover:border-paper/25 hover:text-paper",
             )}
           >
-            <span
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors",
-                on ? "bg-accent text-accent-fg" : "bg-accent/10 text-accent",
-              )}
-              aria-hidden
-            >
-              <Icon className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[0.8rem] font-semibold text-paper">{text}</span>
-              {hint && <span className="block truncate text-[0.68rem] text-paper/55">{hint}</span>}
-            </span>
+            <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+            <span>{text}</span>
+            {hint && <span className="sr-only">: {hint}</span>}
           </button>
         );
       })}
@@ -300,9 +293,12 @@ export function ChoiceList<T extends string>({
   columns,
   error,
   describedBy,
+  hint,
 }: {
   name: string;
   legend: string;
+  /** A line under the legend, such as a prompt to choose. */
+  hint?: string;
   value: T | null;
   onChange: (v: T) => void;
   choices: Choice<T>[];
@@ -316,6 +312,7 @@ export function ChoiceList<T extends string>({
     <fieldset className={className} aria-describedby={describedBy}>
       <legend id={legendId} className="mb-2 text-[0.82rem] font-semibold text-paper">
         {legend}
+        {hint && <span className="mt-0.5 block text-[0.74rem] font-medium text-accent">{hint}</span>}
       </legend>
       <div className={cn("grid gap-1.5", columns && "sm:grid-cols-2")}>
         {choices.map((c) => {

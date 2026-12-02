@@ -12,7 +12,6 @@ import {
   changesMeasurement,
   goalFromPlan,
   keptPeriodLabel,
-  periodFields,
   periodPhrase,
   periodSpan,
   planFromGoal,
@@ -34,7 +33,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { ChoiceList, INTENT_ICON, IntentInput, MoreOptions, TemplateGrid, TrackingNote } from "@/components/intent/intent-ui";
-import { cn, formatDate, formatDayShort, round, toISODate, uid } from "@/lib/utils";
+import { cn, daysBetween, formatDate, formatDayShort, round, toISODate, uid } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════
    CREATING AND EDITING A GOAL (Project INTENT)
@@ -221,7 +220,7 @@ export function GoalForm({
       target:
         next.tracking === "done" || next.tracking === "steps"
           ? ""
-          : explicit.has("target") && goalCapability(p.type).percent === Boolean(next.percent)
+          : explicit.has("target") && sameUnit(goalCapability(p.type), next)
             ? p.target
             : String(defaultGoalTarget(next.metric, p.period === "keep" ? undefined : p.period ?? undefined) ?? p.target ?? ""),
       steps: next.tracking === "steps" && p.steps.length === 0 ? [{ id: uid("gm"), title: "" }, { id: uid("gm"), title: "" }] : p.steps,
@@ -254,6 +253,12 @@ export function GoalForm({
   }
 
   function save() {
+    // Nothing chosen yet: the place to start is the sentence.
+    if (!hasSuggestion) {
+      setTouched(true);
+      document.getElementById(`${formId}-intent`)?.focus();
+      return;
+    }
     setTouched(true);
     if (!valid || (measuring && !confirmChange)) {
       const first = (["title", "target", "subject", "period", "deadline", "steps", "current"] as const).find((k) => errors[k]);
@@ -292,9 +297,9 @@ export function GoalForm({
       className="sm:max-w-xl"
       footer={
         <>
-          {touched && (!valid || (measuring && !confirmChange)) && (
+          {touched && (!hasSuggestion || !valid || (measuring && !confirmChange)) && (
             <p className="mr-auto text-xs text-danger" role="alert">
-              {!valid ? "Fix the highlighted fields to save." : "Confirm the change to how it's measured."}
+              {!hasSuggestion ? "Say what you want to achieve, or pick a suggestion." : !valid ? "Fix the highlighted fields to save." : "Confirm the change to how it's measured."}
             </p>
           )}
           <Button variant="ghost" onClick={onClose}>
@@ -326,15 +331,18 @@ export function GoalForm({
               helper="Type it in your own words, or start from a suggestion."
               autoFocus
             />
-            <TemplateGrid items={templates} selected={templateId} onSelect={pickTemplate} label="Suggested goals" />
-            <button
-              type="button"
-              onClick={() => setTypesOpen((o) => !o)}
-              aria-expanded={typesOpen}
-              className="text-[0.76rem] font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
-            >
-              {typesOpen ? "Hide goal types" : "More goal types"}
-            </button>
+            {/* Suggestions while there's nothing typed; once there is, the sentence leads. */}
+            {!text.trim() && <TemplateGrid items={templates} selected={templateId} onSelect={pickTemplate} label="Suggested goals" />}
+            {!text.trim() && (
+              <button
+                type="button"
+                onClick={() => setTypesOpen((o) => !o)}
+                aria-expanded={typesOpen}
+                className="text-[0.76rem] font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+              >
+                {typesOpen ? "Hide goal types" : "More goal types"}
+              </button>
+            )}
           </section>
         )}
 
@@ -650,6 +658,11 @@ export function GoalForm({
   );
 }
 
+/** Whether a number typed for one goal type still means the same for another: hours to hours, not hours to mocks. */
+function sameUnit(a: ReturnType<typeof goalCapability>, b: ReturnType<typeof goalCapability>): boolean {
+  return a.unit.many === b.unit.many && Boolean(a.percent) === Boolean(b.percent) && a.tracking !== "self" && b.tracking !== "self";
+}
+
 function figure(value: number | null, unit: string): string {
   if (value == null) return "nothing yet";
   return `${round(value, 1)}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`;
@@ -681,13 +694,17 @@ function PeriodField({
     choice === "keep"
       ? "As it was saved. Choose a period to change it."
       : choice === "byDate"
-        ? "Counts from today until the date."
+        ? plan.deadline && plan.deadline >= today
+          ? `Counts from today until ${formatDate(plan.deadline)}: ${daysBetween(today, plan.deadline) + 1} days.`
+          : "Counts from today until the date."
         : choice === "none"
           ? "Counts from the day you set it, with no end date."
           : span && choice
             ? choice.startsWith("every")
               ? `Starts again each ${choice.replace("every", "").toLowerCase()}. Now: ${formatDayShort(span.start)} – ${formatDayShort(span.end)}.`
-              : `${formatDayShort(span.start)} – ${formatDayShort(span.end)}. Ends ${formatDate(periodFields(choice, today).deadline ?? span.end)}.`
+              : choice === "today"
+                ? `Just today, ${formatDate(today)}.`
+                : `${formatDayShort(span.start)} – ${formatDayShort(span.end)}, then it's done.`
             : "When it counts from, and until.";
   return (
     <Field label="Time period" hint={hint} error={error}>

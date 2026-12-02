@@ -9,6 +9,7 @@ import { ArrowUpRight, CalendarDays, Check, ChevronDown, Flag, Link2, Minus, Plu
 import type { Goal, GoalStatus, ISODate } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import {
+  emptyGoal,
   byPriority,
   computeGoalProgress,
   goalCategory,
@@ -22,10 +23,9 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { Progress, type ProgressTone } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/misc";
-import { GoalForm, emptyGoal } from "@/components/goals/goal-form";
-import { goalStatusLabel } from "@/components/goals/goal-card";
+import { GoalForm } from "@/components/goals/goal-form";
 import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
-import { periodLabelOf } from "@/lib/intent/goal-adapter";
+import { goalStatusLabel, periodLabelOf } from "@/lib/intent/goal-adapter";
 import { cn, formatDate, round } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 
@@ -231,7 +231,9 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
         ? "Completed"
         : "Not done yet"
       : p.current != null
-        ? `${round(p.current, 1)}${p.target != null ? ` of ${round(p.target, 1)}` : ""} ${unit}`.trim()
+        ? cap.percent
+          ? `${round(p.current, 1)}%${p.target != null ? ` of ${round(p.target, 1)}%` : ""}`
+          : `${round(p.current, 1)}${p.target != null ? ` of ${round(p.target, 1)}` : ""} ${unit}`.trim()
         : "Nothing recorded yet";
   // Quick additions that suit the size of the target: a 130-lecture goal moves in fives, a 3-chapter one in ones.
   const steps1 = p.target != null && p.target >= 200 ? [1, 10] : p.target != null && p.target > 10 ? [1, 5] : [1];

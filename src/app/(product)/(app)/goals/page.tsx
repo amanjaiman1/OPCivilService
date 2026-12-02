@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input, Select } from "@/components/ui/form";
 import { EmptyState, Chip, Segmented } from "@/components/ui/misc";
-import { GoalForm, emptyGoal } from "@/components/goals/goal-form";
+import { GoalForm } from "@/components/goals/goal-form";
 import { GoalCard } from "@/components/goals/goal-card";
 import { GoalDetail } from "@/components/goals/goal-detail";
 import { WeeklyGoalList } from "@/components/goals/weekly-goal-list";
@@ -19,6 +19,7 @@ import { useFeatureAccess } from "@/components/features/feature-access";
 import { canAccessFeature } from "@/lib/features";
 import { weeklyGoalInView, weeklyGoalItems } from "@/lib/weekly-goal-items";
 import {
+  emptyGoal,
   GOAL_CATEGORIES,
   GOAL_VIEWS,
   computeGoalProgress,
@@ -109,7 +110,7 @@ export default function GoalsPage() {
 
   const today = useToday();
   const [formOpen, setFormOpen] = useState(false);
-  const [formGoal, setFormGoal] = useState<Goal>(emptyGoal);
+  const [formGoal, setFormGoal] = useState<Goal>(() => emptyGoal());
   const [isNew, setIsNew] = useState(true);
   const [intent, setIntent] = useState<string | undefined>(undefined);
   const [detailId, setDetailId] = useState<string | null>(null);

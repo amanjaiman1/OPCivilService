@@ -22,17 +22,17 @@ import {
 import type { GoalPriority } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import {
-  NO_RECORD,
   goalCategory,
   goalPriority,
-  healthLabel,
   milestoneCounts,
   paceNote,
   type GoalHealth,
   type GoalProgress,
 } from "@/lib/goals";
 import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
-import { periodLabelOf } from "@/lib/intent/goal-adapter";
+import { goalSourceText, goalStatusLabel, periodLabelOf } from "@/lib/intent/goal-adapter";
+
+export { goalSourceText, goalStatusLabel };
 import { useToday } from "@/lib/hooks";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -53,31 +53,6 @@ export const HEALTH_TONE: Record<GoalHealth, "positive" | "warning" | "danger" |
   unmeasurable: "warning",
   open: "outline",
 };
-
-/**
- * The goal's state in the words used on every screen. A goal with no number
- * is "Not done yet" rather than "No target set", and a measured goal with
- * nothing recorded says so, instead of asking to be set up.
- */
-export function goalStatusLabel(p: GoalProgress): string {
-  if (p.goal.status === "Completed") return "Completed";
-  if (p.goal.status === "Paused") return "Paused";
-  if (p.goal.status === "Missed") return "Missed";
-  if (p.overdue && p.health !== "achieved") return "Overdue";
-  if (p.problem === NO_RECORD) return "No record yet";
-  if (goalTypeOf(p.goal) === "done") return "Not done yet";
-  if (p.pct === 0 && p.health !== "unmeasurable" && p.target != null) return "Not started";
-  return healthLabel(p.health);
-}
-
-/** Where a goal's progress comes from, in a few words: "Updates from Daily Journal". */
-export function goalSourceText(p: GoalProgress): string {
-  const cap = goalCapability(goalTypeOf(p.goal));
-  if (cap.tracking === "auto") return `Updates from ${cap.module}`;
-  if (cap.tracking === "self") return "You update it";
-  if (cap.tracking === "steps") return "Steps you tick off";
-  return "You mark it complete";
-}
 
 const PRIORITY_DOT: Record<GoalPriority, string> = {
   High: "bg-danger",
@@ -127,6 +102,14 @@ export function PaceBar({ p }: { p: GoalProgress }) {
 export function ProgressFigure({ p }: { p: GoalProgress }) {
   const cap = goalCapability(goalTypeOf(p.goal));
   const unit = cap.tracking === "self" ? p.goal.unit || "" : cap.percent ? "%" : goalUnitWord(cap, p.target, p.goal.unit) || p.goal.unit || p.metric.unit;
+  if (cap.percent) {
+    return (
+      <span className="tabular text-sm font-semibold text-paper">
+        {p.current != null ? `${p.current}%` : "—"}
+        <span className="font-normal text-paper/50"> / {p.target}%</span>
+      </span>
+    );
+  }
   return (
     <span className="tabular text-sm font-semibold text-paper">
       {p.current ?? "—"}
@@ -266,21 +249,26 @@ export function GoalCard({
             ))}
         </ul>
       )}
+      {cap.tracking === "steps" && steps.total > 3 && (
+        <button type="button" onClick={onOpen} className="mt-1 self-start text-[0.72rem] font-semibold text-accent hover:underline">
+          View all {steps.total} steps
+        </button>
+      )}
 
       <div className="mt-3 flex items-end justify-between gap-3">
         <p className="min-w-0 flex-1 text-[0.72rem] leading-relaxed text-paper/60">{paceNote(p)}</p>
         {spark.length > 2 && <Sparkline values={spark} width={64} height={22} fill={false} />}
       </div>
 
-      {(steps.total > 0 || files > 0 || days > 0 || notes > 0) && (
+      {((steps.total > 0 && cap.tracking !== "steps") || files > 0 || days > 0 || notes > 0) && (
         <button
           type="button"
           onClick={onOpen}
           className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-left text-[0.68rem] text-paper/50 hover:text-paper/75"
         >
-          {steps.total > 0 && (
+          {steps.total > 0 && cap.tracking !== "steps" && (
             <span className="inline-flex items-center gap-1">
-              <ListChecks className="h-3 w-3" /> {steps.done} of {steps.total} steps{cap.tracking === "steps" && steps.total > 3 ? " · view all" : ""}
+              <ListChecks className="h-3 w-3" /> {steps.done} of {steps.total} steps
             </span>
           )}
           {days > 0 && (
