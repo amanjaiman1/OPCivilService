@@ -61,7 +61,7 @@ export const SITE = {
     url: "/og/doordie.png",
     width: 1200,
     height: 630,
-    alt: "DoOrDie, a free UPSC tracker, showing a study dashboard with hours, syllabus progress and revisions due",
+    alt: "DoOrDie, a free UPSC preparation tracker, beside a sample aspirant's dashboard with the day of preparation, the study streak, total hours and days studied",
   },
   /**
    * The only way the site gives to reach its owner, shown on the contact page

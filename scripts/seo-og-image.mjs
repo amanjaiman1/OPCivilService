@@ -209,7 +209,9 @@ try {
     writeFileSync(out, bytes);
     console.log(`Wrote ${out.replace(`${root}/`, "")} (${Math.round(bytes.length / 1024)} KB)`);
   };
-  if (args.includes("--brand")) await render(brandHtml(), join(root, "public", "og", "doordie.png"), "png");
+  // Squeezed like the Creator card: rendered straight from the browser it runs
+  // to about 380 KB, past what WhatsApp shows as a link preview.
+  if (args.includes("--brand")) await render(brandHtml(), join(root, "public", "og", "doordie.png"), "png", { compress: true });
   for (const card of SOCIAL_CARDS) {
     if (only && !card.file.includes(only)) continue;
     const out = join(root, "public", card.file.replace(/^\//, ""));
