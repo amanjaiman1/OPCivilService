@@ -20,8 +20,8 @@ import {
   withPeriod,
   type PlanField,
 } from "@/lib/intent/goal-adapter";
-import { applyInput, habitPlanFromIntent, blankHabitPlan, planFromHabit, planToInput, validateHabitPlan } from "@/lib/intent/habit-adapter";
-import { goalTemplates, habitTemplates, planFromTemplate } from "@/lib/intent/templates";
+import { applyInput, habitPlanFromIntent, habitTemplates, blankHabitPlan, planFromHabit, planToInput, validateHabitPlan } from "@/lib/intent/habit-adapter";
+import { goalTemplates, planFromTemplate } from "@/lib/intent/templates";
 import { progressFeedback, type ProgressState } from "@/lib/intent/impact";
 import { relatedGoalFor } from "@/lib/intent/related";
 import type { IntentAnswer, IntentContext } from "@/lib/intent/types";
