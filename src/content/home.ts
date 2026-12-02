@@ -88,7 +88,7 @@ export interface Stage {
 export const PHILOSOPHY = {
   eyebrow: "How DoOrDie works",
   /** Set as two lines where there is room. */
-  title: ["One preparation.", "One connected system."],
+  title: ["One preparation.", "One connected system."] as string[],
   intro:
     "Your preparation should not be scattered across notebooks, spreadsheets and disconnected applications. DoOrDie brings planning, study tracking, revision and performance insights together in one place.",
   /** Under the diagram: how the parts share records (the Trust Center says the same). */
@@ -133,7 +133,7 @@ export const moduleLabel = (m: StageModule): string => m.label ?? FEATURES[m.fea
 
 export const FILM_SECTION = {
   eyebrow: "See DoOrDie in action",
-  title: "One minute. A clearer journey.",
+  title: ["One minute.", "A clearer journey."],
   intro: "See how planning, study tracking, revision and progress come together inside DoOrDie.",
   note: "Every screen is the real app, filmed with a sample account and made-up data.",
 };

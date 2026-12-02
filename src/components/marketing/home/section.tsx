@@ -2,6 +2,7 @@
    heading. Server components; the type scale and the rhythm live in
    home.module.css, in the visitor's theme. */
 
+import { Fragment } from "react";
 import Link from "next/link";
 import type { HomeSection as SectionName } from "@/content/home";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,20 @@ export function Eyebrow({ children, className }: { children: React.ReactNode; cl
   );
 }
 
+/** Phrases of a heading, each kept whole, with a plain space between them for anyone reading the text. */
+export function Lines({ lines }: { lines: readonly string[] }) {
+  return (
+    <>
+      {lines.map((line, i) => (
+        <Fragment key={line}>
+          {i > 0 && " "}
+          <span className={styles.line}>{line}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /** A section's eyebrow, H2 and introduction, with an optional link beside them. */
 export function SectionIntro({
   id,
@@ -57,7 +72,8 @@ export function SectionIntro({
 }: {
   id: string;
   eyebrow?: string;
-  title: React.ReactNode;
+  /** Several strings are phrases that each wrap as a whole: two lines where there is room. */
+  title: React.ReactNode | readonly string[];
   intro?: React.ReactNode;
   align?: "start" | "center";
   action?: React.ReactNode;
@@ -68,7 +84,7 @@ export function SectionIntro({
       <div className={styles.introText}>
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         <h2 id={id} className={styles.h2}>
-          {title}
+          {Array.isArray(title) ? <Lines lines={title} /> : title}
         </h2>
         {intro && <p className={styles.introBody}>{intro}</p>}
       </div>

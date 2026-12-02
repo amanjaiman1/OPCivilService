@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { Logo } from "@/components/layout/logo";
 import { Container } from "@/components/marketing/ui";
 import { PHILOSOPHY, STAGES, moduleLabel } from "@/content/home";
@@ -96,12 +95,7 @@ export function ConnectedSystem() {
         <SectionIntro
           id="connected-title"
           eyebrow={PHILOSOPHY.eyebrow}
-          title={PHILOSOPHY.title.map((line, i) => (
-            <Fragment key={line}>
-              {i > 0 && " "}
-              <span className={styles.line}>{line}</span>
-            </Fragment>
-          ))}
+          title={PHILOSOPHY.title}
           intro={PHILOSOPHY.intro}
           align="center"
         />

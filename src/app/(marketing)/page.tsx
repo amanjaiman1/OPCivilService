@@ -16,13 +16,13 @@ import {
 import { pageMetadata } from "@/lib/seo/metadata";
 import { PAGES, RESOURCE_PAGES } from "@/lib/seo/pages";
 import { filmVideo, softwareApplication } from "@/lib/seo/schema";
-import { HomeFilm } from "@/components/marketing/home-film";
 import { InstallAppInline } from "@/components/marketing/install-app-inline";
 import { TestimonialStrip } from "@/components/marketing/testimonials";
 import { DemoInvite, ProductStatusBand, RecentImprovements } from "@/components/marketing/home-sections";
 import { Hero } from "@/components/marketing/home/hero";
 import { ConnectedSystem } from "@/components/marketing/home/connected-system";
 import { CreatorIntroduction } from "@/components/marketing/home/creator-introduction";
+import { FilmSection } from "@/components/marketing/home/film-section";
 import { RevealOnScroll } from "@/components/marketing/creator/reveal";
 import styles from "@/components/marketing/home/home.module.css";
 import { FEATURE_LIST } from "@/content/home";
@@ -30,7 +30,6 @@ import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   Band,
-  ButtonLink,
   CheckList,
   Container,
   CtaBanner,
@@ -208,16 +207,8 @@ export default async function HomePage() {
       <Hero />
       <ConnectedSystem />
       <CreatorIntroduction />
-
-      {/* ── The film (moves below the creator next) ───────────── */}
       <JsonLd data={FILM_SCHEMA} />
-      <HomeFilm
-        cta={
-          <ButtonLink href="/signup" arrow size="md" track="cta_film" className="h-9 shrink-0 px-3.5 text-xs sm:h-12 sm:px-6 sm:text-[0.95rem]">
-            Start tracking free
-          </ButtonLink>
-        }
-      />
+      <FilmSection />
 
       {/* ── What you can track ───────────────────────────────── */}
       <Band labelledBy="track-title">

@@ -11,7 +11,7 @@ import styles from "./home.module.css";
 /* ════════════════════════════════════════════════════════════════
    THE PERSON BEHIND IT
    Right after how DoOrDie works, who built it: the approved portrait,
-   his name and designation, three sentences and the way to his page.
+   his name and designation, two sentences and the way to his page.
    Identity comes from content/creator.ts, the one source the Creator
    page and its Person markup also read, so the two can't disagree. The
    page's subject stays the product: this is an introduction with a
