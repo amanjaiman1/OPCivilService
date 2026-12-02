@@ -1,4 +1,5 @@
 import { getImageProps } from "next/image";
+import { Check } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { AT_A_GLANCE, HERO } from "@/content/home";
 import { FILM } from "@/lib/film";
@@ -122,8 +123,11 @@ export function Hero() {
         <dl className={styles.glance}>
           {AT_A_GLANCE.map((f) => (
             <div key={f.term} className={styles.glanceItem}>
-              <dt className={styles.glanceTerm}>{f.term}</dt>
-              <dd className={styles.glanceDetail}>{f.detail}</dd>
+              <dt className="sr-only">{f.term}</dt>
+              <dd className={styles.glanceDetail}>
+                <Check className={styles.glanceIcon} aria-hidden strokeWidth={2.25} />
+                {f.detail}
+              </dd>
             </div>
           ))}
         </dl>

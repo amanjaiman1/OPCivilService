@@ -20,8 +20,9 @@ import { HomeFilm } from "@/components/marketing/home-film";
 import { InstallAppInline } from "@/components/marketing/install-app-inline";
 import { TestimonialStrip } from "@/components/marketing/testimonials";
 import { DemoInvite, ProductStatusBand, RecentImprovements } from "@/components/marketing/home-sections";
-import { CreatorCredit } from "@/components/marketing/creator-credit";
 import { Hero } from "@/components/marketing/home/hero";
+import { ConnectedSystem } from "@/components/marketing/home/connected-system";
+import { CreatorIntroduction } from "@/components/marketing/home/creator-introduction";
 import { RevealOnScroll } from "@/components/marketing/creator/reveal";
 import styles from "@/components/marketing/home/home.module.css";
 import { FEATURE_LIST } from "@/content/home";
@@ -205,6 +206,8 @@ export default async function HomePage() {
       <JsonLd data={softwareApplication(FEATURE_LIST)} />
 
       <Hero />
+      <ConnectedSystem />
+      <CreatorIntroduction />
 
       {/* ── The film (moves below the creator next) ───────────── */}
       <JsonLd data={FILM_SCHEMA} />
@@ -428,7 +431,6 @@ export default async function HomePage() {
           <Link href={PAGES.trust.path} className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
             How DoOrDie handles your data, in the Trust Center <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
-          <CreatorCredit className="mt-10 border-t border-line pt-6" />
         </Container>
       </Band>
 

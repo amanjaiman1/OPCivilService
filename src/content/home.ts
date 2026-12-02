@@ -55,18 +55,16 @@ export const HERO = {
   film: { label: "Watch how it works", href: "#film", track: "hero_watch_film" },
 } as const;
 
-/** Who it is for, what it costs, where it runs and who runs it: the four questions a first visit asks. */
+/**
+ * Who it is for, what it costs, where it runs and who runs it: the four
+ * questions a first visit asks, answered in one line under the product.
+ * The FAQ and the trust section give the longer answers.
+ */
 export const AT_A_GLANCE: { term: string; detail: string }[] = [
-  {
-    term: "Who it's for",
-    detail: "UPSC Civil Services aspirants preparing for Prelims and Mains, full-time or alongside a job or college.",
-  },
-  { term: "What it costs", detail: "Nothing. Every feature is free, with no ads, no trial and no paid plan." },
-  {
-    term: "Where it works",
-    detail: "In the browser on a phone, tablet or laptop. Install it as an app; it keeps working offline.",
-  },
-  { term: "Who runs it", detail: "An independent project, not affiliated with UPSC or the Government of India." },
+  { term: "Who it's for", detail: "Built for UPSC aspirants" },
+  { term: "What it costs", detail: "Free: no ads, no paid plan" },
+  { term: "Where it works", detail: "Any device, offline too" },
+  { term: "Who runs it", detail: "Independent, not affiliated with UPSC" },
 ];
 
 /* ── 2. How it fits together ───────────────────────────────────── */
@@ -89,7 +87,8 @@ export interface Stage {
 
 export const PHILOSOPHY = {
   eyebrow: "How DoOrDie works",
-  title: "One preparation. One connected system.",
+  /** Set as two lines where there is room. */
+  title: ["One preparation.", "One connected system."],
   intro:
     "Your preparation should not be scattered across notebooks, spreadsheets and disconnected applications. DoOrDie brings planning, study tracking, revision and performance insights together in one place.",
   /** Under the diagram: how the parts share records (the Trust Center says the same). */
