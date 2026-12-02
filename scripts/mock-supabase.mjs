@@ -559,6 +559,17 @@ async function handleStorage(req, res, url) {
     });
   }
 
+  // A public bucket's object, served to anyone as Supabase does (Popup Studio's images).
+  m = /^\/object\/public\/([^/]+)\/(.+)$/.exec(path);
+  if (m && (req.method === "GET" || req.method === "HEAD")) {
+    const bucket = await bucketRow(m[1]);
+    if (!bucket?.public) return storageError(res, 400, "not_found", "Bucket not found");
+    const blob = blobs.get(`${m[1]}/${m[2]}`);
+    if (!blob) return storageError(res, 404, "not_found", "Object not found");
+    res.writeHead(200, { ...CORS, "Content-Type": blob.type, "Content-Length": blob.bytes.length, "Cache-Control": "max-age=3600" });
+    return res.end(req.method === "HEAD" ? undefined : blob.bytes);
+  }
+
   m = /^\/object\/list\/([^/]+)$/.exec(path);
   if (m && req.method === "POST") {
     const b = await body(req);

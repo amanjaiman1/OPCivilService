@@ -121,8 +121,9 @@ export const adminApi = {
 /** How Refresh Data reaches the Admin API. */
 export const adminFetch: AdminFetch = (path, signal) => adminApi.get(path, { signal });
 
-/** The least time between two reloads for visits (live update area "activity"). */
+/** The least time between two reloads for visits and popup figures (live update areas "activity" and "popup_activity"). */
 const ACTIVITY_GAP_MS = 4_000;
+const BUSY_AREAS: readonly LiveArea[] = ["activity", "popup_activity"];
 /** How long a page waits for its data before it says it couldn't load. */
 const LOAD_TIMEOUT_MS = 20_000;
 
@@ -329,11 +330,13 @@ export function useAdmin<T>(path: string | null, options: AdminOptions<T> = {}):
     [order, path],
   );
   const areas = options.live === false ? [] : (options.live ?? (path ? adminAreasFor(path) : []));
-  const changes = areas.filter((a) => a !== "activity");
+  const changes = areas.filter((a) => !BUSY_AREAS.includes(a));
+  const busy = areas.filter((a) => BUSY_AREAS.includes(a));
   useAdminUpdates(changes, refresh, Boolean(path) && changes.length > 0);
-  // Visits starting and ending: as many as there are people coming and
-  // going, so one reload for every few seconds of them at most.
-  useAdminUpdates(["activity"], refresh, Boolean(path) && areas.includes("activity"), ACTIVITY_GAP_MS);
+  // Visits starting and ending, and students seeing and answering popups: as
+  // many as there are people using the app, so one reload for every few
+  // seconds of them at most.
+  useAdminUpdates(busy, refresh, Boolean(path) && busy.length > 0, ACTIVITY_GAP_MS);
   return { data, error, loading, reload, refresh, set };
 }
 

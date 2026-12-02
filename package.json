@@ -16,6 +16,7 @@
     "test:e2e:admin": "node --import tsx tests/e2e/admin.e2e.mjs",
     "test:e2e:dock": "node tests/e2e/dock.e2e.mjs",
     "test:e2e:theme": "node tests/e2e/theme.e2e.mjs",
+    "test:e2e:popups": "node tests/e2e/popups.e2e.mjs",
     "seo:audit": "node --import tsx scripts/seo-audit.mjs --mode local",
     "seo:audit:local": "node --import tsx scripts/seo-audit.mjs --mode local",
     "seo:audit:preview": "node --import tsx scripts/seo-audit.mjs --mode preview",

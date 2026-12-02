@@ -45,6 +45,8 @@ export const LIVE_AREAS = [
   "role",
   "session",
   "activity",
+  "popups",
+  "popup_activity",
 ] as const;
 
 /**
@@ -62,6 +64,10 @@ export const LIVE_AREAS = [
  * - `role`: the account's own Admin Center role
  * - `session`: the account was suspended, restored or deleted
  * - `activity`: an account opened the app, left it, or came back (Users, "Last visit")
+ * - `popups`: Popup Studio's campaigns, templates, tests or global pause (Admin Center); a campaign
+ *   students may be shown changing state, or the pause (every open app); the account's own popup
+ *   receipts, answers and tests (its other devices)
+ * - `popup_activity`: students seeing and answering campaigns, for Popup Studio's figures
  */
 export type LiveArea = (typeof LIVE_AREAS)[number];
 
@@ -132,6 +138,9 @@ export function adminAreasFor(path: string): LiveArea[] {
     case "data-guardian":
       // Every import, preview, recovery and settings change writes an audit entry.
       return ["audit", "users"];
+    case "popups":
+      // Campaigns and their figures; the figures reload at most every few seconds (useAdmin).
+      return ["popups", "popup_activity"];
     default:
       return [];
   }

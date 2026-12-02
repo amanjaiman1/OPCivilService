@@ -7,6 +7,7 @@
    ════════════════════════════════════════════════════════════════ */
 
 import { FEATURES, type FeatureKey } from "@/lib/features";
+import { POPUP_AUDIT_LABEL } from "@/lib/popups/content";
 
 const labelled = <T extends string>(entries: readonly (readonly [T, string])[]) => ({
   ids: entries.map(([id]) => id) as T[],
@@ -244,4 +245,5 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "data_guardian.recovery_failed": "Recovery failed",
   "data_guardian.recovery_rolled_back": "Recovery rolled back",
   "data_guardian.settings_changed": "Data Guardian settings changed",
+  ...POPUP_AUDIT_LABEL,
 };

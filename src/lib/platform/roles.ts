@@ -4,10 +4,11 @@
    API (which enforces it) and the Admin Center's navigation (which only
    hides what the API would refuse anyway).
 
-   The same table exists in SQL (`platform_permissions` in
-   supabase/migrations/20261204120000_platform_admin.sql), checked again
-   inside every admin database function. The admin e2e test compares the
-   two. A role is never a product entitlement: see lib/features.ts.
+   The same table exists in SQL (`platform_role_permissions`, first in
+   supabase/migrations/20261204120000_platform_admin.sql and last redefined
+   in 20261226120000_popup_studio.sql), checked again inside every admin
+   database function. The admin e2e test compares the two. A role is never
+   a product entitlement: see lib/features.ts.
    ════════════════════════════════════════════════════════════════ */
 
 export const PLATFORM_ROLES = ["super_admin", "admin", "moderator"] as const;
@@ -24,6 +25,16 @@ export const PERMISSIONS = [
   "feedback.manage",
   "announcements.manage",
   "changelog.manage",
+  /** Popup Studio: drafts, templates, media, tests and test accounts. */
+  "popups.manage",
+  /** Publishing, scheduling, pausing, ending and redistributing campaigns, and editing a live one. */
+  "popups.publish",
+  /** Popup Studio's results and the answers to its polls and surveys. */
+  "popups.analytics.read",
+  /** Publishing or resuming a critical campaign. Super Admin only. */
+  "popups.critical.publish",
+  /** Pausing every popup at once, and the delivery limits. Super Admin only. */
+  "popups.emergency.manage",
   "settings.manage",
   "access.manage",
   "audit.read",
@@ -47,6 +58,9 @@ const MATRIX: Record<PlatformRole, readonly Permission[]> = {
     "feedback.manage",
     "announcements.manage",
     "changelog.manage",
+    "popups.manage",
+    "popups.publish",
+    "popups.analytics.read",
   ],
   moderator: ["admin.access", "reviews.moderate"],
 };
@@ -68,8 +82,8 @@ export const ROLE_LABEL: Record<PlatformRole, string> = {
 };
 
 export const ROLE_SUMMARY: Record<PlatformRole, string> = {
-  super_admin: "Everything, including settings, access, the audit log and Data Guardian recovery.",
-  admin: "Users, reviews, feedback, announcements, changelog and figures; the audit log if the setting allows it.",
+  super_admin: "Everything, including settings, access, the audit log, critical popups, pausing every popup and Data Guardian recovery.",
+  admin: "Users, reviews, feedback, announcements, Popup Studio, changelog and figures; the audit log if the setting allows it.",
   moderator: "Reviews (hiding them if the setting allows it), and feedback if the setting allows it.",
 };
 

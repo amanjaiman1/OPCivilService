@@ -27,6 +27,8 @@ import { mostVisited, rememberVisit, useIdlePrefetch } from "./app-link";
 import { loadAppearance, loadPalette } from "./overlays";
 
 const CommandPalette = lazy(() => loadPalette().then((m) => ({ default: m.CommandPalette })));
+// Popup Studio's campaigns: downloaded after the shell, since nothing shows before the app settles.
+const PopupHost = lazy(() => import("@/components/popups/popup-host").then((m) => ({ default: m.PopupHost })));
 const AppearanceModal = lazy(() => loadAppearance().then((m) => ({ default: m.AppearanceModal })));
 
 /** Warmed in idle time: Home and the four everyday pages (the phone's dock). */
@@ -299,6 +301,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <QuickActionsDock />
             {mode === "cloud" && user && <ReviewInvitation key={user.id} userId={user.id}
               blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen} />}
+            {mode === "cloud" && user && (
+              <Suspense fallback={null}>
+                <PopupHost key={user.id} userId={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen} onOpenAppearance={openAppearance} />
+              </Suspense>
+            )}
             {demo ? <DemoGuide /> : <FileJanitor />}
 
             {(paletteOpen || paletteUsed) && (

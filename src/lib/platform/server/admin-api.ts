@@ -44,10 +44,11 @@ import { errorResponse, json, PlatformError } from "./errors";
 import { requireAdmin, type AuthDeps } from "./auth";
 import { bearerToken } from "./rpc";
 import { DATA_GUARDIAN_ROUTES, type DataGuardianDeps } from "@/lib/data-guardian/admin-routes";
+import { POPUP_ROUTES, type PopupDeps } from "@/lib/popups/server/admin-routes";
 
 export { PUBLIC_TAGS };
 
-export interface AdminDeps extends AuthDeps, DataGuardianDeps {
+export interface AdminDeps extends AuthDeps, DataGuardianDeps, PopupDeps {
   rpc: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<T>;
   /** Supabase Auth's ban: "none" lifts it, "<n>h" sets it. */
   setBan: (userId: string, banDuration: string) => Promise<void>;
@@ -540,6 +541,9 @@ export const ADMIN_ROUTES: AdminRoute[] = [
       return ctx.deps.rpc("platform_admin_audit", { ...actorArgs(ctx), p_filters: q.filters, p_limit: q.limit, p_before: q.before });
     },
   },
+
+  /* ── Popup Studio (popups.*: lib/popups/server/admin-routes.ts) ── */
+  ...POPUP_ROUTES,
 
   /* ── Data Guardian: Super Admin only (recovery.manage) ── */
   ...DATA_GUARDIAN_ROUTES,

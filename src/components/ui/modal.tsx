@@ -80,6 +80,7 @@ export function Modal({
   ariaLabel,
   returnFocus,
   placement = "center",
+  bodyClassName,
 }: {
   open: boolean;
   onClose: () => void;
@@ -97,6 +98,8 @@ export function Modal({
    * the usual sheet either way.
    */
   placement?: "center" | "corner";
+  /** In place of the body's padding, for content that draws its own edges (a campaign's media). */
+  bodyClassName?: string;
 }) {
   const mounted = useMounted();
   const panel = useRef<HTMLDivElement>(null);
@@ -227,7 +230,10 @@ export function Modal({
                 </button>
               </div>
             )}
-            <div data-modal-scroll className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
+            <div
+              data-modal-scroll
+              className={cn("no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain", bodyClassName ?? "px-4 py-4 sm:px-5 sm:py-5")}
+            >
               {children}
             </div>
             {footer && (
