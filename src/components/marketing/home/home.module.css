@@ -443,7 +443,8 @@
   font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0;
-  color: rgb(var(--paper) / 0.55);
+  /* Small text: the body-copy strength, 4.5:1 or more in every theme. */
+  color: var(--fi-quiet);
 }
 .windowImg {
   display: block;

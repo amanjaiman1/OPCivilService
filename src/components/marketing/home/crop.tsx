@@ -1,21 +1,8 @@
 import { getImageProps } from "next/image";
-import { SHOTS, type ShotKey } from "@/components/marketing/shots";
+import { SHOTS } from "@/components/marketing/shots";
 import { cn } from "@/lib/utils";
+import { TAKEN_AT, type Region } from "./visuals";
 import styles from "./home.module.css";
-
-/** A region of a screenshot, in the CSS pixels it was taken at (1280×800 on a computer, 390×844 on a phone). */
-export interface Region {
-  shot: ShotKey;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** What this part of the screen shows (the shot's own alt describes the whole screen). */
-  alt: string;
-}
-
-/** Screenshots are taken at 1.5× (scripts/seo-screenshots.ts). */
-const TAKEN_AT = 1.5;
 
 /**
  * One part of a genuine screenshot, shown at a size that can be read: the
