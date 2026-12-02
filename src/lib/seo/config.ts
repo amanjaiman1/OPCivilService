@@ -65,8 +65,10 @@ export const SITE = {
   },
   /**
    * The only way the site gives to reach its owner, shown on the contact page
-   * (which the privacy policy and terms point to). The site names no person
-   * and links to no code host; use an address that is fine to publish.
+   * (which the privacy policy and terms point to). Since December 2026 the
+   * Creator page (/creator) names the person who made DoOrDie and links his
+   * LinkedIn and GitHub profiles (content/creator.ts); it still publishes no
+   * personal address, so use one here that is fine to publish.
    */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || null,
   /** Google Search Console ownership token. Public by design; removing it un-verifies the site. */

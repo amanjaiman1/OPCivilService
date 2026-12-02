@@ -27,6 +27,13 @@ export interface PublicPage {
    */
   title: string;
   description: string;
+  /**
+   * A shared link's own title and description (Open Graph and X), where they
+   * should read differently from the search result. Most pages share the
+   * title and description above.
+   */
+  socialTitle?: string;
+  socialDescription?: string;
   primaryKeyword?: string;
   kind: PageKind;
   updated: string;
@@ -182,7 +189,25 @@ export const PAGES = {
     description:
       "Why DoOrDie exists and the principles behind it: your data is private, the product is honest about what it does, and it is not affiliated with UPSC.",
     kind: "company",
-    updated: LAUNCH,
+    // The person behind DoOrDie, with a link to his page, was added.
+    updated: "2026-12-02",
+  },
+  creator: {
+    path: "/creator",
+    // The footer's link text. The page's breadcrumb names the person instead.
+    label: "Meet the Creator",
+    // Names DoOrDie already, so no " | DoOrDie" suffix (fullTitle).
+    title: "Aman Jaiman — Software Engineer & Creator of DoOrDie",
+    description:
+      "Meet Aman Jaiman, the software engineer and creator of DoOrDie, a civil services preparation platform built around thoughtful engineering, planning and progress.",
+    socialTitle: "Meet Aman Jaiman — The Mind Behind DoOrDie",
+    socialDescription:
+      "Discover the software engineer behind DoOrDie, his engineering philosophy and the vision behind building a connected preparation platform for civil services students.",
+    // The person's name and the product's authorship, never the generic
+    // UPSC tracker searches the home page owns (docs/SEO_KEYWORD_MAP.md).
+    primaryKeyword: "Aman Jaiman",
+    kind: "company",
+    updated: "2026-12-02",
   },
   contact: {
     path: "/contact",

@@ -54,7 +54,7 @@ production deployment → ⋯ → Redeploy).
 | Variable | Needed? | Example | What it does |
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Recommended | `https://itsdoordie.site` | The address used in canonical links, the sitemap, robots.txt, social previews and the www redirect. Use the main domain from step 1, with `https://` and no trailing slash. Without it, Vercel deployments use `https://itsdoordie.site` (a fork must set its own). A production build stops with the reason if the value is malformed, `http://` or a local address. |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | Recommended | `hello@example.com` | Shown on `/contact`, which the privacy policy and terms point to. It is the only way the site offers to reach you, so without it visitors have no contact route. The site names no person, so use an address that doesn't show your name, for example a separate one made for DoOrDie. |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Recommended | `hello@example.com` | Shown on `/contact`, which the privacy policy and terms point to. It is the only way the site offers to reach you, so without it visitors have no contact route. The Creator page names the person behind DoOrDie but publishes no personal address, so use one made for DoOrDie rather than a private inbox. |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional | `G-XXXXXXXXXX` | Adds direct GA4 after consent on public pages and sign-in screens. See step 6. |
 | `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Optional | `1A2B3C…` | Bing Webmaster Tools' verification code. See step 5. |
 
@@ -92,7 +92,7 @@ property you verified with it stays verified.
      maintains the site, to add it next to the existing one in
      `src/lib/seo/config.ts`. Keep the old code; removing it un-verifies the old
      property.
-2. **Sitemaps** → enter `sitemap.xml` → Submit. Expect "Success" and 29
+2. **Sitemaps** → enter `sitemap.xml` → Submit. Expect "Success" and 30
    discovered pages (December 2026).
 3. **URL Inspection** → paste the home page address → **Request indexing**. Do
    the same for the five feature pages (`/upsc-syllabus-tracker`,
@@ -180,7 +180,7 @@ Replace `example.com` with the main domain.
 | Check | Where | Expect |
 | --- | --- | --- |
 | robots.txt | `https://example.com/robots.txt` | `Allow: /`, `Disallow: /api/` and a `Sitemap:` line on your domain |
-| Sitemap | `https://example.com/sitemap.xml` | 29 addresses (December 2026), all on your domain |
+| Sitemap | `https://example.com/sitemap.xml` | 30 addresses (December 2026, with the Creator page), all on your domain |
 | Everything at once | `npm run seo:audit:production` (or GitHub → Actions → SEO quality → Run workflow) | 0 failures |
 | A page as Google sees it | Search Console → URL Inspection → **Test live URL** → View tested page | The page's text is in the HTML, and the canonical is the page's own address |
 | Structured data | [Rich Results Test](https://search.google.com/test/rich-results) on `/upsc-syllabus-tracker` and a guide | Breadcrumbs found on both; Article found on the guide; no errors |

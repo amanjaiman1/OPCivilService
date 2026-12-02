@@ -4,6 +4,7 @@ import { PAGES } from "@/lib/seo/pages";
 import { PageHero } from "@/components/marketing/page-hero";
 import { Band, Container, CtaBanner } from "@/components/marketing/ui";
 import { Prose } from "@/components/marketing/prose";
+import { CreatorIntroCard } from "@/components/marketing/creator-credit";
 
 const page = PAGES.about;
 export const metadata = pageMetadata(page);
@@ -77,6 +78,9 @@ export default function AboutPage() {
               Supabase, using database rules that stop any account from reading another&apos;s. The site is hosted on
               Vercel.
             </p>
+          </Prose>
+          <CreatorIntroCard />
+          <Prose>
 
             <h2>How the guides are written</h2>
             <p>
