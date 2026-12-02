@@ -1,0 +1,2256 @@
+/* ═══════════════════════════════════════════════════════════════════
+   THE CREATOR PAGE (/creator)
+
+   Its own art direction inside the public site: pure white, obsidian
+   text, soft neutral greys and refined crimson, borrowed from Crimson
+   Liquid Glass. Every token is set on `.root`, the page's wrapper, so the
+   header, the footer and every other page keep the visitor's theme.
+   Nothing here changes how a theme behaves anywhere else.
+
+     Light, Lavender, Crimson   white canvas, #111 text, neutral greys
+     Dark                       the theme's black and charcoal, with crimson
+                                text a step lighter so it reads on black
+     Reduce transparency        solid panes, no blur
+     Reduced motion             no animation at all: the global rule in
+                                globals.css cuts every keyframe, and the
+                                scroll reveal never switches on (reveal.tsx)
+     No JavaScript              everything visible; only the scroll reveal
+                                needs a script, and it hides nothing until
+                                it runs
+
+   Contrast, measured for small text (WCAG AA asks 4.5:1):
+     #111 on white                         18.9:1
+     quiet text, #111 at 62% on white      5.3:1
+     accent text #BD1732 on white          5.7:1, 5.4:1 on the #F7F7F8 band
+     white on the crimson fill #D62740     5.0:1 (the label's ground; the
+                                           brighter crimson is the lit band
+                                           above it, never under text)
+     accent text #FF7084 on black (Dark)   7.3:1, 6.4:1 on a #141416 card
+     white at 64% on the obsidian band     8.6:1
+   Motion: transform and opacity, once, on entry. Nothing loops.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Tokens ────────────────────────────────────────────────────────── */
+
+.root {
+  /* Crimson is the page's accent in every theme. */
+  --accent: 214 39 64;
+  --accent-2: 255 102 125;
+  --accent-fg: 255 255 255;
+  --accent-glow: 0.42;
+  --selection: 230 50 73;
+  /* Signature Crimson, for marks, rules and light: never the ground of text. */
+  --cr: 230 50 73;
+  /* Crimson glass for the main action (crimson-liquid-glass.css). */
+  --lg-tint-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 102 125 / 0.55) 9%, rgb(230 50 73 / 0.55) 20%, rgb(230 50 73 / 0) 34%, rgb(189 23 50 / 0) 64%, rgb(189 23 50 / 0.5) 86%, rgb(255 102 125 / 0.42) 100%);
+  --lg-tint-rims:
+    inset 0 1px 0 rgb(255 255 255 / 0.62),
+    inset 1px 0 0 rgb(255 255 255 / 0.16),
+    inset -1px -1px 0 rgb(110 8 26 / 0.32),
+    inset 0 0 0 1px rgb(150 14 38 / 0.24),
+    inset 0 -8px 14px -10px rgb(255 140 160 / 0.6);
+  /* Buttons sit on solid white or black here; a blur behind them would
+     cost a layer each and change nothing you can see. */
+  --lg-blur: none;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  position: relative;
+  background-color: rgb(var(--ink));
+  color: rgb(var(--paper));
+  /* The glows reach past the edges; clip, so nothing scrolls sideways. */
+  overflow-x: clip;
+}
+
+/* Light, Lavender and Crimson Liquid Glass: one white, obsidian and grey page. */
+:global([data-surface]:not([data-surface="black"])) .root {
+  --ink: 255 255 255;
+  --card: 255 255 255;
+  --card-2: 247 247 248;
+  --paper: 17 17 17;
+  --line: 232 232 235;
+  --shadow: 36 18 26;
+  --accent-ink: 189 23 50;
+  --quiet: 0.62;
+  --quiet-canvas: 0.64;
+  --glass-tint: 255 255 255;
+  --glass-inner-tint: 247 247 248;
+  --glass-edge: 232 232 235;
+  --glass-panel-a: 0.96;
+  --glass-inner-a: 0.94;
+  --glass-edge-a: 1;
+  --glass-rim-a: 1;
+  --glass-outline: 36 18 26;
+  --glass-outline-a: 0.02;
+  --glass-sheen: none;
+  --glass-glint: none;
+  --glass-drop: 0 1px 2px rgb(36 18 26 / 0.04), 0 18px 40px -26px rgb(36 18 26 / 0.24);
+  --glass-drop-lift: 0 2px 6px rgb(36 18 26 / 0.05), 0 34px 64px -32px rgb(36 18 26 / 0.32);
+  --lg-fill: rgb(255 255 255 / 0.78);
+  --lg-fill-hover: rgb(255 255 255);
+  --lg-border: rgb(17 17 17 / 0.11);
+  --lg-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.28) 46%, rgb(255 255 255 / 0.04) 70%, rgb(255 255 255 / 0.5) 100%);
+  --lg-shadow:
+    inset 1px 1.5px 0 rgb(255 255 255 / 1),
+    inset -1px -1px 0 rgb(255 255 255 / 0.65),
+    inset 0 -2px 3px -2px rgb(36 18 26 / 0.14),
+    inset 0 -8px 14px -10px rgb(255 255 255 / 0.95),
+    0 1px 2px rgb(36 18 26 / 0.07),
+    0 8px 18px -10px rgb(36 18 26 / 0.26);
+  --obsidian: 17 17 17;
+}
+
+/* Dark keeps its black and charcoal; crimson text steps up for black. */
+:global([data-surface="black"]) .root {
+  --accent-ink: 255 112 132;
+  --selection: 255 102 125;
+  --cr: 255 84 108;
+  --obsidian: 30 30 33;
+}
+
+/* Reduce transparency: solid panes and controls. */
+:global([data-transparency="reduced"]:not([data-surface="black"])) .root {
+  --glass-panel-a: 1;
+  --glass-inner-a: 1;
+  --lg-fill: rgb(255 255 255);
+  --lg-fill-hover: rgb(247 247 248);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :global([data-surface]:not([data-surface="black"])) .root {
+    --glass-panel-a: 1;
+    --glass-inner-a: 1;
+    --lg-fill: rgb(255 255 255);
+    --lg-fill-hover: rgb(247 247 248);
+  }
+}
+
+.root ::selection {
+  background: rgb(var(--selection) / 0.18);
+}
+
+/* ── Type ──────────────────────────────────────────────────────────── */
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(var(--paper) / 0.62);
+}
+.kickerNum {
+  color: rgb(var(--accent-ink));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kickerRule {
+  width: 2rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--cr) / 0.7), rgb(var(--cr) / 0.15));
+}
+
+.title {
+  margin-top: 1.25rem;
+  max-width: 22ch;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(2rem, 1.3rem + 2.7vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+
+.lede {
+  font-size: clamp(1.08rem, 1rem + 0.4vw, 1.3rem);
+  line-height: 1.65;
+  color: rgb(var(--paper) / 0.78);
+  text-wrap: pretty;
+}
+
+.body {
+  font-size: 1.02rem;
+  line-height: 1.78;
+  color: rgb(var(--paper) / 0.7);
+  text-wrap: pretty;
+}
+.body > * + * {
+  margin-top: 1.1em;
+}
+
+.accentText {
+  color: rgb(var(--accent-ink));
+}
+
+/* ── Rhythm ────────────────────────────────────────────────────────── */
+
+.section {
+  position: relative;
+  padding-block: clamp(4.5rem, 3rem + 5.5vw, 8rem);
+  scroll-margin-top: 4rem;
+}
+.flushTop {
+  padding-top: 0;
+}
+.band {
+  background-color: rgb(var(--card-2));
+  border-block: 1px solid rgb(var(--line));
+}
+.titleXL {
+  max-width: 16ch;
+  font-size: clamp(2.3rem, 1.3rem + 4.2vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+.hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--line)) 18%, rgb(var(--line)) 82%, transparent);
+}
+
+/* ── The hero ──────────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+  padding-bottom: clamp(3rem, 1.8rem + 5vw, 6rem);
+}
+
+/* A fine grid and one soft crimson light behind the portrait, both still. */
+.heroBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.heroBackdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(var(--paper) / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--paper) / 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(64% 58% at 72% 34%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(64% 58% at 72% 34%, #000 0%, transparent 78%);
+}
+.heroBackdrop::after {
+  content: "";
+  position: absolute;
+  width: min(92vw, 960px);
+  aspect-ratio: 1;
+  right: -24%;
+  top: -22%;
+  background: radial-gradient(closest-side, rgb(var(--cr) / 0.15), rgb(var(--cr) / 0.06) 46%, transparent 74%);
+  animation: glowIn 1.8s var(--ease-out) both;
+}
+@media (min-width: 1024px) {
+  .heroBackdrop::after {
+    right: -10%;
+    top: -26%;
+  }
+}
+
+.heroGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-top: 1.75rem;
+}
+/* On a phone: the name, then the face, then what he does. */
+.heroText {
+  display: contents;
+}
+.heroHead {
+  order: 1;
+}
+.heroPortrait {
+  order: 2;
+}
+.heroBody {
+  order: 3;
+}
+@media (min-width: 1024px) {
+  .heroGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+    align-items: center;
+    column-gap: clamp(3rem, 6vw, 6.5rem);
+    margin-top: 2.5rem;
+  }
+  .heroText {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .heroPortrait {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .heroBody {
+    margin-top: 2.25rem;
+  }
+}
+
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+.heroDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgb(var(--cr));
+  box-shadow: 0 0 0 4px rgb(var(--cr) / 0.14);
+}
+
+.name {
+  margin-top: 1rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  /* One line at every width, 320px up: Comfortaa sets the name about 6.65
+     times its size wide, and the hero's text column is never narrower. */
+  font-size: clamp(2.5rem, 1.2rem + 4.6vw, 5rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  color: rgb(var(--paper));
+}
+
+.designation {
+  margin-top: 1rem;
+  font-size: clamp(1.02rem, 0.92rem + 0.55vw, 1.32rem);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  color: rgb(var(--paper) / 0.8);
+}
+.amp {
+  color: rgb(var(--accent-ink));
+}
+
+.statement {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.45rem, 1.05rem + 1.6vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+.statement em {
+  font-style: normal;
+  color: rgb(var(--accent-ink));
+}
+
+.intro {
+  margin-top: 1.25rem;
+  max-width: 37rem;
+}
+
+/* The hero's opening: each part rises in turn, once, on load. CSS only, so
+   it plays without JavaScript; the global reduced-motion rule skips it. */
+.rise {
+  animation: rise 0.75s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+
+/* ── The portrait ──────────────────────────────────────────────────── */
+
+.portrait {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  .portrait {
+    max-width: none;
+  }
+}
+.portraitHalo {
+  position: absolute;
+  inset: 6% -14% -8% -14%;
+  z-index: -1;
+  background: radial-gradient(50% 48% at 50% 58%, rgb(var(--cr) / 0.24), rgb(var(--cr) / 0.08) 52%, transparent 74%);
+  pointer-events: none;
+}
+.portraitFrame {
+  position: relative;
+  aspect-ratio: 4 / 4.7;
+  overflow: hidden;
+  border-radius: 2rem;
+  background-color: rgb(var(--card-2));
+  box-shadow:
+    0 0 0 1px rgb(var(--paper) / 0.07),
+    0 2px 6px rgb(var(--shadow) / 0.08),
+    0 44px 90px -44px rgb(var(--shadow) / 0.55);
+  animation: portraitIn 1.15s var(--ease-out) 0.08s both;
+}
+@media (min-width: 1024px) {
+  .portraitFrame {
+    aspect-ratio: 3 / 4;
+    border-radius: 2.25rem;
+  }
+}
+/* The glass bezel: a lit inner rim over the photograph. */
+.portraitFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
+  pointer-events: none;
+}
+/* Room to move: a little larger than the frame, for the scroll depth. */
+.portraitDepth {
+  position: absolute;
+  inset: -4% 0;
+}
+.portraitImg {
+  object-fit: cover;
+  object-position: 50% 36%;
+  animation: portraitSettle 1.6s var(--ease-out) 0.08s both;
+}
+.portraitTag {
+  position: absolute;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.9rem 0.5rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.78);
+  color: #111;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 0 0 1px rgb(17 17 17 / 0.06),
+    0 10px 24px -14px rgb(17 17 17 / 0.5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  animation: rise 0.9s var(--ease-out) 0.7s both;
+}
+.portraitTag {
+  /* Always white glass over the photograph, whatever the theme. */
+  --paper: 17 17 17;
+}
+.portraitTagMark {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(17 17 17 / 0.08);
+}
+:global([data-transparency="reduced"]) .portraitTag {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .portraitTag {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* No approved photograph: the AJ monogram, in the same frame. */
+.monogram {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(70% 60% at 30% 20%, rgb(255 255 255 / 0.9), transparent 60%),
+    radial-gradient(80% 70% at 80% 100%, rgb(var(--cr) / 0.22), transparent 70%),
+    linear-gradient(160deg, rgb(var(--card)) 0%, rgb(var(--card-2)) 100%);
+}
+.monogramLetters {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(5rem, 3rem + 9vw, 9rem);
+  font-weight: 700;
+  letter-spacing: -0.08em;
+  line-height: 1;
+  color: transparent;
+  background: linear-gradient(170deg, rgb(var(--paper)) 20%, rgb(var(--accent-ink)) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* A little depth as the hero scrolls away, where the browser can drive it
+   from the scroll position alone (no script). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .portraitDepth {
+      animation: depth linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    .portraitHalo {
+      animation: haloDepth linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 2.875rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  padding: 0 1.25rem 0 1.05rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  transition:
+    transform 0.26s var(--ease-spring),
+    filter 0.26s var(--ease-out),
+    background-color 0.26s var(--ease-out);
+}
+/* Light pools under a button as the pointer reaches it. */
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 30% 12% -30% 12%;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, rgb(var(--cr) / 0.45), transparent);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-out);
+  pointer-events: none;
+}
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn:hover::after {
+  opacity: 1;
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.7);
+  outline-offset: 3px;
+}
+.btnIcon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+}
+/* Obsidian glass: deep black, a lit top edge. */
+.btnObsidian {
+  background-color: rgb(var(--obsidian));
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.02) 40%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / 0.06) 100%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 10px 22px -12px rgb(0 0 0 / 0.55);
+}
+.btnObsidian:hover {
+  filter: brightness(1.18);
+}
+:global([data-surface="black"]) .btnObsidian {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.btnSub {
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+/* ── At a glance ───────────────────────────────────────────────────── */
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+  border-radius: 1.5rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .facts {
+    grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  }
+}
+.fact {
+  padding: 1.15rem 1.35rem 1.25rem;
+  border-top: 1px solid rgb(var(--line));
+}
+.fact:first-child {
+  border-top: 0;
+}
+@media (min-width: 640px) {
+  .fact:nth-child(2) {
+    border-top: 0;
+  }
+  .fact:nth-child(even) {
+    border-left: 1px solid rgb(var(--line));
+  }
+}
+@media (min-width: 1024px) {
+  .fact {
+    border-top: 0;
+  }
+  .fact + .fact {
+    border-left: 1px solid rgb(var(--line));
+  }
+}
+.factTerm {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgb(var(--paper) / 0.62);
+}
+.factValue {
+  margin-top: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.012em;
+  color: rgb(var(--paper));
+}
+.factValue a {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--cr) / 0.45);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+.factValue a:hover {
+  text-decoration-color: rgb(var(--cr));
+}
+
+/* ── The engineer ──────────────────────────────────────────────────── */
+
+.engineerGrid {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 2.5rem;
+}
+@media (min-width: 1024px) {
+  .engineerGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(3rem, 6vw, 6rem);
+    align-items: start;
+  }
+}
+.focus {
+  border-radius: 1.75rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  padding: clamp(1.4rem, 1rem + 1.4vw, 2.1rem);
+}
+.focusTitle {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.focusIntro {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: rgb(var(--paper) / 0.62);
+}
+.focusList {
+  margin-top: 1.2rem;
+}
+.focusItem {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0.2rem 0.75rem;
+  padding-block: 0.85rem;
+  border-top: 1px solid rgb(var(--line));
+}
+.focusIndex {
+  grid-row: span 2;
+  padding-top: 0.12rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent-ink));
+}
+.focusName {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.focusShown {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: rgb(var(--paper) / 0.64);
+}
+
+/* ── Education ─────────────────────────────────────────────────────── */
+
+.credential {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+  border-radius: 1.75rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  padding: clamp(1.4rem, 1rem + 1.6vw, 2.25rem);
+  overflow: hidden;
+}
+@media (min-width: 768px) {
+  .credential {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.75rem;
+  }
+}
+.credential::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, rgb(var(--cr)), rgb(var(--cr) / 0.2));
+}
+.credentialMark {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1rem;
+  background: rgb(var(--accent) / 0.08);
+  color: rgb(var(--accent-ink));
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.16);
+}
+.credentialName {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.credentialDegree {
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.8);
+}
+.credentialYears {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--line));
+  padding: 0.45rem 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: rgb(var(--paper) / 0.8);
+  background: rgb(var(--card-2));
+}
+.credentialNote {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: rgb(var(--paper) / 0.66);
+}
+@media (min-width: 768px) {
+  .credentialNote {
+    grid-column: 2 / -1;
+  }
+}
+
+/* ── Why DoOrDie exists ────────────────────────────────────────────── */
+
+.storyGrid {
+  display: grid;
+  gap: 2rem;
+  margin-top: 2.5rem;
+}
+@media (min-width: 1024px) {
+  .storyGrid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(3rem, 6vw, 6rem);
+  }
+}
+.pull {
+  position: relative;
+  margin-block: 1.75rem;
+  padding-left: 1.25rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.3rem, 1.05rem + 1vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  color: rgb(var(--paper));
+}
+.pull::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  bottom: 0.15em;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgb(var(--cr)), rgb(var(--cr) / 0.25));
+}
+
+/* The journey: three stages, joined. Final state by default; it moves only
+   once the reveal marks it as arriving (data-shown="in"). */
+.journey {
+  margin-top: clamp(3rem, 2rem + 4vw, 5rem);
+}
+.journeyCaption {
+  margin-bottom: 1.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--paper) / 0.62);
+}
+.stages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .stages {
+    grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr) 4.5rem minmax(0, 1.15fr);
+    align-items: stretch;
+  }
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.75rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  padding: 1.5rem;
+}
+.stageNum {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+.stageTitle {
+  margin-top: 0.5rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.stageList {
+  margin-top: 1.25rem;
+}
+
+/* Stage 1: loose pieces, each at its own angle. */
+.scatter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.5rem;
+  padding: 0.25rem 0.1rem 0.5rem;
+}
+.scrap {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.6rem;
+  border: 1px dashed rgb(var(--paper) / 0.22);
+  background: rgb(var(--card-2));
+  padding: 0.5rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.74);
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg));
+}
+
+/* Stage 2: the engine, lit in crimson. */
+.stageEngine {
+  border-color: rgb(var(--cr) / 0.32);
+  box-shadow:
+    0 0 0 4px rgb(var(--cr) / 0.06),
+    var(--glass-drop);
+}
+.engineList > li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.82);
+}
+.engineList > li + li {
+  border-top: 1px solid rgb(var(--line));
+}
+.engineTick {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgb(var(--accent) / 0.1);
+  color: rgb(var(--accent-ink));
+}
+
+/* Stage 3: everything in its place, inside one boundary. */
+.ecosystem {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  border-radius: 1.25rem;
+  padding: 0.6rem;
+  outline: 1px solid rgb(var(--cr) / 0.28);
+  outline-offset: 0;
+  background: rgb(var(--cr) / 0.035);
+}
+.module {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.8rem;
+  background: rgb(var(--card));
+  box-shadow:
+    0 0 0 1px rgb(var(--line)),
+    0 6px 14px -10px rgb(var(--shadow) / 0.35);
+  padding: 0.6rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper));
+}
+.moduleDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgb(var(--cr));
+}
+
+/* The joins between stages: a line, and a spark that travels it once. */
+.connector {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 3.25rem;
+}
+@media (min-width: 1024px) {
+  .connector {
+    height: auto;
+  }
+}
+.connectorLine {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, rgb(var(--cr) / 0.15), rgb(var(--cr) / 0.6), rgb(var(--cr) / 0.15));
+  transform-origin: top;
+}
+.connectorSpark {
+  position: absolute;
+  left: calc(50% - 4px);
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--cr));
+  box-shadow: 0 0 0 4px rgb(var(--cr) / 0.16), 0 0 16px rgb(var(--cr) / 0.6);
+}
+@media (min-width: 1024px) {
+  .connectorLine {
+    left: 0;
+    right: 0;
+    top: 50%;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    background: linear-gradient(90deg, rgb(var(--cr) / 0.15), rgb(var(--cr) / 0.6), rgb(var(--cr) / 0.15));
+    transform-origin: left;
+  }
+}
+
+/* The arrival, in order: the pieces drift, the first join draws, the
+   engine lights, the second join draws, the modules click into place.
+   Each stage and join is revealed on its own (reveal.tsx), so on a phone,
+   where they stack, each plays as it scrolls into view; side by side they
+   arrive together, and these offsets put them in sequence. */
+@media (min-width: 1024px) {
+  .stages > :nth-child(2) {
+    --d: 0.5s;
+  }
+  .stages > :nth-child(3) {
+    --d: 0.8s;
+  }
+  .stages > :nth-child(4) {
+    --d: 1.25s;
+  }
+  .stages > :nth-child(5) {
+    --d: 1.5s;
+  }
+}
+[data-shown="in"] .scrap {
+  animation: scrapIn 1s var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0s) + var(--k, 0) * 70ms);
+}
+[data-shown="in"] .connectorLine {
+  animation: drawDown 0.7s var(--ease-out) backwards;
+  animation-delay: var(--d, 0s);
+}
+[data-shown="in"] .connectorSpark {
+  animation: sparkDown 1.1s var(--ease-out) backwards;
+  animation-delay: var(--d, 0s);
+}
+@media (min-width: 1024px) {
+  [data-shown="in"] .connectorLine {
+    animation-name: drawAcross;
+  }
+  [data-shown="in"] .connectorSpark {
+    animation-name: sparkAcross;
+  }
+}
+.root[data-reveal-ready] .stageEngine[data-reveal][data-shown="in"] {
+  animation:
+    rise 0.95s var(--ease-out) var(--d, 0s) backwards,
+    engineOn 1.2s var(--ease-out) calc(var(--d, 0s) + 0.35s) backwards;
+}
+[data-shown="in"] .engineList > li {
+  animation: rise 0.7s var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.2s + var(--k, 0) * 70ms);
+}
+[data-shown="in"] .ecosystem {
+  animation: boundaryIn 0.9s var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.1s);
+}
+[data-shown="in"] .module {
+  animation: moduleIn 0.6s var(--ease-spring) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.25s + var(--k, 0) * 60ms);
+}
+
+/* ── Engineering: the bento ────────────────────────────────────────── */
+
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+}
+@media (min-width: 768px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "stack stack"
+      "ecosystem ecosystem"
+      "sync privacy"
+      "design reliability";
+  }
+}
+@media (min-width: 1024px) {
+  .bento {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      "stack stack stack stack ecosystem ecosystem"
+      "sync sync privacy privacy ecosystem ecosystem"
+      "design design design reliability reliability reliability";
+  }
+}
+.area-stack {
+  grid-area: stack;
+}
+.area-ecosystem {
+  grid-area: ecosystem;
+}
+.area-sync {
+  grid-area: sync;
+}
+.area-privacy {
+  grid-area: privacy;
+}
+.area-design {
+  grid-area: design;
+}
+.area-reliability {
+  grid-area: reliability;
+}
+@media (max-width: 767px) {
+  .bento > * {
+    grid-area: auto;
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  padding: clamp(1.35rem, 1rem + 1.2vw, 2rem);
+  transition:
+    transform 0.5s var(--ease-out),
+    box-shadow 0.5s var(--ease-out),
+    border-color 0.3s var(--ease-out);
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(var(--cr) / 0.3);
+  box-shadow: var(--glass-drop-lift);
+}
+.cardVisual {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+/* The tall card: its drawing takes the spare height, centred. */
+.area-ecosystem .cardVisual {
+  display: grid;
+  flex: 1;
+  align-content: center;
+}
+.cardKicker {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+.cardTitle {
+  margin-top: 0.55rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.cardBody {
+  margin-top: 0.65rem;
+  font-size: 0.93rem;
+  line-height: 1.7;
+  color: rgb(var(--paper) / 0.68);
+  text-wrap: pretty;
+}
+.cardScope {
+  margin-top: 0.85rem;
+  border-top: 1px dashed rgb(var(--line));
+  padding-top: 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: rgb(var(--paper) / 0.62);
+}
+
+/* 1. The layers of the application. */
+.layers {
+  display: grid;
+  gap: 0.5rem;
+}
+.layer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-left: calc(var(--l, 0) * 1.1rem);
+  border-radius: 0.9rem;
+  background: rgb(var(--card-2));
+  box-shadow: inset 0 0 0 1px rgb(var(--line));
+  padding: 0.7rem 0.95rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.layer small {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.6);
+  white-space: nowrap;
+}
+.layer:first-child {
+  box-shadow:
+    inset 3px 0 0 rgb(var(--cr)),
+    inset 0 0 0 1px rgb(var(--line));
+}
+
+/* 2. One record, read everywhere: a hub and its modules. */
+.hub {
+  position: relative;
+  aspect-ratio: 1 / 0.86;
+  max-width: 24rem;
+  margin-inline: auto;
+}
+.hubLines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hubLine {
+  stroke: rgb(var(--cr) / 0.4);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+.hubNode {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgb(var(--card));
+  box-shadow:
+    0 0 0 1px rgb(var(--line)),
+    0 8px 18px -12px rgb(var(--shadow) / 0.4);
+  padding: 0.42rem 0.75rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hubCentre {
+  padding: 0.75rem 1.05rem;
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+  font-size: 0.82rem;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 0 0 6px rgb(var(--cr) / 0.1),
+    0 14px 28px -14px rgb(var(--accent) / 0.7);
+}
+[data-shown="in"] .hubLine {
+  animation: dashIn 1.1s var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.25s);
+}
+[data-shown="in"] .hubNode:not(.hubCentre) {
+  animation: nodeIn 0.6s var(--ease-spring) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.45s + var(--k, 0) * 80ms);
+}
+
+/* 3. Two devices in step. */
+.devices {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding-top: 0.5rem;
+}
+.laptop {
+  flex: 0 0 52%;
+}
+.laptopScreen,
+.phoneScreen {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  border-radius: 0.6rem;
+  background: rgb(var(--card-2));
+  box-shadow: inset 0 0 0 1.25px rgb(var(--paper) / 0.18);
+  padding: 0.6rem;
+}
+.laptopScreen {
+  aspect-ratio: 16 / 10;
+}
+.laptopBase {
+  height: 0.45rem;
+  margin-inline: -6%;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: rgb(var(--paper) / 0.12);
+}
+.phone {
+  flex: 0 0 20%;
+}
+.phoneScreen {
+  aspect-ratio: 9 / 17;
+  border-radius: 0.75rem;
+}
+.screenLine {
+  height: 4px;
+  border-radius: 99px;
+  background: rgb(var(--paper) / 0.12);
+}
+.screenLine:first-child {
+  width: 60%;
+  background: rgb(var(--cr) / 0.55);
+}
+.syncTrack {
+  position: relative;
+  flex: 1;
+  align-self: center;
+  height: 1.5rem;
+  overflow: hidden;
+}
+.syncLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1.5px dashed rgb(var(--cr) / 0.5);
+}
+/* The runner is as wide as the track; moving it by its own width carries
+   the dot at its end from one device to the other (transform only). */
+.syncRunner {
+  position: absolute;
+  inset: 0;
+}
+.syncDot {
+  position: absolute;
+  right: 0;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--cr));
+  box-shadow: 0 0 0 4px rgb(var(--cr) / 0.15);
+}
+.syncChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  border-radius: 999px;
+  background: rgb(var(--card));
+  box-shadow: 0 0 0 1px rgb(var(--line)), 0 6px 14px -10px rgb(var(--shadow) / 0.4);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: rgb(var(--paper) / 0.8);
+}
+[data-shown="in"] .syncRunner {
+  animation: run 1.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.35s);
+}
+
+/* 4. Accounts, apart. */
+.vault {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.vaultCell {
+  display: grid;
+  gap: 0.4rem;
+  border-radius: 0.9rem;
+  background: rgb(var(--card-2));
+  box-shadow: inset 0 0 0 1px rgb(var(--line));
+  padding: 0.75rem;
+}
+.vaultLock {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 0.55rem;
+  background: rgb(var(--accent) / 0.1);
+  color: rgb(var(--accent-ink));
+}
+.vaultLine {
+  height: 5px;
+  border-radius: 99px;
+  background: rgb(var(--paper) / 0.1);
+}
+[data-shown="in"] .vaultLock {
+  animation: lockIn 0.6s var(--ease-spring) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.3s + var(--k, 0) * 110ms);
+}
+
+/* 5. Four themes, one product. */
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.1rem;
+}
+.swatch {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgb(var(--paper) / 0.66);
+}
+.swatchDisc {
+  position: relative;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.08),
+    0 8px 16px -10px rgb(var(--shadow) / 0.45);
+}
+.swatchDisc::after {
+  content: "";
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: var(--fg);
+}
+.contrast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: auto;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(var(--line));
+  padding: 0.35rem 0.75rem 0.35rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgb(var(--paper) / 0.75);
+}
+.contrastAa {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 999px;
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+[data-shown="in"] .swatch {
+  animation: popIn 0.6s var(--ease-spring) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.25s + var(--k, 0) * 90ms);
+}
+
+/* 6. Copies kept, the last one sealed. */
+.copies {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+  border-radius: 0.8rem;
+  background: rgb(var(--card-2));
+  box-shadow: inset 0 0 0 1px rgb(var(--line));
+  color: rgb(var(--paper) / 0.55);
+}
+.copySealed {
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 0 0 5px rgb(var(--cr) / 0.12);
+}
+.copyJoin {
+  height: 1px;
+  flex: 1;
+  min-width: 0.75rem;
+  background: rgb(var(--paper) / 0.16);
+}
+.copyLabel {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: rgb(var(--paper) / 0.62);
+}
+[data-shown="in"] .copy {
+  animation: popIn 0.55s var(--ease-spring) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.2s + var(--k, 0) * 110ms);
+}
+
+/* ── Technology ────────────────────────────────────────────────────── */
+
+.stackGrid {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+}
+@media (min-width: 640px) {
+  .stackGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .stackGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.stackGroup {
+  border-radius: 1.5rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  padding: 1.35rem 1.35rem 0.75rem;
+}
+.stackGroupTitle {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+.techList {
+  margin-top: 0.9rem;
+}
+.tech {
+  position: relative;
+  border-top: 1px solid rgb(var(--line));
+  padding: 0.8rem 0 0.85rem 0.9rem;
+}
+.tech::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1.12rem;
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgb(var(--paper) / 0.22);
+  transition:
+    background-color 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    transform 0.25s var(--ease-spring);
+}
+.tech:hover::before {
+  background: rgb(var(--cr));
+  box-shadow: 0 0 0 4px rgb(var(--cr) / 0.14);
+  transform: scale(1.15);
+}
+.techName {
+  display: inline-block;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  background-image: linear-gradient(rgb(var(--cr)), rgb(var(--cr)));
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.35s var(--ease-out);
+}
+.tech:hover .techName {
+  background-size: 100% 1px;
+}
+.techRole {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.64);
+}
+
+/* ── The product ───────────────────────────────────────────────────── */
+
+.productGrid {
+  display: grid;
+  gap: 3rem;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .productGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(3rem, 5vw, 5rem);
+  }
+}
+.titleMd {
+  max-width: 20ch;
+  font-size: clamp(1.85rem, 1.25rem + 2.2vw, 2.75rem);
+}
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgb(var(--accent-ink));
+}
+.textLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.productMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: rgb(var(--paper) / 0.66);
+}
+.productLogo {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 1.1rem;
+  background: rgb(var(--card));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 0 0 1px rgb(var(--line)),
+    0 14px 28px -18px rgb(var(--shadow) / 0.5);
+}
+.highlights {
+  margin-top: 1.75rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.highlights > li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.7rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgb(var(--paper) / 0.76);
+}
+.highlightTick {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  border-radius: 999px;
+  background: rgb(var(--accent) / 0.1);
+  color: rgb(var(--accent-ink));
+}
+.productFree {
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+  color: rgb(var(--paper) / 0.62);
+}
+.showcase {
+  position: relative;
+}
+.showcaseFrame {
+  position: relative;
+  margin-right: 1rem;
+}
+.showcasePhone {
+  position: absolute;
+  right: -1rem;
+  bottom: -2.5rem;
+  width: 22%;
+  overflow: hidden;
+  border-radius: 1.4rem;
+  border: 4px solid rgb(var(--card));
+  box-shadow: var(--glass-drop-lift);
+}
+.showcaseCaption {
+  margin-top: 3.75rem;
+  margin-right: 25%;
+  text-align: left;
+  font-size: 0.78rem;
+  color: rgb(var(--paper) / 0.62);
+}
+
+/* ── Philosophy: the obsidian band ─────────────────────────────────── */
+
+.noir {
+  --ink: 10 9 10;
+  --card: 22 20 22;
+  --card-2: 30 27 30;
+  --paper: 255 255 255;
+  --line: 52 46 50;
+  --accent-ink: 255 120 138;
+  --cr: 255 84 108;
+  --quiet: 0.64;
+  --quiet-canvas: 0.64;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  color-scheme: dark;
+  background:
+    radial-gradient(70% 60% at 12% 0%, rgb(214 39 64 / 0.3), transparent 62%),
+    radial-gradient(60% 55% at 100% 100%, rgb(122 10 32 / 0.42), transparent 70%),
+    linear-gradient(180deg, #0c0a0b 0%, #070607 100%);
+}
+:global([data-surface="black"]) .noir {
+  border-block: 1px solid rgb(255 255 255 / 0.08);
+}
+.noirMark {
+  position: absolute;
+  right: -9rem;
+  top: 50%;
+  z-index: -1;
+  width: 34rem;
+  height: 34rem;
+  transform: translateY(-50%);
+  opacity: 0.09;
+  pointer-events: none;
+}
+.noir .kicker {
+  color: rgb(255 255 255 / 0.66);
+}
+.noirStatement {
+  margin-top: 1.5rem;
+  max-width: 20ch;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(2.1rem, 1.25rem + 3.6vw, 4.4rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  color: #fff;
+}
+.noirStatement em {
+  font-style: normal;
+  color: rgb(var(--accent-ink));
+}
+.principles {
+  display: grid;
+  gap: 1px;
+  margin-top: clamp(3rem, 2rem + 4vw, 5rem);
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+@media (min-width: 640px) {
+  .principles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .principles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.principle {
+  position: relative;
+  background: rgb(14 12 13 / 0.92);
+  padding: 1.75rem 1.5rem 2rem;
+}
+.principle::before {
+  content: "";
+  position: absolute;
+  left: 1.5rem;
+  right: 1.5rem;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--cr)), rgb(var(--cr) / 0));
+  transform-origin: left;
+}
+.principleNum {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent-ink));
+}
+.principleTitle {
+  margin-top: 0.9rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  color: #fff;
+}
+.principleBody {
+  margin-top: 0.6rem;
+  font-size: 0.93rem;
+  line-height: 1.7;
+  color: rgb(255 255 255 / 0.7);
+}
+[data-shown="in"].principle::before {
+  animation: drawAcross 0.9s var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0s) + 0.2s);
+}
+
+/* ── The letter ────────────────────────────────────────────────────── */
+
+.letter {
+  position: relative;
+  max-width: 46rem;
+  margin-inline: auto;
+  border-radius: 2rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop-lift);
+  padding: clamp(1.75rem, 1rem + 3.5vw, 3.75rem);
+}
+.letter::before {
+  content: "";
+  position: absolute;
+  left: clamp(1.75rem, 1rem + 3.5vw, 3.75rem);
+  right: clamp(1.75rem, 1rem + 3.5vw, 3.75rem);
+  top: -1px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, rgb(var(--cr)), rgb(var(--cr) / 0.35), transparent);
+}
+.letterTitle {
+  margin-top: 1.25rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.letterBody {
+  margin-top: 1.75rem;
+  font-size: 1.05rem;
+  line-height: 1.85;
+  color: rgb(var(--paper) / 0.74);
+}
+.letterBody > p + p {
+  margin-top: 1.05em;
+}
+.letterBody > p:first-child {
+  font-size: 1.18rem;
+  color: rgb(var(--paper) / 0.86);
+}
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  border-top: 1px solid rgb(var(--line));
+  padding-top: 1.75rem;
+}
+.signaturePortrait {
+  position: relative;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgb(var(--line)), 0 0 0 4px rgb(var(--cr) / 0.1);
+}
+.signatureName {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.signatureRole {
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--paper) / 0.62);
+}
+
+/* ── Connect, and the last word ────────────────────────────────────── */
+
+.profileCards {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 2.25rem;
+}
+@media (min-width: 768px) {
+  .profileCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.profileCard {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 0.95rem;
+  overflow: hidden;
+  border-radius: 1.4rem;
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--card));
+  box-shadow: var(--glass-drop);
+  padding: 1.05rem 1.15rem;
+  transition:
+    transform 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out),
+    border-color 0.3s var(--ease-out);
+}
+.profileCard::after {
+  content: "";
+  position: absolute;
+  inset: auto -20% -60% -20%;
+  height: 120%;
+  z-index: -1;
+  background: radial-gradient(50% 50% at 50% 100%, rgb(var(--cr) / 0.12), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.profileCard:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--cr) / 0.3);
+  box-shadow: var(--glass-drop-lift);
+}
+.profileCard:hover::after {
+  opacity: 1;
+}
+.profileCard:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.7);
+  outline-offset: 3px;
+}
+.profileIcon {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  flex-shrink: 0;
+  border-radius: 0.95rem;
+}
+.profileIconCrimson {
+  background: rgb(var(--accent));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 20px -12px rgb(var(--accent) / 0.8);
+}
+.profileIconObsidian {
+  background: rgb(var(--obsidian, 17 17 17));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 10px 20px -12px rgb(0 0 0 / 0.6);
+}
+.profileIconCrystal {
+  background: rgb(var(--card-2));
+  box-shadow: inset 0 0 0 1px rgb(var(--line));
+}
+.profileText {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.15rem;
+}
+.profileAction {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: rgb(var(--paper));
+}
+.profileDisplay {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: rgb(var(--paper) / 0.62);
+}
+.profileArrow {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  color: rgb(var(--paper) / 0.5);
+  transition:
+    transform 0.3s var(--ease-spring),
+    color 0.3s var(--ease-out);
+}
+.profileCard:hover .profileArrow {
+  transform: translate(2px, -2px);
+  color: rgb(var(--accent-ink));
+}
+
+.connect {
+  display: grid;
+  gap: 2rem;
+}
+@media (min-width: 1024px) {
+  .connect {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+.connectNote {
+  margin-top: 1rem;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: rgb(var(--paper) / 0.66);
+}
+.connectNote a {
+  font-weight: 600;
+  color: rgb(var(--accent-ink));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.closing {
+  margin-top: clamp(4rem, 3rem + 5vw, 7rem);
+  border-top: 1px solid rgb(var(--line));
+  padding-top: clamp(2.5rem, 2rem + 3vw, 4rem);
+}
+.closing > p {
+  display: grid;
+  gap: 0.4rem;
+}
+.closingLine {
+  display: block;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+.closingName {
+  font-size: clamp(2.6rem, 1.4rem + 5.2vw, 5.6rem);
+}
+.closingRole {
+  font-size: clamp(1.25rem, 0.95rem + 1.4vw, 2.1rem);
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper) / 0.6);
+}
+.closingPurpose {
+  font-size: clamp(1.25rem, 0.95rem + 1.4vw, 2.1rem);
+  letter-spacing: -0.04em;
+}
+.closingPurpose em {
+  position: relative;
+  font-style: normal;
+  color: rgb(var(--accent-ink));
+}
+.closingPurpose em::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  height: 0.07em;
+  border-radius: 99px;
+  background: rgb(var(--cr));
+  transform-origin: left;
+}
+[data-shown="in"] .closingLine {
+  animation: rise 0.9s var(--ease-out) backwards;
+  animation-delay: calc(var(--k, 0) * 130ms);
+}
+[data-shown="in"] .closingPurpose em::after {
+  animation: drawAcross 0.8s var(--ease-out) 0.6s backwards;
+}
+
+/* ── The scroll reveal (reveal.tsx) ────────────────────────────────── */
+
+/* Hidden only once the script has run and the visitor allows motion, and
+   only for what is still below the fold. Anything already on screen was
+   marked "static" first and never moves. */
+.root[data-reveal-ready] [data-reveal]:not([data-shown]) {
+  opacity: 0;
+}
+.root[data-reveal-ready] [data-reveal][data-shown="in"] {
+  animation: rise 0.95s var(--ease-out) backwards;
+  animation-delay: var(--d, 0ms);
+}
+.root[data-reveal-ready] [data-reveal="fade"][data-shown="in"] {
+  animation-name: fade;
+}
+/* A group appears at once; its parts carry their own entrances. */
+.root[data-reveal-ready] [data-reveal="group"][data-shown="in"] {
+  animation: none;
+}
+
+@media print {
+  .root [data-reveal] {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .heroBackdrop,
+  .portraitHalo,
+  .noirMark {
+    display: none;
+  }
+}
+
+/* ── Keyframes ─────────────────────────────────────────────────────── */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes glowIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes portraitIn {
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes portraitSettle {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes depth {
+  to {
+    transform: translate3d(0, 5%, 0);
+  }
+}
+@keyframes haloDepth {
+  to {
+    transform: translate3d(0, -12%, 0) scale(1.06);
+    opacity: 0.6;
+  }
+}
+@keyframes scrapIn {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--x, 0px) * 3), calc(var(--y, 0px) * 3 + 14px)) rotate(calc(var(--r, 0deg) * 2.5));
+  }
+}
+@keyframes drawDown {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes drawAcross {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sparkDown {
+  from {
+    opacity: 0;
+    transform: translateY(-1.6rem);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes sparkAcross {
+  from {
+    opacity: 0;
+    transform: translateX(-2.2rem);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes engineOn {
+  from {
+    box-shadow:
+      0 0 0 0 rgb(var(--cr) / 0.3),
+      var(--glass-drop);
+  }
+  45% {
+    box-shadow:
+      0 0 0 10px rgb(var(--cr) / 0.1),
+      var(--glass-drop);
+  }
+}
+@keyframes boundaryIn {
+  from {
+    outline-color: rgb(var(--cr) / 0);
+    background-color: rgb(var(--cr) / 0);
+  }
+}
+@keyframes moduleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(6px);
+  }
+}
+@keyframes nodeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+@keyframes dashIn {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 40;
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes lockIn {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Reduced motion: no entrance at all. Last in the file, so it outranks every
+   rule above. The global rule only shortens an animation; its delay would
+   still hold the element at its hidden first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .portraitFrame,
+  .portraitImg,
+  .portraitTag,
+  .heroBackdrop::after {
+    animation: none;
+  }
+}
