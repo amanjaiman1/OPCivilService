@@ -17,16 +17,16 @@ beforeEach(() => {
 
 const RETIRED_THEMES = ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"];
 
-test("there are four themes and Crimson Liquid Glass is the default", () => {
+test("there are four themes and Lavender is the default", () => {
   assert.deepEqual(
     THEME_MODES.map((m) => m.label),
-    ["Crimson Liquid Glass", "Light", "Dark", "Lavender"],
+    ["Light", "Dark", "Lavender", "Crimson Liquid Glass"],
   );
-  const crimson = THEME_MODES[0];
-  assert.equal(crimson.id, "crimson-liquid-glass");
+  const crimson = THEME_MODES.find((m) => m.id === "crimson-liquid-glass")!;
+  assert.equal(crimson.label, "Crimson Liquid Glass");
   assert.equal(crimson.hint, "Porcelain purity. Crimson intensity. Optical precision.");
-  assert.equal(DEFAULT_THEME_MODE, "crimson-liquid-glass");
-  assert.equal(store().themeMode, "crimson-liquid-glass");
+  assert.equal(DEFAULT_THEME_MODE, "lavender");
+  assert.equal(store().themeMode, "lavender");
   for (const { id } of THEME_MODES) assert.equal(isThemeMode(id), true);
   for (const retired of ["blue", "system", "ocean", "crimson", ...RETIRED_THEMES]) assert.equal(isThemeMode(retired), false);
   assert.deepEqual([...RETIRED], RETIRED_THEMES);
@@ -36,27 +36,35 @@ test("there are four themes and Crimson Liquid Glass is the default", () => {
   assert.equal(surfaceFor("lavender"), "lavender");
 });
 
-test("Crimson Liquid Glass is chosen, synced, painted before load, and read back from the cloud", () => {
+test("Crimson Liquid Glass is chosen, synced, painted before load, and read back from the cloud", async () => {
   setActiveAccount("account-a");
-  store().setThemeMode("light");
   store().setThemeMode("crimson-liquid-glass");
   assert.equal(store().themeMode, "crimson-liquid-glass");
   assert.equal(readCloudSnapshot().themeMode, "crimson-liquid-glass");
   assert.equal(readKey("upsc-chronicle-theme:account-a"), "crimson-liquid-glass");
+  // Never mistaken for an older value.
   assert.equal(legacyThemeMode("crimson-liquid-glass"), "crimson-liquid-glass");
   assert.equal(normalizeSnapshot({ themeMode: "crimson-liquid-glass" as const }).themeMode, "crimson-liquid-glass");
-  useChronicle.setState({ themeMode: "dark" });
+  // From another device, through the cloud.
+  useChronicle.setState(blankChronicleState());
   store().applyCloudSnapshot({ themeMode: "crimson-liquid-glass" });
+  assert.equal(store().themeMode, "crimson-liquid-glass");
+  // This device's own copy keeps it on the next load.
+  writeKey(
+    "upsc-chronicle-store:account-a",
+    JSON.stringify({ state: { ...blankChronicleState(), themeMode: "crimson-liquid-glass" }, version: STORE_VERSION }),
+  );
+  await useChronicle.persist.rehydrate();
   assert.equal(store().themeMode, "crimson-liquid-glass");
 });
 
-test("a new account, a signed-out screen, the demo and a fresh store all start in Crimson Liquid Glass", async () => {
+test("a new account, a signed-out screen, the demo and a fresh store all start in Lavender, the default", async () => {
   // Signing out, switching account, a new account: the blank state.
-  useChronicle.setState({ themeMode: "dark" });
+  useChronicle.setState({ themeMode: "crimson-liquid-glass" });
   useChronicle.setState(blankChronicleState());
-  assert.equal(store().themeMode, "crimson-liquid-glass");
+  assert.equal(store().themeMode, "lavender");
   // The demo shows what a new account sees.
-  assert.equal(buildSampleChronicle().themeMode, "crimson-liquid-glass");
+  assert.equal(buildSampleChronicle().themeMode, "lavender");
   // A store saved with no theme in it at all: the upgrade invents none, and
   // it opens in the default.
   const migrate = useChronicle.persist.getOptions().migrate!;
@@ -65,46 +73,43 @@ test("a new account, a signed-out screen, the demo and a fresh store all start i
   setActiveAccount("account-a");
   writeKey("upsc-chronicle-store:account-a", JSON.stringify({ state: { journal: [] }, version: STORE_VERSION }));
   await useChronicle.persist.rehydrate();
-  assert.equal(store().themeMode, "crimson-liquid-glass");
+  assert.equal(store().themeMode, "lavender");
   // A snapshot from the cloud that carries no theme leaves the default in place.
   useChronicle.setState(blankChronicleState());
   store().applyCloudSnapshot({ journal: [] });
-  assert.equal(store().themeMode, "crimson-liquid-glass");
+  assert.equal(store().themeMode, "lavender");
 });
 
-test("anything unrecognisable opens in Crimson Liquid Glass, wherever it's read", async () => {
+test("anything unrecognisable opens in Lavender, wherever it's read", async () => {
   const migrate = useChronicle.persist.getOptions().migrate!;
   for (const junk of ["ocean", "", "crimson", "CRIMSON-LIQUID-GLASS", 42, null, {}, ["dark"]]) {
-    assert.equal(legacyThemeMode(junk), "crimson-liquid-glass", JSON.stringify(junk));
-    assert.equal(surfaceFor(junk as never), "crimson", JSON.stringify(junk));
-    assert.equal(normalizeSnapshot({ themeMode: junk as never }).themeMode, "crimson-liquid-glass", JSON.stringify(junk));
+    assert.equal(legacyThemeMode(junk), "lavender", JSON.stringify(junk));
+    assert.equal(surfaceFor(junk as never), "lavender", JSON.stringify(junk));
+    assert.equal(normalizeSnapshot({ themeMode: junk as never }).themeMode, "lavender", JSON.stringify(junk));
     const upgraded = migrate({ themeMode: junk, journal: [] }, 15) as unknown as Record<string, unknown>;
-    assert.equal(upgraded.themeMode, "crimson-liquid-glass", JSON.stringify(junk));
+    assert.equal(upgraded.themeMode, "lavender", JSON.stringify(junk));
   }
   // This device's own copy holding a value no version ever wrote.
   setActiveAccount("account-a");
   writeKey("upsc-chronicle-store:account-a", JSON.stringify({ state: { ...blankChronicleState(), themeMode: "ocean" }, version: STORE_VERSION }));
   await useChronicle.persist.rehydrate();
-  assert.equal(store().themeMode, "crimson-liquid-glass");
+  assert.equal(store().themeMode, "lavender");
 });
 
-test("an account that saved Lavender keeps it when Crimson Liquid Glass becomes the default", async () => {
-  // Older versions saved the default along with everything else, so a
-  // Lavender chosen on purpose looks the same as one that never was: both stay.
+test("every saved theme is kept as it is when Crimson Liquid Glass arrives", async () => {
   const migrate = useChronicle.persist.getOptions().migrate!;
-  const kept = migrate({ themeMode: "lavender", journal: [] }, 19) as unknown as Record<string, unknown>;
-  assert.equal(kept.themeMode, "lavender");
-  assert.equal(normalizeSnapshot({ themeMode: "lavender" as const }).themeMode, "lavender");
-  store().applyCloudSnapshot({ themeMode: "lavender" });
-  assert.equal(store().themeMode, "lavender");
-  setActiveAccount("account-a");
-  writeKey("upsc-chronicle-store:account-a", JSON.stringify({ state: { ...blankChronicleState(), themeMode: "lavender" }, version: 19 }));
-  await useChronicle.persist.rehydrate();
-  assert.equal(store().themeMode, "lavender", "the copy saved by the version before this one");
-  // Light and Dark are kept the same way.
-  for (const mode of ["light", "dark"] as const) {
+  for (const mode of ["light", "dark", "lavender"] as const) {
     assert.equal((migrate({ themeMode: mode, journal: [] }, 19) as unknown as Record<string, unknown>).themeMode, mode);
+    assert.equal(normalizeSnapshot({ themeMode: mode }).themeMode, mode);
+    useChronicle.setState(blankChronicleState());
+    store().applyCloudSnapshot({ themeMode: mode });
+    assert.equal(store().themeMode, mode);
   }
+  // This device's copy, saved by the version before this one.
+  setActiveAccount("account-a");
+  writeKey("upsc-chronicle-store:account-a", JSON.stringify({ state: { ...blankChronicleState(), themeMode: "dark" }, version: 19 }));
+  await useChronicle.persist.rehydrate();
+  assert.equal(store().themeMode, "dark");
 });
 
 test("the store version is raised, so an app from before Crimson Liquid Glass can't save over it", () => {
@@ -125,7 +130,7 @@ test("putting a mode on screen paints its surface, and a value no theme has pain
   assert.equal(applyThemeMode("crimson-liquid-glass"), "crimson");
   assert.equal(applyThemeMode("lavender"), "lavender");
   assert.equal(applyThemeMode("dreamscape" as never), "lavender");
-  assert.equal(applyThemeMode("ocean" as never), "crimson");
+  assert.equal(applyThemeMode("ocean" as never), "lavender");
 });
 
 test("Lavender is kept as it is: chosen, synced, painted before load, and read back from the cloud", () => {
@@ -149,8 +154,7 @@ test("Lavender is kept as it is: chosen, synced, painted before load, and read b
 test("the four retired themes open as Lavender, from the cloud, an upgrade or this device's own copy", async () => {
   const migrate = useChronicle.persist.getOptions().migrate!;
   for (const mode of RETIRED_THEMES) {
-    // Read anywhere, the value means Lavender (the default when they were
-    // retired, and still where every one of them lands) and paints its surface.
+    // Read anywhere, the value means the default, Lavender, and paints its surface.
     assert.equal(legacyThemeMode(mode), "lavender", mode);
     assert.equal(surfaceFor(mode as never), "lavender", mode);
 
@@ -183,11 +187,11 @@ test("a theme an older version saved opens as the theme it means today", () => {
   assert.equal(legacyThemeMode("system", true), "dark");
   assert.equal(legacyThemeMode("system", false), "light");
   // Light and Dark are kept, so an account that saved Light stays Light;
-  // nothing saved, or anything unknown, is the default, Crimson Liquid Glass.
+  // nothing saved, or anything unknown, is the default, Lavender.
   assert.equal(legacyThemeMode("dark"), "dark");
   assert.equal(legacyThemeMode("light"), "light");
-  assert.equal(legacyThemeMode("ocean"), "crimson-liquid-glass");
-  assert.equal(legacyThemeMode(undefined), "crimson-liquid-glass");
+  assert.equal(legacyThemeMode("ocean"), "lavender");
+  assert.equal(legacyThemeMode(undefined), "lavender");
 
   // From another device, through the cloud.
   assert.equal(normalizeSnapshot({ themeMode: "blue" as never }).themeMode, "light");
@@ -214,7 +218,7 @@ test("the theme follows the account: synced, painted before load, and cleared on
 
   // Signing out (or switching account) goes back to the default look.
   useChronicle.setState(blankChronicleState());
-  assert.equal(store().themeMode, "crimson-liquid-glass");
+  assert.equal(store().themeMode, "lavender");
   assert.equal(store().reduceTransparency, false);
 });
 

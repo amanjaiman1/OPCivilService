@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Crimson Liquid Glass, the default theme, in a real browser against the
- * local mock Supabase: what a first visit, a new account, an old account and
- * a bad value open in; that the choice persists and switches both ways
- * without a flash; that each theme keeps to itself; Reduce transparency and
- * reduced motion; the form, button, overlay and navigation states; a phone;
- * and that the dock and its wheel compute exactly as they did under the
- * previous default, Lavender.
+ * Crimson Liquid Glass, the fourth theme, in a real browser against the
+ * local mock Supabase: that a first visit, a new account, an old account and
+ * a bad value still open in the default, Lavender; that choosing Crimson
+ * Liquid Glass paints it at once and persists, switching both ways without a
+ * flash; that each theme keeps to itself; its liquid glass, with no grey;
+ * Reduce transparency and reduced motion; the form, button, overlay and
+ * navigation states; a phone; and that the dock and its wheel compute
+ * exactly as they do under Lavender.
  *
  *     npx playwright install chromium      # once
  *     npm run test:e2e:theme                # builds against the mock, then runs
@@ -228,35 +229,37 @@ async function scenarios(browser) {
   const fresh = await newContext(browser, { viewport: { width: 1440, height: 900 } });
   const visitor = await fresh.newPage();
 
-  await scenario("a first visit is Crimson Liquid Glass from the first paint, on the public site and the sign-in screen", async () => {
+  await scenario("a first visit is still Lavender, the default, from the first paint, on the public site and the sign-in screen", async () => {
     for (const path of ["/", "/features", "/login"]) {
       await visitor.goto(`${APP}${path}`);
       const first = await firstPaint(visitor);
-      check(first?.surface === "crimson" && first.mode === "crimson-liquid-glass", `${path} painted ${JSON.stringify(first)} first`);
-      check((await html(visitor)).surface === "crimson", `${path} isn't in Crimson Liquid Glass`);
+      check(first?.surface === "lavender" && first.mode === "lavender", `${path} painted ${JSON.stringify(first)} first`);
+      check((await html(visitor)).surface === "lavender", `${path} isn't in Lavender`);
     }
-    check((await visitor.locator('meta[name="theme-color"]').getAttribute("content")) === "#fff7f8", "the browser chrome isn't the blush canvas");
+    check((await visitor.locator('meta[name="theme-color"]').getAttribute("content")) === "#f7f6fc", "the browser chrome isn't Lavender's canvas");
     const canvas = await visitor.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    check(canvas === "rgb(255, 247, 248)", `the canvas is ${canvas}, not the blush white`);
-    // The public site's heroes glow in rose and peach, as Lavender's do in violet and peach.
-    await visitor.goto(`${APP}/features`);
-    const auras = await visitor.evaluate(() => [...document.querySelectorAll(".bg-aura")].map((el) => getComputedStyle(el).backgroundImage));
-    check(auras.length > 0 && auras.every((b) => b.includes("radial-gradient") && b.includes("rgba(255, 122, 144")), `the hero glow isn't rose: ${auras}`);
+    check(canvas === "rgb(247, 246, 252)", `the canvas is ${canvas}, not Lavender's`);
+    // Nothing of Crimson Liquid Glass reaches the default.
+    const clg = await visitor.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--clg-crimson").trim());
+    check(clg === "", "Crimson Liquid Glass's values reached Lavender");
   });
 
   const a = await signUpApi("Asha Rao", `theme-a-${RUN}@example.com`);
   const page = await (await newContext(browser, { viewport: { width: 1440, height: 900 } })).newPage();
 
-  await scenario("a new account starts in it, the picker says so, and the account saves it", async () => {
+  await scenario("a new account starts in Lavender; Appearance offers Crimson Liquid Glass, and choosing it paints it at once", async () => {
     await signInUi(page, a);
     const now = await html(page);
-    check(now.surface === "crimson" && now.mode === "crimson-liquid-glass", `a new account opened in ${JSON.stringify(now)}`);
+    check(now.surface === "lavender" && now.mode === "lavender", `a new account opened in ${JSON.stringify(now)}`);
     await page.goto(`${APP}/settings`);
-    await themeRadio(page, "Crimson Liquid Glass").and(page.locator('[aria-checked="true"]')).waitFor();
+    await themeRadio(page, "Lavender").and(page.locator('[aria-checked="true"]')).waitFor();
     check((await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio").count()) === 4, "the picker doesn't offer four themes");
     const hint = page.getByText("Porcelain purity. Crimson intensity. Optical precision.");
     check(await hint.isVisible(), "the preview doesn't describe it");
-    await waitFor("the default in the account's cloud copy", async () => (await cloudOf(a.email))?.data?.themeMode === "crimson-liquid-glass");
+    await choose(page, "Crimson Liquid Glass", "crimson");
+    check((await html(page)).mode === "crimson-liquid-glass", "the mode isn't Crimson Liquid Glass");
+    await themeRadio(page, "Crimson Liquid Glass").and(page.locator('[aria-checked="true"]')).waitFor();
+    await waitFor("the choice in the account's cloud copy", async () => (await cloudOf(a.email))?.data?.themeMode === "crimson-liquid-glass");
   });
 
   await scenario("liquid glass: the glows show through the navigation, the cards stay clear white, nothing is grey", async () => {
@@ -468,8 +471,8 @@ async function scenarios(browser) {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await scenario("a saved Lavender is kept, a retired theme opens as Lavender, and anything else opens in the default", async () => {
-    for (const [saved, surface, mode] of [["lavender", "lavender", "lavender"], ["dreamscape", "lavender", "lavender"], ["ocean", "crimson", "crimson-liquid-glass"], ["light", "white", "light"]]) {
+  await scenario("every saved theme is kept, Crimson Liquid Glass included; a retired or unknown one opens as Lavender", async () => {
+    for (const [saved, surface, mode] of [["crimson-liquid-glass", "crimson", "crimson-liquid-glass"], ["lavender", "lavender", "lavender"], ["light", "white", "light"], ["dreamscape", "lavender", "lavender"], ["ocean", "lavender", "lavender"]]) {
       const who = await signUpApi(`Old ${saved}`, `theme-${saved}-${RUN}@example.com`);
       await savedBefore(who, saved);
       const ctx = await newContext(browser, { viewport: { width: 1440, height: 900 } });
@@ -483,8 +486,8 @@ async function scenarios(browser) {
     }
   });
 
-  await scenario("a pre-paint key no version wrote paints the default, and a retired one paints Lavender", async () => {
-    for (const [key, surface] of [["not-a-theme", "crimson"], ["aurora-jade", "lavender"], ["", "crimson"]]) {
+  await scenario("a pre-paint key no version wrote, or a retired one, paints the default, Lavender; Crimson's own key paints Crimson", async () => {
+    for (const [key, surface] of [["not-a-theme", "lavender"], ["aurora-jade", "lavender"], ["", "lavender"], ["crimson-liquid-glass", "crimson"]]) {
       await page.evaluate(([id, k]) => localStorage.setItem(`upsc-chronicle-theme:${id}`, k), [a.id, key]);
       await page.reload();
       const first = await firstPaint(page);
@@ -530,9 +533,9 @@ async function scenarios(browser) {
     await page.getByRole("dialog", { name: "Account" }).getByRole("button", { name: "Sign out" }).click();
     await page.waitForURL(/\/welcome/);
     const now = await html(page);
-    check(now.surface === "crimson" && now.mode === "crimson-liquid-glass", `the signed-out screen is ${JSON.stringify(now)}`);
+    check(now.surface === "lavender" && now.mode === "lavender", `the signed-out screen is ${JSON.stringify(now)}`);
     await page.reload();
-    check((await firstPaint(page))?.surface === "crimson", "the signed-out screen paints the account's theme first");
+    check((await firstPaint(page))?.surface === "lavender", "the signed-out screen paints the account's theme first");
   });
 }
 

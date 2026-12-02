@@ -1983,13 +1983,10 @@ export const useChronicle = create<ChronicleState>()(
 
         // v19 adds a write compatibility floor for Phase 03 sleep fields. Existing data is kept.
 
-        // v20: Crimson Liquid Glass, a fourth theme and the new default. A
-        // saved theme is kept as it is, Lavender included: older versions
-        // saved the default too, so a Lavender picked on purpose can't be told
-        // from one that never was. A store with no theme at all opens in the
-        // default. The version is raised so an app from before it can't save
-        // over an account this one wrote: it would read the new theme as
-        // unknown and save Lavender in its place.
+        // v20: Crimson Liquid Glass, a fourth theme. Every saved theme is kept
+        // as it is, and Lavender stays the default. The version is raised so
+        // an app from before it can't save over an account this one wrote: it
+        // would read the new theme as unknown and save Lavender in its place.
         return state as ChronicleState;
       },
       partialize: (s) => {

@@ -228,17 +228,19 @@ test("under Crimson Liquid Glass the dock reads Lavender's values, and nothing e
   assert.doesNotMatch(text, /\.dock\b|\.wheel\b|bottom-nav|radial-action/);
 });
 
-test("the offline page, the manifest and the browser chrome start in the default's blush white", () => {
+test("the offline page opens in the account's Crimson Liquid Glass, and the default stays Lavender's", () => {
   const offline = read("public/offline.html");
-  assert.match(offline, /<html lang="en" data-surface="crimson">/);
-  assert.match(offline, /<meta name="theme-color" content="#fff7f8" \/>/);
-  assert.match(offline, /\[data-surface="crimson"\] \{\s*--ink: 255 247 248;/);
-  assert.match(offline, /: "crimson-liquid-glass";/);
+  // The default, before anything is read, is Lavender's.
+  assert.match(offline, /<html lang="en" data-surface="lavender">/);
+  assert.match(offline, /<meta name="theme-color" content="#f7f6fc" \/>/);
   const manifest = JSON.parse(read("public/manifest.webmanifest")) as Record<string, string>;
-  assert.equal(manifest.theme_color, "#fff7f8");
-  assert.equal(manifest.background_color, "#fff7f8");
-  // The browser chrome matches the canvas: ThemeColorSync reads --ink.
+  assert.equal(manifest.theme_color, "#f7f6fc");
+  assert.equal(manifest.background_color, "#f7f6fc");
+  assert.match(read("src/app/layout.tsx"), /themeColor: "#f7f6fc"/);
+  // An account in Crimson Liquid Glass gets its canvas and its browser chrome.
+  assert.match(offline, /\[data-surface="crimson"\] \{\s*--ink: 255 247 248;/);
+  assert.match(offline, /mode === "crimson-liquid-glass"\) \{\s*document\.documentElement\.setAttribute\("data-surface", "crimson"\);\s*meta\.setAttribute\("content", "#fff7f8"\);/);
+  // ThemeColorSync reads --ink, so the app's browser chrome follows the same way.
   assert.deepEqual(rgb("--ink"), [0xff, 0xf7, 0xf8]);
-  assert.match(read("src/app/layout.tsx"), /themeColor: "#fff7f8"/);
   assert.match(read("public/sw.js"), /const CACHE_VERSION = "v18";/, "the offline page's cache is renewed");
 });

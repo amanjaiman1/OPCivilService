@@ -16,7 +16,7 @@
 // animation files to keep. (v11: Lavender the default. v10: a third theme,
 // Lavender. v9: the redesign, with Light and Dark.)
 // v13 retires route caches from before the framework and sync compatibility upgrade.
-// v18 — Crimson Liquid Glass, the new default, in the offline page.
+// v18 — Crimson Liquid Glass in the offline page.
 const CACHE_VERSION = "v18";
 const SHELL_CACHE = `chronicle-shell-${CACHE_VERSION}`;
 const PAGE_CACHE = `chronicle-pages-${CACHE_VERSION}`;

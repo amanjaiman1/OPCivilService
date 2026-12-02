@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   CRIMSON LIQUID GLASS — the default theme.
+   CRIMSON LIQUID GLASS — the fourth theme, beside Light, Dark and Lavender.
 
    Its values (colours, glass strengths, shadows) and what only it draws,
    in one file. Every rule in it starts at a crimson surface, so none of it
@@ -274,7 +274,7 @@
 /* ── 1. The dock and its wheel ────────────────────────────────────────
    They are not part of any theme (components/layout/bottom-nav.tsx and
    radial-action-wheel.tsx), so under Crimson Liquid Glass they compute
-   exactly as they did under the previous default, Lavender: every token
+   exactly as they do under the default, Lavender: every token
    they read, directly or through the base rules (`* { border-color }`,
    `:focus-visible`, `::selection`, inherited text colour), takes
    Lavender's value inside them. Nothing below names anything inside them.

@@ -3,14 +3,15 @@ import type { ThemeMode } from "./types";
 /* ════════════════════════════════════════════════════════════════
    Appearance themes.
 
-     • Crimson Liquid Glass (the default): a pure white canvas, crystal
-       glass in white, crimson and obsidian, with optical highlights.
+     • Lavender (the default): crisp white panels on a near-white
+       backdrop with pastel glows, and one violet.
      • Light: frosted white panes on a soft sky-blue backdrop, navy text,
        one luminous blue.
      • Dark: pure black, charcoal glass cards on a #000 background, with
        white for what's interactive.
-     • Lavender: crisp white panels on a near-white backdrop with pastel
-       glows, and one violet. The default before Crimson Liquid Glass.
+     • Crimson Liquid Glass: clear white cards and liquid glass on a
+       blush-white backdrop lit by rose and peach, and crimson glass for
+       what's interactive.
 
    The mode is what's saved and synced; the screen shows its surface, the
    `data-surface` attribute on <html>.
@@ -22,18 +23,11 @@ import type { ThemeMode } from "./types";
    Royal Porcelain, Dreamscape and Emerald Liquid Glass, from 26 November
    to 1 December 2026). Those are retired: Blue Glass became Light, Auto
    resolves to whichever theme the device shows, the four themes open as
-   Lavender (the default when they were retired, so every account that had
-   one lands in the same place), and the palette and material choices are
-   dropped (`legacyThemeMode` and `account/normalize.ts`).
-
-   When Crimson Liquid Glass became the default, an account that had
-   Lavender saved kept it. Older versions saved the default along with the
-   account's data, so a Lavender picked on purpose and a Lavender that was
-   only the default look the same, and keeping both is the choice that
-   overwrites nobody's (docs/crimson-liquid-glass.md).
+   Lavender, and the palette and material choices are dropped
+   (`legacyThemeMode` and `account/normalize.ts`).
 
    The colour values live as CSS variables: globals.css for Light, Dark and
-   Lavender, crimson-liquid-glass.css for the default. The inline script
+   Lavender, crimson-liquid-glass.css for Crimson Liquid Glass. The inline script
    in app/layout.tsx applies the saved theme before first paint, so a reload
    never flashes the wrong one.
    ════════════════════════════════════════════════════════════════ */
@@ -55,7 +49,7 @@ export type Surface = (typeof THEME_SURFACES)[ThemeMode];
  * account keeps whichever theme it has saved; this only fills in where
  * nothing was chosen, or where what was saved means nothing today.
  */
-export const DEFAULT_THEME_MODE: ThemeMode = "crimson-liquid-glass";
+export const DEFAULT_THEME_MODE: ThemeMode = "lavender";
 
 /** The four themes retired on 1 December 2026. Each opens as Lavender. */
 export const RETIRED_THEMES = ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"] as const;
@@ -66,12 +60,12 @@ export interface ThemeModeMeta {
   hint: string;
 }
 
-/** The themes in the order Appearance offers them: the default first. */
+/** The themes in the order Appearance offers them, the newest last. */
 export const THEME_MODES: ThemeModeMeta[] = [
-  { id: "crimson-liquid-glass", label: "Crimson Liquid Glass", hint: "Porcelain purity. Crimson intensity. Optical precision." },
   { id: "light", label: "Light", hint: "Frosted glass on a soft sky blue" },
   { id: "dark", label: "Dark", hint: "Pure black, for the night" },
   { id: "lavender", label: "Lavender", hint: "Crisp white on a soft pastel glow" },
+  { id: "crimson-liquid-glass", label: "Crimson Liquid Glass", hint: "Porcelain purity. Crimson intensity. Optical precision." },
 ];
 
 export function isThemeMode(v: unknown): v is ThemeMode {

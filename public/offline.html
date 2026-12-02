@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-surface="crimson">
+<html lang="en" data-surface="lavender">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fff7f8" />
+    <meta name="theme-color" content="#f7f6fc" />
     <title>Offline · DoOrDie</title>
     <link rel="icon" href="/icons/icon-192.png?v=2" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
@@ -12,9 +12,9 @@
 
       Deliberately a standalone document: no app JavaScript, no build chunks,
       no auth or sleep gate. It has to render when nothing else can, so the
-      design tokens below are a hand-copy of the app's four themes (Crimson
-      Liquid Glass, Light, Dark and Lavender in src/app/globals.css).
-      Crimson Liquid Glass is the default.
+      design tokens below are a hand-copy of the app's four themes (Light,
+      Dark and Lavender in src/app/globals.css, Crimson Liquid Glass in
+      src/app/crimson-liquid-glass.css). Lavender is the default.
     -->
     <style>
       :root,
@@ -268,14 +268,12 @@
         var mode = localStorage.getItem("upsc-chronicle-theme:" + id) || "";
         if (!mode) {
           var old = localStorage.getItem("upsc-chronicle-surface:" + id) || "";
-          mode = old ? (old === "white" ? "light" : "dark") : "crimson-liquid-glass";
+          mode = old ? (old === "white" ? "light" : "dark") : "lavender";
         }
         if (mode === "system") {
           mode = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
         if (mode === "blue") mode = "light";
-        // The four themes retired on 1 December 2026 open as Lavender.
-        if (["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"].indexOf(mode) >= 0) mode = "lavender";
         var meta = document.querySelector('meta[name="theme-color"]');
         if (mode === "dark") {
           document.documentElement.setAttribute("data-surface", "black");
@@ -283,11 +281,11 @@
         } else if (mode === "light") {
           document.documentElement.setAttribute("data-surface", "white");
           meta.setAttribute("content", "#d6eefb");
-        } else if (mode === "lavender") {
-          document.documentElement.setAttribute("data-surface", "lavender");
-          meta.setAttribute("content", "#f7f6fc");
+        } else if (mode === "crimson-liquid-glass") {
+          document.documentElement.setAttribute("data-surface", "crimson");
+          meta.setAttribute("content", "#fff7f8");
         }
-        // Anything else is the default, Crimson Liquid Glass.
+        // Anything else, including the four retired themes, stays Lavender.
       } catch (e) {}
       window.addEventListener("online", function () {
         location.reload();

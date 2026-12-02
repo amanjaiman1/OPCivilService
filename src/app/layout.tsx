@@ -2,7 +2,7 @@ import { DEFAULT_THEME_MODE, RETIRED_THEMES, THEME_SURFACES } from "@/lib/theme"
 import type { Metadata, Viewport } from "next";
 import { Comfortaa, Poppins } from "next/font/google";
 import "./globals.css";
-// After globals.css: the default theme's values and materials follow the general ones.
+// After globals.css: Crimson Liquid Glass's values and materials follow the general ones.
 import "./crimson-liquid-glass.css";
 import { INDEXABLE, SITE, SITE_URL } from "@/lib/seo/config";
 import { PAGES } from "@/lib/seo/pages";
@@ -81,9 +81,9 @@ export const metadata: Metadata = {
 const DEFAULT_SURFACE = THEME_SURFACES[DEFAULT_THEME_MODE];
 
 export const viewport: Viewport = {
-  // The canvas of the default theme, Crimson Liquid Glass: blush white.
-  // ThemeColorSync follows the theme once the app loads.
-  themeColor: "#fff7f8",
+  // The Lavender canvas, the default; ThemeColorSync follows the theme once
+  // the app loads.
+  themeColor: "#f7f6fc",
   width: "device-width",
   initialScale: 1,
   // Pinch-zoom stays available — an installed app shouldn't cost accessibility.
@@ -121,7 +121,7 @@ const themeScript = `
     // Light, Auto is whichever theme the device shows, the four retired
     // themes are Lavender, and a browser that last ran the five-surface
     // version has only the old key, where Ivory meant light. Nothing saved,
-    // no account, or anything unknown is the default, Crimson Liquid Glass.
+    // no account, or anything unknown is the default, Lavender.
     var fallback = ${JSON.stringify(DEFAULT_THEME_MODE)};
     var mode = get('theme', '');
     if (!mode) { var old = get('surface', ''); mode = old ? (old === 'white' ? 'light' : 'dark') : fallback; }
