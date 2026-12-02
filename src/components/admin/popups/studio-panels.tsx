@@ -336,7 +336,8 @@ export function TestAccountsPanel() {
                       .join(" · ")}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {t.role === "super_admin" && <span className="text-xs text-warning">Never sees popups: opening the app goes to the Admin Center</span>}
                   {t.role && <Badge tone="outline">{ROLE_LABEL[t.role]}</Badge>}
                   <Button size="sm" variant="subtle" onClick={() => void remove(t)}>
                     <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove

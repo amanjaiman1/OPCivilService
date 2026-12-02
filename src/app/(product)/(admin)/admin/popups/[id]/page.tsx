@@ -431,7 +431,7 @@ function Editor({ editor }: { editor: CampaignEditor }) {
         open={testing}
         onClose={() => setTesting(false)}
         campaign={data}
-        me={{ userId: actor.userId, email: actor.email }}
+        me={{ userId: actor.userId, email: actor.email, role: actor.role }}
         prepare={editor.autosaves ? editor.flush : async () => editor.base?.revision ?? data.revision}
         check={editor.autosaves ? draft : undefined}
         note={!editor.autosaves && editor.dirty ? "Your changes aren't saved, so the test shows the campaign as it was last saved." : null}

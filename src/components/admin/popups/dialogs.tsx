@@ -14,7 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { When, fromLocalInput, toLocalInput } from "@/components/admin/ui";
 import { adminApi } from "@/lib/platform/client";
-import { ROLE_LABEL } from "@/lib/platform/roles";
+import { ROLE_LABEL, opensAdminCenter, type PlatformRole } from "@/lib/platform/roles";
 import { AUDIENCE, MODE, PRIORITY } from "@/lib/popups/content";
 import { POPUP_TEMPLATES, blankDefinition } from "@/lib/popups/templates";
 import { parseDefinition } from "@/lib/popups/schema";
@@ -340,7 +340,7 @@ export function TestSendDialog({
   open: boolean;
   onClose: () => void;
   campaign: AdminCampaignDetail;
-  me: { userId: string; email: string | null };
+  me: { userId: string; email: string | null; role: PlatformRole };
   prepare: () => Promise<number | null>;
   onSent: () => void;
   /** Anything about what the test will contain, like changes that aren't saved. */
@@ -352,17 +352,19 @@ export function TestSendDialog({
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A Super Admin account is sent to the Admin Center whenever it opens the app, so a test never reaches one.
+  const reachable = (role: PlatformRole | null) => !opensAdminCenter(role);
   useEffect(() => {
     if (!open) return;
-    setChosen([me.userId]);
+    setChosen(reachable(me.role) ? [me.userId] : []);
     setError(null);
-  }, [open, me.userId]);
+  }, [open, me.userId, me.role]);
 
   const people: (TestAccount & { me?: boolean })[] = useMemo(() => {
-    const list: (TestAccount & { me?: boolean })[] = [{ userId: me.userId, email: me.email ?? "You", label: "You", role: null, me: true }];
+    const list: (TestAccount & { me?: boolean })[] = [{ userId: me.userId, email: me.email ?? "You", label: "You", role: me.role, me: true }];
     for (const t of campaign.testAccounts) if (t.userId !== me.userId) list.push(t);
     return list;
-  }, [campaign.testAccounts, me.userId, me.email]);
+  }, [campaign.testAccounts, me.userId, me.email, me.role]);
 
   // A test needs the content complete, as the server checks it; audience and dates don't matter to a test.
   const complete = parseDefinition((check ?? campaign).definition, { draft: false });
@@ -407,7 +409,7 @@ export function TestSendDialog({
         <p className="text-xs leading-relaxed text-paper/65">
           A test waits up to 24 hours for each account to open the app (signed in as that account, in a browser or the installed app). It
           isn&apos;t counted in the figures, answers to it aren&apos;t kept, and it doesn&apos;t need the campaign to be published. Super Admin
-          accounts get tests like anyone else, though they usually only open the Admin Center.
+          accounts can&apos;t receive one: opening the app takes them to the Admin Center.
         </p>
         {note && <p className="text-xs font-medium text-warning">{note}</p>}
         <fieldset className="space-y-2.5">
@@ -416,10 +418,14 @@ export function TestSendDialog({
             <Check
               key={p.userId}
               checked={chosen.includes(p.userId)}
-              disabled={!chosen.includes(p.userId) && chosen.length >= 10}
+              disabled={!reachable(p.role) || (!chosen.includes(p.userId) && chosen.length >= 10)}
               onChange={(on) => setChosen((c) => (on ? [...c, p.userId] : c.filter((x) => x !== p.userId)))}
               label={p.me ? `You (${p.email})` : p.email}
-              description={[p.label, p.role ? ROLE_LABEL[p.role] : null].filter(Boolean).join(" · ") || undefined}
+              description={
+                reachable(p.role)
+                  ? [p.me ? null : p.label, p.role ? ROLE_LABEL[p.role] : null].filter(Boolean).join(" · ") || undefined
+                  : "Super Admin: opening the app goes to the Admin Center, so a test can't appear."
+              }
             />
           ))}
           {!campaign.testAccounts.length && <p className="text-xs text-paper/55">No accounts on the test list yet. Add them on Popup Studio&apos;s Test accounts tab.</p>}
