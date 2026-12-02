@@ -3,9 +3,42 @@
 The dock at the bottom of every screen is a black capsule with two controls:
 **Home**, and **Log today**, the button that opens the radial command wheel
 above it. The wheel is one circle: a central button that opens Daily Capture,
-and four sectors between the arms of an X. The bottom sector opens Help &
-feedback. The top, right and left sectors are reserved for later and are
-empty.
+and four sectors between the arms of an X. The right sector opens **Focus
+Mode** and the bottom sector opens Help & feedback. The left sector is
+reserved for Project Echo (Phase 05) and the top for later; both are empty.
+
+## Focus Mode in the right sector (2 December 2026)
+
+The right sector holds **Focus** (accessible name "Focus Mode", the Timer
+icon). It's defined once in `lib/radial-actions.ts` (`FOCUS_ACTION`, needing
+the `focus` feature) and bound in `use-radial-actions.ts` to the Focus
+provider (`components/focus/focus-provider.tsx`), the same way Daily Capture
+and Help are bound. The wheel's geometry, motion, Liquid Glass, hit areas and
+the other sectors are unchanged: the sector is a button the size of its
+quarter, lit on hover and focus, lifted 2 px, with no tilt.
+
+| The wheel with Focus | A session going | Keyboard focus |
+| --- | --- | --- |
+| ![Focus in the right sector, hovered](focus/evidence/wheel-focus-hover-desktop.png) | ![The Focus sector with its session dot](focus/evidence/wheel-focus-active-desktop.png) | ![Focus reached with the Right arrow](focus/evidence/wheel-focus-keyboard-desktop.png) |
+
+- Choosing Focus closes the wheel (focus goes to the dock's button first) and
+  opens the Focus workspace. A session that is going opens as it is; nothing
+  starts a session but the workspace's Start button.
+- Closing the workspace only minimizes a running session; focus goes back to
+  the dock's button.
+- While a session is going, the sector shows a small still dot at its icon's
+  upper right (hollow when paused). It is never a count, so Help's unread
+  badge (at Help's icon's upper left, and on the Plus while closed) stays the
+  only number. The sector's name says it too: "Focus Mode: a session is
+  running".
+- The arrow keys reach it as they point: Right from the centre, Left back,
+  Down to Help. The top and left sectors stay drawing only: no element, no
+  focus.
+- Where Focus isn't offered (a production build until it's switched on, a
+  signed-in account on a Vercel Preview, an account without the `focus`
+  feature) the right sector is empty, as it was before.
+
+See `docs/focus/DOCK_INTEGRATION.md`.
 
 ## Log today (2 December 2026)
 
@@ -68,6 +101,7 @@ the wheel's motion are the same as they were.
 - **The centre** ("Log entry") opens the Daily Capture form, the same one
   as before, at today's date. **Alt+N** still opens Daily Capture directly,
   from anywhere.
+- **The right sector** ("Focus") opens Focus Mode, or the session that is going.
 - **The bottom sector** ("Help") opens the Help & feedback panel.
 - The wheel also closes on **Escape**, a **tap outside it** (which presses
   nothing underneath), **Home**, choosing an action, moving to **another
@@ -232,9 +266,9 @@ is drawn empty, like a reserved one.
 
 | Check | Result |
 | --- | --- |
-| `tests/radial-wheel.test.ts` | 12 tests: the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, bottom, three reserved), only available actions becoming controls, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
+| `tests/radial-wheel.test.ts` | 13 tests: the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, right for Focus, bottom, two reserved), only available actions becoming controls, Focus's sector, dot and keys, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
 | `tests/dock-today.test.ts` | 7 tests: Log today's words and names, today's three states, the ring's four arcs with their gaps on the wheel's X, the comet's mask, the invitation ending inside five seconds, the ring closing only when today is logged while the page is open (not on loading, another account or a new day), and the wheel's centre carrying the pen |
-| `npm run test:e2e:dock` | 18 browser scenarios against the local mock Supabase, signed in: the two-button dock; opening and closing (Close, ×, and back); rapid presses; the reserved sectors; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
+| `npm run test:e2e:dock` | 18 browser scenarios against the local mock Supabase, signed in: the two-button dock; opening and closing (Close, ×, and back); rapid presses; the two reserved sectors and Focus in the right one; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
 | `npm run test:e2e:theme` | The dock and the wheel compute the same under Crimson Liquid Glass as under Lavender. Log today's animations are read at their end in both, so the comparison doesn't depend on when it's taken |
 | `npm run test:e2e` (and `--phase-02`) | Daily Capture opened from the wheel, with focus back on the Plus |
 | `npm run test:e2e:admin -- --help-only` | Help & feedback on the wheel for signed-in students only, a message reaching the Feedback Center, and the team's answer on the Plus, then on Help |
