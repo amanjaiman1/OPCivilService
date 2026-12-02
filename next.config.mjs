@@ -1,4 +1,5 @@
 import { hostMatcher, resolveSite } from "./src/lib/seo/site-origin.mjs";
+import { buildEchoRuntime, resolveEchoMode } from "./scripts/echo-runtime.mjs";
 
 /* ── The canonical address ─────────────────────────────────────────
    Resolved once per build from the environment (src/lib/seo/
@@ -107,9 +108,39 @@ const focusMode =
   process.env.NEXT_PUBLIC_FOCUS_MODE ||
   (process.env.VERCEL_ENV === "production" ? "off" : process.env.VERCEL_ENV === "preview" ? "demo" : "on");
 
+/**
+ * Project Echo's rollout (src/components/echo/availability.ts), separate from
+ * Focus's: "demo" (the interactive demo only, on its in-memory sample) or
+ * "off". Set by the owner, or by deployment: off in production, the demo
+ * elsewhere (a Vercel Preview, local builds, the tests). Anything else the
+ * owner sets, a typo included, means off: it fails closed.
+ */
+const { mode: echoMode, warning: echoWarning } = resolveEchoMode(process.env.NEXT_PUBLIC_ECHO_MODE, site.deployment);
+if (echoWarning) console.warn(echoWarning);
+
+/**
+ * The speech runtime (scripts/echo-runtime.mjs): the app's Echo workers and
+ * onnxruntime-web's .wasm, in a content-hashed folder under public/. Built only
+ * when this build offers Echo, so a production build with Echo off ships none of it.
+ */
+const echoRuntime = echoMode === "demo" && process.env.ECHO_RUNTIME !== "skip" ? await buildEchoRuntime() : "";
+
+/**
+ * The Echo workers' own policies. A dedicated worker is governed by the policy
+ * its script arrives with, not the page's (CSP Level 3), so each gets only what
+ * it needs and the pages' policy above stays as it is:
+ *   transcription  compile WebAssembly ('wasm-unsafe-eval') and read its .wasm from this origin; no network
+ *   download       reach the model host, and nothing else
+ */
+const ECHO_WORKER_CSP = {
+  transcribe: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; base-uri 'none'",
+  install: "default-src 'none'; connect-src https://huggingface.co https://*.hf.co; base-uri 'none'",
+};
+const IMMUTABLE = { key: "Cache-Control", value: "public, max-age=31536000, immutable" };
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode },
+  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime },
   images: {
     // Use the patched image stack and keep WebP as the only generated format.
     formats: ["image/webp"],
@@ -178,7 +209,10 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+            // The microphone for this site's own pages only where Echo is offered (its
+            // workspace asks for it on a press of Record, and the browser asks the person);
+            // never for a frame from anywhere else.
+            value: `camera=(), microphone=(${echoMode === "demo" ? "self" : ""}), geolocation=(), payment=(), usb=(), browsing-topics=()`,
           },
         ],
       },
@@ -224,6 +258,16 @@ const nextConfig = {
           },
         ],
       },
+      // Project Echo's speech runtime. After the site-wide rule, so each worker's
+      // policy replaces the page policy on its own script, and only there.
+      ...(echoRuntime
+        ? [
+            { source: "/echo-runtime/:id/:file*", headers: [IMMUTABLE, { key: "Cross-Origin-Resource-Policy", value: "same-origin" }] },
+            { source: "/echo-runtime/:id/transcribe-wasm.js", headers: [{ key: "Content-Security-Policy", value: ECHO_WORKER_CSP.transcribe }] },
+            { source: "/echo-runtime/:id/transcribe-webgpu.js", headers: [{ key: "Content-Security-Policy", value: ECHO_WORKER_CSP.transcribe }] },
+            { source: "/echo-runtime/:id/install.js", headers: [{ key: "Content-Security-Policy", value: ECHO_WORKER_CSP.install }] },
+          ]
+        : []),
     ];
   },
 };

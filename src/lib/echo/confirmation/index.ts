@@ -1,7 +1,7 @@
 import { ECHO_LIMITS } from "../config";
 import { formatValue } from "../format";
 import { fieldById } from "../registry";
-import type { ActionProposal, ActionType, ClarificationOption, EchoResult, ModuleId, NoticeCode, ProposalState, ReasonCode, RecordField, WarningCode } from "../types";
+import type { ActionProposal, ActionType, ClarificationOption, DownstreamCode, EchoResult, EntityRole, ModuleId, NoticeCode, ProposalState, ReasonCode, RecordField, RecordOperation, WarningCode } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the confirmation contract (echo.confirmation/1)
@@ -182,6 +182,35 @@ export const NOTICE_TEXT: Readonly<Record<NoticeCode, string>> = {
   goal_figure_measured: "This goal's figure is measured from your records; its target and deadline can change.",
 };
 
+/** What else in DoOrDie follows a change, in the person's words (the registry's `downstream`). */
+export const DOWNSTREAM_TEXT: Readonly<Record<DownstreamCode, string>> = {
+  syllabus_credit: "Subject Progress credits the topic.",
+  revision_scheduled: "The topic joins your revision queue.",
+  revision_advanced: "The revision queue moves the topic on.",
+  habit_evidence: "Habits that read this record update themselves.",
+  goal_measure: "Goals measured from it recalculate.",
+  performance_review_figures: "Your Performance Review figures include it.",
+  coach_evidence: "Study Coach reads it.",
+  journal_sleep_mirrored: "The journal's sleep times follow.",
+  sleep_hours_derived: "Hours asleep are worked out from the times.",
+  accomplished_day: "The day can count as accomplished.",
+  weekly_target_journal_link: "The weekly target links to the journal day.",
+  book_status: "The book's status follows its page.",
+  goal_current_figure: "The goal's current figure changes.",
+};
+
+/** How a change is made, in the person's words. */
+export const OPERATION_TEXT: Readonly<Record<RecordOperation, string>> = {
+  create: "New",
+  increment: "Add",
+  replace: "Replace",
+  append: "Add to",
+  complete: "Complete",
+  check: "Mark",
+  correct: "Correct",
+  noop: "No change",
+};
+
 const MODULE_LABEL: Record<ModuleId, string> = {
   journal: "Daily Journal",
   subjects: "Subject Progress",
@@ -228,6 +257,15 @@ export interface ConfirmationItem {
   dependsOn: string[];
   approvable: boolean;
   sensitive: boolean;
+  /** How the record changes: "Add" 2 h to what's there, "Replace" it, "New"… */
+  operation: RecordOperation;
+  operationText: string;
+  /** The amount added or taken away, for an increment or a replacement of a number. */
+  delta: string | null;
+  /** The records it names, by the names the Entity Agent matched in this account. */
+  records: { role: EntityRole; id: string; label: string }[];
+  /** What else in the app follows from it. */
+  downstream: { code: DownstreamCode; text: string }[];
 }
 
 export interface ConfirmationContract {
@@ -253,10 +291,16 @@ export interface ConfirmationContract {
 
 const STATES: ProposalState[] = ["valid", "invalid", "ambiguous", "needs_info", "conflicting", "duplicate", "noop"];
 
-function item(p: ActionProposal): ConfirmationItem {
+function item(p: ActionProposal, labels: ReadonlyMap<string, string>): ConfirmationItem {
   const f = fieldById(p.fieldId);
   const record = (v: ActionProposal["proposed"]) => (v?.kind === "record" ? v.fields : []);
+  const downstream = [...new Set<DownstreamCode>([...(f?.downstream ?? []), ...p.downstream.map((d) => d.effect)])];
   return {
+    operation: p.operation,
+    operationText: OPERATION_TEXT[p.operation] ?? p.operation,
+    delta: p.delta && (p.operation === "increment" || p.operation === "replace") ? formatValue(p.delta) : null,
+    records: p.evidence.entities.map((e) => ({ role: e.role, id: e.id, label: labels.get(e.id) ?? e.id })),
+    downstream: p.state === "valid" ? downstream.map((code) => ({ code, text: DOWNSTREAM_TEXT[code] })) : [],
     proposalId: p.proposalId,
     changeKey: p.changeKey,
     module: p.module,
@@ -280,7 +324,10 @@ function item(p: ActionProposal): ConfirmationItem {
 
 /** The confirmation for a result: what a screen shows before the person says yes. */
 export function buildConfirmation(result: EchoResult): ConfirmationContract {
-  const items = result.proposals.map(item);
+  // Each record's name as the Entity Agent matched it in this account's records.
+  const labels = new Map<string, string>();
+  for (const c of result.clauses) for (const e of c.entities) for (const cand of [e.selected, ...e.candidates]) if (cand) labels.set(cand.id, cand.label);
+  const items = result.proposals.map((p) => item(p, labels));
   const groups = new Map<ModuleId, string[]>();
   for (const i of items) groups.set(i.module, [...(groups.get(i.module) ?? []), i.proposalId]);
   const counts = Object.fromEntries(STATES.map((s) => [s, items.filter((i) => i.state === s).length])) as Record<ProposalState, number>;

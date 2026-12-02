@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   BarChart3,
   BookLock,
   BookOpen,
@@ -103,6 +104,19 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     minutes: 2,
     cta: { kind: "close", label: "Start focusing" },
     related: ["daily-capture", "journal"],
+  },
+  {
+    id: "echo",
+    version: 1,
+    title: "Echo",
+    purpose: "Say or type what you did, check what it would change in your records, and save it with one press.",
+    icon: AudioLines,
+    feature: "echo",
+    routes: [],
+    forms: [],
+    minutes: 2,
+    cta: { kind: "close", label: "Try it myself" },
+    related: ["daily-capture", "journal", "life"],
   },
   {
     id: "journal",

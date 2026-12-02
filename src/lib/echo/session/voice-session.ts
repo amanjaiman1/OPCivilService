@@ -1,4 +1,4 @@
-import type { AccountScope, EchoPermissions, EchoReference, EchoRequest, EchoResult } from "../types";
+import type { AccountScope, Clarification, EchoPermissions, EchoReference, EchoRequest, EchoResult } from "../types";
 import type { EchoSnapshot } from "../context";
 import type { ProposeOptions } from "../orchestrator";
 import type { EchoApproval } from "../actions/protocol";
@@ -42,6 +42,9 @@ import { applyCorrections, type CorrectionEdit } from "./corrections";
    ════════════════════════════════════════════════════════════════ */
 
 export type VoiceState = "idle" | "recording" | "paused" | "transcribing" | "review" | "proposing" | "proposed" | "executing" | "done" | "error";
+
+/** What a recording made while a draft waits does to it (see VoiceSession.start). */
+export type FollowUp = "auto" | "append" | "fresh";
 
 /** The microphone, as the session sees it (browser/capture.ts in a page, a fake in tests). */
 export interface AudioCapturePort {
@@ -111,6 +114,8 @@ export interface Utterance {
   timings: RecognitionTimings[];
   /** Typed instead of spoken: no audio, no recogniser. */
   typed: boolean;
+  /** The person's answers to Echo's questions on this revision; an edit clears them. */
+  clarifications: Clarification[];
   result: EchoResult | null;
   resultRevision: number | null;
   /** Something from this utterance was applied: the transcript is locked. */
@@ -127,7 +132,14 @@ export interface VoiceView {
   /** Why a recording stopped other than by the person (max_duration, device_disconnected). */
   notice: SpeechErrorCode | null;
   partial: string;
-  level: { rmsDb: number; speaking: boolean };
+  /**
+   * The last block of audio as measured: its loudness, its peak, whether any of it
+   * clipped, and whether voice activity counts it as speech. All zero-ish when nothing
+   * is being recorded.
+   */
+  level: { rmsDb: number; peakDb: number; clipped: boolean; speaking: boolean };
+  /** The browser is being asked for the microphone (start or resume), and hasn't answered. */
+  requestingMicrophone: boolean;
   recordedMs: number;
   speechMs: number;
   utterance: Utterance | null;
@@ -135,6 +147,11 @@ export interface VoiceView {
   holdingAudio: boolean;
   /** The microphone is on. */
   microphoneOn: boolean;
+  /**
+   * While a recording follows a draft (it may repair it or add to it), that draft's
+   * words, so a screen can keep showing them; null otherwise.
+   */
+  following: string | null;
 }
 
 export interface Clock {
@@ -159,6 +176,15 @@ export interface VoiceSessionDeps {
 
 const comparable = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 
+/** `more` after `text`, as the next sentence: "…of Polity." + "Also drank water" → "…of Polity. Also drank water". */
+function joinSentences(text: string, more: string): string {
+  const a = text.trim();
+  const b = more.trim();
+  if (!a) return b;
+  if (!b) return a;
+  return /[.!?।]$/.test(a) ? `${a} ${b}` : `${a}. ${b}`;
+}
+
 let sessions = 0;
 
 export class VoiceSession {
@@ -179,11 +205,14 @@ export class VoiceSession {
   private partial = "";
   private partialInFlight = false;
   private lastPartialAt = 0;
-  private level = { rmsDb: -120, speaking: false };
+  private level = { rmsDb: -120, peakDb: -120, clipped: false, speaking: false };
   private micOn = false;
+  private requesting = false;
   private utterance: Utterance | null = null;
   /** The unapplied utterance before this recording: "actually fifteen, not fifty" repairs it. */
   private draft: Utterance | null = null;
+  /** What this recording does to the draft when it isn't a repair: start afresh, or add to it. */
+  private followUp: FollowUp = "auto";
   private readonly applied: Utterance[] = [];
   private proposeAbort: AbortController | null = null;
   private disposed = false;
@@ -212,11 +241,15 @@ export class VoiceSession {
       notice: this.notice,
       partial: this.partial,
       level: { ...this.level },
+      requestingMicrophone: this.requesting,
       recordedMs: samplesToMs(this.length),
       speechMs: this.vad ? this.vad.regions.reduce((a, r) => a + samplesToMs(r.end - r.start), 0) : 0,
-      utterance: this.utterance ? { ...this.utterance, segments: [...this.utterance.segments], timings: [...this.utterance.timings], repairs: [...this.utterance.repairs] } : null,
+      utterance: this.utterance
+        ? { ...this.utterance, segments: [...this.utterance.segments], timings: [...this.utterance.timings], repairs: [...this.utterance.repairs], clarifications: [...this.utterance.clarifications] }
+        : null,
       holdingAudio: this.buffer !== null,
       microphoneOn: this.micOn,
+      following: this.draft && ["recording", "paused", "transcribing"].includes(this.stateValue) ? this.draft.transcript : null,
     };
   }
 
@@ -239,6 +272,9 @@ export class VoiceSession {
   private releaseMic() {
     if (this.micOn) this.deps.capture.stop();
     this.micOn = false;
+    this.requesting = false;
+    // Nothing is being heard: the meter rests.
+    this.level = { rmsDb: -120, peakDb: -120, clipped: false, speaking: false };
   }
 
   private dropAudio() {
@@ -255,8 +291,15 @@ export class VoiceSession {
 
   /* ── recording ───────────────────────────────────────────── */
 
-  /** Starts a new recording. Call it from a click or key press: that is when the browser asks for the microphone. */
-  async start(): Promise<void> {
+  /**
+   * Starts a new recording. Call it from a click or key press: that is when the browser asks for the microphone.
+   *
+   * With a transcript still waiting to be applied, `followUp` says what the new recording is:
+   *   auto    a spoken repair of the draft if it is one ("actually fifteen, not fifty"), else a new utterance
+   *   append  a repair if it is one, else more for the same draft (it's added to the end)
+   *   fresh   a new utterance; the draft is left out of it entirely
+   */
+  async start(options: { followUp?: FollowUp } = {}): Promise<void> {
     if (this.disposed) throw new SpeechError("cancelled", "This session has ended.");
     if (["recording", "paused", "transcribing", "proposing", "executing"].includes(this.stateValue)) return;
     const scope = this.deps.scope();
@@ -265,10 +308,12 @@ export class VoiceSession {
     this.error = null;
     this.notice = null;
     this.partial = "";
+    this.followUp = options.followUp ?? "auto";
     this.recordingId = `${this.sessionId}-r${++this.counter}`;
     // A transcript still waiting to be applied is the draft a spoken repair can change.
     const draft = this.utterance;
-    this.draft = draft && !draft.applied && draft.transcript.trim() && ["review", "proposed"].includes(this.stateValue) && this.sameScope(draft.scope) ? draft : null;
+    this.draft =
+      this.followUp !== "fresh" && draft && !draft.applied && draft.transcript.trim() && ["review", "proposed"].includes(this.stateValue) && this.sameScope(draft.scope) ? draft : null;
     this.utterance = this.newUtterance(scope, false);
     this.buffer = new Float32Array(Math.ceil((this.settings.maxRecordingMs / 1000) * TARGET_SAMPLE_RATE));
     this.length = 0;
@@ -294,6 +339,7 @@ export class VoiceSession {
       segments: [],
       timings: [],
       typed,
+      clarifications: [],
       result: null,
       resultRevision: null,
       applied: false,
@@ -323,6 +369,8 @@ export class VoiceSession {
     const recording = this.recordingId;
     try {
       this.micOn = true;
+      this.requesting = true;
+      this.emit();
       await this.deps.capture.start({
         onAudio: (chunk, rate) => {
           if (this.recordingId === recording) this.onAudio(chunk, rate);
@@ -331,10 +379,18 @@ export class VoiceSession {
           if (this.recordingId === recording) this.onCaptureEnded(code);
         },
       });
+      if (this.recordingId === recording) {
+        this.requesting = false;
+        this.emit();
+      }
     } catch (e) {
       this.micOn = false;
+      this.requesting = false;
       if (this.recordingId !== recording) return;
-      this.utterance = null;
+      // A draft this recording would have added to is still there.
+      const draft = this.draft && this.sameScope(this.draft.scope) ? this.draft : null;
+      this.draft = null;
+      this.utterance = draft;
       this.fail(e instanceof SpeechError ? e.code : "capture_failed");
     }
   }
@@ -351,8 +407,10 @@ export class VoiceSession {
     this.buffer.set(at16k.subarray(0, take), this.length);
     this.length += take;
     this.vad.push(at16k.subarray(0, take));
+    // Measured before the high-pass and resampling, as it arrived: that is where clipping shows.
+    const raw = levels(chunk);
     const l = levels(at16k);
-    this.level = { rmsDb: l.rmsDb, speaking: this.vad.speaking };
+    this.level = { rmsDb: l.rmsDb, peakDb: raw.peakDb, clipped: raw.clipped > 0.001, speaking: this.vad.speaking };
     if (take < at16k.length || this.length >= this.buffer.length) {
       this.notice = "max_duration";
       void this.stop();
@@ -443,6 +501,7 @@ export class VoiceSession {
     this.set("transcribing");
     if (vad.silenceOnly) {
       this.dropAudio();
+      this.restoreDraftAfterNothing();
       this.error = "no_speech";
       this.set("review");
       return;
@@ -494,6 +553,7 @@ export class VoiceSession {
     u.heard = heard;
     this.partial = "";
     if (!heard) {
+      this.restoreDraftAfterNothing();
       this.error = "no_speech";
       this.set("review");
       return;
@@ -503,18 +563,24 @@ export class VoiceSession {
     this.draft = null;
     if (draft && this.sameScope(draft.scope)) {
       const onDraft = applyCorrections(draft.transcript, heard, reference);
-      if (onDraft.kind !== "none") {
-        // A repair of what was said before ("actually fifteen, not fifty"): that draft
-        // changes, its proposals no longer count, and no new utterance starts.
+      const append = onDraft.kind === "none" && this.followUp === "append";
+      if (onDraft.kind !== "none" || append) {
+        // A repair of what was said before ("actually fifteen, not fifty"), or more of it:
+        // that draft changes, its proposals and answers no longer count, and no new
+        // utterance starts.
         draft.heard = `${draft.heard} ${heard}`.trim();
         draft.segments = [...draft.segments, ...segments];
         draft.timings = [...draft.timings, ...timings];
-        if (onDraft.kind === "applied") {
+        if (append) {
+          draft.transcript = joinSentences(draft.transcript, heard);
+          draft.question = null;
+        } else if (onDraft.kind === "applied") {
           draft.transcript = onDraft.text;
           draft.repairs = [...draft.repairs, ...onDraft.edits];
           draft.question = null;
-        } else draft.question = { candidates: onDraft.candidates, repair: onDraft.repair, draft: draft.transcript, said: heard };
+        } else if (onDraft.kind === "ask") draft.question = { candidates: onDraft.candidates, repair: onDraft.repair, draft: draft.transcript, said: heard };
         draft.revision++;
+        draft.clarifications = [];
         draft.result = null;
         draft.resultRevision = null;
         draft.repeatOf = this.repeatOf(draft);
@@ -530,6 +596,13 @@ export class VoiceSession {
     u.question = repaired.kind === "ask" ? { candidates: repaired.candidates, repair: repaired.repair, draft: "", said: heard } : null;
     u.repeatOf = this.repeatOf(u);
     this.set("review");
+  }
+
+  /** A recording that held nothing usable leaves the draft before it as it was, on screen. */
+  private restoreDraftAfterNothing() {
+    const draft = this.draft && this.sameScope(this.draft.scope) ? this.draft : null;
+    this.draft = null;
+    if (draft) this.utterance = draft;
   }
 
   /** Stops everything for this recording and forgets it. A draft it would have repaired comes back as it was. */
@@ -566,6 +639,8 @@ export class VoiceSession {
     u.transcript = text;
     u.edited = true;
     u.revision++;
+    // Answers given about the old words don't carry over to new ones.
+    u.clarifications = [];
     u.result = null;
     u.resultRevision = null;
     u.question = null;
@@ -587,6 +662,7 @@ export class VoiceSession {
     u.repairs = [...u.repairs, ...repaired.edits];
     u.question = null;
     u.revision++;
+    u.clarifications = [];
     u.result = null;
     u.resultRevision = null;
     u.repeatOf = this.repeatOf(u);
@@ -614,13 +690,27 @@ export class VoiceSession {
 
   /* ── proposing, approving, executing ─────────────────────── */
 
-  async propose(): Promise<EchoResult | null> {
+  /**
+   * Proposes the transcript as it stands. `clarifications`, when given, are the
+   * person's answers to Echo's questions about this same revision: they replace
+   * the earlier ones, and the proposals are worked out again with the same
+   * request id, so an answer can never make a change apply twice. Every earlier
+   * proposal (and anything approved from it) stops counting the moment this
+   * starts.
+   */
+  async propose(clarifications?: Clarification[], options: { retry?: boolean } = {}): Promise<EchoResult | null> {
     const u = this.utterance;
-    if (!u || u.applied || !["review", "proposed"].includes(this.stateValue) || !u.transcript.trim()) return null;
+    // A retry after a partial save proposes the same, locked words again: the receipts of what
+    // was applied make those changes "already applied", so only what failed can apply now.
+    const states = options.retry ? ["review", "proposed", "done"] : ["review", "proposed"];
+    if (!u || (u.applied && !options.retry) || !states.includes(this.stateValue) || !u.transcript.trim()) return null;
     if (!this.sameScope(u.scope)) {
       this.onAccountChanged();
       return null;
     }
+    if (clarifications) u.clarifications = [...clarifications];
+    u.result = null;
+    u.resultRevision = null;
     const revision = u.revision;
     const request: EchoRequest = {
       requestId: u.requestId,
@@ -629,6 +719,7 @@ export class VoiceSession {
       source: u.typed ? { kind: "typed", providerId: "keyboard" } : speechInputSource(this.settings.providerId, u.segments),
       reference: this.deps.reference(),
       permissions: this.deps.permissions(),
+      ...(u.clarifications.length ? { clarifications: [...u.clarifications] } : {}),
     };
     const abort = new AbortController();
     this.proposeAbort?.abort();

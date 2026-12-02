@@ -2,18 +2,21 @@
 
 import { useMemo } from "react";
 import { useCapture } from "@/components/capture/capture-provider";
+import { useEcho } from "@/components/echo/echo-provider";
 import { focusButtonLabel, useFocus } from "@/components/focus/focus-provider";
 import { useFeatureAccess } from "@/components/features/feature-access";
 import { helpButtonLabel, useHelpFeedback } from "@/components/help/help-feedback";
 import { canAccessFeature } from "@/lib/features";
-import { placeActions, type PlacedRadialAction } from "@/lib/radial-actions";
+import { ECHO_ACTION, placeActions, type PlacedRadialAction } from "@/lib/radial-actions";
 
 /**
  * The command wheel's actions, bound to the app (lib/radial-actions.ts holds
  * what they are). Each reuses what already does the job: Daily Capture
  * through `useCapture()`, Focus Mode through `useFocus()` (it reopens the
- * session that's going, never starts one), Help & feedback through
- * `useHelpFeedback()`, whose unread answers are the one count the wheel shows.
+ * session that's going, never starts one), Project Echo through `useEcho()`
+ * (it opens the workspace and nothing more: no microphone, no download),
+ * Help & feedback through `useHelpFeedback()`, whose unread answers are the
+ * one count the wheel shows.
  */
 export function useRadialActions(): PlacedRadialAction[] {
   const capture = useCapture();
@@ -23,6 +26,7 @@ export function useRadialActions(): PlacedRadialAction[] {
   const unseen = help?.unseen ?? 0;
   const openHelp = help?.open;
   const { available: focusAvailable, open: openFocus, prepare: prepareFocus, status: focusStatus } = useFocus();
+  const { available: echoAvailable, open: openEcho, prepare: prepareEcho } = useEcho();
 
   return useMemo(
     () =>
@@ -37,6 +41,8 @@ export function useRadialActions(): PlacedRadialAction[] {
             indicator: focusStatus === null ? null : focusStatus === "running" || focusStatus === "break" ? "on" : "paused",
             testId: "wheel-focus",
           },
+          // Echo records nothing in the background (closing it stops the microphone), so it has no "going" dot.
+          echo: { available: echoAvailable, run: () => openEcho(), prepare: prepareEcho, ariaLabel: ECHO_ACTION.ariaLabel, testId: "wheel-echo" },
           help: {
             // Null where Help & feedback isn't offered: signed out, the demo, a build without accounts.
             available: Boolean(openHelp),
@@ -48,6 +54,6 @@ export function useRadialActions(): PlacedRadialAction[] {
         },
         (feature) => canAccessFeature(access, feature),
       ),
-    [captureAvailable, openCapture, prepareCapture, focusAvailable, openFocus, prepareFocus, focusStatus, openHelp, unseen, access],
+    [captureAvailable, openCapture, prepareCapture, focusAvailable, openFocus, prepareFocus, focusStatus, echoAvailable, openEcho, prepareEcho, openHelp, unseen, access],
   );
 }

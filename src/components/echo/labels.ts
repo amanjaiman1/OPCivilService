@@ -1,0 +1,166 @@
+import type { ActionReport, ExecutionReport } from "@/lib/echo/orchestrator";
+import { REASON_TEXT } from "@/lib/echo/confirmation";
+import type { SpeechErrorCode } from "@/lib/echo/speech/contracts";
+import type { ModuleId, ProposalState, ReasonCode } from "@/lib/echo/types";
+
+/* ════════════════════════════════════════════════════════════════
+   PROJECT ECHO — what the workspace calls things
+   Pure, so the words can be tested apart from the screen. The rule
+   for outcomes is the honest one: a change is described only as far
+   as Echo's own verification went. On this device and read back is
+   not "synced"; synced is not "verified in your account"; and the
+   demo, which has no cloud, never claims one.
+   ════════════════════════════════════════════════════════════════ */
+
+export const STATE_WORDS: Record<ProposalState, { label: string; tone: "ready" | "attention" | "blocked" | "quiet" }> = {
+  valid: { label: "Ready", tone: "ready" },
+  needs_info: { label: "Needs a detail", tone: "attention" },
+  ambiguous: { label: "Which one?", tone: "attention" },
+  conflicting: { label: "Conflicting", tone: "attention" },
+  invalid: { label: "Can't record", tone: "blocked" },
+  duplicate: { label: "Said twice", tone: "quiet" },
+  noop: { label: "Already recorded", tone: "quiet" },
+};
+
+/** Where each module's records can be looked at afterwards. */
+export const MODULE_ROUTE: Partial<Record<ModuleId, string>> = {
+  journal: "/journal",
+  subjects: "/subjects",
+  revision: "/revision",
+  roadmap: "/roadmap",
+  goals: "/goals",
+  habits: "/habits",
+  life: "/wellbeing",
+  mocks: "/mocks",
+  mistakes: "/mistakes",
+  currentAffairs: "/current-affairs",
+  library: "/books",
+  diary: "/diary",
+  reviews: "/performance-review",
+  knowledgeGraph: "/knowledge-graph",
+};
+
+export type OutcomeTone = "done" | "pending" | "problem" | "quiet";
+
+export interface Outcome {
+  label: string;
+  tone: OutcomeTone;
+  detail: string | null;
+}
+
+/**
+ * One action's outcome in words. `demo`: the account has no cloud, so a change
+ * read back on this device is "Recorded in demo", never "saved" anywhere else.
+ */
+export function outcomeOf(a: Pick<ActionReport, "state" | "reasons" | "local" | "remote">, demo: boolean): Outcome {
+  const reason = a.reasons.find((r) => r !== "cloud_not_confirmed") as ReasonCode | undefined;
+  const why = reason ? REASON_TEXT[reason] ?? reason : null;
+  switch (a.state) {
+    case "content_verified":
+      return { label: "Verified in your account", tone: "done", detail: "Saved, synced, and read back from the cloud as approved." };
+    case "cloud_synchronized":
+      return { label: "Synced", tone: "pending", detail: "The cloud took it; its copy hasn't been read back yet." };
+    case "pending_sync":
+      return { label: "Waiting to sync", tone: "pending", detail: "Saved on this device; the cloud hasn't confirmed it yet." };
+    case "applied_locally":
+      if (a.remote === "not_confirmed") return { label: "Waiting to sync", tone: "pending", detail: "Saved on this device; the cloud hasn't confirmed it yet." };
+      if (demo) return { label: "Recorded in demo", tone: "done", detail: a.local === "verified" ? "Read back from the demo's records as approved. Nothing leaves this tab." : "Recorded in the demo's records." };
+      return { label: "Saved on this device", tone: "pending", detail: a.local === "verified" ? "Read back as approved. Not confirmed by the cloud." : null };
+    case "already_applied":
+      return { label: "Already recorded", tone: "quiet", detail: "This exact change was applied before; it wasn't applied again." };
+    case "conflicted":
+      return { label: "Conflict", tone: "problem", detail: why ?? "Another change reached this record at the same time. Have a look at it." };
+    case "verification_failed":
+      return { label: "Didn't read back as approved", tone: "problem", detail: why ?? "The record doesn't hold what was approved." };
+    case "refused":
+      return { label: "Not applied", tone: "problem", detail: why };
+    case "failed":
+      return { label: "Failed", tone: "problem", detail: why };
+    case "cancelled":
+      return { label: "Cancelled", tone: "quiet", detail: null };
+    default:
+      return { label: "Not applied", tone: "problem", detail: why };
+  }
+}
+
+/** The save as a whole, in one line. */
+export function saveHeadline(report: ExecutionReport, demo: boolean): { title: string; tone: OutcomeTone } {
+  const outcomes = report.actions.map((a) => outcomeOf(a, demo));
+  const done = outcomes.filter((o) => o.tone === "done").length;
+  const pending = outcomes.filter((o) => o.tone === "pending").length;
+  const problems = outcomes.filter((o) => o.tone === "problem").length;
+  const n = report.actions.length;
+  if (report.status === "nothing_to_do") return { title: "Already recorded: nothing changed", tone: "quiet" };
+  if (problems && !done && !pending) return { title: `Nothing was saved (${problems} of ${n} refused or failed)`, tone: "problem" };
+  if (problems) return { title: `Partly saved: ${done + pending} of ${n} changes`, tone: "problem" };
+  if (pending) return { title: `${n} change${n === 1 ? "" : "s"} saved, ${pending === n ? "waiting to sync" : `${pending} waiting to sync`}`, tone: "pending" };
+  return { title: demo ? `${n} change${n === 1 ? "" : "s"} recorded in the demo` : `${n} change${n === 1 ? "" : "s"} verified in your account`, tone: "done" };
+}
+
+/** What went wrong with the microphone or recognition, and what to do. Exhaustive: a new code fails the build until it has words. */
+export const SPEECH_TEXT: Readonly<Record<SpeechErrorCode, string>> = {
+  insecure_context: "The browser only opens the microphone on a secure page (https or localhost).",
+  capture_unsupported: "This browser can't record audio. Type instead.",
+  permission_denied: "The microphone wasn't allowed. Allow it for this site in the browser's settings (the icon beside the address), or type instead.",
+  no_microphone: "No microphone was found. Connect one, or type instead.",
+  device_in_use: "Another app is using the microphone. Close it, then try again.",
+  device_disconnected: "The microphone was disconnected. What was said before it went is kept.",
+  capture_failed: "The microphone didn't start. Try again, or type instead.",
+  max_duration: "Recording stopped at two minutes, the longest Echo takes at once. What was said is kept.",
+  model_not_installed: "The speech model isn't in this browser yet.",
+  model_corrupt: "A stored model file was damaged and has been removed. Download it again.",
+  model_load_failed: "The speech model didn't start on this device.",
+  webgpu_failed: "The graphics processor couldn't run the model.",
+  gpu_device_lost: "The graphics processor stopped responding.",
+  out_of_memory: "This device ran out of memory recognising speech.",
+  worker_crashed: "Recognition stopped unexpectedly. Nothing was changed. Try again.",
+  worker_unavailable: "Recognition couldn't start in this browser.",
+  recognition_failed: "The recording couldn't be transcribed. Nothing was changed. Try again, or type instead.",
+  recognition_timeout: "Transcribing took too long on this device. Try a shorter recording, or type instead.",
+  no_speech: "No speech was heard. Try again a little closer to the microphone.",
+  cancelled: "Cancelled. Nothing was kept.",
+  stale_result: "That transcript belonged to an earlier recording, so it was set aside.",
+  account_changed: "The account changed, so the recording was dropped.",
+};
+
+/** Why an approval was refused before anything ran, for the codes that aren't Echo reasons. */
+const APPROVAL_TEXT: Readonly<Record<string, string>> = {
+  stale_proposals: "The transcript changed after these were prepared. Read it again before saving.",
+  repeat_not_confirmed: "You recorded these same words a few minutes ago. Say whether it's a separate change first.",
+  nothing_proposed: "There's nothing prepared to save.",
+  approval_requires_gesture: "Saving needs a press of the Save button.",
+};
+
+/** A refusal in words: Echo's own reasons, then the session's. */
+export function refusalText(code: string): string {
+  return (REASON_TEXT as Record<string, string>)[code] ?? APPROVAL_TEXT[code] ?? "It wasn't saved.";
+}
+
+/** A day as the person would say it, against the request's own today: "Today", "Yesterday", "Mon, 30 Nov". */
+export function dayLabel(date: string | null, today: string): string | null {
+  if (!date) return null;
+  if (date === today) return "Today";
+  const t = Date.parse(`${today}T12:00:00Z`);
+  const d = Date.parse(`${date}T12:00:00Z`);
+  if (!Number.isFinite(t) || !Number.isFinite(d)) return date;
+  const days = Math.round((t - d) / 86_400_000);
+  if (days === 1) return "Yesterday";
+  if (days === -1) return "Tomorrow";
+  return new Date(d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** A byte count for people: "79.4 MB". */
+export function megabytes(bytes: number): string {
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
+/** Storage for people: "10.7 GB" from a gigabyte up, else as megabytes. */
+export function storageSize(bytes: number): string {
+  return bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} GB` : megabytes(bytes);
+}
+
+/** A recording's length: "0:07". */
+export function duration(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}

@@ -22,6 +22,14 @@ export interface FieldContract {
 }
 
 export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
+  echo: [
+    { label: "How to tell Echo", source: "src/components/echo/echo-workspace.tsx" },
+    { label: "What you did", source: "src/components/echo/echo-entry.tsx" },
+    { label: "Read it", source: "src/components/echo/echo-entry.tsx" },
+    { label: "What Echo would change", source: "src/components/echo/echo-review.tsx" },
+    { label: "Allow health readings", source: "src/components/echo/echo-review.tsx" },
+    { label: "Recorded in demo", source: "src/components/echo/labels.ts" },
+  ],
   focus: [
     { label: "Session mode", source: "src/components/focus/focus-session.tsx" },
     { label: "Start focusing", source: "src/components/focus/focus-session.tsx" },

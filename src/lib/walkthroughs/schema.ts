@@ -677,9 +677,39 @@ const FOCUS: ReplicaSchema = {
   ],
 };
 
+/** Project Echo (components/echo): a day put in words, read back as changes record by record, and saved with one press. */
+const ECHO: ReplicaSchema = {
+  title: "Echo",
+  subtitle: "Say or type what you did. Nothing is saved until you press Save.",
+  save: { demo: "echo.save", label: "Save 2 changes" },
+  body: [
+    {
+      id: "entry",
+      heading: "How to tell Echo",
+      variant: "section",
+      fields: [
+        { demo: "echo.mode", kind: "segmented", label: "How to tell Echo", options: [{ value: "voice", label: "Speak" }, { value: "typed", label: "Type" }] },
+        { demo: "echo.text", kind: "textarea", label: "What you did", placeholder: "Type what you did, as you'd say it" },
+        { demo: "echo.read", kind: "segmented", label: "Then", options: [{ value: "idle", label: "Not read yet" }, { value: "read", label: "Read it" }] },
+      ],
+    },
+    {
+      id: "review",
+      heading: "What Echo would change",
+      variant: "well",
+      fields: [
+        { demo: "echo.study", kind: "readout", label: "Daily Journal · Study time · Polity", format: "text" },
+        { demo: "echo.water", kind: "readout", label: "My Health · Water", format: "text" },
+        { demo: "echo.health", kind: "toggle", label: "Allow health readings" },
+      ],
+    },
+  ],
+};
+
 export const REPLICAS: Record<WalkthroughId, ReplicaSchema> = {
   "daily-capture": DAILY_CAPTURE,
   focus: FOCUS,
+  echo: ECHO,
   journal: JOURNAL,
   goals: GOALS,
   habits: HABITS,

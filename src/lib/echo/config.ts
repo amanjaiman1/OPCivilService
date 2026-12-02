@@ -1,17 +1,21 @@
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — switches and limits
-   Phase 01 builds the interpretation engine and its safety boundaries
-   only. Echo is off for every account, and nothing it proposes can be
-   executed against a real account: the Distribution Agent accepts only
-   synthetic accounts (`SYNTHETIC_ACCOUNT_PREFIX`) while
-   `productionExecution` is false. Both are literal types, so a code
-   path that would need them on can't be written by accident.
+   Nothing Echo proposes can be executed against a real account: the
+   Distribution Agent accepts only synthetic accounts
+   (`SYNTHETIC_ACCOUNT_PREFIX`) while `productionExecution` is false.
+   Both switches are literal types, so a code path that would need them
+   on can't be written by accident.
+
+   Phase 05 puts the workspace in the app for the interactive demo only
+   (components/echo, NEXT_PUBLIC_ECHO_MODE=demo): its host turns Echo on
+   for the demo's synthetic account and nothing else. Every other host,
+   and anything without a host, stays off (`enabled`).
    ════════════════════════════════════════════════════════════════ */
 
-export const ECHO_PHASE = 3 as const;
+export const ECHO_PHASE = 5 as const;
 
 export const ECHO_CONFIG = {
-  /** No student sees Echo in Phase 01: no button, page or endpoint uses it. */
+  /** Off for every account unless a host says otherwise; in Phase 05 only the demo's host does, for its synthetic account. */
   enabled: false,
   /** Proposals can be executed only against synthetic accounts. */
   productionExecution: false,

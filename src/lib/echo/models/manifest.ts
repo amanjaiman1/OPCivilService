@@ -36,6 +36,12 @@ export interface ModelEntry {
   /** Measured in Phase 02 (docs/echo/MODEL_SELECTION_REPORT.md): what it's for, and what it isn't. */
   status: "selected" | "evaluated";
   note: string;
+  /**
+   * Whether the app may offer it to students (Phase 05). Technically installable
+   * isn't enough: the files it downloads must carry a licence that lets us use and
+   * redistribute them. Everything else stays in the developer lab only.
+   */
+  product: { approved: true; languages: readonly "en"[] } | { approved: false; reason: string };
 }
 
 const TOKENIZER = { size: 2480466, sha256: "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566" };
@@ -59,6 +65,8 @@ export const MODEL_CATALOGUE: readonly ModelEntry[] = [
     ],
     status: "selected",
     note: "For English, and wherever small can't run. 79 MB. Measured: FLEURS en_us WER 8.8%; Hindi poor (FLEURS hi_in CER 47% script-neutral).",
+    // The pinned export's model card declares Apache-2.0, as does the upstream; English only (MULTILINGUAL_ACCURACY_REPORT.md).
+    product: { approved: true, languages: ["en"] },
   },
   {
     id: "whisper-small-int8",
@@ -78,6 +86,7 @@ export const MODEL_CATALOGUE: readonly ModelEntry[] = [
     ],
     status: "selected",
     note: "For Hindi and Hinglish, where the device can hold it (4 GB+). 252 MB, about 2.5x slower than base. Measured: FLEURS hi_in WER 62%, CER 35%; en_us WER 6.3%.",
+    product: { approved: false, reason: "The pinned ONNX export declares no licence (docs/echo/MODEL_LICENSES.md), and spoken Hindi isn't accurate enough yet." },
   },
   {
     id: "whisper-tiny-int8",
@@ -97,11 +106,22 @@ export const MODEL_CATALOGUE: readonly ModelEntry[] = [
     ],
     status: "evaluated",
     note: "Not offered. Measured: FLEURS en_us WER 38%, and it misheard numbers in held-out clips (8 km for 4).",
+    product: { approved: false, reason: "The pinned ONNX export declares no licence, and it misheard numbers in the held-out clips." },
   },
 ];
 
 export function manifestEntry(id: string): ModelEntry | null {
   return MODEL_CATALOGUE.find((m) => m.id === id) ?? null;
+}
+
+/** Whether the app may offer the model to students. */
+export function productApproved(entry: ModelEntry): boolean {
+  return entry.product.approved === true;
+}
+
+/** The models the app may offer, in catalogue order. */
+export function productModels(): ModelEntry[] {
+  return MODEL_CATALOGUE.filter(productApproved);
 }
 
 export function downloadSize(entry: ModelEntry): number {
@@ -114,5 +134,11 @@ export function artifactUrl(entry: ModelEntry, file: ModelArtifact, base?: strin
   return `https://huggingface.co/${entry.repository}/resolve/${entry.revision}/${file.path}`;
 }
 
-/** The host a default install contacts, and nothing else. */
-export const ARTIFACT_HOSTS = ["huggingface.co", "cas-bridge.xethub.hf.co", "cdn-lfs.hf.co", "cdn-lfs-us-1.hf.co"] as const;
+/**
+ * The hosts a default install contacts, and nothing else: huggingface.co, which
+ * answers the pinned path with a redirect, and its storage, under hf.co (checked
+ * on 3 December 2026: us.aws.cdn.hf.co for the ONNX files, a same-host redirect
+ * for small ones). The app's download worker may connect to these only
+ * (next.config.mjs, /echo-runtime/*).
+ */
+export const ARTIFACT_HOSTS = ["huggingface.co", "*.hf.co"] as const;

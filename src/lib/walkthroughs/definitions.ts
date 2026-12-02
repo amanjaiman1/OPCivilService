@@ -1221,12 +1221,117 @@ function focus(): Definition {
   };
 }
 
+/* ── Project Echo ─────────────────────────────────────────────── */
+
+/**
+ * A simulated entry: nothing here listens, transcribes, reads the account's
+ * records or writes one. The figures are the example's own (Polity at
+ * 1 h 30 min today, 2.0 L of water), and the outcome is the demo's honest
+ * one: recorded in the demo, never "synced" or "verified in your account".
+ */
+function echo(): Definition {
+  return {
+    initial: {
+      "echo.mode": "voice",
+      "echo.text": "",
+      "echo.read": "idle",
+      "echo.study": "—",
+      "echo.water": "—",
+      "echo.health": false,
+    },
+    chapters: [
+      {
+        id: "say",
+        label: "Say it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Speak, or type",
+            text: "Speech is recognised on this device, in English, after a one-time download you agree to first. Typing works straight away, in English, Hindi or Hinglish.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "echo.mode", value: "typed", say: "Type: nothing to install." },
+              { do: "type", at: "echo.text", text: "Studied two more hours of Polity and drank a litre of water", say: "What you did, in your own words." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Read it",
+            text: "Echo reads the words against your records. They stay yours: change one and Echo reads it again, and nothing prepared from the old words can be saved.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "echo.read", patch: { "echo.read": "read", "echo.study": "1 h 30 min → 3 h 30 min · Add 2 h", "echo.water": "Needs your permission" }, say: "Read it." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "check",
+        label: "Check it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Private readings need your yes",
+            text: "Health readings and the diary are private. Echo reads and writes them only when you allow it, and the permission ends when Echo closes.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "echo.health", patch: { "echo.health": true, "echo.water": "2.0 L → 3.0 L · Add 1 L" }, say: "Allow health readings." },
+              { do: "point", at: "echo.study", say: "What's there now, and what it would be." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "One press saves it",
+            text: "Every change starts ticked; untick anything that's wrong. Nothing is saved until you press Save, and nothing you say can press it.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "echo.save", result: { "echo.study": "Recorded in demo", "echo.water": "Recorded in demo" }, say: "Save 2 changes." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "after",
+        label: "After",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Each change lands where it belongs",
+            text: "Echo writes through the same rules as the pages themselves, so whatever reads those records follows.",
+            source: { title: "Two changes", icon: "Sparkles", lines: ["Polity: 2 h more today", "Water: 1 L more today"] },
+            links: [
+              { module: "Daily Journal", icon: "NotebookPen", kind: "automatic", before: "Polity 1 h 30 min", after: "Polity 3 h 30 min", detail: "The study time goes to today's journal, as the journal form would save it." },
+              { module: "My Health", icon: "HeartPulse", kind: "automatic", before: "Water 2.0 L", after: "Water 3.0 L", detail: "Today's reading changes, because you allowed health readings." },
+              { module: "Short Term Goals", icon: "Target", kind: "derived", after: "Study goals count the new hours", detail: "Goals measured from the journal recalculate from it." },
+              { module: "My Habits", icon: "ListChecks", kind: "derived", after: "Connected habits read the day", detail: "A habit that fills in from the journal or My Health reads the new figures by itself." },
+            ],
+          },
+          { kind: "finale", title: "That's Echo", text: "Say what you did, check it, save it once.", recap: ["Speak on this device, or type.", "Check every change before it happens.", "One Save, and only what you ticked."] },
+        ],
+      },
+    ],
+  };
+}
+
 /* ── the builder ──────────────────────────────────────────────── */
 
 export function buildDefinition(id: WalkthroughId, world: DemoWorld, prefs: DemoPrefs): Definition {
   switch (id) {
     case "daily-capture": return dailyCapture(world, prefs);
     case "focus": return focus();
+    case "echo": return echo();
     case "journal": return journal(world);
     case "goals": return goals(world);
     case "habits": return habits(world);
