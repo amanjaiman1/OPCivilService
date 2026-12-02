@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, Loader2 } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { supabase } from "@/lib/supabase";
 import { LIST_LABELS } from "@/lib/sync/integrity";
 import type { Counts, DgRecovery } from "@/lib/data-guardian/types";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 /** The record groups the preview shows, in the order an aspirant would think of them. Counts only. */
 const GROUPS: { key: string; label: string; sensitive?: boolean }[] = [
@@ -110,8 +111,8 @@ export function FreshSignIn({ email, onDone }: { email: string | null; onDone: (
       <Field label={`Password for ${email ?? "this account"}`} error={error}>
         <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-[240px]" />
       </Field>
-      <Button variant="outline" onClick={() => void confirm()} disabled={busy || !password}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <KeyRound className="h-4 w-4" aria-hidden />} Confirm it&apos;s you
+      <Button variant="outline" onClick={() => void confirm()} disabled={busy || !password} aria-busy={busy || undefined}>
+        {busy ? <ThreeBody size="inline" /> : <KeyRound className="h-4 w-4" aria-hidden />} Confirm it&apos;s you
       </Button>
     </div>
   );

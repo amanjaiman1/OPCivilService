@@ -277,7 +277,7 @@ export function LiveSaveDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={() => void go()} disabled={busy}>
+          <Button onClick={() => void go()} busy={busy}>
             {busy ? "Saving…" : again ? "Save and show again" : "Save"}
           </Button>
         </>
@@ -399,7 +399,7 @@ export function TestSendDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={() => void send()} disabled={busy || !chosen.length}>
+          <Button onClick={() => void send()} disabled={!chosen.length} busy={busy}>
             <FlaskConical className="h-4 w-4" aria-hidden /> {busy ? "Sending…" : "Send test"}
           </Button>
         </>
@@ -545,7 +545,7 @@ export function NewCampaignDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={() => void create()} disabled={busy || name.trim().length < 3}>
+          <Button onClick={() => void create()} disabled={name.trim().length < 3} busy={busy}>
             <Plus className="h-4 w-4" aria-hidden /> {busy ? "Creating…" : "Create draft"}
           </Button>
         </>
@@ -631,7 +631,7 @@ export function SaveTemplateDialog({ open, onClose, draft, existing }: { open: b
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={() => void save()} disabled={busy || name.trim().length < 3}>
+          <Button onClick={() => void save()} disabled={name.trim().length < 3} busy={busy}>
             {busy ? "Saving…" : "Save template"}
           </Button>
         </>

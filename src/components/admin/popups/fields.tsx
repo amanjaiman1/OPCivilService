@@ -4,7 +4,7 @@
    box with its meaning, and a titled part of the form. */
 
 import { useId, useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { popupMediaUrl } from "@/components/popups/media";
@@ -13,6 +13,7 @@ import { POPUP_ICONS, POPUP_TONES, type ActionKind, type AdminCampaignDetail, ty
 import { TONE_LABEL } from "@/lib/popups/content";
 import { cn } from "@/lib/utils";
 import { IMAGE_ACCEPT, UploadProblem, uploadPopupImage } from "./media-upload";
+import { ThreeBody } from "@/components/ui/loaders";
 
 export type Linkable = AdminCampaignDetail["linkable"];
 
@@ -277,8 +278,8 @@ export function ImageField({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="ghost" disabled={disabled || busy} onClick={() => input.current?.click()}>
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <ImagePlus className="h-3.5 w-3.5" aria-hidden />}
+          <Button size="sm" variant="ghost" disabled={disabled || busy} aria-busy={busy || undefined} onClick={() => input.current?.click()}>
+            {busy ? <ThreeBody size="inline" /> : <ImagePlus className="h-3.5 w-3.5" aria-hidden />}
             {busy ? "Uploading…" : value ? "Replace" : "Upload an image"}
           </Button>
           {value && (

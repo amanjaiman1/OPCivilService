@@ -8,6 +8,7 @@ import { useOverlayLayer } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 import { adminFetch, useAdminRefreshState } from "@/lib/platform/client";
 import {
   adminResource,
@@ -192,7 +193,7 @@ export function RefreshDataControl() {
         ) : (
           <ListChecks className="h-[1.1rem] w-[1.1rem] md:hidden" aria-hidden />
         )}
-        <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full max-md:absolute max-md:right-2 max-md:top-2", DOT[fresh.tone], fresh.tone === "busy" && "animate-pulse")} />
+        <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full max-md:absolute max-md:right-2 max-md:top-2", DOT[fresh.tone])} />
         <span className="tabular hidden whitespace-nowrap text-xs font-medium md:inline">{fresh.text}</span>
         <ChevronDown className={cn("hidden h-3.5 w-3.5 transition-transform md:block", panel && "rotate-180")} aria-hidden />
       </button>
@@ -215,8 +216,10 @@ export function RefreshDataControl() {
           <Check className="h-4 w-4" aria-hidden />
         ) : view === "partial" || view === "failed" ? (
           <AlertTriangle className="h-4 w-4" aria-hidden />
+        ) : running ? (
+          <ThreeBody size="inline" />
         ) : (
-          <RefreshCw className={cn("h-4 w-4", running && "animate-spin")} aria-hidden />
+          <RefreshCw className="h-4 w-4" aria-hidden />
         )}
         <span className="hidden whitespace-nowrap sm:inline">{visible}</span>
       </button>
@@ -242,7 +245,7 @@ function StateIcon({ state }: { state: ResourceStatus["state"] }) {
       return <AlertTriangle className={cn(base, "text-warning")} aria-hidden />;
     case "refreshing":
     case "loading":
-      return <RefreshCw className={cn(base, "animate-spin text-accent")} aria-hidden />;
+      return <ThreeBody size="inline" className="mt-0.5" />;
     case "skipped":
       return <Lock className={cn(base, "text-paper/45")} aria-hidden />;
     case "unavailable":
@@ -438,7 +441,7 @@ function RefreshPanel({
             aria-disabled={snap.running}
             className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-accent px-3.5 text-xs font-semibold text-accent-fg shadow-accent transition-all hover:brightness-[1.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 aria-disabled:cursor-progress aria-disabled:opacity-60"
           >
-            <RefreshCw className={cn("h-3.5 w-3.5", snap.running && "animate-spin")} aria-hidden />
+            {snap.running ? <ThreeBody size="inline" tone="current" /> : <RefreshCw className="h-3.5 w-3.5" aria-hidden />}
             {snap.running ? "Refreshing…" : "Refresh Data"}
           </button>
         </div>

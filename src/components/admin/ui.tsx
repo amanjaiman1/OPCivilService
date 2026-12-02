@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, RotateCcw, Search, Star, TriangleAlert } fro
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/misc";
+import { LoadingState } from "@/components/ui/loaders";
 import { Modal } from "@/components/ui/modal";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { AUDIT_ACTION_LABEL } from "@/lib/platform/content";
@@ -105,14 +105,12 @@ export function ErrorPanel({ error, onRetry }: { error: { message: string } | nu
   );
 }
 
+/**
+ * A list on its way: Three-Body in the space the rows will take (5rem each,
+ * 0.75rem apart), so nothing jumps when they arrive.
+ */
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
-  return (
-    <div className="space-y-3" aria-busy="true" aria-label="Loading">
-      {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton key={i} className="h-20 w-full rounded-2xl" />
-      ))}
-    </div>
-  );
+  return <LoadingState scope="section" srLabel="Loading" className="py-0" style={{ minHeight: `${rows * 5 + (rows - 1) * 0.75}rem` }} />;
 }
 
 export function Pager({ total, limit, offset, onChange }: { total: number; limit: number; offset: number; onChange: (offset: number) => void }) {
@@ -273,7 +271,7 @@ export function ReasonDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant={tone === "danger" ? "danger" : "primary"} onClick={() => void confirm()} disabled={busy}>
+          <Button variant={tone === "danger" ? "danger" : "primary"} onClick={() => void confirm()} busy={busy}>
             {busy ? "Saving…" : confirmLabel}
           </Button>
         </>

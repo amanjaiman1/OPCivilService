@@ -198,7 +198,7 @@ export default function AdminAuditPage() {
       )}
       {more && items.length > 0 && (
         <div className="flex justify-center">
-          <Button variant="ghost" disabled={loading} onClick={() => void load(items[items.length - 1].id)}>
+          <Button variant="ghost" busy={loading} onClick={() => void load(items[items.length - 1].id)}>
             {loading ? "Loading…" : "Load older entries"}
           </Button>
         </div>

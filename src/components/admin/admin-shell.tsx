@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, LogOut, Menu, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
+import { RoutePending, RouteTransition } from "@/components/layout/route-transition";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -146,6 +147,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <AttentionProvider key={`${actor.userId}:${actor.permissions.join(",")}`}>
     <div className="app-root relative flex h-[100dvh] overflow-hidden" data-admin-center>
+      {/* Page to page, as in the app: Three-Body in the header when a change
+          takes longer than a glance (route-transition.tsx). */}
+      <Suspense fallback={null}>
+        <RouteTransition />
+      </Suspense>
       <div aria-hidden className="app-backdrop pointer-events-none fixed inset-0 -z-10" />
 
       <div className="hidden shrink-0 py-3 pl-3 lg:flex">
@@ -219,15 +225,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              {/* A fixed slot, so the loader coming and going moves nothing. */}
+              <span className="grid h-6 w-6 shrink-0 place-items-center">
+                <RoutePending />
+              </span>
               <RefreshDataControl />
               <span className="mr-1 hidden rounded-full bg-accent/[0.12] px-2.5 py-1 text-[0.68rem] font-semibold text-accent min-[400px]:inline lg:hidden">Admin</span>
             </div>
           </div>
         </header>
-        <main className="app-stage no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
-          {loading && !outside && (
+        <main className="app-stage fluid-admin-stage no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
+          {/* A refresh shows its loader on the Refresh button, where it was
+              asked for; this chip is for data still on its way, and gives way
+              to a section that shows its own. */}
+          {loading && !refresh.running && !outside && (
             <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-center px-4">
-              <AdminLoader compact label={refresh.running ? "Refreshing admin data…" : "Loading admin data…"} />
+              <AdminLoader compact label="Loading admin data…" />
             </div>
           )}
           <div className="mx-auto w-full max-w-[1400px] px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-8 2xl:px-10" aria-busy={loading && !outside ? true : undefined}>

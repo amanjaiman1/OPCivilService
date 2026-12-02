@@ -4,7 +4,7 @@
    illustration from the app's icons, or a YouTube video. */
 
 import { useEffect, useState } from "react";
-import { CircleCheck, CircleHelp, CircleX, ExternalLink, Loader2 } from "lucide-react";
+import { CircleCheck, CircleHelp, CircleX, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/misc";
@@ -14,6 +14,7 @@ import { formatStartTime, parseYouTubeUrl, readStartInput, watchUrl } from "@/li
 import { IMAGE_ASPECTS, type PopupContent, type PopupDefinition, type PopupMedia, type YouTubeCheck } from "@/lib/popups/types";
 import { ASPECT_LABEL } from "./content-section";
 import { Check, EditorSection, IconSelect, ImageField, ToneSelect } from "./fields";
+import { ThreeBody } from "@/components/ui/loaders";
 
 type Kind = "none" | "image" | "illustration" | "youtube";
 type YouTubeMedia = Extract<PopupMedia, { kind: "youtube" }>;
@@ -211,7 +212,7 @@ function YouTubeEditor({
         <div className="rounded-xl border border-line bg-paper/[0.02] p-3 text-xs" aria-live="polite">
           {!check || (check.id === id && !check.result && !check.error) ? (
             <p className="inline-flex items-center gap-1.5 text-paper/60">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Asking YouTube about the video…
+              <ThreeBody size="inline" /> Asking YouTube about the video…
             </p>
           ) : check.error ? (
             <p className="inline-flex items-center gap-1.5 text-paper/60">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CheckCircle2, CircleDashed, FileArchive, FileJson, FileKey2, Loader2, RotateCcw, ShieldCheck, Upload, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, FileArchive, FileJson, FileKey2, RotateCcw, ShieldCheck, Upload, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { adminApi, toApiError } from "@/lib/platform/client";
@@ -20,6 +20,7 @@ import {
 import type { DgBackup } from "@/lib/data-guardian/types";
 import { CommandBlock, Notice, bytes } from "./dg-ui";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 /* The encrypted file is read and hashed HERE, in this browser, and never
    uploaded. Only the manifest, its signature and the measured size, SHA-256
@@ -158,8 +159,8 @@ export function PackageImport({ onImported }: { onImported?: (backupId: string) 
       {problems.map((p) => <Notice key={p} tone="warning" title="Not used">{p}</Notice>)}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => void verify()} disabled={!complete || stage !== "idle"}>
-          {stage === "idle" ? <ShieldCheck className="h-4 w-4" aria-hidden /> : <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />}
+        <Button onClick={() => void verify()} disabled={!complete || stage !== "idle"} aria-busy={stage !== "idle" || undefined}>
+          {stage === "idle" ? <ShieldCheck className="h-4 w-4" aria-hidden /> : <ThreeBody size="inline" tone="current" />}
           {stage === "hashing" ? "Hashing the encrypted file…" : stage === "verifying" ? "Checking the signature…" : "Verify package"}
         </Button>
         {!complete && <p className="text-xs text-paper/55">{3 - Object.keys(picked).length > 0 ? `${3 - Object.keys(picked).length} of 3 files still missing.` : ""}</p>}

@@ -27,6 +27,7 @@ import { adminApi, useRefreshAt } from "@/lib/platform/client";
 import { stableJson } from "@/components/admin/popups/editor-state";
 import type { AdminCampaign, PopupDefinition } from "@/lib/popups/types";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 type Section = "content" | "media" | "design" | "buttons" | "audience" | "delivery" | "review";
 const SECTIONS: { value: Section; label: string }[] = [
@@ -79,7 +80,12 @@ function SaveStatus({ editor }: { editor: CampaignEditor }) {
   const { save, dirty, autosaves } = editor;
   let text: React.ReactNode = null;
   let tone = "text-paper/55";
-  if (save.kind === "saving") text = "Saving…";
+  if (save.kind === "saving")
+    text = (
+      <>
+        <ThreeBody size="inline" /> Saving…
+      </>
+    );
   else if (save.kind === "conflict") {
     text = "Not saved: someone else saved it first";
     tone = "text-danger";
