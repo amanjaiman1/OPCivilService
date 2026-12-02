@@ -139,6 +139,35 @@ export function didAccountSnapshotWriteFail(): boolean {
   return accountSnapshotWriteFailed;
 }
 
+let batchDepth = 0;
+const batched = new Map<string, { name: string; value: string }>();
+
+function persistNow(key: string, name: string, value: string): void {
+  const saved = writeKey(key, value);
+  if (name === STORE_KEY) accountSnapshotWriteFailed = !saved;
+}
+
+/**
+ * Runs `fn` with the account's writes held back, then writes each key once
+ * with its last value. Several store actions in `fn` (Project Echo's change
+ * and the receipt that records it) then reach local storage together, in
+ * one write, or not at all if the page dies first. Nested batches join the
+ * outermost one. What `fn` did in memory is written even if it throws.
+ */
+export function batchAccountWrites<T>(fn: () => T): T {
+  batchDepth++;
+  try {
+    return fn();
+  } finally {
+    batchDepth--;
+    if (batchDepth === 0 && batched.size) {
+      const writes = [...batched.entries()];
+      batched.clear();
+      for (const [key, { name, value }] of writes) persistNow(key, name, value);
+    }
+  }
+}
+
 /** The zustand storage: transparently scoped to the active account. */
 export const accountStorage: StateStorage = {
   getItem: (name) => {
@@ -148,10 +177,9 @@ export const accountStorage: StateStorage = {
   setItem: (name, value) => {
     if (!writesEnabled || writePause > 0) return;
     const key = scopedKey(name);
-    if (key) {
-      const saved = writeKey(key, value);
-      if (name === STORE_KEY) accountSnapshotWriteFailed = !saved;
-    }
+    if (!key) return;
+    if (batchDepth > 0) batched.set(key, { name, value });
+    else persistNow(key, name, value);
   },
   removeItem: (name) => {
     const key = scopedKey(name);

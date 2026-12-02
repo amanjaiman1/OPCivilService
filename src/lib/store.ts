@@ -48,6 +48,7 @@ import { completedTopicsOf, customTopicId, normName, resolveCompletedTopics } fr
 import { STATUS_CONF, creditTopics, maxStatus, statusFromConfidence } from "./topic-credit";
 import { creditFinishedTopics, journalRevisionChanges, queueFinishedTopics } from "./journal-effects";
 import { MISTAKE_INTERVALS } from "./mistakes";
+import { ECHO_ALIAS_LIMIT, withEchoReceipts } from "./echo-account";
 import {
   type NotifySettings,
   type NotifyState,
@@ -60,6 +61,9 @@ import {
 } from "./notifications";
 import type {
   ChronicleData,
+  EchoAccountData,
+  EchoAlias,
+  EchoReceipt,
   FileRecord,
   ISODate,
   JournalEntry,
@@ -474,7 +478,25 @@ interface ChronicleState extends ChronicleData {
   clearSleep: (date: ISODate) => void;
   /** "Skip for today" on the morning check-in. Synced, so other devices don't ask either. */
   dismissSleepPrompt: (key: string) => void;
+
+  /* ── Project Echo's account data (profile.echo; lib/echo) ──── */
+  /**
+   * Keeps a word this person confirmed means one of their records. Replaces
+   * an alias with the same words and kind. Returns false when the account
+   * already keeps the most it may (ECHO_ALIAS_LIMIT).
+   */
+  confirmEchoAlias: (alias: EchoAlias) => boolean;
+  /** Forgets one alias, or every alias when `id` is null. */
+  removeEchoAliases: (id: string | null) => number;
+  /**
+   * Adds receipts of applied Echo changes and drops the oldest past the
+   * limits, both measured from `now` (the request's time, not the device's).
+   */
+  recordEchoReceipts: (receipts: EchoReceipt[], now: string) => void;
 }
+
+// Echo's account data rules live with the type (lib/echo-account.ts); kept importable from here.
+export { ECHO_ALIAS_LIMIT, ECHO_RECEIPT_DAYS, ECHO_RECEIPT_LIMIT, withEchoReceipts } from "./echo-account";
 
 /**
  * The set of state keys that are persisted *and* synced to the cloud — all
@@ -1788,6 +1810,30 @@ export const useChronicle = create<ChronicleState>()(
       clearSleep: (date) => get().recordSleep({ date, bedtime: null, wakeTime: null, hours: null, quality: null }),
 
       dismissSleepPrompt: (key) => set({ lastSleepPrompt: key }),
+
+      confirmEchoAlias: (alias) => {
+        const s = get();
+        const echo = s.profile.echo;
+        const others = (echo?.aliases ?? []).filter((a) => !(a.kind === alias.kind && a.phrase === alias.phrase) && a.id !== alias.id);
+        if (others.length >= ECHO_ALIAS_LIMIT) return false;
+        set({ profile: { ...s.profile, echo: { ...(echo ?? { v: 1 }), v: 1, aliases: [...others, alias] } } });
+        return true;
+      },
+
+      removeEchoAliases: (id) => {
+        const s = get();
+        const echo = s.profile.echo;
+        const before = echo?.aliases ?? [];
+        const aliases = id === null ? [] : before.filter((a) => a.id !== id);
+        if (aliases.length === before.length) return 0;
+        const next: EchoAccountData = { ...(echo ?? { v: 1 }), v: 1, aliases };
+        if (!aliases.length) delete next.aliases;
+        set({ profile: { ...s.profile, echo: next } });
+        return before.length - aliases.length;
+      },
+
+      recordEchoReceipts: (receipts, now) =>
+        set((s) => ({ profile: { ...s.profile, echo: withEchoReceipts(s.profile.echo, receipts, now) } })),
 
       /* ── notifications ─────────────────────────────────────── */
 

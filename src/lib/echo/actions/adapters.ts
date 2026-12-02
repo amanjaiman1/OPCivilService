@@ -42,6 +42,36 @@ export type EchoStoreState = Pick<
   | "toggleHabit"
   | "updateBookProgress"
   | "saveDiaryEntry"
+  // Phase 03: the records and the trusted actions the new modules write through.
+  | "mocks"
+  | "mistakes"
+  | "currentAffairs"
+  | "reviews"
+  | "topicLinks"
+  | "profile"
+  | "accomplished"
+  | "upsertMock"
+  | "upsertMistake"
+  | "setMistakeStatus"
+  | "upsertCurrentAffair"
+  | "toggleBookmark"
+  | "upsertBook"
+  | "upsertReview"
+  | "addTopicLink"
+  | "addTopic"
+  | "upsertSubject"
+  | "setTopicProgress"
+  | "upsertRevision"
+  | "savePlan"
+  | "savePlanItem"
+  | "setPlanItemStatus"
+  | "upsertGoal"
+  | "addHabit"
+  | "updateHabit"
+  | "setHabitOverride"
+  | "confirmEchoAlias"
+  | "removeEchoAliases"
+  | "recordEchoReceipts"
 >;
 
 export interface EchoStorePort {
@@ -53,6 +83,8 @@ export interface AdapterContext {
   /** The day the proposals were validated against, in the person's zone. */
   today: ISODate;
   timeZone: string;
+  /** ISO time of the execution, from the host's clock: stamps what the app stamps (an alias's confirmation, a draft's figures). */
+  now: string;
 }
 
 export class AdapterError extends Error {
@@ -106,10 +138,10 @@ export function applyBookPage(ac: AdapterContext, bookId: string, page: number):
 }
 
 /** True when written now, false when an entry with this id was already there. */
-export function applyDiaryEntry(ac: AdapterContext, entryId: string, date: ISODate, content: string): boolean {
+export function applyDiaryEntry(ac: AdapterContext, entryId: string, date: ISODate, content: string, title?: string): boolean {
   const s = ac.store.getState();
   // Ids only: Echo never reads what other entries say.
   if (s.reflections.some((r) => r.id === entryId)) return false;
-  s.saveDiaryEntry({ entry: { id: entryId, date, content } });
+  s.saveDiaryEntry({ entry: { id: entryId, date, content, ...(title ? { title } : {}) } });
   return true;
 }

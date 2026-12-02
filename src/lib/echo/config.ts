@@ -45,6 +45,15 @@ export const ECHO_LIMITS = {
   maxMentionTokens: 7,
   /** Clarifications applied to one request. */
   maxClarifications: 12,
+  /**
+   * An approval is good for this long after the proposal it approves
+   * (`approval_expired`): records change, and a yes given a while ago
+   * shouldn't apply to them. Measured on the host's clock, which the
+   * caller passes in; Echo reads none of its own.
+   */
+  approvalTtlMs: 15 * 60_000,
+  /** How far the approving device's clock may run behind the proposing one's. */
+  approvalSkewMs: 2 * 60_000,
 } as const;
 
 /** Edit distance allowed for a fuzzy match, by the length of the word. */

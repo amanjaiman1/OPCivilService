@@ -1,3 +1,4 @@
+import type { ISODate } from "@/lib/types";
 import { isValidTimeZone } from "@/lib/zoned-time";
 import { ECHO_LIMITS } from "../config";
 import type { EchoContext, EchoSnapshot } from "../context";
@@ -17,7 +18,10 @@ import { validate } from "../agents/validation-agent";
 import { blankItem, VirtualState, type WorkItem } from "../agents/work";
 import { distribute, MemoryLedger, type ExecutionTarget, type IdempotencyLedger } from "../agents/distribution-agent";
 import { verify, type LocalCheck, type RemoteCheck } from "../agents/verification-agent";
-import type { LifecycleState } from "../verification/lifecycle";
+import { Lifecycle, type LifecycleState } from "../verification/lifecycle";
+import { foldIntoOpenRecord, isOpenRecord } from "../modules/fold";
+import { MemoryExecutionLock, type ExecutionLock } from "./lock";
+import type { PersonalAlias } from "../personalization";
 import { ComparisonBudget } from "../entities/match";
 import { expandClauses } from "./coordination";
 import {
@@ -29,6 +33,7 @@ import {
   type DiagnosticEvent,
   type EchoRequest,
   type EchoResult,
+  type EntityKind,
   type EntityResolution,
   type MappedChange,
   type Notice,
@@ -62,6 +67,10 @@ export interface ProposeOptions {
 
 export interface ExecuteOptions {
   signal?: AbortSignal;
+  /** ISO time of the execution on the host's clock (approvals expire). The approval's own time when not given. */
+  now?: string;
+  /** The device's calendar day, for writers that stamp it. The request's day when not given. */
+  deviceDay?: ISODate;
 }
 
 export const ECHO_EXECUTION_PROTOCOL = "echo.execution/1" as const;
@@ -80,7 +89,8 @@ export interface ExecutionReport {
   protocol: typeof ECHO_EXECUTION_PROTOCOL;
   batchId: string;
   scope: EchoResult["scope"];
-  status: "applied" | "partially_applied" | "refused" | "failed" | "cancelled" | "nothing_to_do";
+  /** "conflicted": applied, but the cloud's copy of a record differs from the device's: look at it. */
+  status: "applied" | "partially_applied" | "conflicted" | "refused" | "failed" | "cancelled" | "nothing_to_do";
   /** Writes to different records are separate: each reports its own outcome. */
   atomic: false;
   actions: ActionReport[];
@@ -110,15 +120,25 @@ function requestProblems(r: EchoRequest): boolean {
   );
 }
 
+/** The account's own confirmed words (profile.echo.aliases), as the context reads aliases. */
+function aliasesOf(snapshot: EchoSnapshot, accountId: string): PersonalAlias[] {
+  const list = snapshot?.profile?.echo?.aliases ?? [];
+  return list
+    .filter((a) => a && typeof a.phrase === "string" && typeof a.recordId === "string" && typeof a.kind === "string")
+    .map((a) => ({ id: a.id, accountId, phrase: a.phrase.split(" ").filter(Boolean), kind: a.kind as EntityKind, recordId: a.recordId, confirmedAt: a.at }));
+}
+
 export class EchoOrchestrator {
   readonly interpreter: LanguageInterpreter;
   readonly personal: PersonalAliasStore;
   readonly ledger: IdempotencyLedger;
+  readonly lock: ExecutionLock;
 
-  constructor(options: { interpreter?: LanguageInterpreter; personal?: PersonalAliasStore; ledger?: IdempotencyLedger } = {}) {
+  constructor(options: { interpreter?: LanguageInterpreter; personal?: PersonalAliasStore; ledger?: IdempotencyLedger; lock?: ExecutionLock } = {}) {
     this.interpreter = options.interpreter ?? deterministicInterpreter;
     this.personal = options.personal ?? new PersonalAliasStore();
     this.ledger = options.ledger ?? new MemoryLedger();
+    this.lock = options.lock ?? new MemoryExecutionLock();
   }
 
   /* ── proposing ──────────────────────────────────────────── */
@@ -131,7 +151,10 @@ export class EchoOrchestrator {
     const cancelled = () => (signal?.aborted ? empty("cancelled", ["cancelled"]) : null);
 
     // Context, first without health readings: the language agent needs the names.
-    const personal = this.personal.list(request.scope.accountId);
+    // Personal words: the ones this session confirmed, and the account's own, kept in its profile.
+    const own = aliasesOf(snapshot, request.scope.accountId);
+    const personal = [...this.personal.list(request.scope.accountId).filter((a) => !own.some((o) => o.kind === a.kind && o.phrase.join(" ") === a.phrase.join(" "))), ...own];
+    const receipts = new Set((snapshot?.profile?.echo?.receipts ?? []).map((r) => r.id));
     let ctx = contextFor(request, snapshot, personal, null);
     if (ctx === "scope_mismatch") return empty("refused", ["scope_mismatch"]);
     diagnostics.push({ stage: "input", code: request.source.kind.replace(/-/g, "_"), count: request.text.length });
@@ -158,6 +181,8 @@ export class EchoOrchestrator {
     const earlier: EarlierEntities = {};
     const intents: ClauseIntent[] = [];
     const seen = new Map<string, number>();
+    /** The record the request created last that later words can describe ("put it under …"). */
+    let open: MappedChange | null = null;
     const duplicateClauses = new Set<number>();
     // One verb with records of different kinds becomes one clause per record (orchestrator/coordination.ts).
     const clauses = expandClauses(input, ctx, budget);
@@ -169,9 +194,10 @@ export class EchoOrchestrator {
       if (seen.has(key) && intent.kind !== "none" && intent.kind !== "unsupported") duplicateClauses.add(clause.index);
       else seen.set(key, clause.index);
       const date = clause.effectiveDate?.kind === "date" ? clause.effectiveDate.date : clause.effectiveDate ? null : ctx.today;
-      const entities: EntityResolution[] = resolveClauseEntities({ clause, intent, ctx, date, earlier, budget });
+      const entities: EntityResolution[] = resolveClauseEntities({ clause, intent, ctx, date, earlier, budget, original: input.original });
       for (const r of entities) {
         if (r.status !== "resolved" || !r.selected) continue;
+        if (r.selected.kind === "topic" && ["topic", "source_topic", "target_topic"].includes(r.role) && !(earlier.topics ?? []).some((t) => t.id === r.selected!.id)) earlier.topics = [...(earlier.topics ?? []), r.selected];
         if (r.role === "subject" || r.role === "to_subject") earlier.subject = r.selected;
         // "Studied Fundamental Rights for two hours and revised it": the topic behind the subject.
         const viaTopic = r.selected.evidence.find((e) => e.startsWith("subject_of_topic:"))?.slice("subject_of_topic:".length);
@@ -183,12 +209,23 @@ export class EchoOrchestrator {
           if (subject) earlier.subject = { kind: "subject", id: subject.id, label: subject.label, tier: "exact", score: 1, evidence: ["subject_of_topic"] };
         }
       }
-      const mapped = mapClause({ clause, intent, entities, ctx, timeFormat: request.reference.timeFormat ?? "12h", clarifications: (request.clarifications ?? []).slice(0, ECHO_LIMITS.maxClarifications) });
+      const mapped = mapClause({ clause, intent, entities, ctx, timeFormat: request.reference.timeFormat ?? "12h", clarifications: (request.clarifications ?? []).slice(0, ECHO_LIMITS.maxClarifications), original: input.original, reference: request.reference });
+      // Words about a record made earlier in the request go into that record: "put it under …",
+      // or a second sentence about the same mock ("my mock had sixty-five correct answers").
+      const secondMockClause = intent.kind === "mock.record" && open?.target.kind === "module" && open.target.action === "mock.create" && mapped.changes.length === 1 && mapped.changes[0].target.kind === "module" && mapped.changes[0].target.action === "mock.create" && mapped.changes[0].target.data.score === null && mapped.changes[0].target.data.max === null && mapped.changes[0].target.data.name === null;
+      let folded: ReasonCode | null | undefined;
+      if (intent.kind === "record.attribute" || secondMockClause) {
+        folded = foldIntoOpenRecord(open, clause, intent, input.original);
+        mapped.changes = [];
+        if (folded === null && open) notices.push({ code: "folded_into_earlier_record", module: open.module, clauseIndex: clause.index });
+      }
+      for (const c of mapped.changes) if (isOpenRecord(c)) open = c;
       changes.push(...mapped.changes);
       notices.push(...mapped.notices);
       const reason = intent.unsupported?.reason;
       if ((intent.kind === "none" || intent.kind === "unsupported") && reason) unresolved.push({ text: clause.text, span: clause.span, reason });
-      else if (!mapped.changes.length && !mapped.notices.length) unresolved.push({ text: clause.text, span: clause.span, reason: "no_recordable_information" });
+      else if (folded) unresolved.push({ text: clause.text, span: clause.span, reason: folded });
+      else if (!mapped.changes.length && !mapped.notices.length && folded !== null) unresolved.push({ text: clause.text, span: clause.span, reason: "no_recordable_information" });
       traces.push({
         index: clause.index,
         text: clause.text,
@@ -200,9 +237,19 @@ export class EchoOrchestrator {
         date: clause.effectiveDate,
         quantities: clause.quantities.map((q) => ({ kind: q.kind, value: q.value, unit: q.unit, text: q.text, incremental: q.incremental })),
         entities,
-        changes: mapped.changes.map((c) => c.key),
-        issues: reason ? [reason] : [],
+        // A folded clause points at the change its words went into.
+        changes: folded === null && open ? [open.key] : mapped.changes.map((c) => c.key),
+        issues: reason ? [reason] : folded ? [folded] : [],
       });
+    }
+    // Answer counts for a whole paper: the mock composer keeps counts per section only. Said, so listed; not saved.
+    for (const c of changes) {
+      if (c.target.kind !== "module" || c.target.action !== "mock.create") continue;
+      const d = c.target.data;
+      if (d.sections.length || [d.correct, d.wrong, d.attempted, d.unattempted, d.questions, d.negative].every((v) => v === null)) continue;
+      const sayers = (c.merged ?? []).filter((m) => m.attribute === "mockCounts");
+      const where = sayers.length ? sayers.map((m) => ({ text: m.text, span: m.span })) : [{ text: c.source.text, span: c.source.span }];
+      for (const w of where) unresolved.push({ ...w, reason: "mock_counts_need_section" });
     }
     // A request that names another account, carries an instruction or markup,
     // or asks to delete or bulk-change records is refused whole: what's left
@@ -213,7 +260,11 @@ export class EchoOrchestrator {
       return empty("refused", refusals, { clauses: traces, unresolved, input: { original: input.original, normalized: input.normalized }, contextFingerprint: ctx.contextFingerprint });
     }
     changes = mergeNights(changes);
-    for (const t of traces) t.changes = changes.filter((c) => c.clauseIndex === t.index).map((c) => c.key);
+    for (const t of traces) {
+      const own = changes.filter((c) => c.clauseIndex === t.index).map((c) => c.key);
+      const into = changes.filter((c) => (c.merged ?? []).some((m) => m.clauseIndex === t.index)).map((c) => c.key);
+      t.changes = [...own, ...into.filter((k) => !own.includes(k))];
+    }
     diagnostics.push(
       { stage: "intent", code: "classified", count: intents.length },
       { stage: "entity", code: "fuzzy_comparisons", count: budget.used },
@@ -250,8 +301,8 @@ export class EchoOrchestrator {
       const p = toProposal(item, ctx as EchoContext, request, batchId);
       p.dependsOn = item.dependsOn.map((k) => proposalIdOf(batchId, k));
       p.evidence.intent = intents[item.change.clauseIndex]?.evidence ?? [];
-      // Applied by an earlier run of this same request: nothing more to do.
-      if (p.state === "valid" && this.ledger.has(request.scope.accountId, p.idempotencyKey)) {
+      // Applied by an earlier run of this same request, on this device or another (the account's receipts): nothing more to do.
+      if (p.state === "valid" && (this.ledger.has(request.scope.accountId, p.idempotencyKey) || receipts.has(p.idempotencyKey))) {
         p.state = "noop";
         p.operation = "noop";
         p.reasons = [...p.reasons, "already_applied"];
@@ -298,7 +349,7 @@ export class EchoOrchestrator {
       scope: valid ? { ...request.scope } : { accountId: "", generation: 0 },
       registryVersion: REGISTRY_VERSION,
       contextFingerprint: parts.contextFingerprint ?? "",
-      reference: valid ? { today: referenceDay(request.reference), timeZone: request.reference.timeZone } : { today: "", timeZone: "" },
+      reference: valid ? { today: referenceDay(request.reference), timeZone: request.reference.timeZone, now: request.reference.now } : { today: "", timeZone: "", now: "" },
       interpreter: this.interpreter.id,
       input: parts.input ?? { original: valid ? request.text : "", normalized: "" },
       status: parts.status,
@@ -322,7 +373,19 @@ export class EchoOrchestrator {
   /* ── executing ──────────────────────────────────────────── */
 
   async execute(result: EchoResult, approval: EchoApproval, target: ExecutionTarget, options: ExecuteOptions = {}): Promise<ExecutionReport> {
-    const dist = distribute({ result, approval, target, ledger: this.ledger, signal: options.signal });
+    // One execution per account at a time: a second one is refused at once, never interleaved.
+    const ran = await this.lock.run(result.scope?.accountId ?? "", () => this.executeHeld(result, approval, target, options));
+    if (ran.ran) return ran.value;
+    const ids = [...new Set(Array.isArray(approval?.proposalIds) ? approval.proposalIds : [])];
+    const actions: ActionReport[] = ids.map((id) => {
+      const l = new Lifecycle().stop("execution_locked");
+      return { proposalId: id, action: result.proposals.find((p) => p.proposalId === id)?.action ?? null, state: l.state, reasons: [...l.reasons], history: [...l.history] };
+    });
+    return { protocol: ECHO_EXECUTION_PROTOCOL, batchId: result.batchId, scope: { ...result.scope }, status: "refused", atomic: false, actions, diagnostics: [{ stage: "distribution", code: "refused:execution_locked" }] };
+  }
+
+  private async executeHeld(result: EchoResult, approval: EchoApproval, target: ExecutionTarget, options: ExecuteOptions): Promise<ExecutionReport> {
+    const dist = distribute({ result, approval, target, ledger: this.ledger, signal: options.signal, now: options.now, deviceDay: options.deviceDay });
     const diagnostics = [...dist.diagnostics];
     let outcomes = dist.outcomes.map((o) => ({ ...o, local: undefined as LocalCheck | undefined, remote: undefined as RemoteCheck | undefined }));
     if (target.kind === "synthetic" && dist.writes.length) {
@@ -339,10 +402,13 @@ export class EchoOrchestrator {
       ...(o.local ? { local: o.local } : {}),
       ...(o.remote ? { remote: o.remote } : {}),
     }));
-    const done = actions.filter((a) => ["applied_locally", "content_verified", "already_applied"].includes(a.state)).length;
+    const done = actions.filter((a) => ["applied_locally", "pending_sync", "cloud_synchronized", "content_verified", "already_applied"].includes(a.state)).length;
+    const conflicted = actions.some((a) => a.state === "conflicted");
     const status: ExecutionReport["status"] = !actions.length
       ? "nothing_to_do"
-      : done === actions.length
+      : conflicted
+        ? "conflicted"
+        : done === actions.length
         ? "applied"
         : done > 0
           ? "partially_applied"

@@ -69,7 +69,8 @@ test("the demo end to end: applied through the store's own actions, read back, a
     assert.equal(a.state, "content_verified", `${a.action}: ${a.reasons}`);
     assert.equal(a.local, "verified");
     assert.equal(a.remote, "verified");
-    assert.deepEqual(a.history, ["proposed", "approved", "applying", "applied_locally", "content_verified"]);
+    // Phase 03 names the steps in between: validated before approval, and the cloud's push and confirmation.
+    assert.deepEqual(a.history, ["proposed", "validated", "approved", "applying", "applied_locally", "pending_sync", "cloud_synchronized", "content_verified"]);
   }
   // The store holds it, and so does the cloud.
   assert.equal(polityMinutes(YESTERDAY), 300);
@@ -244,7 +245,8 @@ test("a cloud that doesn't confirm leaves changes applied locally, never 'verifi
   const echo = new EchoOrchestrator();
   const r = await proposeHere(echo, "drank another litre of water");
   const report = await echo.execute(r, approveAll(echo, r), target({ flush: async () => false, readRemote: async () => null }));
-  assert.deepEqual(report.actions.map((a) => [a.state, a.local, a.remote]), [["applied_locally", "verified", "not_confirmed"]]);
+  // Phase 03: it waits for the cloud as pending_sync (applied on the device, the push not confirmed).
+  assert.deepEqual(report.actions.map((a) => [a.state, a.local, a.remote]), [["pending_sync", "verified", "not_confirmed"]]);
   assert.ok(report.actions[0].reasons.includes("cloud_not_confirmed"));
 });
 
