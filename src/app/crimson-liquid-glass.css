@@ -648,17 +648,6 @@
   --tour-glow-a: 0.4;
 }
 
-/* The page-to-page bar: Deep Crimson into Crimson Highlight. */
-[data-surface="crimson"] .route-progress {
-  background: linear-gradient(90deg, rgb(189 23 50), rgb(var(--clg-crimson)) 62%, rgb(255 102 125));
-  box-shadow: 0 0 10px rgb(var(--clg-crimson) / 0.5);
-}
-
-/* The cold-start ring: crimson, fading into its tail. */
-[data-surface="crimson"] .boot-ring {
-  background: conic-gradient(from 210deg, rgb(230 50 73 / 0.08), rgb(255 102 125 / 0.55), rgb(230 50 73), rgb(189 23 50), rgb(230 50 73 / 0.08));
-}
-
 /* ── 12. Reduce transparency, reduced motion, forced colours ──────────
    Reduce transparency (Appearance, or the device) makes every surface
    solid (section 0) and leaves the optics out (section 10). Reduced
