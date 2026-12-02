@@ -1,0 +1,3032 @@
+/* ═══════════════════════════════════════════════════════════════════
+   THE HOME PAGE (/)
+
+   One story, top to bottom: what DoOrDie is, how its parts fit together,
+   who made it, the film, the product, the demo, what students say, how
+   data is handled, what changed, guides, questions and the way in.
+
+   Drawn in the visitor's theme: every colour is a theme token (ink,
+   card, paper, line, accent, accent-ink, aura, shadow), so Lavender,
+   Light, Dark and Crimson Liquid Glass each give the page their own
+   look, and nothing here changes another page. Everything is scoped to
+   `.home`, the page's wrapper.
+
+     Reduce transparency   glass turns solid through the theme's tokens
+                           (--lg-blur, --glass-*) and the rules below
+     Reduced motion        no entrance, no reveal, no orbit: the global
+                           rule cuts every animation, and the reveal
+                           script never switches on
+     No JavaScript         everything visible; the explorer shows every
+                           screen and the film is the browser's player
+
+   Contrast, for small text (WCAG AA asks 4.5:1): body copy is paper at
+   72%, about 5.2:1 on Light's sky and 6.4:1 on Lavender; quiet captions
+   paper at 62%, 4.6:1 or more on a pane. Accent text is --accent-ink,
+   which every theme sets for text.
+   Motion: transform and opacity, on entry and once; the orbit on the
+   diagram goes round once. The only loop is the film's loading spinner.
+   Reduced motion stops all of it.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Tokens ────────────────────────────────────────────────────────── */
+
+.home {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --fi-display: clamp(2.3rem, 1rem + 5.4vw, 5.2rem);
+  --fi-h2: clamp(1.95rem, 1.2rem + 2.35vw, 3.2rem);
+  --fi-lede: clamp(1.04rem, 0.98rem + 0.3vw, 1.2rem);
+  --fi-pad: clamp(3.25rem, 2.2rem + 3vw, 5rem);
+  --fi-hair: rgb(var(--paper) / 0.08);
+  --fi-hair-strong: rgb(var(--paper) / 0.13);
+  --fi-quiet: rgb(var(--paper) / 0.74);
+  /* Captions: each theme's own floor for quiet text straight on the canvas. */
+  --fi-faint: rgb(var(--paper) / var(--quiet-canvas, 0.66));
+  /* The light behind the product: the accent, softly. Dark lights with white. */
+  --fi-glow: var(--accent);
+  --fi-glow-a: 0.2;
+  /* The phone's bezel and the film's frame: near-black glass, in every theme. */
+  --fi-device: 14 14 18;
+  position: relative;
+  overflow-x: clip;
+}
+
+:global([data-surface="black"]) .home {
+  --fi-glow: 255 255 255;
+  --fi-glow-a: 0.07;
+  --fi-hair: rgb(255 255 255 / 0.09);
+  --fi-hair-strong: rgb(255 255 255 / 0.14);
+  --fi-device: 30 30 34;
+}
+
+/* Scrolling to a part of the page from a link on it glides, unless motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.home) {
+    scroll-behavior: smooth;
+  }
+}
+
+.home ::selection {
+  background: rgb(var(--selection) / 0.2);
+}
+
+/* ── Rhythm ────────────────────────────────────────────────────────── */
+
+.section {
+  position: relative;
+  padding-block: var(--fi-pad);
+  scroll-margin-top: 4rem;
+}
+
+.raised {
+  background-color: rgb(var(--card) / 0.5);
+  border-block: 1px solid var(--fi-hair);
+}
+
+/* ── Type ──────────────────────────────────────────────────────────── */
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+
+/* The logo in miniature: a ring, with today's node on top. */
+.eyebrowMark {
+  position: relative;
+  flex: none;
+  width: 0.78rem;
+  height: 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(var(--paper) / 0.3);
+}
+.eyebrowMark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.24rem;
+  width: 0.36rem;
+  height: 0.36rem;
+  margin-left: -0.18rem;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  box-shadow: 0 0 0 2px rgb(var(--ink));
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+@media (min-width: 768px) {
+  .intro {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+.introCenter {
+  align-items: center;
+  text-align: center;
+}
+@media (min-width: 768px) {
+  .introCenter {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+.introText {
+  max-width: 46rem;
+}
+.introCenter .introText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.introAction {
+  flex: none;
+}
+
+/* A phrase of a heading that wraps as a whole. */
+.line {
+  display: inline-block;
+}
+
+.h2 {
+  margin-top: 1.1rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: var(--fi-h2);
+  font-weight: 700;
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+
+.introBody {
+  margin-top: 1.15rem;
+  max-width: 42rem;
+  font-size: var(--fi-lede);
+  line-height: 1.65;
+  color: var(--fi-quiet);
+  text-wrap: pretty;
+}
+
+/* Inline, so a long label wraps with the arrow after its last word. */
+.arrowLink {
+  display: inline;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--accent-ink));
+  border-radius: 0.5rem;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.arrowLink:hover {
+  text-decoration-line: underline;
+}
+.arrowGlyph {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  vertical-align: -0.2em;
+  transition: transform 0.3s var(--ease-out);
+}
+.arrowLink .arrowGlyph {
+  margin-left: 0.35rem;
+}
+.arrowLink:hover .arrowGlyph {
+  transform: translateX(3px);
+}
+
+/* ── 1. Hero ───────────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(3rem, 1.4rem + 4.4vw, 5.5rem);
+  padding-bottom: clamp(2.75rem, 2rem + 2.2vw, 4rem);
+}
+
+/* The light at the top of the page: still, soft, and behind everything. */
+.heroBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.heroBackdrop::before {
+  content: "";
+  position: absolute;
+  inset: -12% -20% 30%;
+  background:
+    radial-gradient(34% 30% at 50% 26%, rgb(var(--fi-glow) / calc(var(--fi-glow-a) * 0.65)), transparent 72%),
+    radial-gradient(28% 30% at 16% 12%, rgb(var(--aura-1) / 0.2), transparent 72%),
+    radial-gradient(26% 28% at 86% 10%, rgb(var(--aura-2) / 0.16), transparent 72%);
+}
+/* Rings behind the product, like the mark's and the film's: lines a pixel wide, fading out. */
+.heroRings {
+  position: absolute;
+  left: 50%;
+  top: clamp(36rem, 26rem + 26vw, 62rem);
+  width: 1800px;
+  height: 1800px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, transparent 0 147px, rgb(var(--paper) / 0.06) 147px 148px);
+  -webkit-mask-image: radial-gradient(circle at center, #000 18%, transparent 58%);
+  mask-image: radial-gradient(circle at center, #000 18%, transparent 58%);
+}
+
+.heroInner {
+  position: relative;
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 62rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+/* The H1: the product and what it is, set as the line a product page opens with. */
+.heroTitle {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.2rem);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--fi-quiet);
+  text-wrap: balance;
+}
+.heroMark {
+  display: inline-block;
+  margin-right: 0.45em;
+  vertical-align: -0.24em;
+}
+.heroBrand {
+  font-family: var(--font-brand), var(--font-sans), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+
+/* The statement under it, in the display face: the page's largest words. */
+.heroStatement {
+  margin-top: 1.1rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: var(--fi-display);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+/* The second line is always its own: "greater clarity." */
+.heroAccent {
+  display: block;
+  background: linear-gradient(100deg, rgb(var(--accent-ink)) 10%, rgb(var(--accent)) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* Room for the descenders, so the clip never cuts the y. */
+  padding-bottom: 0.08em;
+}
+
+.heroLede {
+  margin-top: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+  max-width: 44rem;
+  font-size: var(--fi-lede);
+  line-height: 1.65;
+  color: var(--fi-quiet);
+  text-wrap: pretty;
+}
+
+.heroActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 2rem;
+}
+@media (min-width: 480px) {
+  .heroActions {
+    flex-direction: row;
+    justify-content: center;
+    width: auto;
+  }
+}
+
+.heroFilmLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.35rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fi-quiet);
+  transition: color 0.2s ease;
+}
+.heroFilmLink:hover {
+  color: rgb(var(--paper));
+}
+.heroFilmIcon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--fi-hair-strong);
+  background: rgb(var(--card) / 0.7);
+  color: rgb(var(--accent-ink));
+  box-shadow: 0 1px 2px rgb(var(--shadow) / 0.06), 0 6px 14px -8px rgb(var(--shadow) / 0.3);
+  transition: transform 0.3s var(--ease-spring);
+}
+.heroFilmIcon svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: 1px;
+}
+.heroFilmLink:hover .heroFilmIcon {
+  transform: scale(1.08);
+}
+.heroFilmTime {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--fi-faint);
+}
+
+/* The product: the dashboard in a window, the phone in front of it. */
+.heroStage {
+  position: relative;
+  max-width: 960px;
+  margin: clamp(2.75rem, 2rem + 2.6vw, 4.25rem) auto 0;
+}
+@media (min-width: 1024px) {
+  .heroStage {
+    max-width: 880px;
+  }
+}
+@media (min-width: 1280px) {
+  .heroStage {
+    max-width: 900px;
+  }
+}
+.heroGlow {
+  position: absolute;
+  inset: 4% 2% -6%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 48%, rgb(var(--fi-glow) / var(--fi-glow-a)), transparent 72%);
+  filter: blur(36px);
+}
+
+.window {
+  display: none;
+}
+@media (min-width: 768px) {
+  .window {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    border: 1px solid var(--fi-hair-strong);
+    background-color: rgb(var(--card));
+    box-shadow:
+      0 1px 1px rgb(var(--shadow) / 0.05),
+      0 14px 28px -14px rgb(var(--shadow) / 0.22),
+      0 50px 100px -36px rgb(var(--shadow) / 0.36);
+  }
+}
+.windowBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 2.15rem;
+  padding-inline: 0.9rem;
+  border-bottom: 1px solid var(--fi-hair);
+  background-color: rgb(var(--card-2) / 0.92);
+}
+.windowDots {
+  display: flex;
+  gap: 0.4rem;
+}
+.windowDots i {
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.15);
+}
+.windowUrl {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.18rem 0.85rem;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.05);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  /* Small text: the body-copy strength, 4.5:1 or more in every theme. */
+  color: var(--fi-quiet);
+}
+.windowImg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.phone {
+  position: relative;
+  width: min(68vw, 16.5rem);
+  margin-inline: auto;
+}
+@media (min-width: 768px) {
+  .phone {
+    position: absolute;
+    right: -2%;
+    bottom: -6%;
+    width: 11.25rem;
+    margin: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .phone {
+    right: -7%;
+    width: 13.75rem;
+  }
+}
+.phoneScreen {
+  overflow: hidden;
+  padding: 0.42rem;
+  border-radius: 2.15rem;
+  background: linear-gradient(155deg, rgb(var(--fi-device) / 0.92), rgb(var(--fi-device)) 45%, rgb(var(--fi-device) / 0.96));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 2px 4px rgb(var(--shadow) / 0.12),
+    0 34px 64px -26px rgb(var(--shadow) / 0.5);
+}
+.phoneImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.75rem;
+}
+/* On a phone the top of the screen is the picture, fading out where the stats begin. */
+@media (max-width: 767px) {
+  .phoneScreen {
+    max-height: 27.5rem;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  }
+}
+
+.heroNote {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+
+/* Four facts in a line: who it's for, what it costs, where it works, who runs it. */
+.glance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+  max-width: 62rem;
+  margin: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem) auto 0;
+}
+@media (min-width: 768px) {
+  .glance {
+    width: fit-content;
+    column-gap: 2.5rem;
+  }
+}
+@media (min-width: 1280px) {
+  .glance {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 2rem;
+  }
+}
+.glanceItem {
+  min-width: 0;
+}
+.glanceDetail {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--fi-quiet);
+}
+@media (min-width: 1280px) {
+  .glanceDetail {
+    align-items: center;
+    font-size: 0.9rem;
+  }
+}
+.glanceIcon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+  color: rgb(var(--accent-ink));
+}
+
+/* The opening's entrance: the words rise in, then the product. Never from
+   full transparency, so the largest text and picture count as painted at
+   once; reduced motion skips it (the global rule). */
+@media (prefers-reduced-motion: no-preference) {
+  .heroCopy > * {
+    animation: heroRise 0.9s var(--ease-out) both;
+  }
+  .heroCopy > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .heroCopy > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .heroCopy > :nth-child(4) {
+    animation-delay: 0.2s;
+  }
+  .heroCopy > :nth-child(5) {
+    animation-delay: 0.26s;
+  }
+  .heroStage {
+    animation: stageRise 1.15s var(--ease-out) 0.18s both;
+  }
+}
+
+@keyframes heroRise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stageRise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 28px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Surfaces ──────────────────────────────────────────────────────── */
+
+/* A pane in the theme's own material: its glass tint, edge, rim and drop
+   (globals.css, "Materials"), so Reduce transparency makes it solid.
+   Panes take it with `composes: surface`. */
+.surface {
+  background-color: rgb(var(--glass-tint) / var(--glass-panel-a));
+  background-image: var(--glass-glint), var(--glass-sheen);
+  border: 1px solid rgb(var(--glass-edge) / var(--glass-edge-a));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / var(--glass-rim-a)),
+    0 0 0 1px rgb(var(--glass-outline) / var(--glass-outline-a)),
+    var(--glass-drop);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--fi-hair);
+  background-color: rgb(var(--paper) / 0.04);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper) / 0.84);
+}
+.chipIcon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  color: rgb(var(--accent-ink));
+}
+
+/* ── 2. How it fits together ───────────────────────────────────────── */
+
+/* It follows the opening's fact strip, so it needs less room above. */
+.philosophy {
+  padding-top: clamp(3.5rem, 2rem + 3.2vw, 5rem);
+  padding-bottom: clamp(3.5rem, 2rem + 3.2vw, 5rem);
+}
+
+.system {
+  position: relative;
+  margin-top: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+}
+
+.ring {
+  position: relative;
+  width: min(13.5rem, 62vw);
+  aspect-ratio: 1;
+  margin: 0 auto 2rem;
+}
+@media (min-width: 1024px) {
+  .ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 22.5rem;
+    margin: 0;
+    translate: -50% -50%;
+  }
+}
+.ringSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ringInner {
+  fill: none;
+  stroke: rgb(var(--paper) / 0.08);
+  stroke-width: 1.5;
+}
+.ringOuter {
+  fill: none;
+  stroke: rgb(var(--paper) / 0.09);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+.ringTrack {
+  fill: none;
+  stroke: rgb(var(--paper) / 0.12);
+  stroke-width: 2;
+}
+.ringProgress {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dashoffset: 0;
+}
+.ringChevron {
+  fill: none;
+  stroke: rgb(var(--accent-ink));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ringStop {
+  fill: rgb(var(--card));
+  stroke: rgb(var(--accent) / 0.5);
+  stroke-width: 1.5;
+}
+.ringStopDot {
+  fill: rgb(var(--accent));
+}
+.ringLabel {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  fill: rgb(var(--paper) / 0.6);
+}
+.ringTraveller {
+  transform: rotate(225deg);
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+}
+.ringHalo {
+  fill: rgb(var(--accent) / 0.18);
+}
+.ringNode {
+  fill: rgb(var(--accent));
+  stroke: rgb(var(--card));
+  stroke-width: 2;
+}
+.ringCenter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-brand), var(--font-sans), sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+.ringLogo {
+  width: 2.9rem;
+  height: 2.9rem;
+}
+@media (max-width: 1023px) {
+  .ringCenter {
+    font-size: 0.9rem;
+  }
+  .ringLogo {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+}
+
+/* The journey: when the diagram arrives, today's node goes round once and
+   the cycle fills in behind it. Without the reveal (no script, reduced
+   motion) both are simply drawn, at rest on Plan. */
+.home[data-reveal-ready] .ring[data-shown] .ringTraveller {
+  animation: orbit 5.2s cubic-bezier(0.65, 0, 0.35, 1) 0.35s both;
+}
+.home[data-reveal-ready] .ring[data-shown] .ringProgress {
+  animation: drawRing 5.2s cubic-bezier(0.65, 0, 0.35, 1) 0.35s both;
+}
+@keyframes orbit {
+  from {
+    transform: rotate(225deg);
+  }
+  to {
+    transform: rotate(585deg);
+  }
+}
+@keyframes drawRing {
+  from {
+    stroke-dashoffset: var(--fi-circ);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.stages {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Clockwise, as on the ring: plan, execute, then strengthen under execute. */
+  .stage[data-stage="plan"] {
+    grid-area: 1 / 1;
+  }
+  .stage[data-stage="execute"] {
+    grid-area: 1 / 2;
+  }
+  .stage[data-stage="strengthen"] {
+    grid-area: 2 / 2;
+  }
+  .stage[data-stage="improve"] {
+    grid-area: 2 / 1;
+  }
+}
+@media (min-width: 1024px) {
+  .stages {
+    grid-template-columns: minmax(0, 1fr) 22.5rem minmax(0, 1fr);
+    gap: 1.5rem 1.5rem;
+  }
+  .stage[data-stage="execute"] {
+    grid-area: 1 / 3;
+  }
+  .stage[data-stage="strengthen"] {
+    grid-area: 2 / 3;
+  }
+}
+
+.stage {
+  composes: surface;
+  position: relative;
+  min-width: 0;
+  padding: 1.2rem 1.35rem 1.15rem;
+  border-radius: 1.35rem;
+}
+.stageHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+.stageNum {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent-ink));
+}
+.stageName {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  color: rgb(var(--paper));
+}
+.stageSummary {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--fi-quiet);
+}
+.stageModules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+.stageHandoff {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--fi-hair-strong);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+/* The arrow points where the next stage is: down the list on a phone, and
+   round the cycle where the stages sit around the ring. */
+.stageHandoffIcon {
+  margin-top: 0.16rem;
+  color: rgb(var(--accent-ink));
+  rotate: 90deg;
+}
+.stage[data-stage="improve"] .stageHandoffIcon {
+  rotate: -90deg;
+}
+@media (min-width: 640px) {
+  .stage[data-stage="plan"] .stageHandoffIcon {
+    rotate: 0deg;
+  }
+  .stage[data-stage="strengthen"] .stageHandoffIcon {
+    rotate: 180deg;
+  }
+}
+
+.systemNote {
+  max-width: 40rem;
+  margin: clamp(1.75rem, 1.5rem + 1vw, 2.5rem) auto 0;
+  text-align: center;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--fi-faint);
+  text-wrap: balance;
+}
+
+/* ── 3. The creator ────────────────────────────────────────────────── */
+
+.creatorSection {
+  overflow: hidden;
+}
+/* A soft light behind the portrait. */
+.creatorSection::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(70rem, 120vw);
+  height: 36rem;
+  translate: -78% -50%;
+  background: radial-gradient(closest-side, rgb(var(--aura-1) / 0.16), transparent);
+  pointer-events: none;
+}
+.creator {
+  display: grid;
+  align-items: center;
+  gap: 2rem;
+}
+@media (min-width: 768px) {
+  .creator {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .creator {
+    grid-template-columns: 16.5rem minmax(0, 41rem);
+    justify-content: center;
+    gap: clamp(4rem, 1rem + 5vw, 7rem);
+  }
+}
+
+.creatorPortrait {
+  position: relative;
+  display: none;
+}
+@media (min-width: 768px) {
+  .creatorPortrait {
+    display: block;
+  }
+}
+/* Rings behind the portrait, with today's node: the mark again, quietly. */
+.creatorOrbit {
+  position: absolute;
+  inset: -13% -24% -11% -22%;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--paper) / 0.13);
+  pointer-events: none;
+}
+.creatorOrbit::before {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  border: 1px dashed rgb(var(--paper) / 0.12);
+}
+.creatorOrbit::after {
+  content: "";
+  position: absolute;
+  top: 13.5%;
+  right: 13%;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: rgb(var(--accent));
+  box-shadow: 0 0 0 5px rgb(var(--accent) / 0.16);
+}
+.creatorFrame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  border-radius: 1.75rem;
+  border: 1px solid var(--fi-hair-strong);
+  background-color: rgb(var(--card-2));
+  box-shadow:
+    0 2px 4px rgb(var(--shadow) / 0.06),
+    0 36px 72px -32px rgb(var(--shadow) / 0.42);
+}
+.creatorImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.creatorMonogram {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background-color: rgb(var(--accent) / 0.08);
+  font-family: var(--font-brand), var(--font-sans), sans-serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: rgb(var(--accent-ink));
+}
+
+.creatorText {
+  min-width: 0;
+}
+.creatorHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.3rem;
+}
+@media (min-width: 768px) {
+  .creatorAvatar {
+    display: none !important;
+  }
+}
+.creatorName {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(2.05rem, 1.4rem + 2.6vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+  color: rgb(var(--paper));
+}
+.creatorRole {
+  margin-top: 0.55rem;
+  font-size: clamp(0.98rem, 0.94rem + 0.22vw, 1.12rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: rgb(var(--paper) / 0.82);
+}
+.creatorAmp {
+  color: rgb(var(--accent-ink));
+}
+.creatorBody {
+  margin-top: 1.4rem;
+  font-size: var(--fi-lede);
+  line-height: 1.7;
+  color: var(--fi-quiet);
+  text-wrap: pretty;
+}
+.creatorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+@media (max-width: 479px) {
+  .creatorActions > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* A solid, quiet button in the text colour, for actions that aren't sign-up. */
+.btnSolid,
+.btnQuiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 3rem;
+  padding-inline: 1.4rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition:
+    transform 0.25s var(--ease-out),
+    background-color 0.2s ease,
+    box-shadow 0.25s ease;
+}
+.btnSolid {
+  background-color: rgb(var(--paper));
+  color: rgb(var(--ink));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1px 2px rgb(var(--shadow) / 0.2),
+    0 14px 28px -14px rgb(var(--shadow) / 0.55);
+}
+.btnSolid:hover {
+  transform: translateY(-1px);
+}
+.btnSolid .arrowGlyph {
+  transition: transform 0.3s var(--ease-out);
+}
+.btnSolid:hover .arrowGlyph {
+  transform: translateX(3px);
+}
+.btnQuiet {
+  border: 1px solid var(--lg-border);
+  background-color: var(--lg-fill);
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-shadow);
+  color: rgb(var(--paper));
+}
+.btnQuiet:hover {
+  background-color: var(--lg-fill-hover);
+  transform: translateY(-1px);
+}
+.btnMark {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+}
+
+/* ── 4. The film ───────────────────────────────────────────────────── */
+
+.filmSection {
+  padding-bottom: clamp(4rem, 2.6rem + 4vw, 6.5rem);
+}
+.filmStage {
+  position: relative;
+  margin-top: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+}
+/* Soft light around the frame; the black belongs to the frame alone. */
+.filmGlow {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: -1;
+  width: min(62rem, 140%);
+  aspect-ratio: 2 / 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(var(--fi-glow) / calc(var(--fi-glow-a) * 0.85)), transparent);
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+/* The frame: 16:9 from the start, its width set by the screen's, never its height. */
+.filmFrame {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: clamp(0.9rem, 0.55rem + 1.1vw, 1.35rem);
+  background-color: #000;
+  box-shadow:
+    0 0 0 1px rgb(var(--paper) / 0.1),
+    0 2px 6px rgb(var(--shadow) / 0.14),
+    0 28px 56px -24px rgb(var(--shadow) / 0.45),
+    0 70px 110px -60px rgb(var(--shadow) / 0.5);
+}
+@media (min-width: 1024px) {
+  .filmFrame {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1280px) {
+  .filmFrame {
+    max-width: 680px;
+  }
+}
+@media (min-width: 1440px) {
+  .filmFrame {
+    max-width: 720px;
+  }
+}
+@media (min-width: 1800px) {
+  .filmFrame {
+    max-width: 760px;
+  }
+}
+/* A lit edge inside the frame, over the picture; it never takes a click. */
+.filmFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  pointer-events: none;
+}
+
+.filmPlayer {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+}
+.filmVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000;
+  object-fit: contain;
+}
+.filmCover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.6s var(--ease-out),
+    visibility 0s linear 0.6s;
+}
+.filmCover[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s var(--ease-out);
+}
+.filmPosterImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Where the film's end card leaves room for an action: centred, at 81% of the height. */
+.filmSlot {
+  position: absolute;
+  inset-inline: 0;
+  top: 81%;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding-inline: 0.75rem;
+  translate: 0 -50%;
+}
+
+.filmPlay {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  height: clamp(2.5rem, 2rem + 2cqi, 3.1rem);
+  padding: 0 1.1rem 0 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  background-color: rgb(255 255 255 / 0.14);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 10px 30px -12px rgb(0 0 0 / 0.6);
+  font-size: clamp(0.82rem, 0.7rem + 0.7cqi, 0.98rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+  transition:
+    transform 0.3s var(--ease-spring),
+    background-color 0.2s ease;
+}
+.filmPlay:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.02);
+  background-color: rgb(255 255 255 / 0.2);
+}
+.filmPlay:focus-visible,
+.filmTool:focus-visible,
+.filmEndPrimary:focus-visible,
+.filmEndSecondary:focus-visible,
+.filmErrorLink:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.filmPlay:disabled {
+  cursor: progress;
+}
+.filmPlayDisc {
+  display: grid;
+  place-items: center;
+  width: clamp(1.85rem, 1.5rem + 1.6cqi, 2.35rem);
+  height: clamp(1.85rem, 1.5rem + 1.6cqi, 2.35rem);
+  border-radius: 999px;
+  background-color: #fff;
+  color: #0b0b10;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+.filmPlayDisc svg {
+  width: 42%;
+  height: 42%;
+  margin-left: 8%;
+}
+.filmPlayTime {
+  padding-left: 0.65rem;
+  border-left: 1px solid rgb(255 255 255 / 0.3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.85);
+}
+.filmSpinner {
+  width: 46%;
+  height: 46%;
+  border-radius: 999px;
+  border: 2px solid rgb(11 11 16 / 0.2);
+  border-top-color: #0b0b10;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Captions: a box of fixed size, so a new line never moves anything. */
+.filmCaption {
+  position: absolute;
+  inset-inline: 7%;
+  bottom: max(15%, 3.4rem);
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 2.7em;
+  font-size: 0.95rem;
+  font-size: clamp(0.8rem, 2.45cqi, 1.15rem);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: pre-line;
+  color: #fff;
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 0.95),
+    0 0 2px rgb(0 0 0 / 0.95);
+  pointer-events: none;
+}
+
+.filmTools {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.filmTool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  background-color: rgb(12 12 16 / 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  transition: background-color 0.2s ease;
+}
+.filmTool:hover {
+  background-color: rgb(12 12 16 / 0.75);
+}
+.filmTool {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.filmTool[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 0.85);
+  background-color: rgb(255 255 255 / 0.92);
+  color: #0b0b10;
+}
+.filmToolIcon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.filmEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.filmEndPrimary,
+.filmEndSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: clamp(2.2rem, 1.8rem + 1.6cqi, 2.75rem);
+  padding-inline: clamp(0.85rem, 0.6rem + 1cqi, 1.2rem);
+  border-radius: 999px;
+  font-size: clamp(0.76rem, 0.65rem + 0.6cqi, 0.92rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: transform 0.25s var(--ease-out);
+}
+.filmEndPrimary {
+  background-color: #fff;
+  color: #0b0b10;
+  box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.6);
+}
+.filmEndSecondary {
+  border: 1px solid rgb(255 255 255 / 0.34);
+  background-color: rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #fff;
+}
+.filmEndPrimary:hover,
+.filmEndSecondary:hover {
+  transform: translateY(-1px);
+}
+.filmError {
+  max-width: 26rem;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  background-color: rgb(12 12 16 / 0.8);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: center;
+  color: #fff;
+}
+.filmErrorLink {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A phone's frame is about 200px tall: the buttons get smaller and sit lower, clear of the end card's words. */
+@container (max-width: 30rem) {
+  .filmSlot {
+    top: 85%;
+  }
+  .filmPlay {
+    height: 2.15rem;
+    gap: 0.5rem;
+    padding-right: 0.85rem;
+    font-size: 0.8rem;
+  }
+  .filmPlayDisc {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .filmEndPrimary,
+  .filmEndSecondary {
+    height: 2.05rem;
+    padding-inline: 0.75rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* Solid glass on the film where transparency is reduced. */
+:global([data-transparency="reduced"]) .filmPlay,
+:global([data-transparency="reduced"]) .filmTool,
+:global([data-transparency="reduced"]) .filmEndSecondary {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: rgb(20 20 26 / 0.92);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .filmPlay,
+  .filmTool,
+  .filmEndSecondary {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(20 20 26 / 0.92);
+  }
+}
+
+.filmNote {
+  margin-top: 1.1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+
+/* ── 5. Everything in one place ────────────────────────────────────── */
+
+.bento {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+}
+@media (min-width: 1024px) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .bentoCard[data-card="roadmap"],
+  .bentoCard[data-card="mocks"] {
+    grid-column: span 7;
+  }
+  .bentoCard[data-card="journal"],
+  .bentoCard[data-card="revision"] {
+    grid-column: span 5;
+  }
+  .groupCard {
+    grid-column: span 4;
+  }
+}
+
+.bentoCard {
+  composes: surface;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 1.6rem;
+}
+.bentoText {
+  padding: clamp(1.35rem, 1.1rem + 1vw, 2rem) clamp(1.35rem, 1.1rem + 1vw, 2rem) 1.35rem;
+}
+.bentoKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: rgb(var(--accent-ink));
+}
+.bentoKickerIcon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.bentoTitle {
+  margin-top: 0.7rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.3rem, 1.12rem + 0.65vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+.bentoBody {
+  max-width: 34rem;
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--fi-quiet);
+  text-wrap: pretty;
+}
+.bentoLink {
+  margin-top: 0.95rem;
+}
+/* The screen comes up from the card's foot, as if the window carried on
+   below, and takes whatever height the row leaves it. */
+.bentoVisual {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0.25rem clamp(1rem, 0.8rem + 1vw, 1.75rem) 0;
+}
+.bentoWindow {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--fi-hair-strong);
+  border-bottom: 0;
+  border-radius: 1rem 1rem 0 0;
+  background-color: rgb(var(--card));
+  box-shadow: 0 -12px 32px -22px rgb(var(--shadow) / 0.35);
+}
+.bentoWindowBar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.55rem;
+  padding-inline: 0.75rem;
+  border-bottom: 1px solid var(--fi-hair);
+  background-color: rgb(var(--card-2) / 0.92);
+}
+.bentoWindowBar i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.15);
+}
+
+.crop {
+  position: relative;
+  flex: 1 0 auto;
+  width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.cropImg {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+.cropWide {
+  display: none;
+}
+@media (min-width: 640px) {
+  .cropWide {
+    display: block;
+  }
+  .cropNarrow {
+    display: none;
+  }
+}
+
+/* The revision gaps, drawn. */
+.ladder {
+  margin-top: 1.15rem;
+  max-width: 24rem;
+}
+.ladderSteps {
+  position: relative;
+  height: 2.6rem;
+  margin-inline: 0.55rem;
+}
+.ladderSteps::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0.42rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(var(--accent) / 0.25), rgb(var(--accent)));
+}
+.ladderStep {
+  position: absolute;
+  top: 0;
+  left: calc(var(--p) * 100%);
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  translate: -50% 0;
+}
+.ladderDot {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--accent));
+  background-color: rgb(var(--card));
+}
+.ladderDay {
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--paper));
+}
+.ladderCaption {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--fi-faint);
+}
+
+/* Everything else, in three groups. */
+.groupCard {
+  composes: surface;
+  min-width: 0;
+  padding: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
+  border-radius: 1.6rem;
+}
+.groupTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+.groupIntro {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+.groupList {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: 1rem;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .groupList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+  }
+}
+.groupItem {
+  display: flex;
+  gap: 0.75rem;
+  margin-inline: -0.6rem;
+  padding: 0.6rem;
+  border-radius: 0.9rem;
+  transition: background-color 0.2s ease;
+}
+.groupItem:hover {
+  background-color: rgb(var(--paper) / 0.045);
+}
+.groupIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.7rem;
+  background-color: rgb(var(--accent) / 0.1);
+  color: rgb(var(--accent-ink));
+}
+.groupIconSvg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.groupText {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.groupName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper));
+}
+.groupArrow {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: rgb(var(--accent-ink));
+  opacity: 0;
+  translate: -4px 0;
+  transition:
+    opacity 0.2s ease,
+    translate 0.25s var(--ease-out);
+}
+.groupItem:hover .groupArrow,
+.groupItem:focus-visible .groupArrow {
+  opacity: 1;
+  translate: 0 0;
+}
+.groupSummary {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+/* On a phone the groups are lists of names, two to a row; the summaries are on the features page. */
+@media (max-width: 639px) {
+  .groupList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+  }
+  .groupItem {
+    align-items: center;
+    gap: 0.55rem;
+    margin-inline: -0.4rem;
+    padding: 0.45rem 0.4rem;
+  }
+  .groupIcon {
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 0.6rem;
+  }
+  .groupName {
+    font-size: 0.85rem;
+  }
+  .groupSummary {
+    display: none;
+  }
+}
+
+/* ── 6. A closer look ──────────────────────────────────────────────── */
+
+.explorer {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+}
+@media (min-width: 1024px) {
+  .explorer {
+    grid-template-columns: 18.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 2.75rem;
+  }
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (min-width: 640px) {
+  .tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .tabs {
+    position: sticky;
+    top: 6rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 1rem;
+  border: 1px solid transparent;
+  text-align: left;
+  color: rgb(var(--paper) / 0.8);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    color 0.2s ease;
+}
+.tab:hover {
+  background-color: rgb(var(--paper) / 0.045);
+  color: rgb(var(--paper));
+}
+.tab[aria-selected="true"] {
+  border-color: rgb(var(--glass-edge) / var(--glass-edge-a));
+  background-color: rgb(var(--glass-tint) / var(--glass-panel-a));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / var(--glass-rim-a)),
+    var(--glass-drop);
+  color: rgb(var(--paper));
+}
+@media (min-width: 1024px) {
+  .tab {
+    padding: 0.75rem 0.9rem;
+  }
+  .tab[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 24%;
+    bottom: 24%;
+    width: 3px;
+    border-radius: 3px;
+    background: rgb(var(--accent));
+  }
+}
+.tabIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.7rem;
+  background-color: rgb(var(--paper) / 0.05);
+  color: rgb(var(--paper) / 0.7);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.tab[aria-selected="true"] .tabIcon {
+  background-color: rgb(var(--accent) / 0.12);
+  color: rgb(var(--accent-ink));
+}
+.tabIconSvg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.tabText {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+.tabName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.tabSummary {
+  display: none;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--fi-faint);
+}
+@media (min-width: 1024px) {
+  .tabSummary {
+    display: block;
+  }
+}
+
+/* All six panels share one cell: the section keeps its height as they change. */
+.panels {
+  display: grid;
+  min-width: 0;
+}
+.panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.6s var(--ease-out),
+    visibility 0s linear 0.45s;
+}
+.panel[data-active] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.6s var(--ease-out);
+}
+.panelWindow {
+  display: none;
+}
+@media (min-width: 640px) {
+  .panelWindow {
+    display: block;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid var(--fi-hair-strong);
+    background-color: rgb(var(--card));
+    box-shadow:
+      0 1px 1px rgb(var(--shadow) / 0.05),
+      0 30px 60px -32px rgb(var(--shadow) / 0.38);
+  }
+}
+.panelImg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* A screen not yet asked for keeps its place (its box has the picture's
+   shape) but fetches nothing: a lazy picture that isn't displayed never
+   loads. Pointing at, focusing or choosing its tab sets data-load. */
+.panelShot {
+  position: relative;
+}
+.panel:not([data-load]) .panelShot > img {
+  display: none;
+}
+.panelPhone {
+  width: min(64vw, 17rem);
+  margin-inline: auto;
+}
+@media (min-width: 640px) {
+  .panelPhone {
+    display: none;
+  }
+}
+.panelText {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+}
+@media (min-width: 768px) {
+  .panelText {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 2rem;
+  }
+  .panelText > :last-child {
+    grid-column: 2;
+  }
+}
+.panelTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.2rem, 1.08rem + 0.5vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+.panelPoints {
+  display: grid;
+  gap: 0.5rem;
+}
+.panelPoints li {
+  position: relative;
+  padding-left: 1.35rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--fi-quiet);
+}
+.panelPoints li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.5em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--accent));
+}
+.explorerNote {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--fi-faint);
+}
+@media (min-width: 1024px) {
+  .explorerNote {
+    padding-left: 21.25rem;
+  }
+}
+
+/* How it works, in three steps, under the screens. */
+.how {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(2.75rem, 2.2rem + 2.2vw, 4.25rem);
+  padding-top: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  border-top: 1px solid var(--fi-hair);
+}
+@media (min-width: 1024px) {
+  .how {
+    grid-template-columns: 18.5rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 2.75rem;
+  }
+  .howGuide {
+    grid-column: 2;
+  }
+}
+.howTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+.howSteps {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .howSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+.howStep {
+  display: flex;
+  gap: 0.85rem;
+}
+.howNum {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--accent) / 0.4);
+  background-color: rgb(var(--card) / 0.7);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent-ink));
+}
+.howText {
+  display: grid;
+  gap: 0.2rem;
+}
+.howName {
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper));
+}
+.howBody {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--fi-quiet);
+}
+.howGuide {
+  justify-self: start;
+}
+
+/* ── 7. The demo ───────────────────────────────────────────────────── */
+
+.demo {
+  composes: surface;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 2.25rem;
+  overflow: hidden;
+  padding: clamp(1.6rem, 1.1rem + 2.6vw, 3.75rem);
+  border-radius: clamp(1.5rem, 1rem + 1.4vw, 2.25rem);
+}
+.demo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(55% 75% at 0% 0%, rgb(var(--aura-1) / 0.16), transparent 62%),
+    radial-gradient(45% 70% at 100% 100%, rgb(var(--aura-2) / 0.14), transparent 62%);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .demo {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    align-items: center;
+    gap: clamp(2.5rem, 1rem + 2.4vw, 4rem);
+  }
+}
+.demoText {
+  min-width: 0;
+}
+.demoActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.9rem;
+}
+@media (min-width: 480px) {
+  .demoActions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+.demoDetails {
+  display: inline-block;
+  margin-top: 1.25rem;
+}
+
+/* The tour as a line of stops. */
+.route {
+  min-width: 0;
+  padding: clamp(1.1rem, 0.9rem + 0.8vw, 1.5rem);
+  border-radius: 1.4rem;
+  border: 1px solid var(--fi-hair);
+  background-color: rgb(var(--paper) / 0.03);
+}
+.routeTitle {
+  margin-bottom: 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgb(var(--paper) / 0.82);
+}
+.routeStops {
+  position: relative;
+  display: grid;
+}
+.routeStops::before {
+  content: "";
+  position: absolute;
+  left: 0.94rem;
+  top: 1.2rem;
+  bottom: 1.2rem;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(rgb(var(--accent) / 0.55), rgb(var(--accent) / 0.12));
+}
+.routeStop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-block: 0.38rem;
+}
+.routeNum {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--accent) / 0.6);
+  background-color: rgb(var(--card));
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent-ink));
+}
+.routeText {
+  display: grid;
+  min-width: 0;
+}
+.routeName {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper));
+}
+.routeLine {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--fi-faint);
+}
+@media (max-width: 639px) {
+  .routeLine {
+    display: none;
+  }
+  .routeStop {
+    padding-block: 0.28rem;
+  }
+}
+
+/* ── 8. What students say ──────────────────────────────────────────── */
+
+.reviews {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+}
+@media (min-width: 1024px) {
+  .reviews:is([data-count="2"], [data-count="3"]) {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.quote {
+  composes: surface;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.6rem, 1.1rem + 2.4vw, 3.25rem);
+  border-radius: 1.75rem;
+}
+/* A large opening mark, drawn, behind the words. */
+.quote::before {
+  content: "\201C";
+  position: absolute;
+  top: -0.2em;
+  right: clamp(1rem, 3vw, 2.75rem);
+  font-family: var(--font-display), serif;
+  font-size: clamp(7rem, 5rem + 8vw, 12rem);
+  line-height: 1;
+  color: rgb(var(--accent) / 0.12);
+  pointer-events: none;
+}
+.quoteHeadline {
+  margin-top: 1.1rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+.quoteText {
+  max-width: 46rem;
+  margin-top: 0.75rem;
+  font-size: clamp(1.08rem, 1rem + 0.55vw, 1.4rem);
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: rgb(var(--paper) / 0.86);
+  text-wrap: pretty;
+}
+.reviewBy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.85rem;
+  margin-top: 1.4rem;
+  font-size: 0.86rem;
+}
+.reviewName {
+  font-weight: 600;
+  color: rgb(var(--paper));
+}
+.reviewContext {
+  color: var(--fi-faint);
+}
+.reviewBadges {
+  margin-top: 0.9rem;
+}
+.reviewMore {
+  display: inline-block;
+  margin-top: 1rem;
+}
+.reviewList {
+  display: grid;
+  gap: 1rem;
+}
+.reviewCard {
+  composes: surface;
+  padding: 1.5rem;
+  border-radius: 1.4rem;
+}
+.reviewHeadline {
+  margin-top: 0.7rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: rgb(var(--paper));
+}
+.reviewText {
+  display: -webkit-box;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--fi-quiet);
+}
+/* None published yet: one honest line, not a section of empty space. */
+.reviewsEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 56rem;
+  margin-top: 1.75rem;
+  padding: 1.2rem 1.4rem;
+  border-radius: 1.25rem;
+  border: 1px dashed var(--fi-hair-strong);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--fi-quiet);
+}
+@media (min-width: 768px) {
+  .reviewsEmpty {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+  .reviewsEmpty > :last-child {
+    flex: none;
+  }
+}
+.reviewsEmpty strong {
+  font-weight: 600;
+  color: rgb(var(--paper));
+}
+.reviewsQuiet {
+  padding-block: clamp(3rem, 2rem + 3vw, 4.75rem);
+}
+
+/* ── 9. Privacy and reliability: the dark panel ────────────────────── */
+
+.trustSection {
+  padding-block: clamp(3rem, 2rem + 3.2vw, 5.25rem);
+}
+/* Dark in every theme: the panel sets its own tokens, so everything in it,
+   the theme's utilities included, reads light on dark. Accent text takes
+   the light end of the theme's accent. */
+.trust {
+  --paper: 244 244 247;
+  --ink: 13 13 17;
+  --card: 28 28 34;
+  --card-2: 36 36 43;
+  --line: 54 54 62;
+  --accent-ink: var(--accent-2);
+  --quiet: 0.68;
+  --quiet-canvas: 0.7;
+  --fi-quiet: rgb(var(--paper) / 0.76);
+  --fi-faint: rgb(var(--paper) / 0.68);
+  --fi-hair: rgb(255 255 255 / 0.1);
+  --fi-hair-strong: rgb(255 255 255 / 0.16);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.6rem, 1rem + 3vw, 4rem);
+  border-radius: clamp(1.5rem, 1rem + 1.6vw, 2.5rem);
+  background-color: rgb(13 13 17);
+  color: rgb(var(--paper));
+  color-scheme: dark;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 40px 80px -40px rgb(var(--shadow) / 0.6);
+}
+:global([data-surface="black"]) .trust {
+  --accent-ink: 255 255 255;
+  background-color: rgb(20 20 23);
+  border: 1px solid rgb(255 255 255 / 0.09);
+}
+.trustGlow {
+  position: absolute;
+  inset: -35% -10% auto;
+  z-index: -1;
+  height: 85%;
+  background:
+    radial-gradient(38% 60% at 18% 0%, rgb(var(--accent) / 0.38), transparent 70%),
+    radial-gradient(32% 50% at 92% 12%, rgb(var(--aura-2) / 0.18), transparent 70%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+:global([data-surface="black"]) .trustGlow {
+  opacity: 0.35;
+}
+.trustHead {
+  max-width: 46rem;
+}
+.trustPoints {
+  display: grid;
+  gap: 1.5rem 2.25rem;
+  margin-top: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+  padding-top: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  border-top: 1px solid var(--fi-hair);
+}
+@media (min-width: 640px) {
+  .trustPoints {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .trustPoints {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.trustPoint {
+  min-width: 0;
+}
+.trustIcon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background-color: rgb(255 255 255 / 0.07);
+  color: rgb(var(--accent-ink));
+}
+.trustIconSvg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.trustTitle {
+  margin-top: 0.9rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: rgb(var(--paper));
+}
+.trustBody {
+  margin-top: 0.4rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--fi-quiet);
+}
+.trustInline {
+  font-weight: 600;
+  color: rgb(var(--paper));
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.35);
+  text-underline-offset: 3px;
+}
+.trustInline:hover {
+  text-decoration-color: currentColor;
+}
+.trustLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+  margin-top: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--fi-hair);
+}
+.trustPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.85rem;
+  padding-inline: 1.3rem;
+  border-radius: 999px;
+  background-color: #fff;
+  color: #0d0d11;
+  font-size: 0.93rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  transition: transform 0.25s var(--ease-out);
+}
+.trustPrimary:hover {
+  transform: translateY(-1px);
+}
+.trustPrimary:focus-visible,
+.trustLink:focus-visible,
+.trustInline:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.trustOther {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+}
+.trustLink {
+  border-radius: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.8);
+}
+.trustLink:hover {
+  color: rgb(var(--paper));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── 10. What changed, and what's there ────────────────────────────── */
+
+.evolution {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+}
+@media (min-width: 1024px) {
+  .evolution {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+}
+.changes {
+  composes: surface;
+  min-width: 0;
+  padding: clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem);
+  border-radius: 1.6rem;
+}
+.status {
+  composes: surface;
+  min-width: 0;
+  padding: clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem);
+  border-radius: 1.6rem;
+}
+.blockTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: rgb(var(--paper));
+}
+.blockNote {
+  margin-top: 0.3rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+.changeList {
+  display: grid;
+  margin-top: 0.75rem;
+}
+.change {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--fi-hair);
+}
+.changeList > li:first-child .change {
+  border-top: 0;
+}
+.changeMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--fi-faint);
+}
+.changeIcon {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: rgb(var(--accent-ink));
+}
+.changeTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: rgb(var(--paper));
+}
+.change:hover .groupArrow,
+.change:focus-visible .groupArrow {
+  opacity: 1;
+  translate: 0 0;
+}
+.changeWhy {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--fi-quiet);
+}
+.changeEmpty {
+  margin-block: 0.9rem 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px dashed var(--fi-hair-strong);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--fi-quiet);
+}
+.asked {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--fi-hair);
+}
+.askedList {
+  margin-top: 0.9rem;
+}
+.statusFigure {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.statusNumber {
+  flex: none;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: rgb(var(--paper));
+}
+.statusOf {
+  font-size: 1.4rem;
+  color: var(--fi-faint);
+}
+.statusText {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--fi-quiet);
+}
+.statusGroup {
+  margin-top: 1.25rem;
+}
+.statusLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fi-faint);
+}
+.statusChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.statusDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 50%;
+  background-color: rgb(var(--positive));
+}
+.chip[data-status="beta"] .statusDot {
+  background-color: rgb(var(--warning));
+}
+.chip[data-status="in_development"] .statusDot {
+  background-color: rgb(var(--accent));
+}
+.chip[data-status="planned"] .statusDot {
+  background-color: rgb(var(--paper) / 0.35);
+}
+.statusLink {
+  display: inline-block;
+  margin-top: 1.25rem;
+}
+
+/* ── 11. Guides and free tools ─────────────────────────────────────── */
+
+.resourceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.guides {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+}
+@media (min-width: 768px) {
+  .guides {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.guide {
+  composes: surface;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.5rem;
+  border-radius: 1.4rem;
+  transition:
+    transform 0.3s var(--ease-out),
+    box-shadow 0.3s ease;
+}
+.guide:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / var(--glass-rim-a)),
+    var(--glass-drop-lift);
+}
+.guideTopic {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+.guideTitle {
+  margin-top: 0.7rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+.guideExcerpt {
+  flex: 1;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--fi-quiet);
+}
+.guideMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+  font-size: 0.8rem;
+  color: var(--fi-faint);
+}
+.guideArrow {
+  color: rgb(var(--accent-ink));
+}
+.guide:hover .guideArrow,
+.tool:hover .guideArrow {
+  transform: translateX(3px);
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+@media (min-width: 1024px) {
+  .tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
+  border: 1px solid var(--fi-hair-strong);
+  background-color: rgb(var(--paper) / 0.025);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+.tool:hover {
+  border-color: rgb(var(--accent) / 0.4);
+  background-color: rgb(var(--accent) / 0.05);
+}
+.toolName {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgb(var(--paper));
+}
+.toolFigure {
+  margin-top: 0.85rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: rgb(var(--accent-ink));
+}
+.toolCaption {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--fi-faint);
+}
+
+/* ── 12. Questions ─────────────────────────────────────────────────── */
+
+.faq {
+  display: grid;
+  gap: 2rem;
+}
+@media (min-width: 1024px) {
+  .faq {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+    gap: clamp(3rem, 1rem + 4vw, 5rem);
+  }
+  .faqHead {
+    position: sticky;
+    top: 6.5rem;
+  }
+}
+.faqContact {
+  margin-top: 1.25rem;
+  font-size: 0.92rem;
+  color: var(--fi-quiet);
+}
+.faqLink {
+  font-weight: 600;
+  color: rgb(var(--accent-ink));
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--accent) / 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.faqLink:hover {
+  text-decoration-color: currentColor;
+}
+.faqGroups {
+  display: grid;
+  gap: 2.25rem;
+  min-width: 0;
+}
+.faqGroupTitle {
+  margin-bottom: 0.4rem;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink));
+}
+.faqList {
+  border-top: 1px solid var(--fi-hair-strong);
+}
+.faqItem {
+  border-bottom: 1px solid var(--fi-hair-strong);
+}
+.faqQuestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0.95rem 0.25rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: rgb(var(--paper));
+}
+.faqQuestion::-webkit-details-marker {
+  display: none;
+}
+.faqToggle {
+  position: relative;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 1px solid var(--fi-hair-strong);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.faqToggle::before,
+.faqToggle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.7rem;
+  height: 1.5px;
+  border-radius: 1px;
+  background-color: rgb(var(--paper) / 0.75);
+  translate: -50% -50%;
+  transition: rotate 0.3s var(--ease-out);
+}
+.faqToggle::after {
+  rotate: 90deg;
+}
+.faqItem[open] .faqToggle {
+  border-color: rgb(var(--accent) / 0.4);
+  background-color: rgb(var(--accent) / 0.1);
+}
+.faqItem[open] .faqToggle::after {
+  rotate: 0deg;
+}
+.faqAnswer {
+  padding: 0 2.5rem 1.3rem 0.25rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--fi-quiet);
+}
+
+/* ── 13. The way in ────────────────────────────────────────────────── */
+
+.closingSection {
+  padding-top: clamp(1.5rem, 1rem + 2.4vw, 3.5rem);
+  padding-bottom: clamp(4rem, 2.8rem + 4vw, 6.5rem);
+}
+.closing {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(3rem, 2rem + 5vw, 6.5rem) clamp(1.25rem, 1rem + 3vw, 4rem);
+  border-radius: clamp(1.75rem, 1rem + 2vw, 2.75rem);
+  border: 1px solid var(--fi-hair);
+  background:
+    radial-gradient(70% 85% at 50% 0%, rgb(var(--fi-glow) / calc(var(--fi-glow-a) * 1.1)), transparent 72%),
+    radial-gradient(40% 60% at 0% 100%, rgb(var(--aura-1) / 0.14), transparent 70%),
+    radial-gradient(40% 60% at 100% 100%, rgb(var(--aura-2) / 0.12), transparent 70%),
+    rgb(var(--card) / 0.55);
+  text-align: center;
+}
+.closingRings {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  z-index: -1;
+  width: 1200px;
+  height: 1200px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, transparent 0 95px, rgb(var(--paper) / 0.07) 95px 96px);
+  -webkit-mask-image: radial-gradient(circle at center, #000 8%, transparent 52%);
+  mask-image: radial-gradient(circle at center, #000 8%, transparent 52%);
+  pointer-events: none;
+}
+.closingMark {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 1.4rem;
+  border: 1px solid var(--fi-hair-strong);
+  background-color: rgb(var(--card));
+  box-shadow: 0 14px 30px -14px rgb(var(--shadow) / 0.45);
+}
+.closingLogo {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.closingTitle {
+  margin-top: 1.75rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(2.2rem, 1.2rem + 4vw, 4.4rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+.closingBody {
+  max-width: 38rem;
+  margin-top: 1.1rem;
+  font-size: var(--fi-lede);
+  line-height: 1.6;
+  color: var(--fi-quiet);
+}
+.closingActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 2.25rem;
+}
+@media (min-width: 480px) {
+  .closingActions {
+    flex-direction: row;
+    justify-content: center;
+    width: auto;
+  }
+}
+.closingNote {
+  margin-top: 1.25rem;
+  font-size: 0.82rem;
+  color: var(--fi-faint);
+}
+
+/* ── The scroll reveal (creator/reveal.tsx) ────────────────────────── */
+
+/* Hidden only once the script has run and the visitor allows motion, and
+   only for what is still below the fold. Anything already on screen was
+   marked "static" first and never moves. */
+.home[data-reveal-ready] [data-reveal]:not([data-shown]) {
+  opacity: 0;
+}
+.home[data-reveal-ready] [data-reveal][data-shown="in"] {
+  animation: revealRise 0.85s var(--ease-out) backwards;
+  animation-delay: var(--d, 0ms);
+}
+.home[data-reveal-ready] [data-reveal="fade"][data-shown="in"] {
+  animation-name: revealFade;
+}
+
+@keyframes revealFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes revealRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media print {
+  .home [data-reveal] {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .heroBackdrop,
+  .heroGlow {
+    display: none;
+  }
+}

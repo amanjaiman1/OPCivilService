@@ -52,7 +52,8 @@ export const PAGES = {
       "DoOrDie is a free UPSC study tracker and preparation planner: log study hours, track the syllabus topic by topic, schedule spaced revision and analyse mock tests.",
     primaryKeyword: "UPSC study tracker",
     kind: "home",
-    updated: "2026-12-01",
+    // Redesigned: the product first, how it fits together, its creator, then the film.
+    updated: "2026-12-02",
   },
   features: {
     path: "/features",

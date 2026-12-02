@@ -6,25 +6,30 @@ import { InstallAppButton } from "./install-app";
 import { MobileSiteMenu } from "./mobile-site-menu";
 import { Container } from "./ui";
 
-const NAV = [PAGES.features, PAGES.resources, PAGES.blog, PAGES.about];
+/** The header's links. The Creator page joins them where there is room for it (from 1280px) and in the menu. */
+const NAV = [PAGES.features, PAGES.resources, PAGES.blog, PAGES.about].map(({ path, label }) => ({ path, label }));
+const CREATOR_LINK = { path: PAGES.creator.path, label: "Creator" };
 
-/** Public site navigation with crawlable links and a native mobile menu. */
+/**
+ * Public site navigation: crawlable links, a quiet translucent bar that
+ * stays on top while the page scrolls, and a native menu on phones.
+ */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur-xl print:hidden">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/75 backdrop-blur-xl backdrop-saturate-150 print:hidden">
       <Container className="flex h-16 items-center gap-2 sm:gap-4 lg:gap-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="DoOrDie home">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-full" aria-label="DoOrDie home">
           <Logo className="h-7 w-7" />
           <span className="font-display text-lg font-bold tracking-tightest text-paper">DoOrDie</span>
         </Link>
 
-        <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-1">
-            {NAV.map((p) => (
-              <li key={p.path}>
+        <nav aria-label="Main" className="hidden flex-1 justify-center lg:flex">
+          <ul className="flex items-center gap-0.5">
+            {[...NAV, CREATOR_LINK].map((p) => (
+              <li key={p.path} className={p === CREATOR_LINK ? "hidden xl:block" : undefined}>
                 <Link
                   href={p.path}
-                  className="rounded-full px-3 py-2 text-sm font-medium text-paper/70 transition-colors hover:bg-paper/[0.06] hover:text-paper"
+                  className="inline-flex h-9 items-center rounded-full px-3.5 text-[0.9rem] font-medium tracking-snugg text-paper/70 transition-colors duration-200 hover:bg-paper/[0.05] hover:text-paper"
                 >
                   {p.label}
                 </Link>
@@ -33,14 +38,14 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
           <InstallAppButton />
           <div className="hidden lg:block">
             <AccountLinks />
           </div>
         </div>
 
-        <MobileSiteMenu pages={NAV.map(({ path, label }) => ({ path, label }))} />
+        <MobileSiteMenu pages={[...NAV, CREATOR_LINK]} />
       </Container>
     </header>
   );

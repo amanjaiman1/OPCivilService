@@ -1,0 +1,65 @@
+{
+  "base": "https://itsdoordie.site",
+  "capturedAt": "2026-12-02T19:07:19.254Z",
+  "browser": "159.0.8154.6",
+  "axeUrl": "https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js",
+  "method": "Fresh context per viewport, consent=denied, page.goto(waitUntil:'load') + 3 s at scroll 0, then axe.run(document) with default options.",
+  "runs": {
+    "1440x900": {
+      "injection": "page.addScriptTag({url}) in a context with bypassCSP: true (the site's CSP script-src does not allow cdn.jsdelivr.net)",
+      "cspAttempt": "Error: page.addScriptTag: Loading the script 'https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js' violates the following Content Security Policy directive: \"script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tagmanager.google.com https://www.youtube.com\". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked.",
+      "result": {
+        "axeVersion": "4.10.2",
+        "url": "https://itsdoordie.site/",
+        "testEngine": {
+          "name": "axe-core",
+          "version": "4.10.2"
+        },
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 1,
+          "inapplicable": 44
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": 233,
+            "sampleTarget": ".gap-2.flex.items-center > .lg-clear.px-4[href$=\"login\"]"
+          }
+        ]
+      }
+    },
+    "390x844": {
+      "injection": "page.addScriptTag({url}) in a context with bypassCSP: true (the site's CSP script-src does not allow cdn.jsdelivr.net)",
+      "cspAttempt": "Error: page.addScriptTag: Loading the script 'https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js' violates the following Content Security Policy directive: \"script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tagmanager.google.com https://www.youtube.com\". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked.",
+      "result": {
+        "axeVersion": "4.10.2",
+        "url": "https://itsdoordie.site/",
+        "testEngine": {
+          "name": "axe-core",
+          "version": "4.10.2"
+        },
+        "counts": {
+          "violations": 0,
+          "passes": 45,
+          "incomplete": 1,
+          "inapplicable": 44
+        },
+        "violations": [],
+        "incomplete": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": 230,
+            "sampleTarget": ".h-9"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -263,7 +263,13 @@ export function blogPosting(post: {
   };
 }
 
-/** The 58-second film that opens the home page, for video results. */
+/**
+ * The 58-second film on the home page (its own section, See DoOrDie in
+ * action, after the product and its creator). It describes what the film
+ * shows, as it was filmed on 18 November 2026; the film is part of the
+ * home page, not the page's subject, so this makes no claim that the page
+ * is a watch page. The captions file is the one the player uses.
+ */
 export function filmVideo(): Json {
   return {
     "@context": "https://schema.org",
@@ -275,6 +281,7 @@ export function filmVideo(): Json {
     uploadDate: "2026-11-18",
     duration: `PT${FILM.seconds}S`,
     contentUrl: absoluteUrl(FILM.src),
+    caption: { "@type": "MediaObject", contentUrl: absoluteUrl(FILM.captions), encodingFormat: "text/vtt", inLanguage: "en" },
     inLanguage: SITE.language,
     publisher: { "@id": ORGANIZATION_ID },
   };

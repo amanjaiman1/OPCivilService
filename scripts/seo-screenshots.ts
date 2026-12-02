@@ -132,6 +132,15 @@ async function settle(page: Page) {
   await page.waitForTimeout(1600); // entry animations and charts
 }
 
+/** `/journal?new=1` opens Daily Capture on today, the form "Update today" opens; it loads on demand. */
+async function dailyCaptureOpen(page: Page) {
+  await page.getByRole("dialog", { name: "Daily Capture", exact: true }).waitFor();
+  await page.waitForTimeout(600); // its rise-in
+  // It puts the cursor in its date field; out of the picture, as once you've clicked anywhere.
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+  await page.waitForTimeout(200);
+}
+
 const written: string[] = [];
 async function shoot(browser: Browser, page: Page, name: string, path: string, before?: (p: Page) => Promise<void>) {
   await page.goto(`${APP}${path}`);
@@ -161,7 +170,11 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 });
-    await context.addInitScript(() => localStorage.setItem("upsc-chronicle-install-dismissed", String(Date.now())));
+    await context.addInitScript(() => {
+      localStorage.setItem("upsc-chronicle-install-dismissed", String(Date.now()));
+      // The "How to fill" walkthroughs offer themselves on each page; this is their switch for automation.
+      localStorage.setItem("doordie:walkthrough:auto", "off");
+    });
     const page = await context.newPage();
 
     // A fresh sample account, set up with the template, then the sample data restored over it.
@@ -180,14 +193,15 @@ async function main() {
     await page.goto(`${APP}/settings#data`);
     await passSleepPromptIfShown(page);
     await page.locator('input[type="file"]').setInputFiles(backupFile);
-    await page.getByRole("button", { name: "Restore backup" }).click();
-    await page.getByText("Backup restored.").waitFor();
+    await page.getByRole("dialog", { name: "Restore this backup?" }).getByRole("button", { name: "Restore backup" }).click();
+    await page.getByText(/^Restored and confirmed in the cloud/).waitFor({ timeout: 30000 });
     await page.waitForTimeout(3000);
 
     await shoot(browser, page, "dashboard", "/dashboard");
+    await shoot(browser, page, "roadmap", "/roadmap");
     await shoot(browser, page, "subjects", "/subjects");
     await shoot(browser, page, "journal", "/journal");
-    await shoot(browser, page, "journal-entry", "/journal?new=1");
+    await shoot(browser, page, "journal-entry", "/journal?new=1", dailyCaptureOpen);
     await shoot(browser, page, "revision", "/revision");
     await shoot(browser, page, "heatmap", "/heatmap");
     await shoot(browser, page, "mocks", "/mocks");
@@ -197,10 +211,15 @@ async function main() {
     await shoot(browser, page, "reviews", "/performance-review");
     await shoot(browser, page, "wellbeing", "/wellbeing");
 
-    // One phone-sized view of the dashboard.
+    // Phone-sized views.
     await page.setViewportSize({ width: 390, height: 844 });
     await shoot(browser, page, "dashboard-mobile", "/dashboard");
-    await shoot(browser, page, "journal-entry-mobile", "/journal?new=1");
+    await shoot(browser, page, "roadmap-mobile", "/roadmap");
+    await shoot(browser, page, "subjects-mobile", "/subjects");
+    await shoot(browser, page, "journal-mobile", "/journal");
+    await shoot(browser, page, "journal-entry-mobile", "/journal?new=1", dailyCaptureOpen);
+    await shoot(browser, page, "revision-mobile", "/revision");
+    await shoot(browser, page, "mocks-mobile", "/mocks");
   } finally {
     await browser.close();
     children.forEach((c) => c.kill("SIGTERM"));

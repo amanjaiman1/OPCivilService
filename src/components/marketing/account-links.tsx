@@ -26,8 +26,9 @@ export function AccountLinks({ compact = false }: { compact?: boolean }) {
     }
   }, []);
 
-  const primary =
-    "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold tracking-snugg text-accent-fg shadow-accent transition-all hover:-translate-y-px hover:brightness-[1.08]";
+  // In the menu the buttons are full width and taller, for a thumb; in the header, compact.
+  const height = compact ? "h-11" : "h-9";
+  const primary = `inline-flex ${height} items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold tracking-snugg text-accent-fg shadow-accent transition-all hover:-translate-y-px hover:brightness-[1.08]`;
 
   // Plain strings, not cn(): this runs in the browser on every public page, and
   // tailwind-merge would add its weight to all of them.
@@ -41,15 +42,15 @@ export function AccountLinks({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className={compact ? "flex w-full flex-col items-stretch gap-2" : "flex items-center gap-2"}>
+    <div className={compact ? "flex w-full flex-col items-stretch gap-2" : "flex items-center gap-1.5"}>
       <a
         href="/login"
-        className="lg-clear inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold tracking-snugg text-paper/80 transition-all hover:text-paper"
+        className={`lg-clear inline-flex ${height} items-center justify-center rounded-full px-4 text-sm font-semibold tracking-snugg text-paper/80 transition-all hover:text-paper`}
       >
         Sign in
       </a>
       <a href="/signup" data-track="cta_header" className={primary}>
-        Start free
+        Get started
       </a>
     </div>
   );

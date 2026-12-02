@@ -153,6 +153,18 @@ export const CREATOR: Creator = {
 /** The profiles Person `sameAs` lists: exactly the two verified ones. */
 export const CREATOR_SAME_AS: string[] = [CREATOR.linkedin.href, CREATOR.github.href];
 
+/* ── The home page's introduction ──────────────────────────────────
+   A short, third-person introduction on the home page, right after how
+   DoOrDie fits together, which sends readers to /creator for the rest.
+   It is not a second biography: it says only what the Creator page and
+   the Person markup already say, and nothing about his own exams. */
+
+export const CREATOR_INTRODUCTION = {
+  eyebrow: "The mind behind DoOrDie",
+  body: `DoOrDie was designed and built by ${CREATOR.name}, a software engineer focused on creating thoughtful, reliable digital products. The platform brings connected engineering and intuitive design together to help civil services students organise their preparation and understand their progress.`,
+  meet: "Meet the creator",
+} as const;
+
 /* ── The page's copy ───────────────────────────────────────────── */
 
 export interface JourneyStage {

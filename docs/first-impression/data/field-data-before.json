@@ -1,0 +1,43 @@
+{
+  "request": "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fitsdoordie.site%2F&strategy=mobile&category=performance",
+  "requestedAt": "2026-12-02T19:12:02.314Z",
+  "attempts": [
+    {
+      "started": "2026-12-02T19:12:02.314Z",
+      "status": 429,
+      "error": {
+        "code": 429,
+        "status": "RESOURCE_EXHAUSTED",
+        "message": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'pagespeedonline.googleapis.com' for consumer 'project_number:583797351490'.",
+        "reason": "rateLimitExceeded"
+      }
+    },
+    {
+      "started": "2026-12-02T19:12:32.377Z",
+      "status": 429,
+      "error": {
+        "code": 429,
+        "status": "RESOURCE_EXHAUSTED",
+        "message": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'pagespeedonline.googleapis.com' for consumer 'project_number:583797351490'.",
+        "reason": "rateLimitExceeded"
+      }
+    },
+    {
+      "started": "2026-12-02T19:13:02.637Z",
+      "status": 429,
+      "error": {
+        "code": 429,
+        "status": "RESOURCE_EXHAUSTED",
+        "message": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'pagespeedonline.googleapis.com' for consumer 'project_number:583797351490'.",
+        "reason": "rateLimitExceeded"
+      }
+    }
+  ],
+  "ok": false,
+  "loadingExperience": null,
+  "originLoadingExperience": null,
+  "loadingExperienceHasFieldData": null,
+  "originLoadingExperienceHasFieldData": null,
+  "psiLab": null,
+  "note": "CLS percentile in the CrUX API response is the CLS value multiplied by 100."
+}

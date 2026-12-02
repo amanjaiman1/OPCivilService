@@ -1,0 +1,47 @@
+import {
+  BarChart3,
+  BookLock,
+  BookOpen,
+  CalendarCheck,
+  Flame,
+  HeartPulse,
+  Layers,
+  LayoutDashboard,
+  ListChecks,
+  Network,
+  Newspaper,
+  NotebookPen,
+  Repeat,
+  Route,
+  Sparkles,
+  Target,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
+import type { FeatureKey } from "@/lib/features";
+
+/** Each module's icon, as the app's own navigation draws it (lib/nav.ts). */
+export const MODULE_ICON: Partial<Record<FeatureKey, LucideIcon>> = {
+  dashboard: LayoutDashboard,
+  roadmap: Route,
+  goals: Target,
+  habits: ListChecks,
+  life: HeartPulse,
+  journal: NotebookPen,
+  mocks: BarChart3,
+  mistakes: TriangleAlert,
+  currentAffairs: Newspaper,
+  coach: Sparkles,
+  revision: Repeat,
+  subjects: Layers,
+  library: BookOpen,
+  knowledgeGraph: Network,
+  diary: BookLock,
+  heatmap: Flame,
+  performanceReview: CalendarCheck,
+};
+
+export function ModuleIcon({ feature, className }: { feature: FeatureKey; className?: string }) {
+  const Icon = MODULE_ICON[feature] ?? LayoutDashboard;
+  return <Icon className={className} aria-hidden strokeWidth={1.75} />;
+}

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { CREATOR, CREATOR_PAGE, CREATOR_SAME_AS } from "@/content/creator";
+import { CREATOR, CREATOR_INTRODUCTION, CREATOR_PAGE, CREATOR_SAME_AS } from "@/content/creator";
 import { PAGES } from "@/lib/seo/pages";
 import { absoluteUrl } from "@/lib/seo/config";
 import { fullTitle, pageMetadata } from "@/lib/seo/metadata";
@@ -159,11 +159,22 @@ test("the footer, About and the home page link to the Creator page", () => {
   assert.ok(column?.links.some((l) => l.href === "/creator" && l.label === "Meet the Creator"));
   const src = (...p: string[]) => readFileSync(join(process.cwd(), "src", ...p), "utf8");
   assert.match(src("app", "(marketing)", "about", "page.tsx"), /<CreatorIntroCard \/>/);
-  assert.match(src("app", "(marketing)", "page.tsx"), /<CreatorCredit /);
-  const credit = src("components", "marketing", "creator-credit.tsx");
-  assert.match(credit, /href=\{PAGES\.creator\.path\}/);
-  assert.match(credit, /Meet \{CREATOR\.name\}/);
-  assert.match(credit, /Built with purpose by/);
+  const card = src("components", "marketing", "creator-credit.tsx");
+  assert.match(card, /href=\{PAGES\.creator\.path\}/);
+  assert.match(card, /Meet \{CREATOR\.name\}/);
+  // The home page introduces him right after how DoOrDie works, and sends readers to his page.
+  const home = src("app", "(marketing)", "page.tsx");
+  assert.match(home, /<CreatorIntroduction \/>/);
+  assert.ok(home.indexOf("<ConnectedSystem />") >= 0 && home.indexOf("<ConnectedSystem />") < home.indexOf("<CreatorIntroduction />"), "the introduction follows how DoOrDie works");
+  const intro = src("components", "marketing", "home", "creator-introduction.tsx");
+  assert.match(intro, /href=\{PAGES\.creator\.path\}/);
+  assert.match(intro, /href=\{CREATOR\.linkedin\.href\}/);
+  assert.match(intro, /\{CREATOR\.name\}/);
+  assert.match(intro, /CREATOR\.designation/);
+  assert.equal(CREATOR_INTRODUCTION.meet, "Meet the creator");
+  // One biography, on his page: the home page's is three sentences from the same registry.
+  assert.ok(CREATOR_INTRODUCTION.body.split(/(?<=\.)\s/).length <= 3);
+  assert.ok(CREATOR_INTRODUCTION.body.includes(CREATOR.name));
 });
 
 test("the social card is the page's own, a 1200×630 PNG small enough for WhatsApp", () => {
@@ -218,7 +229,7 @@ test("the portrait and its crops are WebP at their declared sizes, with no EXIF 
 test("nothing private or unverified is published about him", () => {
   // Every string the page, its metadata and its structured data take from
   // content/creator.ts, plus the markup. (The e2e test scans the rendered HTML too.)
-  const text = JSON.stringify({ CREATOR, CREATOR_PAGE, graph: creatorProfileGraph(), page });
+  const text = JSON.stringify({ CREATOR, CREATOR_PAGE, CREATOR_INTRODUCTION, graph: creatorProfileGraph(), page });
   const forbidden: [RegExp, string][] = [
     [/[\w.+-]+@[\w-]+\.[a-z]{2,}/i, "an email address"],
     [/\+91|\b\d{10}\b/, "a phone number"],
