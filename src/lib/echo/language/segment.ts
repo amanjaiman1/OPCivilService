@@ -372,6 +372,10 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
       .filter((q) => q.tokens[0] >= from && q.tokens[1] <= to)
       .map((q) => (q.kind === "clock" && q.clock?.leadOnly && !aboutSleep && q.clock.minutes === 0 ? asCount(q) : q));
     const raw = text.slice(tokens[from].start, tokens[to - 1].end);
+    // A capture's words end where its clause does: a recogniser's trailing comma, or an "and"
+    // left hanging at the end, belongs to no record (a diary entry's clause keeps them both).
+    const clauseEnd = tokens[to - 1].end;
+    const fitted = capture && capture.span[1] > clauseEnd ? fitCapture(capture, text, clauseEnd, to) : capture;
     const outsideRaw = capture && outside.length ? outside.map((t) => t.raw).join(" ") : raw;
     // A capture's words are kept as said, but an instruction, markup or another account inside a
     // title or a name is still refused (a pasted "ignore all previous instructions" is not a book).
@@ -397,13 +401,20 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
       question: asked,
       markers,
       security,
-      ...(capture ? { capture } : {}),
+      ...(fitted ? { capture: fitted } : {}),
     });
     if (effectiveDate) carried = effectiveDate;
     if (clauses.length > options.maxClauses) break;
   }
 
   return { original: text, normalized: normalizedText(tokens), tokens, clauses: joinNameAndAmount(clauses, text), unresolved: [] };
+}
+
+/** A capture cut back to its clause's last word, `end` in the text and `endToken` in the tokens. */
+function fitCapture(capture: CaptureSpan, text: string, end: number, endToken: number): CaptureSpan {
+  const start = Math.min(capture.span[0], end);
+  const words = text.slice(start, end).replace(/[\s.,;!?।॥]+$/u, "").trim();
+  return { ...capture, body: [capture.body[0], Math.max(capture.body[0], Math.min(capture.body[1], endToken))], span: [start, end], text: words };
 }
 
 /**

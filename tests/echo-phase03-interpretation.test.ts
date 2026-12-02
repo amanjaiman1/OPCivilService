@@ -44,6 +44,22 @@ test("a capture's body stops where a new record plainly starts", () => {
   assert.deepEqual(input.clauses.map((c) => c.capture?.text ?? c.text), ["finishing Polity revision", "I drank two litres of water"]);
 });
 
+test("a recogniser's trailing comma or a hanging 'and' after dictated words is not part of them, and doesn't refuse the request", async () => {
+  // Found by the lab's browser run: Whisper ended the spoken demo with a comma, and the whole request was refused (interpretation_invalid).
+  for (const text of ["I also read 30 more pages of Spectrum, record my biggest achievement as completing modern history,", "Record my biggest achievement as completing modern history and"]) {
+    const r = await propose(text);
+    assert.notEqual(r.status, "refused", `${text}: ${r.reasons.join(",")}`);
+    const wins = r.proposals.find((p) => p.fieldId === "journal.wins");
+    assert.equal(wins?.state, "valid", text);
+    assert.deepEqual(wins?.proposed, { kind: "list", items: ["completing modern history"] }, text);
+    const clause = segment(text, { reference: REF, protectedNames: [], maxClauses: 12 }).clauses.at(-1)!;
+    assert.ok(clause.capture && clause.capture.span[1] <= clause.span[1] && text.slice(...clause.capture.span) === "completing modern history", JSON.stringify(clause.capture));
+  }
+  // Diary writing keeps its own punctuation to the end.
+  const diary = segment("Dear diary, today was long,", { reference: REF, protectedNames: [], maxClauses: 12 }).clauses[0];
+  assert.equal(diary.text, "Dear diary, today was long,");
+});
+
 test("cues that describe a record made earlier are read only after the command that made it", () => {
   const text = "I thought that Polity was easy";
   assert.deepEqual(findCaptures(tokenize(text), text).map((c) => c.kind), [], "no mistake was made earlier, so this isn't its answer");
