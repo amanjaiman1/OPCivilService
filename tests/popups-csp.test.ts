@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 
 async function policy(): Promise<{ directives: Map<string, string[]>; headers: { key: string; value: string }[] }> {
   process.env.NEXT_PUBLIC_SUPABASE_URL ??= "https://project.supabase.co";
+  // Reading the headers doesn't need Echo's speech runtime built (next.config.mjs builds it for a demo build).
+  process.env.ECHO_RUNTIME ??= "skip";
   const mod = (await import("../next.config.mjs")) as { default: { headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]> } };
   const all = await mod.default.headers();
   const site = all.find((h) => h.source === "/:path*" && h.headers.some((x) => x.key === "Content-Security-Policy"));
@@ -41,5 +43,8 @@ test("everything else in the security headers stays as it was", async () => {
   assert.equal(get("X-Frame-Options"), "SAMEORIGIN");
   assert.equal(get("X-Content-Type-Options"), "nosniff");
   assert.equal(get("Referrer-Policy"), "strict-origin-when-cross-origin");
-  assert.match(get("Permissions-Policy") ?? "", /camera=\(\), microphone=\(\), geolocation=\(\)/);
+  // The microphone: nobody's, or (where the build offers Project Echo, as a local build does) this site's own pages only.
+  const permissions = get("Permissions-Policy") ?? "";
+  assert.match(permissions, /camera=\(\), microphone=\((self)?\), geolocation=\(\)/);
+  assert.doesNotMatch(permissions, /microphone=\*|microphone=\([^)]*"/);
 });

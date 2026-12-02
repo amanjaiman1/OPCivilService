@@ -7,15 +7,22 @@ import { ECHO_CONFIG } from "@/lib/echo/config";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the isolation boundary, by source
-   Echo is internal: no page, component or route uses it; it reaches no
-   persistence and no sync of its own; and it touches the store only
-   through types and the port the caller hands it. Phase 02 adds a
-   browser layer with exactly three openings, each in one file: a
-   model download and Cache Storage (browser/model-store.ts) and the
-   microphone (browser/capture.ts). The recogniser's runtime is handed
-   in, so no app source imports one; the developer lab that does lives
-   outside src/. Reading the imports proves it, where a test that ran
-   the app could only show it.
+   The engine (src/lib/echo) reaches no persistence and no sync of its
+   own, and touches the store only through types and the port the
+   caller hands it. Phase 02 added a browser layer with exactly three
+   openings, each in one file: a model download and Cache Storage
+   (browser/model-store.ts) and the microphone (browser/capture.ts).
+
+   Phase 05 gives Echo its one way into the app, deliberately narrow:
+   only its own components (src/components/echo) import the engine;
+   the rest of the app reaches Echo only through the provider, which
+   the app shell and the dock's wheel use and which loads everything
+   else (the engine, the workspace, speech) with import() when Echo is
+   first opened. There is still no route. The recogniser's runtime is
+   imported only by the worker entries in workers/echo, which the
+   build bundles into a self-hosted asset; no app source imports one,
+   and the developer lab stays outside src/. Reading the imports
+   proves it, where a test that ran the app could only show it.
    ════════════════════════════════════════════════════════════════ */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,8 +39,14 @@ function files(dir: string): string[] {
 }
 
 const ECHO = files(resolve(root, "src/lib/echo"));
-const APP = [...files(resolve(root, "src/app")), ...files(resolve(root, "src/components"))];
+const ROUTES = files(resolve(root, "src/app"));
+const APP = [...ROUTES, ...files(resolve(root, "src/components"))];
 const OTHER_LIB = files(resolve(root, "src/lib")).filter((f) => !f.includes(`${join("src", "lib", "echo")}`));
+/** Echo's components: the workspace, its controller and the demo host (Phase 05). */
+const ECHO_UI_DIR = join("src", "components", "echo");
+const ECHO_UI = files(resolve(root, ECHO_UI_DIR));
+/** The worker entries the build bundles into the self-hosted speech runtime (scripts/echo-runtime.mjs). */
+const WORKERS = files(resolve(root, "workers/echo"));
 
 interface Import {
   spec: string;
@@ -56,11 +69,42 @@ function imports(source: string): Import[] {
 
 const rel = (f: string) => relative(root, f);
 
-test("no page, component or other library module imports Echo", () => {
+test("only Echo's own components import Echo; no page, other component or library module does", () => {
   for (const file of [...APP, ...OTHER_LIB]) {
+    if (rel(file).startsWith(ECHO_UI_DIR)) continue;
     for (const { spec } of imports(readFileSync(file, "utf8"))) {
       assert.ok(!/(^|\/)lib\/echo(\/|$)/.test(spec), `${rel(file)} imports ${spec}`);
       assert.ok(!/^\.{1,2}\/(.*\/)?echo(\/|$)/.test(spec), `${rel(file)} imports ${spec}`);
+    }
+  }
+});
+
+/** The only files outside Echo's components that may name it, and the one module they may name. */
+const ECHO_ENTRY = "@/components/echo/echo-provider";
+const ECHO_ENTRY_USERS = [join("src", "components", "layout", "app-shell.tsx"), join("src", "components", "layout", "use-radial-actions.ts")];
+
+test("the app reaches Echo only through its provider, which loads the engine and the workspace only when Echo is opened", () => {
+  for (const file of [...APP, ...OTHER_LIB]) {
+    const f = rel(file);
+    if (f.startsWith(ECHO_UI_DIR)) continue;
+    for (const { spec } of imports(readFileSync(file, "utf8"))) {
+      if (!spec.startsWith("@/components/echo")) continue;
+      assert.equal(spec, ECHO_ENTRY, `${f} imports ${spec}: only the provider is Echo's way in`);
+      assert.ok(ECHO_ENTRY_USERS.includes(f), `${f} imports Echo's provider: only the app shell and the dock's wheel do`);
+    }
+  }
+  // What every page loads: the provider and its availability check. Neither names the engine, and
+  // the rest of Echo comes only through import(), when the person opens it.
+  for (const name of ["echo-provider.tsx", "availability.ts"]) {
+    const src = readFileSync(resolve(root, ECHO_UI_DIR, name), "utf8");
+    const all = imports(src);
+    for (const { spec, typeOnly } of all) {
+      assert.ok(!/(^|\/)lib\/echo(\/|$)/.test(spec), `${name} imports ${spec}`);
+      if (spec.startsWith("./") && !typeOnly) {
+        const dynamic = new RegExp(`\\bimport\\(\\s*["']${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}["']\\s*\\)`).test(src);
+        const statically = new RegExp(`\\bimport\\s+[^;]*?\\bfrom\\s*["']${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}["']`).test(src);
+        assert.ok(spec === "./availability" || (dynamic && !statically), `${name} loads ${spec} up front`);
+      }
     }
   }
 });
@@ -76,7 +120,9 @@ const FORBIDDEN = [
 const AI_PACKAGES = /openai|anthropic|@google\/generative|@google-cloud\/speech|@azure\/|aws-sdk|@aws-sdk\/client-transcribe|langchain|ollama|@huggingface\/inference|groq|cohere|mistral|replicate|deepgram|assemblyai|elevenlabs|llama/i;
 /**
  * The one reviewed local runtime (docs/echo/MODEL_LICENSES.md). It runs
- * models on the device, pinned, as a dev dependency while no page uses it.
+ * models on the device, pinned exactly. It stays a dev dependency: no page
+ * imports it, and the build bundles it, with the worker entries, into the
+ * self-hosted speech runtime (scripts/echo-runtime.mjs, public/echo-runtime).
  */
 const LOCAL_RUNTIMES: Record<string, string> = { "onnxruntime-web": "1.31.1" };
 
@@ -97,6 +143,7 @@ test("Echo imports the store, sync and session only as types, and nothing that r
 const MODEL_STORE = join("src", "lib", "echo", "browser", "model-store.ts");
 const CAPTURE = join("src", "lib", "echo", "browser", "capture.ts");
 const WORKER = join("src", "lib", "echo", "browser", "transcription-worker.ts");
+const INSTALL_WORKER = join("src", "lib", "echo", "browser", "install-worker.ts");
 const BROWSER_DIR = `${join("src", "lib", "echo", "browser")}`;
 
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
@@ -120,7 +167,7 @@ test("Echo makes no network call, keeps nothing on the device and reads no clock
   }
 });
 
-test("no hosted AI package is a dependency, and the local runtime is the reviewed one, pinned, for development only", () => {
+test("no hosted AI package is a dependency, and the local runtime is the reviewed one, pinned, never a production dependency", () => {
   const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
   const all = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
   for (const name of Object.keys(all)) assert.doesNotMatch(name, AI_PACKAGES, name);
@@ -129,7 +176,7 @@ test("no hosted AI package is a dependency, and the local runtime is the reviewe
   }
   for (const [name, version] of Object.entries(LOCAL_RUNTIMES)) {
     assert.equal(pkg.devDependencies?.[name], version, `${name} must be pinned to ${version} in devDependencies`);
-    assert.ok(!(name in (pkg.dependencies ?? {})), `${name} must not ship as a production dependency in Phase 02`);
+    assert.ok(!(name in (pkg.dependencies ?? {})), `${name} must not be a production dependency: the build bundles it into a static asset`);
   }
 });
 
@@ -142,6 +189,15 @@ test("the engine never reaches into the browser layer, and the browser layer rea
   // The worker hears audio and returns words: nothing of accounts, records, agents or the session.
   const worker = imports(readFileSync(resolve(root, WORKER), "utf8")).map((i) => i.spec);
   for (const s of worker) assert.match(s, /^\.\.\/(speech|models)\/|^\.\/model-store$/, `the worker imports ${s}`);
+  // The install worker (Phase 05) downloads and checks the approved model: the installer, the manifest and the store, nothing else.
+  const installer = imports(readFileSync(resolve(root, INSTALL_WORKER), "utf8")).map((i) => i.spec);
+  for (const s of installer) assert.match(s, /^\.\.\/models\/(installer|manifest)$|^\.\/model-store$/, `the install worker imports ${s}`);
+  // The worker entries bind the runtime to those two workers and import nothing else of the app.
+  for (const file of WORKERS) {
+    for (const { spec } of imports(readFileSync(file, "utf8"))) {
+      assert.match(spec, /^onnxruntime-web\/(wasm|webgpu)$|^\.\/bind-ort$|^@\/lib\/echo\/browser\/(transcription|install)-worker$|^@\/lib\/echo\/speech\/whisper\/recognizer$/, `${rel(file)} imports ${spec}`);
+    }
+  }
 });
 
 test("no runtime package is imported by the app's source, and the developer lab is outside it", () => {
@@ -152,8 +208,10 @@ test("no runtime package is imported by the app's source, and the developer lab 
       assert.ok(!/(^|\/)lab(\/|$)/.test(spec), `${rel(file)} imports the lab (${spec})`);
     }
   }
-  // No route serves the lab or the recogniser.
-  for (const file of APP) assert.doesNotMatch(rel(file), /echo/i, `${rel(file)} looks like an Echo route`);
+  // No route serves Echo, the lab or the recogniser: the workspace opens over any page from the dock.
+  for (const file of ROUTES) assert.doesNotMatch(rel(file), /echo/i, `${rel(file)} looks like an Echo route`);
+  // The runtime's only importers are the worker entries the build bundles.
+  assert.ok(WORKERS.some((f) => /onnxruntime-web/.test(readFileSync(f, "utf8"))), "the worker entries bind the reviewed runtime");
 });
 
 test("Echo is off and can't execute in production", () => {

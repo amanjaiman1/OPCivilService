@@ -257,7 +257,9 @@ async function scenarios(browser, { student, waiting, owner }) {
     await search.waitFor({ state: "detached" });
   });
 
-  await scenario("the two reserved sectors are drawn, not controls: nothing to press, focus or hear; Focus holds the right", async () => {
+  // The top is reserved; the left is Echo's, which Phase 05 offers in the interactive demo only
+  // (tests/e2e/echo.e2e.mjs), so for this signed-in account it's drawn and empty too.
+  await scenario("the reserved top and Echo's left (not offered to a signed-in account) are drawn, not controls: nothing to press, focus or hear; Focus holds the right", async () => {
     await openWheel(page);
     const items = wheel(page).getByRole("menuitem");
     check((await items.count()) === 3, `${await items.count()} menu items`);

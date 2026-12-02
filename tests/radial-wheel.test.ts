@@ -30,6 +30,7 @@ import {
 } from "@/lib/radial-wheel";
 import {
   CAPTURE_ACTION,
+  ECHO_ACTION,
   FOCUS_ACTION,
   HELP_ACTION,
   RESERVED,
@@ -158,18 +159,23 @@ const both: RadialActionBindings = {
   help: { available: true, run: () => {}, unread: 2, ariaLabel: "Help & feedback: the team answered 2 messages" },
   // Focus Mode not offered (the default here): the right sector stays empty, as before it existed.
   focus: { available: false, run: () => {} },
+  // Nor Echo (it's offered in the interactive demo only): the left sector stays empty.
+  echo: { available: false, run: () => {} },
 };
 const everything = () => true;
 
-test("the centre logs an entry, the right sector opens Focus Mode, the bottom Help & feedback, and top and left are reserved", () => {
+test("the centre logs an entry, the right sector opens Focus Mode, the left Echo, the bottom Help & feedback, and the top is reserved", () => {
   assert.equal(WHEEL_LAYOUT.center, CAPTURE_ACTION);
   assert.equal(WHEEL_LAYOUT.right, FOCUS_ACTION);
   assert.equal(WHEEL_LAYOUT.bottom, HELP_ACTION);
-  // The left is kept for Project Echo (Phase 05); the top for later.
-  assert.deepEqual(reservedPositions(), ["top", "left"]);
-  for (const p of ["top", "left"] as const) assert.equal(WHEEL_LAYOUT[p], RESERVED);
+  assert.equal(WHEEL_LAYOUT.left, ECHO_ACTION);
+  // The top is kept for later.
+  assert.deepEqual(reservedPositions(), ["top"]);
+  assert.equal(WHEEL_LAYOUT.top, RESERVED);
   // Focus: "Focus" on the sector, "Focus Mode" to a screen reader, for accounts with the feature.
   assert.deepEqual([FOCUS_ACTION.label, FOCUS_ACTION.ariaLabel, FOCUS_ACTION.feature], ["Focus", "Focus Mode", "focus"]);
+  // Echo: "Echo" on the sector, its purpose to a screen reader, for accounts with the feature.
+  assert.deepEqual([ECHO_ACTION.label, ECHO_ACTION.ariaLabel, ECHO_ACTION.feature], ["Echo", "Echo — Voice data entry", "echo"]);
   // Daily Capture needs the journal, like the page; Alt+N does the same from anywhere.
   assert.equal(CAPTURE_ACTION.feature, "journal");
   assert.equal(CAPTURE_ACTION.shortcut, "Alt+N");
@@ -198,7 +204,24 @@ test("a future action needs only a definition in a reserved position", () => {
   const future = { ...HELP_ACTION, id: "help", label: "Later" } as const;
   const layout = { ...WHEEL_LAYOUT, top: future, bottom: RESERVED };
   assert.deepEqual(placeActions(both, everything, layout).map((a) => [a.position, a.label]), [["center", "Log entry"], ["top", "Later"]]);
-  assert.deepEqual(reservedPositions(layout), ["bottom", "left"]);
+  assert.deepEqual(reservedPositions(layout), ["bottom"]);
+});
+
+test("Echo takes the left sector when offered, with no dot or count, and the keys reach it", () => {
+  const withEcho: RadialActionBindings = { ...both, echo: { available: true, run: () => {}, ariaLabel: ECHO_ACTION.ariaLabel } };
+  const placed = placeActions(withEcho, everything);
+  assert.deepEqual(placed.map((a) => a.position), ["center", "bottom", "left"]);
+  const echo = placed.find((a) => a.id === "echo")!;
+  // It never records in the background, so it has nothing to show on the wheel.
+  assert.deepEqual([echo.label, echo.ariaLabel, echo.indicator, echo.unread], ["Echo", "Echo — Voice data entry", null, 0]);
+  assert.deepEqual([wheelBadges(false, placed).plus, wheelBadges(true, placed).action(echo)], [2, 0]);
+  // An account without the feature: the sector stays empty.
+  assert.deepEqual(placeActions(withEcho, (f) => f !== "echo").map((a) => a.id), ["capture", "help"]);
+  // Left from the centre, and back.
+  const keys = new Set<WheelPosition>(placed.map((a) => a.position));
+  assert.equal(wheelFocusTarget("center", "ArrowLeft", keys), "left");
+  assert.equal(wheelFocusTarget("left", "ArrowRight", keys), "center");
+  assert.equal(wheelFocusTarget("left", "ArrowLeft", keys), null);
 });
 
 test("Focus Mode takes the right sector when offered; its session shows as a dot, never as a count", () => {
