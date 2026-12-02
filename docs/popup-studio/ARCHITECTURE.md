@@ -270,5 +270,7 @@ the global pause on.
 | Student delivery | `src/components/popups/popup-host.tsx`, mounted in `src/components/layout/app-shell.tsx` |
 | Renderer | `src/components/popups/popup-card.tsx`, `popup-blocks.tsx`, `youtube-video.tsx` |
 | Admin Center | `src/app/(product)/(admin)/admin/popups/**`, `src/components/admin/popups/*` |
+| Preview | `src/app/popup-preview/*` (framed by the editor) |
+| Mock for local runs | `scripts/mock-supabase.mjs` serves public bucket objects |
 | Security headers | `next.config.mjs` |
-| Tests | `tests/popups-*.test.ts`, `tests/e2e/popups.e2e.mjs` |
+| Tests | `tests/popups-*.test.ts`, `tests/platform-permissions-sql.test.ts`, `tests/e2e/popups.e2e.mjs`, `supabase/tests/popup_studio.sql` |

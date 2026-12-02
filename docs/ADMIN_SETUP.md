@@ -347,6 +347,16 @@ state is kept per account, so dismissing it on a phone dismisses it
 everywhere. Archive an announcement to take it down; only drafts can be
 deleted.
 
+### Popup Studio
+
+Designed popups in the app: a feature reveal, a maintenance notice, a poll, a
+short survey or a YouTube video, built from templates with a live preview and
+delivered at most once per opening of the app, at a calm moment. Admins and
+Super Admins build, test, publish and read results; only a Super Admin
+publishes a critical campaign or pauses every popup. It needs the
+`20261226120000_popup_studio.sql` migration and, for images, the service-role
+key on the server. See [popup-studio/ADMIN_GUIDE.md](popup-studio/ADMIN_GUIDE.md).
+
 ### Changes reach open apps at once
 
 Anything one person changes shows up for everyone else who has it open,
