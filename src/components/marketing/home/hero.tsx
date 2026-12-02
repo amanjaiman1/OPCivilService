@@ -40,7 +40,8 @@ export function Hero() {
     alt: SHOTS.dashboardMobile.alt,
     width: SHOTS.dashboardMobile.width,
     height: SHOTS.dashboardMobile.height,
-    sizes: "(min-width: 1024px) 220px, (min-width: 768px) 180px, 264px",
+    // The phone is 13.75rem, 11.25rem, or min(68vw, 16.5rem) wide, less its 0.42rem bezel each side.
+    sizes: "(min-width: 1024px) 207px, (min-width: 768px) 167px, (min-width: 389px) 251px, calc(68vw - 14px)",
     loading: "eager",
     quality: 80,
   }).props;

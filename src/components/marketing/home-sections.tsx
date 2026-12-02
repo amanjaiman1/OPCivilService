@@ -52,7 +52,7 @@ export function DemoInvite() {
                     {i + 1}
                   </span>
                   <span className={styles.routeText}>
-                    <span className={styles.routeName}>{s.page}</span>
+                    <span className={styles.routeName}>{s.page}</span>{" "}
                     <span className={styles.routeLine}>{s.title}</span>
                   </span>
                 </li>
@@ -85,11 +85,11 @@ export function RecentImprovements({ changelog, asked }: { changelog: PublicChan
                   <span className={styles.changeMeta}>
                     <Icon className={styles.changeIcon} aria-hidden />
                     {CHANGELOG_CATEGORY.label[e.category]} · {changelogDate(e.publishedAt)}
-                  </span>
+                  </span>{" "}
                   <span className={styles.changeTitle}>
                     {e.title}
                     <ArrowGlyph className={styles.groupArrow} />
-                  </span>
+                  </span>{" "}
                   <span className={styles.changeWhy}>{e.whyItMatters ?? e.summary}</span>
                 </Link>
               </li>

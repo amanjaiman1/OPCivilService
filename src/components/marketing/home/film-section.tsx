@@ -24,7 +24,7 @@ export function FilmSection() {
     alt: "",
     width: 1920,
     height: 1080,
-    sizes: "(min-width: 1800px) 760px, (min-width: 1440px) 720px, (min-width: 1280px) 680px, (min-width: 1024px) 640px, (min-width: 640px) 600px, 100vw",
+    sizes: "(min-width: 1800px) 760px, (min-width: 1440px) 720px, (min-width: 1280px) 680px, (min-width: 1024px) 640px, (min-width: 640px) 600px, calc(100vw - 2.5rem)",
     quality: 70,
   }).props;
 

@@ -43,9 +43,9 @@ export function ResourceSection() {
           {guides.map((p, i) => (
             <li key={p.slug} data-reveal="" style={{ "--d": `${i * 80}ms` } as React.CSSProperties}>
               <Link href={postPath(p.slug)} className={styles.guide}>
-                <span className={styles.guideTopic}>{p.topic}</span>
-                <span className={styles.guideTitle}>{p.title}</span>
-                <span className={styles.guideExcerpt}>{p.excerpt}</span>
+                <span className={styles.guideTopic}>{p.topic}</span>{" "}
+                <span className={styles.guideTitle}>{p.title}</span>{" "}
+                <span className={styles.guideExcerpt}>{p.excerpt}</span>{" "}
                 <span className={styles.guideMeta}>
                   {p.readingMinutes} min read
                   <ArrowGlyph className={styles.guideArrow} />
@@ -67,7 +67,8 @@ export function ResourceSection() {
                   </span>
                   {f && (
                     <>
-                      <span className={styles.toolFigure}>{f.figure}</span>
+                      {" "}
+                      <span className={styles.toolFigure}>{f.figure}</span>{" "}
                       <span className={styles.toolCaption}>{f.caption}</span>
                     </>
                   )}

@@ -10,6 +10,8 @@ export interface Region {
   y: number;
   w: number;
   h: number;
+  /** What this part of the screen shows (the shot's own alt describes the whole screen). */
+  alt: string;
 }
 
 /** Screenshots are taken at 1.5× (scripts/seo-screenshots.ts). */
@@ -25,10 +27,10 @@ const TAKEN_AT = 1.5;
 export function Crop({ region, sizes, className }: { region: Region; sizes: string; className?: string }) {
   const shot = SHOTS[region.shot];
   const cssWidth = shot.width / TAKEN_AT;
-  const { props } = getImageProps({ src: shot.src, alt: shot.alt, width: shot.width, height: shot.height, sizes, quality: 80 });
+  const { props } = getImageProps({ src: shot.src, alt: region.alt, width: shot.width, height: shot.height, sizes, quality: 80 });
   return (
     <div className={cn(styles.crop, className)} style={{ aspectRatio: `${region.w} / ${region.h}` }}>
-      {/* A crop of next/image's own picture (getImageProps); the alt describes the whole screen. */}
+      {/* A crop of next/image's own picture (getImageProps); the alt describes the part shown. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         {...props}

@@ -1,0 +1,293 @@
+[
+ {
+  "href": "#main",
+  "text": "Skip to content",
+  "inMain": false,
+  "dataTrack": []
+ },
+ {
+  "href": "/",
+  "text": "DoOrDie",
+  "inMain": false,
+  "dataTrack": []
+ },
+ {
+  "href": "/features",
+  "text": "Features | See every feature | All features",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/resources",
+  "text": "Free tools | All free tools | free tools",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/blog",
+  "text": "Guides | All guides",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/about",
+  "text": "About",
+  "inMain": false,
+  "dataTrack": []
+ },
+ {
+  "href": "/creator",
+  "text": "Creator | Meet the creator | Meet the Creator",
+  "inMain": true,
+  "dataTrack": [
+   "home_creator"
+  ]
+ },
+ {
+  "href": "/login",
+  "text": "Sign in",
+  "inMain": false,
+  "dataTrack": []
+ },
+ {
+  "href": "/signup",
+  "text": "Get started | Start for free | Create a free account | Start your preparation journey",
+  "inMain": true,
+  "dataTrack": [
+   "cta_header",
+   "cta_hero",
+   "cta_demo",
+   "cta_footer"
+  ]
+ },
+ {
+  "href": "/demo",
+  "text": "Explore the demo | What's in the demo | interactive demo | Interactive demo",
+  "inMain": true,
+  "dataTrack": [
+   "cta_hero_demo",
+   "home_demo_details",
+   "cta_closing_demo"
+  ]
+ },
+ {
+  "href": "#film",
+  "text": "Watch how it works, a film of 0:58",
+  "inMain": true,
+  "dataTrack": [
+   "hero_watch_film"
+  ]
+ },
+ {
+  "href": "https://in.linkedin.com/in/aman-jaiman",
+  "text": "Connect on LinkedIn",
+  "inMain": true,
+  "dataTrack": [
+   "home_creator_linkedin"
+  ]
+ },
+ {
+  "href": "/upsc-study-planner#roadmap",
+  "text": "How the Roadmap works",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/daily-study-tracker",
+  "text": "Daily study tracker | How the daily study tracker works | daily journal",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/upsc-revision-tracker",
+  "text": "UPSC revision tracker | How the revision tracker works | revision tracker | Revision tracker",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/upsc-mock-test-tracker",
+  "text": "UPSC mock test tracker | How the mock test tracker works | mock test tracker | Mock test tracker",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/upsc-syllabus-tracker",
+  "text": "Subject ProgressEvery paper's syllabus, topic by topic, from untouched to mastered. | How the syllabus tracker works | syllabus tracker | Syllabus tracker",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#goals",
+  "text": "Short Term GoalsGoals that measure themselves from your records.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#habits",
+  "text": "My HabitsHabits that fill in from what you log, and ones you tick off.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#heatmap",
+  "text": "Study HeatmapA year of days shaded by hours studied, with streaks.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/upsc-mock-test-tracker#mistakes",
+  "text": "Mistake TrackerWrong answers, why they went wrong, and when to try them again.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#current-affairs",
+  "text": "Current AffairsNews notes with sources and tags, linked to the syllabus.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#books",
+  "text": "LibraryStandard books for each paper, with page progress.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#knowledge-graph",
+  "text": "Knowledge GraphHow syllabus topics connect across subjects.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/upsc-progress-tracker",
+  "text": "Performance ReviewA look back at any period, with the figures gathered for you. | How progress tracking works | progress tracker | Progress tracker",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#dashboard",
+  "text": "Study CoachA daily briefing and suggestions from fixed rules, run in your browser.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#wellbeing",
+  "text": "My HealthSleep, exercise, screen time and the rest, only what you choose to track.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/features#reflections",
+  "text": "Personal DiaryA private place to write. It feeds nothing else.",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/upsc-study-planner",
+  "text": "How the study planner works | Study planner",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/blog/how-to-track-upsc-preparation",
+  "text": "A step-by-step guide to tracking your preparation | PlanningHow to Track Your UPSC Preparation (A Simple System)Six things worth recording, a five-minute daily log, a twenty-minute weekly review, and the mistakes that make tracking feel like a second job.7 min read | Tracking your preparation",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/reviews",
+  "text": "How reviews work | Reviews",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/disclaimer",
+  "text": "Read the disclaimer | Disclaimer",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/trust",
+  "text": "Visit the Trust Center | Trust Center",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/privacy-policy",
+  "text": "Privacy policy | privacy policy",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/terms",
+  "text": "Terms of service",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/contact",
+  "text": "Contact | Ask the team",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/changelog",
+  "text": "The full changelog | Visit the changelog | Changelog",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/trust#status",
+  "text": "Feature status in the Trust Center",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/blog/upsc-mistake-notebook",
+  "text": "Mock testsHow to Keep a UPSC Mistake Notebook That WorksWrite each mistake once, turn it into a question, bring it back until it stays, and count the patterns every week.7 min read | Keeping a mistake notebook",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/blog/how-many-hours-to-study-for-upsc",
+  "text": "Study hoursHow Many Hours Should You Study for UPSC Each Day?Why the hours you can repeat for a year matter more than the hours you can manage for a week, and how to measure the right ones.6 min read | How many hours to study",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/resources/upsc-prelims-2027-countdown",
+  "text": "Prelims 2027 countdown23 May 2027Prelims, per UPSC's calendar | Prelims 2027 countdown",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/resources/spaced-revision-calculator",
+  "text": "Spaced revision calculator1 · 3 · 7 · 14 · 30 · 60days between revisions | Spaced revision calculator",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/resources/upsc-negative-marking-calculator",
+  "text": "Negative marking calculator+2 −⅔per right and wrong answer in GS | Negative marking calculator",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/resources/weekly-review-template",
+  "text": "Weekly review template1 pageevery week, printable | Weekly review template",
+  "inMain": true,
+  "dataTrack": []
+ },
+ {
+  "href": "/blog/upsc-revision-schedule-spaced-repetition",
+  "text": "A revision schedule",
+  "inMain": false,
+  "dataTrack": []
+ },
+ {
+  "href": "/blog/how-to-analyse-upsc-mock-test",
+  "text": "Analysing a mock test",
+  "inMain": false,
+  "dataTrack": []
+ }
+]

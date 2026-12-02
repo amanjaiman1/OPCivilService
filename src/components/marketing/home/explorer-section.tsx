@@ -36,7 +36,7 @@ function HowItWorks() {
               {String(i + 1).padStart(2, "0")}
             </span>
             <span className={styles.howText}>
-              <span className={styles.howName}>{s.title}</span>
+              <span className={styles.howName}>{s.title}</span>{" "}
               <span className={styles.howBody}>{s.body}</span>
             </span>
           </li>
@@ -59,7 +59,8 @@ export function ExplorerSection() {
     link: p.link,
     icon: <ModuleIcon feature={PANEL_FEATURE[p.id]} className={styles.tabIconSvg} />,
     desktop: image(p.shot, "(min-width: 1280px) 760px, (min-width: 1024px) 62vw, (min-width: 640px) 88vw, 1px"),
-    phone: image(p.phoneShot, "(min-width: 640px) 1px, 272px"),
+    // The phone is min(64vw, 17rem) wide, less its 0.42rem bezel each side.
+    phone: image(p.phoneShot, "(min-width: 640px) 1px, (min-width: 425px) 259px, calc(64vw - 14px)"),
   }));
 
   return (
@@ -71,7 +72,7 @@ export function ExplorerSection() {
         </div>
         {/* Without JavaScript there are no tabs: every screen, one after another. */}
         <noscript>
-          <style>{"[data-explorer] [role=tablist]{display:none}[data-explorer] [role=tabpanel]{visibility:visible!important;opacity:1!important;grid-area:auto!important;transform:none!important}[data-explorer] [role=tabpanel]+[role=tabpanel]{margin-top:3rem}"}</style>
+          <style>{"[data-explorer] [role=tablist]{display:none}[data-explorer] [role=tabpanel]{visibility:visible!important;opacity:1!important;grid-area:auto!important;transform:none!important}[data-explorer] [role=tabpanel] img{display:block!important}[data-explorer] [role=tabpanel]+[role=tabpanel]{margin-top:3rem}"}</style>
         </noscript>
         <p className={styles.explorerNote}>{SAMPLE_NOTE}</p>
         <HowItWorks />
