@@ -759,7 +759,7 @@ async function main() {
       const keys = Object.keys(await storageOf(page));
       check(!keys.some((k) => k.includes(ids.A)), `A's data left in the browser after sign-out: ${keys.filter((k) => k.includes(ids.A))}`);
       check(!keys.includes("upsc-chronicle-auth"), "the session was removed");
-      check((await htmlAttr(page, "data-surface")) === "lavender", "the signed-out screen isn't in the default theme, Lavender");
+      check((await htmlAttr(page, "data-surface")) === "crimson", "the signed-out screen isn't in the default theme, Crimson Liquid Glass");
       check((await htmlAttr(page, "data-transparency")) === null, "the signed-out screen kept A's reduced transparency");
     });
 
@@ -772,7 +772,7 @@ async function main() {
       await page.goto(`${APP}/journal`);
       await page.getByText("Daily Journal").first().waitFor();
       check(!(await page.content()).includes("A-only highlight"), "B can see A's journal");
-      check((await htmlAttr(page, "data-surface")) === "lavender", "B inherited A's theme instead of starting in Lavender");
+      check((await htmlAttr(page, "data-surface")) === "crimson", "B inherited A's theme instead of starting in Crimson Liquid Glass");
       check((await htmlAttr(page, "data-transparency")) === null, "B inherited A's reduced transparency");
       await writeJournal(page, "B-only highlight");
       await waitFor("B's entry in the cloud", async () => JSON.stringify((await cloudOf(B.email))?.data ?? "").includes("B-only highlight"));
@@ -1042,7 +1042,7 @@ async function main() {
       check((await htmlAttr(phonePage, "data-surface")) === "black", "the phone lost the dark theme");
     });
 
-    await scenario("11. Three themes follow the account: Light and Dark frosted, Lavender crisp; an older device's Blue Glass opens as Light", async () => {
+    await scenario("11. The themes follow the account: Light and Dark frosted, Lavender crisp; an older device's Blue Glass opens as Light", async () => {
       // Light and Dark alike: see-through cards and a frosted bar.
       for (const [radio, surface] of [[/^Light/, "white"], [/^Dark/, "black"]]) {
         await page.getByRole("radio", { name: radio }).click();
@@ -1111,7 +1111,7 @@ async function main() {
       await page.getByRole("radio", { name: /^Light/, checked: true }).waitFor();
 
       // A theme retired on 1 December 2026, saved by a device still on the
-      // version before, opens as the default, Lavender, and the picker says so.
+      // version before, opens as Lavender, and the picker says so.
       await waitFor("the snapshot with a retired theme", async () => {
         const now = await cloudOf(A.email);
         const res = await fetch(`${MOCK}/rest/v1/rpc/chronicle_save`, {
@@ -1131,8 +1131,8 @@ async function main() {
       check((await htmlAttr(page, "data-theme-mode")) === "lavender", "the retired theme wasn't read as Lavender");
       await page.getByRole("radio", { name: /^Lavender/, checked: true }).waitFor();
       check(
-        (await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio").count()) === 3,
-        "the theme picker doesn't offer exactly three themes",
+        (await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio").count()) === 4,
+        "the theme picker doesn't offer exactly four themes",
       );
 
       // Choosing again works as normal; A goes back to Dark for the rest of the run.
@@ -1359,8 +1359,8 @@ async function main() {
 
     await scenario("14. After sign-out nothing private is reachable", async () => {
       await signOut(page);
-      check((await htmlAttr(page, "data-surface")) === "lavender", "the signed-out screen kept A's dark theme");
-      check((await htmlAttr(page, "data-theme-mode")) === "lavender", "the signed-out screen isn't in the default theme");
+      check((await htmlAttr(page, "data-surface")) === "crimson", "the signed-out screen kept A's dark theme");
+      check((await htmlAttr(page, "data-theme-mode")) === "crimson-liquid-glass", "the signed-out screen isn't in the default theme");
       await page.goto(`${APP}/journal/${today()}`);
       await page.waitForURL(/\/login/);
       check(!(await page.content()).includes("A-only highlight"), "A's journal is still rendered");
@@ -1482,7 +1482,7 @@ async function main() {
       await passSleepPromptIfShown(p);
       await passTourIfShown(p);
       await dashboardGreets(p, "Student");
-      check((await htmlAttr(p, "data-surface")) === "lavender", "B got A's dark theme");
+      check((await htmlAttr(p, "data-surface")) === "crimson", "B got A's dark theme");
       check((await htmlAttr(p, "data-transparency")) === null, "B got a reduced transparency B never chose");
     });
 
