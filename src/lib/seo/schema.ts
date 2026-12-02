@@ -19,13 +19,27 @@
    ════════════════════════════════════════════════════════════════ */
 
 import { SITE, absoluteUrl } from "./config";
+import { PAGES } from "./pages";
 import { FILM } from "@/lib/film";
+import { CREATOR, CREATOR_SAME_AS } from "@/content/creator";
 
 type Json = Record<string, unknown>;
 
 export const ORGANIZATION_ID = absoluteUrl("/#organization");
 export const WEBSITE_ID = absoluteUrl("/#website");
 export const APP_ID = absoluteUrl("/#app");
+/** Aman Jaiman, who created DoOrDie. Defined in full on the Creator page. */
+export const PERSON_ID = absoluteUrl(`${PAGES.creator.path}#person`);
+export const PROFILE_ID = absoluteUrl(`${PAGES.creator.path}#profile`);
+
+/**
+ * The creator, where another page refers to him: the same `@id`, name and
+ * address as the full Person on the Creator page, so the two can't
+ * disagree, and nothing else (his profiles and the rest stay on that page).
+ */
+export function creatorReference(): Json {
+  return { "@type": "Person", "@id": PERSON_ID, name: CREATOR.name, url: absoluteUrl(PAGES.creator.path) };
+}
 
 /**
  * Who publishes the site and what the site is called. Google reads the
@@ -90,6 +104,62 @@ export function softwareApplication(featureList: string[]): Json {
     inLanguage: SITE.language,
     screenshot: absoluteUrl("/product/dashboard.webp"),
     publisher: { "@id": ORGANIZATION_ID },
+    // Who made it, as the Creator page says. `creator`, not `founder`: DoOrDie
+    // is an independent project, not a company he founded.
+    creator: creatorReference(),
+  };
+}
+
+/**
+ * The Creator page: a ProfilePage whose main entity is the Person, per
+ * Google's profile page guidelines
+ * (https://developers.google.com/search/docs/appearance/structured-data/profile-page).
+ * Every property is on the page itself: the name is the H1, the job title
+ * and description the line under it, `sameAs` the two profile buttons,
+ * `alumniOf` the education section, `knowsAbout` the areas of work listed,
+ * `image` the portrait shown. No email address, telephone, address,
+ * nationality or employer, ever.
+ *
+ * The link to DoOrDie is the WebApplication's `creator` on the home page
+ * (softwareApplication above), which points back at this Person's `@id`.
+ */
+export function creatorProfileGraph(): Json {
+  const url = absoluteUrl(PAGES.creator.path);
+  const person: Json = {
+    "@type": "Person",
+    "@id": PERSON_ID,
+    name: CREATOR.name,
+    givenName: CREATOR.givenName,
+    familyName: CREATOR.familyName,
+    alternateName: CREATOR.handle,
+    url,
+    jobTitle: CREATOR.jobTitle,
+    description: CREATOR.description,
+    sameAs: CREATOR_SAME_AS,
+    knowsAbout: CREATOR.focus,
+    mainEntityOfPage: { "@id": PROFILE_ID },
+    ...(CREATOR.portrait ? { image: CREATOR.portrait.crops.map((c) => absoluteUrl(c.src)) } : {}),
+    ...(CREATOR.education
+      ? { alumniOf: { "@type": "CollegeOrUniversity", name: CREATOR.education.institution } }
+      : {}),
+  };
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfilePage",
+        "@id": PROFILE_ID,
+        url,
+        name: PAGES.creator.title,
+        description: PAGES.creator.description,
+        inLanguage: SITE.language,
+        isPartOf: { "@id": WEBSITE_ID },
+        mainEntity: { "@id": PERSON_ID },
+        dateCreated: CREATOR.published,
+        dateModified: PAGES.creator.updated,
+      },
+      person,
+    ],
   };
 }
 
