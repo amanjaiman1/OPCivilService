@@ -10,6 +10,8 @@
     "icons": "python3 scripts/generate-icons.py",
     "check:classes": "node scripts/check-opacity-utilities.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
+    "echo:demo": "node --import tsx scripts/echo-demo.ts",
+    "echo:bench": "node --import tsx scripts/echo-benchmark.ts",
     "test:db": "node scripts/test-db.mjs",
     "mock:supabase": "node scripts/mock-supabase.mjs",
     "test:e2e": "node tests/e2e/accounts.e2e.mjs",
