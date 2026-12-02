@@ -206,7 +206,9 @@ export function findCaptures(tokens: Token[], text: string): CaptureSpan[] {
     const body = bodyTokens.length ? text.slice(span[0], span[1]) : "";
     const gap = hit.m.gap;
     const detail = hit.def.detail ?? (gap ? text.slice(tokens[gap[0]].start, tokens[gap[1] - 1].end) : undefined);
-    out.push({ kind: hit.def.kind, cue: [i, hit.m.end], body: [from, to], text: body.replace(/[\s.;!?।॥]+$/u, "").trim(), span, ...(detail !== undefined ? { detail } : {}) });
+    // A diary entry keeps its own punctuation; a sentence's words lose the full stop that ends them.
+    const kept = hit.def.body === "end" ? body.trim() : body.replace(/[\s.,;!?।॥]+$/u, "").trim();
+    out.push({ kind: hit.def.kind, cue: [i, hit.m.end], body: [from, to], text: kept, span, ...(detail !== undefined ? { detail } : {}) });
     if (hit.def.kind.startsWith("create.")) made.add(hit.def.kind);
     i = Math.max(to, hit.m.end);
   }

@@ -278,8 +278,24 @@ function cutPoints(tokens: Token[], anchors: Anchor[], inQuantity: boolean[], in
     }
     if (!SECONDARY.includes(a.kind) || !prev) prev = a;
   }
+  // Phase 03: two commands joined by "and" ("mark Federalism as learning and add Inflation to my
+  // revision queue") are two clauses, when the piece itself starts with a command.
+  for (let k = 1; k + 1 < tokens.length; k++) {
+    if (k >= diaryStart) break;
+    if (!CONJUNCTIONS.has(tokens[k].norm) || inQuantity[k] || inCapture[k] || inCapture[k + 1]) continue;
+    if (!COMMAND_VERBS.has(tokens[k + 1].norm)) continue;
+    const start = [...cuts].filter((c) => c <= k).sort((a, b) => b - a)[0] ?? 0;
+    const first = tokens[start]?.norm === "please" ? tokens[start + 1]?.norm : tokens[start]?.norm;
+    if (first && COMMAND_VERBS.has(first)) cuts.add(k + 1);
+  }
   return [...cuts].filter((c) => c < tokens.length).sort((a, b) => a - b);
 }
+
+/** Verbs that start a command: after "and", one of them starts another command. */
+const COMMAND_VERBS = new Set([
+  "add", "create", "make", "mark", "set", "change", "move", "schedule", "reschedule", "link", "connect", "rate", "bookmark", "tag",
+  "remember", "start", "put", "increase", "raise", "lower", "reduce", "rename", "defer", "postpone", "untick", "pause", "resume", "update", "shift",
+]);
 
 /** "at 15" outside a clause about sleep: the number 15, not 3 pm. */
 function asCount(q: Quantity): Quantity {

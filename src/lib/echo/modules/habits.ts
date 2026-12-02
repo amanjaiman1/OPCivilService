@@ -110,7 +110,8 @@ export const habitCreate: ModuleHandler<"habit.create"> = {
   holds(p, state, written) {
     const id = written?.startsWith("habit:") ? written.slice("habit:".length) : null;
     const h = (state.habits ?? []).find((x) => (id ? x.id === id : x.name === p.name));
-    return Boolean(h && h.name === p.name && !isAutomatic(h) && JSON.stringify(h.schedule) === JSON.stringify(p.schedule) && h.createdOn === p.createdOn);
+    // createdOn is the store's own stamp (the device's day, which execution held to the request's).
+    return Boolean(h && h.name === p.name && !isAutomatic(h) && JSON.stringify(h.schedule) === JSON.stringify(p.schedule));
   },
   touches: (p, written) => [{ recordKey: written ?? `habit-name:${normName(p.name)}`, keys: "new" }],
   stampsDeviceDay: () => true,

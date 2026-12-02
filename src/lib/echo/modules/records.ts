@@ -5,7 +5,6 @@ import { CA_CATEGORIES, emptyCA } from "@/lib/current-affairs";
 import { BOOK_STATUSES, DEFAULT_BOOK_PAGES, emptyBook } from "@/lib/books";
 import { normName } from "@/lib/topics";
 import { AdapterError } from "../actions/adapters";
-import { matchAmong } from "../entities/resolve";
 import { nameTokens } from "../language/tokens";
 import { blankItem } from "../agents/work";
 import type { ModuleData, ParamsOf, RecordField } from "../types";
@@ -573,6 +572,19 @@ export const caUpdate: ModuleHandler<"currentAffair.update"> = {
 
 /* ── a book ────────────────────────────────────────────────── */
 
+const TITLE_STOP = new Set(["a", "an", "the", "of", "for", "and", "to", "in", "on", "s"]);
+const titleWords = (t: string) => new Set(nameTokens(t).map((w) => w.replace(/'s$/, "")).filter((w) => !TITLE_STOP.has(w)));
+
+/** Books whose titles share most of their words with this one ("Struggle for Independence" and "India's Struggle for Independence"). */
+function closeTitles(title: string, books: Book[]): Book[] {
+  const a = titleWords(title);
+  return books.filter((b) => {
+    const w = titleWords(b.title);
+    const shared = [...a].filter((x) => w.has(x)).length;
+    return shared >= 2 && shared >= 0.6 * Math.min(a.size, w.size);
+  });
+}
+
 export const bookCreate: ModuleHandler<"book.create"> = {
   action: "book.create",
   module: "library",
@@ -617,7 +629,8 @@ export const bookCreate: ModuleHandler<"book.create"> = {
       return item;
     }
     // A title that sounds like a book the account has: the same book, or a new one? Ask.
-    const close = matchAmong(nameTokens(book.title), "book", virtual.ctx.entities("book"), virtual.ctx).filter((c) => c.tier !== "token" || c.score >= 0.7);
+    // Titles are compared with titles (an author's name in common makes no two books alike).
+    const close = closeTitles(book.title, books).map((b) => ({ id: b.id, label: b.author ? `${b.title} (${b.author})` : b.title }));
     if (close.length && picked(change, "create") !== "yes") {
       item.state = "ambiguous";
       item.reasons.push("close_match_exists");

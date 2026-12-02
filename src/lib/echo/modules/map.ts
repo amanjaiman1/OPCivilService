@@ -456,7 +456,8 @@ export function mapPhase03(input: MappingInput, makeChange: MakeChange, push: Pu
       return;
     }
     case "alias.set": {
-      const phrase = asSaid(textIn(clause, s.x, original).replace(/^["'“‘]|["'”’]$/g, ""));
+      // "the red book", "my Laxmi": the words themselves, without the article or possessive around them.
+      const phrase = asSaid(textIn(clause, s.x, original).replace(/^["'“‘]|["'”’]$/g, "")).replace(/^(?:the|my|a|an|mera|meri)\s+/i, "");
       const r = ent[0] ?? null;
       push(make("alias.set", "profile.echo.aliases", target("personal.alias.set", { phrase: phrase || null, kind: r?.selected?.kind ?? null, recordId: r?.selected?.id ?? null }), r ? [r] : [], null, null, { issues: phrase ? [] : ["missing_name"] }));
       return;
