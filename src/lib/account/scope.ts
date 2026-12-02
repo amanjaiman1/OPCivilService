@@ -29,6 +29,9 @@ export const ACCOUNT_KEY_PREFIXES = [
   "upsc-chronicle-transparency",
   // The account's Admin Center role, as last answered (lib/platform/my-role.ts).
   "upsc-chronicle-platform-role",
+  // Focus Mode on this device: the session going, and the sessions this device credited (lib/focus/peek.ts).
+  "upsc-chronicle-focus",
+  "upsc-chronicle-focus-credits",
   // Written by older versions, for looks since retired (five surfaces, colour
   // palettes, Liquid Glass, wallpapers). Nothing reads them now; sign-out
   // still removes them.

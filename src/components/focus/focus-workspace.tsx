@@ -76,7 +76,7 @@ export function FocusWorkspace({ returnFocus }: { returnFocus: HTMLElement | nul
   const showSummary = view === "session" && !active && summaryId;
 
   return (
-    <Modal open onClose={close} ariaLabel="Focus Mode" returnFocus={returnFocus} className="focus-workspace sm:max-w-[min(68rem,calc(100vw-2rem))] max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none sm:h-[min(52rem,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)]" bodyClassName="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6">
+    <Modal open onClose={close} ariaLabel="Focus Mode" returnFocus={returnFocus} className="focus-workspace sm:max-w-[min(68rem,calc(100vw-2rem))] max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(52rem,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)]" bodyClassName="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6">
       <div ref={root} className={cn(styles.workspace, "flex min-h-0 flex-1 flex-col gap-4")} data-testid="focus-workspace">
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
