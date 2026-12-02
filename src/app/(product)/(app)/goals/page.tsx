@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input, Select } from "@/components/ui/form";
 import { EmptyState, Chip, Segmented } from "@/components/ui/misc";
-import { GoalForm, emptyGoal } from "@/components/goals/goal-form";
+import { GoalForm } from "@/components/goals/goal-form";
 import { GoalCard } from "@/components/goals/goal-card";
 import { GoalDetail } from "@/components/goals/goal-detail";
 import { WeeklyGoalList } from "@/components/goals/weekly-goal-list";
@@ -19,6 +19,7 @@ import { useFeatureAccess } from "@/components/features/feature-access";
 import { canAccessFeature } from "@/lib/features";
 import { weeklyGoalInView, weeklyGoalItems } from "@/lib/weekly-goal-items";
 import {
+  emptyGoal,
   GOAL_CATEGORIES,
   GOAL_VIEWS,
   computeGoalProgress,
@@ -109,8 +110,9 @@ export default function GoalsPage() {
 
   const today = useToday();
   const [formOpen, setFormOpen] = useState(false);
-  const [formGoal, setFormGoal] = useState<Goal>(emptyGoal);
+  const [formGoal, setFormGoal] = useState<Goal>(() => emptyGoal());
   const [isNew, setIsNew] = useState(true);
+  const [intent, setIntent] = useState<string | undefined>(undefined);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [view, setView] = useState<GoalView>("active");
   const [category, setCategory] = useState<"all" | GoalCategory>("all");
@@ -128,7 +130,11 @@ export default function GoalsPage() {
       const g = goals.find((x) => x.id === id);
       if (g && g.status !== "Active") setView("all");
     }
-    if (params.get("new") === "1") openAdd();
+    if (params.get("new") === "1") {
+      // `&intent=` carries a sentence over from the habit form ("Study 40 hours this week").
+      setIntent(params.get("intent")?.slice(0, 200) || undefined);
+      openAdd();
+    }
     if (id || params.get("new")) window.history.replaceState({}, "", "/goals");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
@@ -251,7 +257,7 @@ export default function GoalsPage() {
       <PageHeader
         title="Short Term Goals"
         tagline="Ambition, broken into the achievable."
-        description="Name the number and what feeds it. Hours come from the journal, mastery from the syllabus, passes from the revision queue, so progress updates itself from what you've actually done."
+        description="Say what you want to achieve. Goals that match what you already record (study hours, topics, mocks, books) update on their own; anything else you update yourself."
         actions={
           <Button onClick={() => openAdd(category === "all" ? undefined : category)}>
             <Plus className="h-4 w-4" /> New goal
@@ -265,7 +271,7 @@ export default function GoalsPage() {
             icon={Target}
             label="Active"
             value={`${counts.active}`}
-            hint={portfolio.total > 0 ? `${portfolio.tracked} of ${portfolio.total} personal goals track progress` : undefined}
+            hint={portfolio.total > 0 ? `${portfolio.tracked} of ${portfolio.total} update automatically` : undefined}
             onClick={() => setView("active")}
           />
           <SummaryTile
@@ -325,7 +331,7 @@ export default function GoalsPage() {
         <EmptyState
           icon={<Target className="h-5 w-5" />}
           title="No goals yet"
-          description="Start with this week. Pick what feeds it, and the journal keeps score."
+          description="Start with this week. Say what you want to achieve, and your records keep score."
           action={
             <Button onClick={() => openAdd(category === "all" ? undefined : category)}>
               <Plus className="h-4 w-4" /> Set your first goal
@@ -475,7 +481,17 @@ export default function GoalsPage() {
         />
       )}
 
-      <GoalForm open={formOpen} initial={formGoal} isNew={isNew} onClose={() => setFormOpen(false)} data={data} />
+      <GoalForm
+        open={formOpen}
+        initial={formGoal}
+        isNew={isNew}
+        intent={isNew ? intent : undefined}
+        onClose={() => {
+          setFormOpen(false);
+          setIntent(undefined);
+        }}
+        data={data}
+      />
     </div>
   );
 }

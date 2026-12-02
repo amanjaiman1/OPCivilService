@@ -34,6 +34,7 @@ import {
   SOURCE_LABEL,
   describeSource,
   habitContext,
+  habitMetric,
   habitSchedule,
   habitSource,
   isAutomatic,
@@ -46,6 +47,7 @@ import type { Habit, HabitSource } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
+import { habitCapability } from "@/lib/intent/capabilities";
 
 /* ════════════════════════════════════════════════════════════════
    Shared pieces of the Habit Engine's screens: the habit page, its forms
@@ -204,6 +206,7 @@ export function TodayRow({
   // A day settled by a correction is changed from the habit's calendar.
   const settled = item.day.via === "override";
   const text = progressText(item, timeFormat);
+  const record = habitCapability(habitMetric(h).id).record;
 
   const check = () => {
     toggle(h.id, item.day.date);
@@ -253,7 +256,7 @@ export function TodayRow({
         <HabitBar value={item.progress} done={item.done} className="mt-1.5" />
         <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[0.68rem] text-paper/55">
           <span className="truncate">
-            {auto ? `From ${SOURCE_LABEL[source]}${h.allowManual ? " or your check-in" : ""}` : "You check this off"}
+            {auto ? `Updates from ${SOURCE_LABEL[source]}${h.allowManual && habitSchedule(h).kind !== "weeklyTotal" ? " · or mark it done yourself" : ""}` : "You check it off"}
           </span>
           {item.streak > 1 && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-warning">
@@ -269,7 +272,7 @@ export function TodayRow({
             checked
               ? "Untick for today"
               : auto
-                ? `Mark done by hand, for a day ${SOURCE_LABEL[source]} doesn't cover`
+                ? `Mark it done yourself, for a day ${SOURCE_LABEL[source]} doesn't cover`
                 : "Mark as done today"
           }
           describe={false}
@@ -301,13 +304,13 @@ export function TodayRow({
           </button>
         </Tooltip>
       ) : !item.done && auto && !settled ? (
-        <Tooltip content={`It fills in from ${SOURCE_LABEL[source]}. Record it there and this updates by itself.`}>
+        <Tooltip content={`It updates from ${SOURCE_LABEL[source]}. Record it there and this updates by itself.`}>
           <Link
-            href={SOURCE_HREF[source]}
-            aria-label={`Record it in ${SOURCE_LABEL[source]}`}
+            href={record?.href ?? SOURCE_HREF[source]}
+            aria-label={`${record?.label ?? "Record it"} in ${SOURCE_LABEL[source]}`}
             className="shrink-0 rounded-full px-2.5 py-1.5 text-[0.72rem] font-semibold text-accent transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
           >
-            Record
+            {record?.label ?? "Record"}
           </Link>
         </Tooltip>
       ) : item.done ? (

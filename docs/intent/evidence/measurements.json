@@ -1,0 +1,164 @@
+{
+  "generatedAt": "2026-12-02T19:41:52.760Z",
+  "failures": [],
+  "overflow": [
+    {
+      "width": 320,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 320,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 375,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 375,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 390,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 390,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 430,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 430,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 768,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 768,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1024,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1024,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1280,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1280,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1440,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1440,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1920,
+      "form": "Create a goal",
+      "page": false,
+      "dialog": false
+    },
+    {
+      "width": 1920,
+      "form": "Build a habit",
+      "page": false,
+      "dialog": false
+    }
+  ],
+  "before": {
+    "goalDefault": {
+      "fields": 7,
+      "choices": 3,
+      "contentHeight": 830
+    },
+    "goalCommon": {
+      "fields": 7,
+      "choices": 3,
+      "contentHeight": 830,
+      "interactions": 3
+    },
+    "habitDefault": {
+      "fields": 3,
+      "choices": 31,
+      "contentHeight": 976
+    },
+    "habitCommon": {
+      "fields": 5,
+      "choices": 36,
+      "contentHeight": 1393,
+      "interactions": 3
+    }
+  },
+  "after": {
+    "goalDefault": {
+      "fields": 1,
+      "choices": 8,
+      "contentHeight": 324
+    },
+    "goalCommon": {
+      "fields": 4,
+      "choices": 0,
+      "contentHeight": 745,
+      "interactions": 2,
+      "scriptedMs": 515
+    },
+    "habitDefault": {
+      "fields": 1,
+      "choices": 10,
+      "contentHeight": 292
+    },
+    "habitCommon": {
+      "fields": 3,
+      "choices": 5,
+      "contentHeight": 1013,
+      "interactions": 2
+    },
+    "feedback": "02 Dec 2026 saved\n\nStudy saved.\n\nYOUR PROGRESS\n\nStudy 50 hours this week: 17.5\nto\n18.5 of 50 hours"
+  }
+}

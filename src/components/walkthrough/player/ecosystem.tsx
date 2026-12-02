@@ -20,7 +20,7 @@ import { demoIcon } from "./icons";
    ════════════════════════════════════════════════════════════════ */
 
 const KIND_META: Record<ConnectionKind, { label: string; tone: string }> = {
-  automatic: { label: "Automatic", tone: "bg-positive/15 text-positive border-positive/25" },
+  automatic: { label: "Updates automatically", tone: "bg-positive/15 text-positive border-positive/25" },
   conditional: { label: "If it qualifies", tone: "bg-warning/15 text-warning border-warning/25" },
   explicit: { label: "Your choice", tone: "bg-accent/15 text-accent border-accent/25" },
   derived: { label: "Worked out", tone: "bg-accent/15 text-accent border-accent/25" },

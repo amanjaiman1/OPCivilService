@@ -223,7 +223,9 @@ const storedFor = (userId) => mock(`/__mock/storage?user=${userId}`);
 async function addHabit(page, name, { navigate = true } = {}) {
   if (navigate) await page.goto(`${APP}/habits`);
   await page.getByRole("button", { name: "Create a habit" }).click();
-  await page.getByLabel("Habit name").fill(name);
+  // Project INTENT: the habit starts from a sentence, and its name comes from it.
+  await page.getByLabel("What would you like to do consistently?").fill(name);
+  await page.getByLabel("Habit name").waitFor();
   await page.getByRole("button", { name: "Create habit", exact: true }).click();
   await page.getByRole("heading", { name }).waitFor();
 }
@@ -323,7 +325,8 @@ async function phaseOne(page, phone, student) {
 
   await page.goto(`${APP}/habits`);
   await page.getByRole("button", { name: "Create a habit" }).click();
-  await page.getByLabel("Habit name").fill("Recall each day");
+  await page.getByLabel("What would you like to do consistently?").fill("Recall each day");
+  await page.getByRole("button", { name: /^More options/ }).click();
   await page.getByLabel("Category").selectOption("Revision");
   await page.getByText("One revision completes this habit automatically on a scheduled day.").waitFor();
   await page.getByRole("button", { name: "Create habit", exact: true }).click();
@@ -341,7 +344,7 @@ async function phaseOne(page, phone, student) {
   check(pass.passes.length === 1, "Revision wrote more than one pass on the day");
   await page.goto(`${APP}/habits`);
   await page.getByRole("heading", { name: "Recall each day" }).waitFor();
-  await page.getByText(/From Revision/, { exact: false }).first().waitFor();
+  await page.getByText(/Updates from Revision/, { exact: false }).first().waitFor();
 
   await page.goto(`${APP}/goals`);
   const studyGoals = page.getByRole("region", { name: "Study" });
@@ -353,10 +356,12 @@ async function phaseOne(page, phone, student) {
   await page.waitForURL((url) => url.pathname === "/roadmap" && url.searchParams.get("plan") === first.id && url.searchParams.has("item"));
   await page.goto(`${APP}/goals`);
   await page.getByRole("button", { name: "New goal", exact: true }).click();
-  const goal = page.getByRole("dialog", { name: "New goal" });
-  await goal.getByLabel("Name", { exact: true }).fill("Read five hours this week");
-  await goal.getByRole("button", { name: "Add goal", exact: true }).click();
-  await page.getByRole("region", { name: "Study" }).getByText("Read five hours this week", { exact: true }).waitFor();
+  const goal = page.getByRole("dialog", { name: "Create a goal" });
+  // Project INTENT: one sentence; the engine suggests study hours for this week.
+  await goal.getByLabel("What do you want to achieve?").fill("Study five hours this week");
+  await goal.getByText("Updates automatically").waitFor();
+  await goal.getByRole("button", { name: "Create goal", exact: true }).click();
+  await page.getByRole("region", { name: "Study" }).getByText("Study five hours this week", { exact: true }).waitFor();
 }
 
 async function phaseTwo(page, student) {
@@ -966,9 +971,9 @@ async function main() {
       // Link the photo to a goal: a reference, not a copy.
       await p.goto(`${APP}/goals`);
       await p.getByRole("button", { name: "New goal" }).first().click();
-      const form = p.getByRole("dialog", { name: "New goal" });
-      await form.getByLabel("Name", { exact: true }).fill("Finish Polity notes");
-      await form.getByRole("button", { name: "Add goal" }).click();
+      const form = p.getByRole("dialog", { name: "Create a goal" });
+      await form.getByLabel("What do you want to achieve?").fill("Finish Polity notes");
+      await form.getByRole("button", { name: "Create goal" }).click();
       await form.waitFor({ state: "detached" });
       await p.getByRole("button", { name: "Open goal: Finish Polity notes" }).click();
       const detail = p.getByRole("dialog", { name: "Finish Polity notes" });
@@ -1324,9 +1329,12 @@ async function main() {
     await scenario("13. Roadmap work points at a goal and a journal day without changing either, and follows A to the phone", async () => {
       // A goal, made in Goals.
       await page.goto(`${APP}/goals?new=1`);
-      const goalForm = page.getByRole("dialog", { name: "New goal" });
-      await goalForm.getByLabel("Name", { exact: true }).fill("Four Prelims mocks");
-      await goalForm.getByRole("button", { name: "Add goal" }).click();
+      const goalForm = page.getByRole("dialog", { name: "Create a goal" });
+      await goalForm.getByLabel("What do you want to achieve?").fill("Four Prelims mocks");
+      // Mocks are counted over a period: say which.
+      await goalForm.getByLabel("Time period").selectOption("thisMonth");
+      await goalForm.getByLabel("Goal name").fill("Four Prelims mocks");
+      await goalForm.getByRole("button", { name: "Create goal" }).click();
       await goalForm.waitFor({ state: "detached" });
       const goalBefore = await waitFor("A's goal in the cloud", async () =>
         (await cloudOf(A.email))?.data?.goals?.find((g) => g.title === "Four Prelims mocks"),

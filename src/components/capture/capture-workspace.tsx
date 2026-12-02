@@ -24,7 +24,8 @@ import { didAccountSnapshotWriteFail } from "@/lib/account/scope";
 import { useChronicle } from "@/lib/store";
 import type { CaptureTarget } from "@/lib/capture-routing";
 import { useMatchMedia, useToday } from "@/lib/hooks";
-import { habitContext, habitsMovedOn, movedSummary, summarizeToday, todayHabits } from "@/lib/habit-engine";
+import { habitContext, summarizeToday, todayHabits } from "@/lib/habit-engine";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import { shiftDay, trackedFields } from "@/lib/life";
 import { entryFromDraft } from "@/lib/life-entry";
 import {
@@ -387,6 +388,7 @@ export function CaptureWorkspace({
     savingRef.current = true;
     setSaving(true);
     const s = () => useChronicle.getState();
+    const before = progressBefore();
     const results: SaveOutcome["results"] = {};
     const goalErrors: Record<string, string> = {};
     let journalSaved = false;
@@ -510,10 +512,10 @@ export function CaptureWorkspace({
 
       const failedNames = list.filter(([, r]) => !r.ok).map(([k]) => LABEL[k]);
       if (!failedNames.length) {
-        const moved = movedSummary(habitsMovedOn(after.habits, habitContext(after, today), date, ["journal", "life", "revision", "roadmap"]));
         toast({
           title: cloud === "pending" ? "Saved on this device · sync pending" : `${formatDate(date)} saved`,
-          description: [list.length ? list.map(([k]) => LABEL[k]).join(", ") + " saved." : undefined, moved].filter(Boolean).join(" "),
+          description: list.length ? list.map(([k]) => LABEL[k]).join(", ") + " saved." : undefined,
+          ...progressSince(before, date, today),
         });
       } else {
         toast({
@@ -618,6 +620,7 @@ export function CaptureWorkspace({
             onLinks={setGoalIds}
             canLink={Boolean(savedEntry) || journalEd.entryDirty}
             errors={outcome?.goalErrors ?? {}}
+            onRecord={selectSection}
             outlineEnabled={outlineEnabled}
           />
         );
@@ -632,6 +635,8 @@ export function CaptureWorkspace({
             onToggle={onHabitToggle}
             hasHabits={habits.some((h) => !h.archived)}
             previewing={journalEd.dirty || lifeEd.dirty}
+            onRecord={(source) => selectSection(source === "life" ? "life" : "day")}
+            isToday={date === today}
             outlineEnabled={outlineEnabled}
           />
         );

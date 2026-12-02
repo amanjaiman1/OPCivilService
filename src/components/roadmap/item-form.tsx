@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronRight, CornerDownRight, Link2, Trash2, Undo2, Unlink } from "lucide-react";
+import { BookOpen, ChevronRight, CornerDownRight, Info, Link2, Sparkles, Trash2, Undo2, Unlink } from "lucide-react";
 import type { PlanItem, PlanItemKind, PlanItemStatus, PlanPriority } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import {
@@ -29,6 +29,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { cn, formatHours, toISODate } from "@/lib/utils";
 import { formatClock, timeFormatOf } from "@/lib/sleep";
 import { GoalPicker } from "./goal-picker";
+import { relatedGoalFor } from "@/lib/intent/related";
 import { useRoadmapNav } from "./shared";
 
 export interface ItemFormRequest {
@@ -70,6 +71,7 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
   const [touched, setTouched] = useState(false);
   const [pickDay, setPickDay] = useState("");
   const [undoNote, setUndoNote] = useState<string | null>(null);
+  const [keepSeparate, setKeepSeparate] = useState(false);
 
   useEffect(() => {
     if (!request) return;
@@ -77,6 +79,7 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
     setTouched(false);
     setPickDay("");
     setUndoNote(null);
+    setKeepSeparate(false);
   }, [request]);
 
   const patch = (p: Partial<PlanItem>) => setDraft((d) => ({ ...d, ...p }));
@@ -91,6 +94,12 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
   const to = findItem(plans, draft.carriedTo);
 
   const byDate = useMemo(() => new Map(journal.map((e) => [e.date, e] as const)), [journal]);
+  // A goal this item plausibly serves, on real evidence only; never linked until chosen.
+  const related = useMemo(
+    () => (keepSeparate || draft.goalId ? null : relatedGoalFor({ title: draft.title, subjectId: draft.subjectId, goalId: draft.goalId }, goals, subjects.map((s) => ({ id: s.id, name: s.name })))),
+    [keepSeparate, draft.title, draft.subjectId, draft.goalId, goals, subjects],
+  );
+  const sharedWithGoals = plan?.level === "week" && (draft.kind === "objective" || draft.kind === "milestone");
   const dayOptions = useMemo(() => {
     if (!plan) return [];
     const linked = new Set(draft.journalDates ?? []);
@@ -318,7 +327,35 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
           <p className="-mt-2 text-[0.72rem] text-paper/60">Completed {completedOn(draft.completedAt)}</p>
         )}
 
-        <div className="space-y-3">
+        {sharedWithGoals && (
+          <p className="flex items-start gap-2 rounded-xl border border-line bg-paper/[0.02] px-3.5 py-2.5 text-[0.76rem] leading-relaxed text-paper/70">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+            This weekly {draft.kind} also appears in Short Term Goals. Changes are reflected in both places.
+          </p>
+        )}
+
+        {related && !readOnly && (
+          <div className="rounded-2xl border border-accent/25 bg-accent/[0.06] p-3.5">
+            <p className="flex items-start gap-2 text-[0.82rem] font-semibold text-paper">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+              This may belong to your “{related.goal.title}” goal.
+            </p>
+            <p className="mt-0.5 pl-6 text-[0.72rem] text-paper/60">{related.reason}.</p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5 pl-6">
+              <Button type="button" size="sm" variant="outline" onClick={() => patch({ goalId: related.goal.id })}>
+                Link to this goal
+              </Button>
+              <Button type="button" size="sm" variant="subtle" onClick={() => document.getElementById(`${draft.id}-related-goal`)?.querySelector<HTMLInputElement>("input")?.focus()}>
+                Choose another goal
+              </Button>
+              <Button type="button" size="sm" variant="subtle" onClick={() => setKeepSeparate(true)}>
+                Keep separate
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-3" id={`${draft.id}-related-goal`} tabIndex={-1}>
           <GoalPicker
             goals={goals}
             value={draft.goalId ? [draft.goalId] : []}
@@ -329,11 +366,11 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
               if (ids[0] !== draft.goalId) delete next.goalMilestoneId;
               setDraft(next);
             }}
-            label="Goal it serves"
+            label="Related goal"
           />
           {goal && (goal.milestones?.length ?? 0) > 0 && (
             <div>
-              <Field label="One of its milestones" hint="Optional. Shown here for reference; it's still ticked off in Short Term Goals.">
+              <Field label="Related step" hint="Optional. Shown here for reference; the step is still ticked off in Short Term Goals.">
                 <Select value={draft.goalMilestoneId ?? ""} onChange={(e) => patch({ goalMilestoneId: e.target.value || undefined })}>
                   <option value="">None</option>
                   {goal.milestones!.map((m) => (
@@ -356,9 +393,9 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
 
         {!isMilestone && (
           <div>
-            <p className="mb-1 text-[0.78rem] font-semibold tracking-snugg text-paper/70">Journal days</p>
+            <p className="mb-1 text-[0.78rem] font-semibold tracking-snugg text-paper/70">Days you worked on this</p>
             <p className="mb-2 text-[0.7rem] text-paper/55">
-              Link the days you recorded this work. Linking doesn&apos;t mark it done, and unlinking deletes nothing.
+              Link the journal days you recorded this work. Linking doesn&apos;t mark it done, and unlinking deletes nothing.
             </p>
             {(draft.journalDates ?? []).length > 0 && (
               <ul className="mb-2 space-y-1.5">

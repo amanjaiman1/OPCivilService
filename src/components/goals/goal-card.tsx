@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   BookOpen,
   CalendarClock,
@@ -14,18 +15,25 @@ import {
   Trash2,
   TrendingUp,
   Link2,
+  ArrowRight,
+  Circle,
+  CircleCheck,
 } from "lucide-react";
 import type { GoalPriority } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import {
   goalCategory,
   goalPriority,
-  healthLabel,
   milestoneCounts,
   paceNote,
   type GoalHealth,
   type GoalProgress,
 } from "@/lib/goals";
+import { goalCapability, goalTypeOf, goalUnitWord } from "@/lib/intent/capabilities";
+import { goalSourceText, goalStatusLabel, periodLabelOf } from "@/lib/intent/goal-adapter";
+
+export { goalSourceText, goalStatusLabel };
+import { useToday } from "@/lib/hooks";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -90,9 +98,18 @@ export function PaceBar({ p }: { p: GoalProgress }) {
   );
 }
 
-/** "12 / 40 hrs". An em dash stands in for a number that can't be read. */
+/** "12 / 40 hours". An em dash stands in for a number that can't be read. */
 export function ProgressFigure({ p }: { p: GoalProgress }) {
-  const unit = p.goal.unit || p.metric.unit;
+  const cap = goalCapability(goalTypeOf(p.goal));
+  const unit = cap.tracking === "self" ? p.goal.unit || "" : cap.percent ? "%" : goalUnitWord(cap, p.target, p.goal.unit) || p.goal.unit || p.metric.unit;
+  if (cap.percent) {
+    return (
+      <span className="tabular text-sm font-semibold text-paper">
+        {p.current != null ? `${p.current}%` : "—"}
+        <span className="font-normal text-paper/50"> / {p.target}%</span>
+      </span>
+    );
+  }
   return (
     <span className="tabular text-sm font-semibold text-paper">
       {p.current ?? "—"}
@@ -125,6 +142,10 @@ export function GoalCard({
   const g = p.goal;
   const setGoalStatus = useChronicle((s) => s.setGoalStatus);
   const logGoalProgress = useChronicle((s) => s.logGoalProgress);
+  const toggleGoalMilestone = useChronicle((s) => s.toggleGoalMilestone);
+  const cap = goalCapability(goalTypeOf(g));
+  const completionOnly = cap.tracking === "done";
+  const today = useToday();
   const [updating, setUpdating] = useState(false);
   const [value, setValue] = useState("");
   const steps = milestoneCounts(g);
@@ -155,20 +176,16 @@ export function GoalCard({
             <span className="h-0.5 w-0.5 rounded-full bg-paper/30" />
             <span>{goalCategory(g)}</span>
             <span className="h-0.5 w-0.5 rounded-full bg-paper/30" />
-            <span>{g.horizon}</span>
+            <span>{periodLabelOf(g, today)}</span>
             <span className="h-0.5 w-0.5 rounded-full bg-paper/30" />
-            {p.tracked ? (
-              <span className="inline-flex items-center gap-1 text-accent/90">
-                <Link2 className="h-3 w-3" />
-                {p.metric.source}
-              </span>
-            ) : (
-              <span>tracked by hand</span>
-            )}
+            <span className={cn("inline-flex items-center gap-1", cap.tracking === "auto" && "text-accent/90")}>
+              {cap.tracking === "auto" && <Link2 className="h-3 w-3" aria-hidden />}
+              {goalSourceText(p)}
+            </span>
           </div>
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
-          <Badge tone={HEALTH_TONE[p.health]}>{healthLabel(p.health)}</Badge>
+          <Badge tone={completionOnly && g.status === "Active" && !p.overdue ? "outline" : HEALTH_TONE[p.health]}>{goalStatusLabel(p)}</Badge>
           <button
             type="button"
             onClick={onEdit}
@@ -207,7 +224,35 @@ export function GoalCard({
           <PaceBar p={p} />
         </div>
       ) : (
-        <p className="mt-3 text-xs text-paper/50">{g.metricLabel || "Long-term aspiration with no number attached."}</p>
+        <p className="mt-3 text-xs text-paper/50">{g.metricLabel || (completionOnly ? "Mark it complete when it's done." : "No target set yet.")}</p>
+      )}
+
+      {cap.tracking === "steps" && steps.total > 0 && (
+        <ul className="mt-3 space-y-1" aria-label={`Steps for ${g.title}`}>
+          {[...(g.milestones ?? [])]
+            .sort((a, b) => Number(Boolean(a.doneOn)) - Number(Boolean(b.doneOn)))
+            .slice(0, 3)
+            .map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={Boolean(m.doneOn)}
+                  disabled={g.status !== "Active"}
+                  onClick={() => toggleGoalMilestone(g.id, m.id)}
+                  className="flex min-h-9 w-full items-center gap-2 rounded-lg px-1 text-left text-[0.78rem] hover:bg-paper/[0.04] disabled:cursor-default disabled:hover:bg-transparent"
+                >
+                  {m.doneOn ? <CircleCheck className="h-4 w-4 shrink-0 text-positive" aria-hidden /> : <Circle className="h-4 w-4 shrink-0 text-paper/35" aria-hidden />}
+                  <span className={cn("min-w-0 truncate", m.doneOn ? "text-paper/55 line-through" : "text-paper/85")}>{m.title}</span>
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+      {cap.tracking === "steps" && steps.total > 3 && (
+        <button type="button" onClick={onOpen} className="mt-1 self-start text-[0.72rem] font-semibold text-accent hover:underline">
+          View all {steps.total} steps
+        </button>
       )}
 
       <div className="mt-3 flex items-end justify-between gap-3">
@@ -215,15 +260,15 @@ export function GoalCard({
         {spark.length > 2 && <Sparkline values={spark} width={64} height={22} fill={false} />}
       </div>
 
-      {(steps.total > 0 || files > 0 || days > 0 || notes > 0) && (
+      {((steps.total > 0 && cap.tracking !== "steps") || files > 0 || days > 0 || notes > 0) && (
         <button
           type="button"
           onClick={onOpen}
           className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-left text-[0.68rem] text-paper/50 hover:text-paper/75"
         >
-          {steps.total > 0 && (
+          {steps.total > 0 && cap.tracking !== "steps" && (
             <span className="inline-flex items-center gap-1">
-              <ListChecks className="h-3 w-3" /> {steps.done} of {steps.total} milestones
+              <ListChecks className="h-3 w-3" /> {steps.done} of {steps.total} steps
             </span>
           )}
           {days > 0 && (
@@ -278,12 +323,20 @@ export function GoalCard({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-1.5">
-              {p.readyToComplete || (manual && g.status === "Active" && p.pct != null && p.pct >= 100) ? (
+              {p.readyToComplete || (g.status === "Active" && (completionOnly || (manual && p.pct != null && p.pct >= 100))) ? (
                 <Button size="sm" onClick={() => setGoalStatus(g.id, "Completed")}>
                   <Check className="h-3.5 w-3.5" /> Mark complete
                 </Button>
               ) : null}
-              {manual && g.status === "Active" && (
+              {cap.tracking === "auto" && cap.record && g.status === "Active" && !p.readyToComplete && (
+                <Link
+                  href={cap.record.href}
+                  className="lg-clear inline-flex items-center gap-1.5 rounded-full border border-accent/35 px-2.5 py-1 text-[0.7rem] font-semibold text-accent transition-all"
+                >
+                  {cap.record.label} <ArrowRight className="h-3 w-3" aria-hidden />
+                </Link>
+              )}
+              {manual && !completionOnly && g.status === "Active" && (
                 <button
                   type="button"
                   onClick={startUpdate}

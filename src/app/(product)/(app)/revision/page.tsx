@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { habitContext, habitsMovedOn, movedSummary } from "@/lib/habit-engine";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import { Field, Input, Select, RatingPicker } from "@/components/ui/form";
 import { EmptyState, Chip } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
@@ -143,13 +143,14 @@ export default function RevisionPage() {
   }
   /** A pass, with a note of when it comes back and what it did for the habits. */
   function reviseWithNote(item: RevisionItem, remembered: boolean) {
+    const before = progressBefore();
     revise(item.id, remembered);
     const after = useChronicle.getState();
     const next = after.revisions.find((x) => x.id === item.id);
-    const moved = movedSummary(habitsMovedOn(after.habits, habitContext(after, today), today, ["revision"]));
     toast({
       title: remembered ? `“${item.topic}” recalled` : `“${item.topic}” comes back sooner`,
-      description: [next ? `Next due ${formatDate(next.nextDue)}.` : "", moved ?? ""].filter(Boolean).join(" ") || undefined,
+      description: next ? `Next due ${formatDate(next.nextDue)}.` : undefined,
+      ...progressSince(before, today, today),
     });
   }
 

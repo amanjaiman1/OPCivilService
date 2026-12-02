@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Select } from "@/components/ui/form";
 import { MOCK_TYPES, composeMock, isMainsType, mockTotals } from "@/lib/mock-analytics";
-import { cn } from "@/lib/utils";
+import { cn, toISODate } from "@/lib/utils";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 
 const TYPES: MockType[] = MOCK_TYPES;
 
@@ -109,9 +110,11 @@ export function MockComposer({
       else toast({ title: "Enter the maximum marks", description: "The score is read against them.", tone: "error" });
       return;
     }
+    // One way of building a mock, shared with Echo (lib/mock-analytics composeMock); main's progress feedback around it.
+    const before = progressBefore();
     upsert(composed.mock);
     onClose();
-    toast({ title: "Mock saved", description: `${composed.mock.score} of ${composed.mock.max} marks, now in your mock analytics.` });
+    toast({ title: "Mock saved", description: `${composed.mock.score} of ${composed.mock.max} marks, now in your mock analytics.`, ...progressSince(before, composed.mock.date, toISODate(new Date())) });
   }
 
   return (

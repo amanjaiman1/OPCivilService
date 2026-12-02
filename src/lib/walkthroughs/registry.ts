@@ -133,9 +133,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "goals",
-    version: 1,
+    version: 2,
     title: "Short Term Goals",
-    purpose: "Set a goal, choose what feeds it, and watch it measure itself.",
+    purpose: "Say what you want to achieve, and watch the goal update on its own.",
     icon: Target,
     feature: "goals",
     routes: [{ path: "/goals", auto: true }],
@@ -146,9 +146,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "habits",
-    version: 1,
+    version: 2,
     title: "My Habits",
-    purpose: "Create a habit that keeps itself from your records, or one you tick off.",
+    purpose: "Say what you'd like to do consistently; DoOrDie checks it off from your records where it can.",
     icon: ListChecks,
     feature: "habits",
     routes: [{ path: "/habits", auto: true }],

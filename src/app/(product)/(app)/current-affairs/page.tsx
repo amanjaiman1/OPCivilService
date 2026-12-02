@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import {
   Plus,
   Search,
@@ -23,7 +24,7 @@ import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Textarea, Select } from "@/components/ui/form";
-import { relativeDay, cn, formatDate } from "@/lib/utils";
+import { relativeDay, cn, formatDate, toISODate } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 import { CA_CATEGORIES, caIsComplete, caTagsFrom, emptyCA } from "@/lib/current-affairs";
 
@@ -321,10 +322,12 @@ export default function CurrentAffairsPage() {
                   return;
                 }
                 const tags = caTagsFrom(tagInput);
+                const before = progressBefore();
                 upsert({ ...draft, tags });
                 setTagInput("");
                 setOpen(false);
-                toast({ title: isEditing ? "Note updated" : "Note added to the vault" });
+                const day = toISODate(new Date());
+                toast({ title: isEditing ? "Note updated" : "Note added to the vault", ...progressSince(before, draft.date ?? day, day) });
               }}
             >
               Save

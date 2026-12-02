@@ -102,13 +102,11 @@ const SUBJECTS: FieldOption[] = [
   { value: "demo-geography", label: "Geography" },
 ];
 
-const GOAL_METRICS: FieldOption[] = [
-  { value: "studyHours", label: "Hours studied — from Daily Journal" },
-  { value: "manual", label: "Track it myself" },
-  { value: "topicsCompleted", label: "Topics completed — from Daily Journal" },
-  { value: "revisionPasses", label: "Revision passes — from Revision Tracker" },
-  { value: "subjectMastery", label: "Subject mastery — from Syllabus Tracker" },
-  { value: "milestones", label: "Milestones ticked off" },
+const GOAL_PERIODS: FieldOption[] = [
+  { value: "thisWeek", label: "This week" },
+  { value: "thisMonth", label: "This month" },
+  { value: "everyWeek", label: "Every week" },
+  { value: "byDate", label: "By a date" },
 ];
 
 /* ── the replicas ─────────────────────────────────────────────── */
@@ -210,7 +208,7 @@ const DAILY_CAPTURE: ReplicaSchema = {
         hint: "Update the ones you worked on; the rest can wait.",
         variant: "section",
         fields: [
-          { demo: "goals.reading", kind: "stepper", label: "New total", unit: "of 3 chapters" },
+          { demo: "goals.reading", kind: "stepper", label: "Your new total", unit: "of 3 chapters" },
           { demo: "goals.link", kind: "toggle", label: "Worked on this" },
         ],
       },
@@ -219,7 +217,7 @@ const DAILY_CAPTURE: ReplicaSchema = {
       {
         id: "habits",
         heading: "Habits",
-        hint: "Connected habits fill in from what you record.",
+        hint: "Habits that update from your records fill in by themselves.",
         variant: "section",
         fields: [
           { demo: "habit.study", kind: "readout", label: "Daily study", hint: "Done from your journal" },
@@ -251,67 +249,69 @@ const JOURNAL: ReplicaSchema = {
 };
 
 const GOALS: ReplicaSchema = {
-  title: "New goal",
-  subtitle: "Name it, say what feeds it, and when it's due.",
-  save: { demo: "goals.save", label: "Add goal" },
+  title: "Create a goal",
+  subtitle: "Say what you want to achieve. DoOrDie handles the tracking.",
+  save: { demo: "goals.save", label: "Create goal" },
   body: [
     {
-      id: "the-goal",
-      heading: "The goal",
+      id: "intent",
+      heading: "What do you want to achieve?",
       variant: "section",
       fields: [
-        { demo: "goal.name", kind: "text", label: "Name", placeholder: "e.g. 45 hours of study this week", required: true },
-        { demo: "goal.priority", kind: "segmented", label: "Priority", options: [{ value: "High", label: "High" }, { value: "Medium", label: "Medium" }, { value: "Low", label: "Low" }] },
+        { demo: "goal.intent", kind: "text", placeholder: "e.g. Study 40 hours this week", required: true },
+        { demo: "goal.understood", kind: "chips", label: "Understood" },
+        { demo: "goal.templates", kind: "chips", label: "Suggested goals" },
       ],
     },
     {
-      id: "measured",
-      heading: "How it's measured",
-      variant: "section",
-      fields: [
-        { demo: "goal.metric", kind: "select", label: "What feeds it", options: GOAL_METRICS },
-        { demo: "goal.target", kind: "number", label: "Target", unit: "hrs", width: "half" },
-        { demo: "goal.unit", kind: "text", label: "Unit", placeholder: "hrs", width: "half" },
-      ],
-    },
-    {
-      id: "when",
-      heading: "When",
+      id: "suggested",
+      heading: "Suggested goal",
       variant: "section",
       columns: true,
       fields: [
-        { demo: "goal.horizon", kind: "select", label: "Horizon", options: [{ value: "Weekly", label: "Weekly" }, { value: "Monthly", label: "Monthly" }, { value: "Long-term", label: "Long-term" }] },
-        { demo: "goal.deadline", kind: "date", label: "Target date", hint: "Optional." },
+        { demo: "goal.target", kind: "number", label: "Number of hours", unit: "hours", width: "half" },
+        { demo: "goal.period", kind: "select", label: "Time period", options: GOAL_PERIODS, width: "half" },
       ],
     },
-    { id: "reading", heading: "Reading right now", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", label: "Reading", format: "text" }] },
+    { id: "tracking", heading: "Updates automatically", variant: "well", fields: [{ demo: "goal.tracking", kind: "readout", format: "text" }] },
+    { id: "reading", heading: "Your current progress", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", format: "text" }] },
   ],
 };
 
 const HABITS: ReplicaSchema = {
-  title: "Create a habit",
-  subtitle: "Name it, choose how it's tracked, and it keeps itself from then on.",
+  title: "Build a habit",
+  subtitle: "Say what you'd like to do consistently. DoOrDie checks it for you where it can.",
   save: { demo: "habit.save", label: "Create habit" },
   body: [
-    { id: "name", heading: "Habit name", variant: "section", fields: [{ demo: "habit.name", kind: "text", placeholder: "Name the habit", hint: "A short name you'll recognise at a glance.", required: true }] },
     {
-      id: "tracked",
-      heading: "How it's tracked",
+      id: "intent",
+      heading: "What would you like to do consistently?",
       variant: "section",
       fields: [
-        { demo: "habit.tracking", kind: "segmented", label: "How it's tracked", options: [{ value: "auto", label: "Automatic" }, { value: "hybrid", label: "Hybrid" }, { value: "manual", label: "Manual" }] },
-        { demo: "habit.source", kind: "select", label: "Where it reads from", options: [{ value: "journal", label: "Daily Journal" }, { value: "life", label: "My Health" }, { value: "revision", label: "Revision" }, { value: "roadmap", label: "Roadmap" }] },
-        { demo: "habit.metric", kind: "select", label: "What counts", options: [{ value: "studyHours", label: "Hours studied" }, { value: "topicsCompleted", label: "Topics finished" }, { value: "revisionPasses", label: "Topics revised" }] },
-        { demo: "habit.target", kind: "number", label: "Target for the day", unit: "hours" },
+        { demo: "habit.intent", kind: "text", placeholder: "e.g. Study for 6 hours every day", required: true },
+        { demo: "habit.understood", kind: "chips", label: "Understood" },
+        { demo: "habit.templates", kind: "chips", label: "Suggested habits" },
       ],
     },
     {
-      id: "when",
-      heading: "When it's due",
+      id: "habit",
+      heading: "Your habit",
       variant: "section",
-      fields: [{ demo: "habit.schedule", kind: "segmented", label: "When it's due", options: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Chosen days" }, { value: "weekly", label: "Days a week" }] }],
+      fields: [
+        { demo: "habit.target", kind: "number", label: "Study at least", unit: "hours" },
+        { demo: "habit.schedule", kind: "segmented", label: "How often?", options: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Selected days" }, { value: "weekly", label: "A few days each week" }] },
+      ],
     },
-    { id: "preview", heading: "Preview from your records", variant: "well", fields: [{ demo: "habit.preview", kind: "readout", label: "Preview", format: "text" }] },
+    {
+      id: "tracking",
+      heading: "We'll check this automatically",
+      variant: "well",
+      fields: [
+        { demo: "habit.tracking", kind: "readout", format: "text" },
+        { demo: "habit.manual", kind: "checkbox", label: "Let me also mark it done myself" },
+      ],
+    },
+    { id: "preview", heading: "How it would look today", variant: "well", fields: [{ demo: "habit.preview", kind: "readout", format: "text" }] },
   ],
 };
 

@@ -70,12 +70,12 @@ export const GOAL_METRICS: MetricDef[] = [
        Measurement short-circuits before the window is consulted, and
        `contributionSeries` skips it, since a typed total has no daily shape. */
     id: "manual",
-    label: "Track it myself",
+    label: "I'll update my progress",
     unit: "",
     kind: "sum",
     source: "You",
     href: "/goals",
-    hint: "You set the number by hand. Use this for anything the app can't see.",
+    hint: "You update the number yourself. Use this for anything the app can't see.",
   },
   {
     id: "studyHours",
@@ -210,12 +210,12 @@ export const GOAL_METRICS: MetricDef[] = [
     /* For goals that are a list of steps rather than a number: "finish
        Laxmikanth" as its parts. The target is however many steps there are. */
     id: "milestones",
-    label: "Milestones ticked off",
+    label: "Steps to complete",
     unit: "steps",
     kind: "snapshot",
     source: "This goal",
     href: "/goals",
-    hint: "Progress is the share of this goal's milestones you've ticked off.",
+    hint: "Progress is the share of this goal's steps you've ticked off.",
   },
 ];
 
@@ -345,31 +345,58 @@ function startOfWeek(iso: ISODate): ISODate {
  * runs from when it was set to its deadline. The window is shown on screen next
  * to every goal, because a progress bar whose span you can't see is a guess.
  */
+/** The calendar period of a recurring horizon that contains `anchor`. */
+function periodAround(horizon: Exclude<GoalHorizon, "Long-term">, anchor: ISODate): { start: ISODate; end: ISODate } {
+  if (horizon === "Daily") return { start: anchor, end: anchor };
+  if (horizon === "Weekly") {
+    const start = startOfWeek(anchor);
+    return { start, end: shift(start, 6) };
+  }
+  const d = fromISODate(anchor);
+  if (horizon === "Monthly") {
+    return {
+      start: toISODate(new Date(d.getFullYear(), d.getMonth(), 1)),
+      end: toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0)),
+    };
+  }
+  const q = Math.floor(d.getMonth() / 3);
+  return {
+    start: toISODate(new Date(d.getFullYear(), q * 3, 1)),
+    end: toISODate(new Date(d.getFullYear(), q * 3 + 3, 0)),
+  };
+}
+
+const CURRENT_LABEL: Record<Exclude<GoalHorizon, "Long-term">, string> = {
+  Daily: "today",
+  Weekly: "this week",
+  Monthly: "this month",
+  Quarterly: "this quarter",
+};
+const PAST_LABEL: Record<Exclude<GoalHorizon, "Long-term">, string> = {
+  Daily: "that day",
+  Weekly: "that week",
+  Monthly: "that month",
+  Quarterly: "that quarter",
+};
+
 export function goalWindow(goal: Goal, today: ISODate): GoalWindow {
   let start: ISODate;
   let end: ISODate;
   let label: string;
 
   const horizon: GoalHorizon = goal.horizon;
-  if (horizon === "Daily") {
-    start = today;
-    end = today;
-    label = "today";
-  } else if (horizon === "Weekly") {
-    start = startOfWeek(today);
-    end = shift(start, 6);
-    label = "this week";
-  } else if (horizon === "Monthly") {
-    const d = fromISODate(today);
-    start = toISODate(new Date(d.getFullYear(), d.getMonth(), 1));
-    end = toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
-    label = "this month";
-  } else if (horizon === "Quarterly") {
-    const d = fromISODate(today);
-    const q = Math.floor(d.getMonth() / 3);
-    start = toISODate(new Date(d.getFullYear(), q * 3, 1));
-    end = toISODate(new Date(d.getFullYear(), q * 3 + 3, 0));
-    label = "this quarter";
+  if (horizon === "Daily" || horizon === "Weekly" || horizon === "Monthly" || horizon === "Quarterly") {
+    ({ start, end } = periodAround(horizon, today));
+    label = CURRENT_LABEL[horizon];
+    /* A goal whose deadline fell before the current period began is judged
+       over the period that deadline closed, the one it was set for: "40
+       hours this week" is still read from that week after Monday comes,
+       not from a new week it was never meant to cover. A goal with no
+       deadline, or one still running, keeps the current period as before. */
+    if (goal.deadline && /^\d{4}-\d{2}-\d{2}$/.test(goal.deadline) && goal.deadline < start) {
+      ({ start, end } = periodAround(horizon, goal.deadline));
+      label = PAST_LABEL[horizon];
+    }
   } else {
     start = goal.createdOn <= today ? goal.createdOn : today;
     end = goal.deadline && goal.deadline >= start ? goal.deadline : today;
@@ -530,11 +557,14 @@ const HEALTH_LABEL: Record<GoalHealth, string> = {
   onTrack: "On track",
   atRisk: "At risk",
   behind: "Behind",
-  missed: "Window closed",
+  missed: "Period ended",
   paused: "Paused",
-  unmeasurable: "Needs setup",
+  unmeasurable: "Needs attention",
   open: "No target set",
 };
+
+/** The problem a measured goal reports before anything has been recorded for it. */
+export const NO_RECORD = "Nothing recorded yet.";
 
 export function healthLabel(h: GoalHealth): string {
   return HEALTH_LABEL[h];
@@ -561,15 +591,15 @@ export function computeGoalProgress(
 
   let problem: string | null = null;
   if (metric.needsSubject && !goal.linkedSubjectId) {
-    problem = "Pick a subject for this metric to mean anything.";
+    problem = "Choose the subject this goal is for.";
   }
   if (metric.id === "milestones" && steps.total === 0) {
-    problem = "Add milestones to this goal to track it.";
+    problem = "Add the steps to complete.";
   }
 
   const current = measureGoal(goal, data, window, today);
   if (tracked && current === null && !problem) {
-    problem = "Nothing recorded yet for this measure.";
+    problem = NO_RECORD;
   }
 
   const pct =
@@ -731,14 +761,14 @@ export function paceNote(p: GoalProgress): string {
   if (p.goal.status === "Paused") return "Paused — not being tracked for now.";
   if (p.problem) return p.problem;
   if (p.health === "achieved") return "Target reached — mark it complete.";
-  if (p.target == null) return p.goal.metricLabel || "No target — tracked as an aspiration.";
+  if (p.target == null) return p.goal.metricLabel || "Mark it complete when it's done.";
   if (p.health === "missed")
     return p.overdue
       ? `Deadline passed ${Math.abs(p.daysToDeadline ?? 0)} day${Math.abs(p.daysToDeadline ?? 0) === 1 ? "" : "s"} ago.`
-      : "The window closed short of the target.";
+      : "The period ended short of the target.";
   if (p.metric.id === "milestones") {
     const left = (p.target ?? 0) - (p.current ?? 0);
-    return `${p.current ?? 0} of ${p.target} milestones done${left > 0 ? `, ${left} to go` : ""}.`;
+    return `${p.current ?? 0} of ${p.target} steps done${left > 0 ? `, ${left} to go` : ""}.`;
   }
   if (p.metric.kind !== "sum")
     return `${p.current ?? 0}${p.metric.unit === "%" ? "%" : ""} of ${p.target} needed.`;
