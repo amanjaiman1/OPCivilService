@@ -88,11 +88,13 @@ Ed25519 keys made for the run and `DATA_GUARDIAN_RECOVERY_ENABLED=true`
 
 ### Defects these tests found, fixed on this branch
 
-1. **Restore from file refused the app's own full export.** The shape check
-   expected `accomplished` to hold records (it holds dates) and `selection`
-   to be an object (it is a list). Every complete "Download my data" file
-   was refused. Fixed in `src/lib/backup-file.ts`, with a unit test built
-   from the store's own snapshot that fails on the old code.
+1. **The new Restore from file checks refused the app's own full export.**
+   The shape check added earlier on this branch (commit `466fedf`, never on
+   `main`) expected `accomplished` to hold records (it holds dates) and
+   `selection` to be an object (it is a list), so every complete "Download
+   my data" file would have been refused. Fixed in `src/lib/backup-file.ts`,
+   with a unit test built from the store's own snapshot that fails on the
+   earlier code.
 2. The confirm button briefly said "Replace my data" for files with fewer
    records; restored to "Restore backup", which the accounts suite expects.
 
