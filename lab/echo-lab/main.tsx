@@ -1,10 +1,12 @@
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO LAB — the developer harness
-   A separate local app for trying Phase 02 end to end on synthetic
-   accounts: install a model, record from the microphone, read and
-   correct the transcript, run the nine agents, inspect the context and
-   the proposals, approve some, apply them to the synthetic account and
-   see them verified, switch accounts mid-way.
+   A separate local app for trying Phases 02 and 03 end to end on
+   synthetic accounts: install a model, record from the microphone, read
+   and correct the transcript, run the nine agents, inspect the context
+   and the proposals, approve some, apply them to the synthetic account
+   and see them verified, switch accounts mid-way. Phase 03 adds the
+   confirmation contract for every module: the questions with their
+   choices, approval of every valid change, receipts and the lifecycle.
 
    It is not the product and never deploys: built by
    scripts/echo-lab.mjs into .echo-cache/lab and served on 127.0.0.1.
@@ -18,7 +20,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { EchoOrchestrator } from "@/lib/echo/orchestrator";
 import type { EchoApproval } from "@/lib/echo/actions/protocol";
-import type { AccountScope, ActionProposal, EchoResult, Value } from "@/lib/echo/types";
+import type { AccountScope, ActionProposal, Clarification, EchoResult, Value } from "@/lib/echo/types";
+import { buildConfirmation } from "@/lib/echo/confirmation";
+import { snapshotFromStore } from "@/lib/echo/context";
+import type { ExecutionReport } from "@/lib/echo/orchestrator";
 import { probeCapabilities } from "@/lib/echo/browser/capabilities";
 import { MicrophoneCapture } from "@/lib/echo/browser/capture";
 import { CacheModelStore, HttpFetcher, SubtleHasher } from "@/lib/echo/browser/model-store";
@@ -30,12 +35,12 @@ import { SpeechError, type SpeechLanguage } from "@/lib/echo/speech/contracts";
 import type { Device } from "@/lib/echo/speech/protocol";
 import { vocabularyPrompts } from "@/lib/echo/speech/vocabulary";
 import { VoiceSession, type VoiceView } from "@/lib/echo/session/voice-session";
-import { setActiveAccount, setStorageBackend } from "@/lib/account/scope";
+import { batchAccountWrites, setActiveAccount, setStorageBackend } from "@/lib/account/scope";
 import { blankChronicleState, STORE_VERSION, useChronicle } from "@/lib/store";
 import { chronicleStoreAdapter } from "@/lib/sync/store-adapter";
 import { SyncEngine } from "@/lib/sync/engine";
 import type { ChronicleData } from "@/lib/types";
-import { accountId, NOW, snapshotOf, syntheticData, TODAY, YESTERDAY, ZONE } from "../../tests/echo/fixtures";
+import { accountId, NOW, phase03Data, snapshotOf, syntheticData, TODAY, YESTERDAY, ZONE } from "../../tests/echo/fixtures";
 import { MemoryCloud, memoryBase } from "../../tests/echo/cloud";
 import { MemoryStorage } from "../../tests/memory-storage";
 
@@ -47,6 +52,7 @@ setActiveAccount(null);
 const ACCOUNTS = {
   a: { id: accountId("lab-a"), label: "Synthetic A (medium)", data: () => syntheticData("medium") },
   b: { id: accountId("lab-b"), label: "Synthetic B (small)", data: () => syntheticData("small") },
+  p3: { id: accountId("lab-p3"), label: "Synthetic P3 (Phase 03 fixture v3)", data: () => phase03Data("medium") },
 } as const;
 type AccountKey = keyof typeof ACCOUNTS;
 
@@ -86,6 +92,15 @@ function signOut(): void {
 }
 
 const state = () => useChronicle.getState() as unknown as ChronicleData;
+
+/**
+ * The lab's clock: the synthetic "now" of the fixtures, moving on from when
+ * the page opened, or the device's clock when that box is ticked. Proposals,
+ * approvals and execution all read it, so an approval never looks older than
+ * its proposal (approvals expire 15 minutes after).
+ */
+const opened = performance.now();
+const labNow = () => (env.deviceClock ? new Date().toISOString() : new Date(Date.parse(NOW) + (performance.now() - opened)).toISOString());
 const minutesOf = (subjectId: string, date: string) => Math.round((state().journal.find((j) => j.date === date)?.blocks ?? []).filter((b) => b.subjectId === subjectId).reduce((a, b) => a + b.hours * 60, 0));
 
 /* ── network log: every request this page makes ───────────── */
@@ -140,7 +155,7 @@ const session = new VoiceSession({
   echo,
   scope: () => env.scope,
   snapshot: () => snapshotOf(state(), env.scope?.accountId ?? ""),
-  reference: () => ({ now: env.deviceClock ? new Date().toISOString() : NOW, timeZone: ZONE, weekStart: 1 }),
+  reference: () => ({ now: labNow(), timeZone: ZONE, weekStart: 1 }),
   permissions: () => ({ health: true, diary: false }),
   settings: { language: "auto", prompt: vocabularyPrompts(), providerId: "echo-lab-whisper-base-int8", partialEveryMs: 1_500 },
   clock: { now: () => Date.now() },
@@ -166,6 +181,13 @@ document.addEventListener("visibilitychange", () => {
   scope: () => env.scope,
   polity: (date: string) => minutesOf("polity", date),
   net: () => [...netLog],
+  // Phase 03: how many records a collection holds, a book's page and the account's receipts.
+  count: (key: string) => {
+    const v = (state() as unknown as Record<string, unknown>)[key];
+    return Array.isArray(v) ? v.length : null;
+  },
+  page: (bookId: string) => state().books.find((b) => b.id === bookId)?.currentPage ?? null,
+  receipts: () => state().profile?.echo?.receipts?.length ?? 0,
 };
 
 /* ── formatting ────────────────────────────────────────────── */
@@ -177,7 +199,9 @@ function valueText(v: Value | null | undefined): string {
   if (v.kind === "ref") return v.id;
   if (v.kind === "flag") return String(v.value);
   if (v.kind === "clock") return v.value;
-  return `${v.length} chars`;
+  if (v.kind === "list") return v.items.join(" · ");
+  if (v.kind === "record") return [v.label, ...v.fields.map((f) => `${f.label}: ${f.value}${f.origin === "said" ? "" : ` (${f.origin})`}`)].join(" · ");
+  return v.text !== undefined ? v.text : `${v.length} chars`;
 }
 const mb = (n: number) => `${(n / 1_000_000).toFixed(1)} MB`;
 const ATTENTION = new Set(["invalid", "ambiguous", "needs_info", "conflicting"]);
@@ -539,6 +563,188 @@ function ContextPane({ tick, onChange }: { tick: number; onChange: () => void })
   );
 }
 
+const MANDATORY_DEMO =
+  "Today I studied Polity for three hours and another two hours of History. I completed Fundamental Rights, revised Parliament, drank one more litre of water, ran four kilometres, completed my meditation habit, scored 110 out of 200 in my Prelims GS mock and finished my weekly History objective. I also read thirty more pages of Spectrum. Record my biggest achievement as completing Modern History.";
+
+/**
+ * Phase 03: the confirmation contract for any module. What a confirmation
+ * screen would show, built by buildConfirmation: each change in words with
+ * where every value came from, the questions and their choices (a choice
+ * re-runs the same request with the answer), notices and what wasn't
+ * recorded; then every valid change approved and applied, with its receipt.
+ */
+function Phase03Pane({ fromVoice, onApplied }: { fromVoice: string; onApplied: () => void }) {
+  const [text, setText] = useState("");
+  const [requestId, setRequestId] = useState("");
+  const [clarifications, setClarifications] = useState<Clarification[]>([]);
+  const [result, setResult] = useState<EchoResult | null>(null);
+  const [report, setReport] = useState<ExecutionReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const contract = useMemo(() => (result ? buildConfirmation(result) : null), [result]);
+
+  const run = async (words: string, id: string, answers: Clarification[]) => {
+    if (!env.scope || !words.trim()) return;
+    setBusy(true);
+    try {
+      const r = await echo.propose(
+        { requestId: id, scope: env.scope, text: words, source: { kind: "typed", providerId: "echo-lab-phase03" }, reference: { now: labNow(), timeZone: ZONE, weekStart: 1 }, permissions: { health: true, diary: true }, ...(answers.length ? { clarifications: answers } : {}) },
+        snapshotFromStore(state(), env.scope.accountId),
+      );
+      setResult(r);
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const proposeNew = () => {
+    const id = `lab-p3-${Math.round(performance.now())}`;
+    setRequestId(id);
+    setClarifications([]);
+    void run(text, id, []);
+  };
+  const answer = (changeKey: string, choice: Clarification["choice"]) => {
+    // A new answer to the same question replaces the old one.
+    const same = (a: Clarification["choice"], b: Clarification["choice"]) =>
+      a.kind === b.kind && (a.kind !== "value" || (b.kind === "value" && a.name === b.name)) && (a.kind !== "entity" || (b.kind === "entity" && a.role === b.role));
+    const next = [...clarifications.filter((c) => !(c.changeKey === changeKey && same(c.choice, choice))), { changeKey, choice }];
+    setClarifications(next);
+    void run(text, requestId, next);
+  };
+  const apply = async () => {
+    if (!result || !contract || !env.scope) return;
+    const approval = echo.approve(result, contract.approvable, labNow());
+    if ("refused" in approval) return;
+    setBusy(true);
+    try {
+      const target = { kind: "synthetic" as const, accountId: env.scope.accountId, store: useChronicle, generation: () => env.scope?.generation ?? -1, flush: () => env.engine!.flush(5_000), readRemote: async () => (env.cloud?.row?.data ?? null) as never, batchWrites: batchAccountWrites };
+      setReport(await echo.execute(result, approval, target, { now: labNow(), deviceDay: TODAY }));
+    } finally {
+      setBusy(false);
+      onApplied();
+    }
+  };
+  const receipts = state().profile?.echo?.receipts?.length ?? 0;
+
+  return (
+    <section className="pane" data-testid="phase03">
+      <h2>Phase 03 · every module, the confirmation contract</h2>
+      <div className="quiet">Typed or from the voice transcript. Answers re-run the same request; approval covers every valid change, in an order that keeps what builds on what. Running the same request again after it applied shows its receipts at work: nothing applies twice.</div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} data-testid="p3-text" aria-label="Phase 03 request" />
+      <div className="row">
+        <button onClick={() => setText(MANDATORY_DEMO)} data-testid="p3-load-demo">
+          The mandatory demo
+        </button>
+        <button onClick={() => setText(fromVoice)} disabled={!fromVoice} data-testid="p3-from-voice">
+          Use the voice transcript
+        </button>
+        <button className="primary" onClick={proposeNew} disabled={busy || !text.trim() || !env.scope} data-testid="p3-propose">
+          Propose
+        </button>
+        <button onClick={() => void run(text, requestId, clarifications)} disabled={busy || !requestId || !text.trim() || !env.scope} data-testid="p3-rerun">
+          Run the same request again
+        </button>
+        <span className="quiet">request {requestId || "—"} · {clarifications.length} answer(s) · receipts in the account: <span data-testid="p3-receipts">{receipts}</span></span>
+      </div>
+      {contract && result && (
+        <>
+          <div className="quiet" data-testid="p3-status" data-batch={result.batchId || `refused-${result.requestId}`}>
+            {result.status} · {Object.entries(contract.counts).filter(([, n]) => n).map(([s, n]) => `${n} ${s}`).join(", ")} · approval expires {contract.expiresAt?.slice(11, 19)} UTC
+          </div>
+          {contract.groups.map((g) => (
+            <div key={g.module}>
+              <h3 className="quiet">{g.label}</h3>
+              {g.items.map((id) => {
+                const it = contract.items.find((x) => x.proposalId === id)!;
+                return (
+                  <div key={id} className={`proposal ${it.state === "valid" ? "valid" : ATTENTION.has(it.state) ? "attention" : ""}`} data-testid="p3-item" data-action={it.action ?? ""} data-state={it.state}>
+                    <div className="row">
+                      <b>{it.field.label}</b>
+                      <span className={`badge ${it.state === "valid" ? "valid" : ATTENTION.has(it.state) ? "warn" : ""}`}>{it.state}</span>
+                      <span className="quiet">{it.date ?? ""}</span>
+                    </div>
+                    {it.fields.length ? (
+                      <table>
+                        <tbody>
+                          {it.fields.map((f, k) => (
+                            <tr key={k}>
+                              <th>{f.label}</th>
+                              <td>{f.value}</td>
+                              <td className="quiet">{f.origin}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <div>
+                        {it.before ?? "nothing"} → <b>{it.after ?? "nothing"}</b>
+                      </div>
+                    )}
+                    {it.reasons.map((r) => (
+                      <div key={r.code} className="notice">
+                        {r.text}
+                      </div>
+                    ))}
+                    {it.warnings.map((w) => (
+                      <span key={w.code} className="badge warn">
+                        {w.text}
+                      </span>
+                    ))}
+                    {it.options.length > 0 && (
+                      <div className="row">
+                        {it.options.map((o) => (
+                          <button key={o.id} onClick={() => answer(it.changeKey, o.choice)} disabled={busy} data-testid="p3-option">
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {it.said && <div className="quiet">from “{it.said}”</div>}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          {contract.notices.map((n, i) => (
+            <div key={i} className="notice" data-testid="p3-notice">
+              {n.text}
+              {n.label ? ` (${n.label})` : ""}
+            </div>
+          ))}
+          {contract.unresolved.map((u, i) => (
+            <div key={i} className="quiet" data-testid="p3-unresolved">
+              not recorded: “{u.text}”: {u.reasonText}
+            </div>
+          ))}
+          <div className="row">
+            <button className="primary" onClick={() => void apply()} disabled={busy || !contract.approvable.length || Boolean(report)} data-testid="p3-apply">
+              Approve {contract.approvable.length} valid change(s) and apply
+            </button>
+          </div>
+        </>
+      )}
+      {report && (
+        <div data-testid="p3-report" data-status={report.status}>
+          <div>
+            <b>{report.status}</b> · {report.actions.length} action(s)
+          </div>
+          <table>
+            <tbody>
+              {report.actions.map((a) => (
+                <tr key={a.proposalId} data-testid="p3-action" data-state={a.state}>
+                  <td>{a.action}</td>
+                  <td>{a.state}</td>
+                  <td className="quiet">{a.history.join(" → ")}</td>
+                  <td className="quiet">{a.reasons.join(", ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function App() {
   const view = useVoiceView();
   const net = useNetLog();
@@ -589,7 +795,7 @@ function App() {
 
   const applySelected = async (via: "pointer" | "keyboard") => {
     if (!result) return;
-    const a = session.approve([...selected], via, new Date().toISOString());
+    const a = session.approve([...selected], via, labNow());
     if ("refused" in a) {
       setReport({ refused: a.refused });
       return;
@@ -599,7 +805,7 @@ function App() {
       const r = await session.execute(a as EchoApproval, {
         execute: async (res, approval) => {
           const target = { kind: "synthetic" as const, accountId: env.scope!.accountId, store: useChronicle, generation: () => env.scope?.generation ?? -1, flush: () => env.engine!.flush(5_000), readRemote: async () => (env.cloud?.row?.data ?? null) as never };
-          const rep = await echo.execute(res, approval, target);
+          const rep = await echo.execute(res, approval, target, { now: labNow() });
           return { applied: rep.actions.some((x) => x.history.includes("applied_locally")), report: rep };
         },
       });
@@ -613,7 +819,7 @@ function App() {
   return (
     <main className="lab">
       <header className="banner">
-        <h1>Echo Lab · Phase 02</h1>
+        <h1>Echo Lab · Phase 03</h1>
         <span className="tag">Developer harness · synthetic accounts only · not the product</span>
         <div className="row">
           <label className="quiet" htmlFor="account">
@@ -622,6 +828,7 @@ function App() {
           <select id="account" value={account ?? ""} onChange={(e) => void switchTo((e.target.value || null) as AccountKey | null)} data-testid="account-select" disabled={busy}>
             <option value="a">{ACCOUNTS.a.label}</option>
             <option value="b">{ACCOUNTS.b.label}</option>
+            <option value="p3">{ACCOUNTS.p3.label}</option>
             <option value="">Signed out</option>
           </select>
           <label className="quiet">
@@ -759,6 +966,9 @@ function App() {
           </button>
         </div>
       </section>
+
+      {/* Keyed by the sign-in: a switch of account starts it afresh, with nothing of the last account's request. */}
+      <Phase03Pane key={env.generation} fromVoice={u?.transcript ?? ""} onApplied={() => setTick((t) => t + 1)} />
 
       <div className="grid">
         <section className="pane" data-testid="proposals">
