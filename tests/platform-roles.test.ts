@@ -102,4 +102,11 @@ test("every Admin Center page names a real permission, and pages resolve to thei
     assert.ok(!permissionsFor(role, { adminsReadAudit: true, moderatorsHandleFeedback: true, moderatorsHideReviews: true }).includes("recovery.manage"));
   }
   assert.equal(activeAdminItem("/admin/data-guardian/history")?.href, "/admin/data-guardian");
+  // A campaign's editor and results are Popup Studio's, and need its permission.
+  const campaign = "/admin/popups/0b5c1f0e-8a52-4c3e-9d0e-3f6a2b1c4d5e";
+  for (const path of [campaign, `${campaign}/results`]) {
+    assert.equal(activeAdminItem(path)?.href, "/admin/popups");
+    assert.equal(activeAdminItem(path)?.permission, "popups.manage");
+  }
+  assert.ok(!permissionsFor("moderator").includes("popups.manage"), "Moderators don't reach Popup Studio");
 });

@@ -59,7 +59,7 @@ export const LAYOUT: Record<PopupLayout, { label: string; description: string }>
   large: { label: "Large", description: "Room for media beside or above longer text." },
   media: { label: "Media first", description: "The image or illustration runs edge to edge at the top." },
   video: { label: "Video first", description: "Sized around the video, with the text below." },
-  minimal: { label: "Minimal", description: "Text only, no icon or media, one button." },
+  minimal: { label: "Minimal", description: "Text and buttons only: the icon and media are left out." },
   celebration: { label: "Celebration", description: "Centred, with a soft glow in the accent." },
   urgent: { label: "Urgent", description: "A stronger edge for something that needs action. Keep it rare." },
 };
