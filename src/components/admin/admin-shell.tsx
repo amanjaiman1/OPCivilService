@@ -243,6 +243,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <AdminLoader compact label="Loading admin data…" />
             </div>
           )}
+          {/* Still said, for a screen reader, while the button shows it. */}
+          {refresh.running && !outside && (
+            <p role="status" className="sr-only">
+              Refreshing admin data…
+            </p>
+          )}
           <div className="mx-auto w-full max-w-[1400px] px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-8 2xl:px-10" aria-busy={loading && !outside ? true : undefined}>
             {outside ? (
               <Card className="mx-auto mt-6 max-w-lg p-6 text-center sm:p-8">

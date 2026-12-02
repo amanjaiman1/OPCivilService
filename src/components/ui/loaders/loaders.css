@@ -35,10 +35,13 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
      every frame.
    • The logo's change of colour is a cross-fade of a second, lit copy, for
      the same reason.
-   • Backdrop blur is on the outermost layer only. Behind the inner four
-     there is only more of the ripple's own smooth glass, where a 5px blur
-     changes nothing you can see (measured: docs/fluid/FINAL_REPORT.md);
-     behind the outer one is the page. Five live blurs became one.
+   • On the light themes, backdrop blur is on the outermost layer only.
+     Behind the inner four there is only more of the ripple's own pale
+     glass, where a 5px blur changes almost nothing you can see; behind the
+     outer one is the page. Dark keeps all five: its bright rims, seen
+     through the layers, are what the blur softens. (Measured, pixel by
+     pixel: docs/fluid/FINAL_REPORT.md.) Lite graphics and Reduce
+     transparency blur nothing.
    ════════════════════════════════════════════════════════════════════ */
 
 /* ── Three-Body ─────────────────────────────────────────────────────── */
@@ -364,7 +367,14 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
   --fluid-ripple-shadow: rgb(32 88 132 / 0.26);
 }
 
-/* Dark: charcoal glass with silver rims, the source's own palette. */
+/* Dark: charcoal glass with silver rims, the source's own palette. The
+   bright rims seen through the inner layers are what the source's blur
+   softens, so here every layer keeps it (measured: one blur alone changes
+   about a sixth of the ripple's pixels visibly). */
+[data-surface="black"] .fluid-ripple__box {
+  -webkit-backdrop-filter: var(--fluid-ripple-blur);
+  backdrop-filter: var(--fluid-ripple-blur);
+}
 [data-surface="black"] .fluid-ripple {
   --fluid-ripple-glass-low: rgb(50 50 50 / 0.2);
   --fluid-ripple-glass-high: rgb(100 100 100 / 0.2);
@@ -389,29 +399,38 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
 /* ── The startup screen around the ripple ──────────────────────────── */
 
 .fluid-boot {
-  /* Phone 180px, tablet 210px, desktop 240px, and never more than a third
-     of a short window's height: the swell reaches 1.3 times the size, and
-     the lifted shadow falls below that. */
-  --fluid-ripple-size: min(180px, 30dvh);
+  /* Phone 180px, tablet 210px, desktop 240px, smaller only when the window
+     is too short for the whole screen: ripple, its swell and shadow, the
+     name, the tagline and the message (1.31 times the size plus 250px). */
+  --fluid-ripple-size: clamp(96px, calc((100dvh - 250px) / 1.32), 180px);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
+/* A start-up shows at once: it's in the first paint. Only the sign-in
+   page's own session check, usually over in a moment, holds back 200ms
+   first, so a quick one shows nothing at all ((auth)/layout.tsx). */
+.fluid-boot[data-delay] {
+  animation: fluid-appear 0.2s ease-out 0.2s both;
+}
 @media (min-width: 640px) {
   .fluid-boot {
-    --fluid-ripple-size: min(210px, 30dvh);
+    --fluid-ripple-size: clamp(96px, calc((100dvh - 250px) / 1.32), 210px);
   }
 }
 @media (min-width: 1024px) {
   .fluid-boot {
-    --fluid-ripple-size: min(240px, 30dvh);
+    --fluid-ripple-size: clamp(96px, calc((100dvh - 250px) / 1.32), 240px);
   }
 }
-/* Room for the swell (15% each side at its peak) and the shadow under it,
-   so nothing shifts, overlaps the name or clips. */
+/* Room for the swell (15% each side at its peak) and, below, the lifted
+   shadow too: 30px down and 20px of blur, both 1.3 times at the peak, so
+   about 52px past the swell, and a little air. Measured at every width
+   (docs/fluid/evidence/measurements.json): nothing shifts, clips or
+   reaches the name. */
 .fluid-boot .fluid-ripple {
-  margin: calc(var(--fluid-ripple-size) * 0.16) 0 calc(var(--fluid-ripple-size) * 0.3);
+  margin: calc(var(--fluid-ripple-size) * 0.16) 0 calc(var(--fluid-ripple-size) * 0.15 + 60px);
 }
 
 /* ── Waits inside the app (LoadingState) ───────────────────────────── */
@@ -513,6 +532,7 @@ html[data-route-pending] .fluid-wait[data-delay] {
   .fluid-ripple__logo > svg + svg {
     animation: none;
   }
+  .fluid-boot[data-delay],
   .fluid-wait[data-delay],
   .fluid-wait__late {
     animation-duration: 1ms;

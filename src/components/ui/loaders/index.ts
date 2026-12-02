@@ -9,6 +9,6 @@
  * Their styles are `loaders.css`, loaded by the root layout so they are in
  * the first paint. A measurable task keeps its real progress bar instead.
  */
-export { LiquidRipple } from "./liquid-ripple";
+export { LiquidRipple, useContinuousTimeline } from "./liquid-ripple";
 export { ThreeBody, type LoaderSize, type ThreeBodyProps } from "./three-body";
 export { LoadingState, type LoadingStateProps } from "./loading-state";

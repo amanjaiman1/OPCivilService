@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect } from "react";
-import { LiquidRipple } from "@/components/ui/loaders";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { LiquidRipple, useContinuousTimeline } from "@/components/ui/loaders";
 import { Logo } from "@/components/layout/logo";
 import { cn } from "@/lib/utils";
 
@@ -39,11 +39,15 @@ let showing = 0;
  *
  * It is in the server-rendered HTML of every app page, so a cold start
  * shows it, moving, before any JavaScript has run, and it goes the moment
- * the workspace can render: nothing waits for a cycle to finish. The line
- * for the message is kept even when empty, so a message arriving moves
- * nothing.
+ * the workspace can render: nothing waits for a cycle to finish. The
+ * screens after the first carry straight on, ripple and words. `delay`
+ * holds it back 200ms, for a check that is usually over in a moment (the
+ * sign-in page's), so a quick one shows nothing. The line for the message
+ * is kept even when empty, so a message arriving moves nothing.
  */
-export function BootScreen({ label }: { label?: string }) {
+export function BootScreen({ label, delay }: { label?: string; delay?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  useContinuousTimeline(root);
   // One start-up crosses several of these screens; one without words of its
   // own keeps the last one's ("Loading your chronicle…") for its moment,
   // rather than blanking the line for a frame.
@@ -62,7 +66,7 @@ export function BootScreen({ label }: { label?: string }) {
   }, [label]);
   return (
     <FullScreen>
-      <div className="fluid-boot">
+      <div ref={root} className="fluid-boot" data-delay={delay ? "" : undefined}>
         <LiquidRipple />
         <p className="font-brand text-[1.7rem] font-bold leading-none tracking-[-0.03em] text-paper sm:text-[1.9rem]">DoOrDie</p>
         {/* The left padding balances the letter-spacing after the last letter. */}

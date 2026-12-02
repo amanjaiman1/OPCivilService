@@ -305,7 +305,8 @@ export function AttachmentTray({
                     p.status === "error" ? "text-danger" : "text-accent",
                   )}
                 >
-                  {p.status === "error" ? <AlertCircle className="h-4 w-4" /> : <ThreeBody size="small" />}
+                  {/* Preparing has no measure, so Three-Body; an upload has a real one, the bar beside. */}
+                  {p.status === "error" ? <AlertCircle className="h-4 w-4" /> : p.status === "preparing" ? <ThreeBody size="small" /> : <Upload className="h-4 w-4" aria-hidden />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-paper">
@@ -321,7 +322,7 @@ export function AttachmentTray({
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-paper/10">
                         <div
                           className="h-full rounded-full bg-accent transition-[width] duration-200"
-                          style={{ width: `${Math.round((p.status === "preparing" ? 0.04 : p.progress) * 100)}%` }}
+                          style={{ width: `${Math.round((p.status === "preparing" ? 0 : p.progress) * 100)}%` }}
                         />
                       </div>
                       <span className="tabular w-16 text-right text-[0.68rem] text-paper/50">

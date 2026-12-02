@@ -6,8 +6,36 @@ import { cn } from "@/lib/utils";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** When this page's first ripple started, on the document's timeline. */
+/** When this page's first start-up animation started, on the document's timeline. */
 let epoch: number | null = null;
+
+/**
+ * Keeps every CSS animation under `ref` on one clock for the whole page: a
+ * start-up screen drawn again (a new element) carries on where the last one
+ * was instead of starting over. The first one sets the clock: the
+ * server-rendered one has been running since its stylesheet arrived, one
+ * first drawn here starts now. Layout effect, so it's done before paint.
+ */
+export function useContinuousTimeline(ref: React.RefObject<HTMLElement | null>) {
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.getAnimations !== "function") return;
+    try {
+      // None under Reduce motion: everything is still.
+      const animations = el.getAnimations({ subtree: true });
+      if (!animations.length) return;
+      if (epoch === null) {
+        const running = animations.find((a) => typeof a.startTime === "number")?.startTime;
+        const now = document.timeline?.currentTime;
+        epoch = typeof running === "number" ? running : typeof now === "number" ? now : null;
+        if (epoch === null) return;
+      }
+      for (const a of animations) a.startTime = epoch;
+    } catch {
+      // An older browser: the animation simply starts from the beginning.
+    }
+  }, []);
+}
 
 /**
  * Liquid Ripple (Uiverse.io, Smit-Prajapati, MIT): the wait before any
@@ -25,27 +53,7 @@ let epoch: number | null = null;
  */
 export function LiquidRipple({ className }: { className?: string }) {
   const root = useRef<HTMLDivElement>(null);
-
-  useIsoLayoutEffect(() => {
-    const el = root.current;
-    if (!el || typeof el.getAnimations !== "function") return;
-    try {
-      // None under Reduce motion: the layers are still.
-      const animations = el.getAnimations({ subtree: true });
-      if (!animations.length) return;
-      if (epoch === null) {
-        // The server-rendered one has been running since its stylesheet
-        // arrived; one first drawn here starts now.
-        const running = animations.find((a) => typeof a.startTime === "number")?.startTime;
-        const now = document.timeline?.currentTime;
-        epoch = typeof running === "number" ? running : typeof now === "number" ? now : null;
-        if (epoch === null) return;
-      }
-      for (const a of animations) a.startTime = epoch;
-    } catch {
-      // An older browser: the ripple simply starts from the beginning.
-    }
-  }, []);
+  useContinuousTimeline(root);
 
   return (
     <div ref={root} aria-hidden="true" className={cn("fluid-ripple", className)}>
