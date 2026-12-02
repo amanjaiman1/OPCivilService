@@ -1,71 +1,40 @@
-import { cn } from "@/lib/utils";
+import { LoadingState } from "@/components/ui/loaders";
 import { RouteProgressHold } from "@/components/layout/route-transition";
 
 /**
- * The two waits in this app are different events and get different
- * animations, both drawn by CSS so they are on screen the moment the wait
- * begins, with nothing to download or start first.
+ * The two stand-ins for a page inside the app shell. Both are Three-Body
+ * (Project FLUID): the shell is already there, so this is a wait inside
+ * the app, not a start-up (that is BootScreen's Liquid Ripple).
  *
- * Both stand in for a page, so while either is up after a page change the
- * progress bar along the top keeps going (`RouteProgressHold`): the page
- * isn't there yet.
+ * Both render `RouteProgressHold`: during a page change, the top bar's
+ * loader gives way to this one while it's up, so the same wait never shows
+ * two loaders, and the change is over once it has gone.
  *
- *  1. `BootRing` / `Loading` — a browser refresh or cold start. It has to be
- *     CSS: that wait *ends* at hydration, so a JavaScript player could not
- *     start until the wait was already over. The ring is in the
- *     server-rendered HTML and is turning before any JavaScript has run.
- *
- *  2. `PageLoading` — moving between pages, when the next page isn't ready.
- *     Three dots. They used to be a Lottie animation, which had to fetch its
- *     player and its data before it could appear, so on a slow connection it
- *     showed up late, if at all, and spent the wait it was covering on itself.
+ * Both appear only after 120ms, so a page that is ready a moment later
+ * shows nothing in between; one that follows the top bar's loader takes
+ * over from it at once. On phones as on computers: there is no bar along
+ * the top any more to say "on its way".
  */
 
-/**
- * The cold-start ring: a reproduction of `public/loading (1).lottie` as a masked
- * conic gradient. `.boot-ring` lives in `globals.css`.
- */
-export function BootRing({ className }: { className?: string }) {
-  return (
-    <span
-      role="status"
-      aria-label="Loading the Chronicle"
-      className={cn("boot-ring block h-[4.5rem] w-[4.5rem]", className)}
-    />
-  );
-}
-
-/** Cold start / refresh, centred in the content area. */
+/** A page waiting for this device's records (the store), in the content area. */
 export function Loading() {
   return (
-    <div className="grid min-h-[60dvh] place-items-center">
-      <BootRing />
+    <>
+      <LoadingState scope="page" srLabel="Loading your records" late="Still loading your records…" />
       <RouteProgressHold />
-    </div>
+    </>
   );
 }
 
 /**
- * Page to page: the three dots from `public/loading (2).lottie`, drawn by CSS
- * (`.loading-dots` in `globals.css`).
- *
- * Hidden below `lg`, deliberately. On a phone a loader in the middle of the
- * screen read as a hang on a slow connection; the progress bar along the top
- * (`RouteTransition`) says "on its way" there instead, and keeps saying it
- * for as long as this is up.
- *
- * `hidden lg:grid` rather than a JS width check: a media query costs no
- * hydration and cannot disagree with the server.
+ * Page to page, when the next page's code or data isn't in yet
+ * (`app/(product)/(app)/loading.tsx`).
  */
 export function PageLoading() {
   return (
-    <div className="hidden min-h-[60dvh] place-items-center lg:grid">
-      <span className="loading-dots" role="status" aria-label="Loading page">
-        <span />
-        <span />
-        <span />
-      </span>
+    <>
+      <LoadingState scope="page" srLabel="Loading page" late="Still loading the page…" />
       <RouteProgressHold />
-    </div>
+    </>
   );
 }
