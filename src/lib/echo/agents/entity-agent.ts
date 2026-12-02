@@ -1,0 +1,243 @@
+import type { ISODate } from "@/lib/types";
+import type { EchoContext, IndexedEntity } from "../context";
+import type { ComparisonBudget } from "../entities/match";
+import { findMentions, rank, skipSet, statusOf, unmatchedNames, SCORE_WEIGHTS, TIER_RANK, type MentionMatch } from "../entities/resolve";
+import type { Clause, ClauseIntent, EntityCandidate, EntityKind, EntityResolution, EntityRole, Span } from "../types";
+
+/* ════════════════════════════════════════════════════════════════
+   THE ENTITY AGENT
+   Finds the subjects, topics, books, goals, milestones, habits and
+   planned items a clause names, among this account's records only,
+   and gives each one a role. When a study clause names no subject it
+   looks, in order, at a topic or book that implies one, at the subject
+   an earlier clause of the same request named, and at the only subject
+   the day already holds ("I studied another two hours"). It never
+   picks between close candidates: those come back ambiguous, with the
+   candidates, for the person to choose.
+   ════════════════════════════════════════════════════════════════ */
+
+export interface EarlierEntities {
+  subject?: EntityCandidate;
+  topic?: EntityCandidate;
+}
+
+export interface EntityAgentInput {
+  clause: Clause;
+  intent: ClauseIntent;
+  ctx: EchoContext;
+  /** The clause's date, when it is known: planned items and "the day's only subject" depend on it. */
+  date: ISODate | null;
+  earlier: EarlierEntities;
+  budget: ComparisonBudget;
+}
+
+const PRONOUNS = new Set(["it", "that", "this", "them", "ise", "use", "wahi", "vahi", "same"]);
+
+function resolution(role: EntityRole, m: MentionMatch): EntityResolution {
+  return { role, mention: m.text, span: m.span, status: m.status, selected: m.status === "resolved" ? m.candidates[0] : null, candidates: m.candidates };
+}
+
+function contextual(role: EntityRole, candidate: EntityCandidate, evidence: string, span: Span): EntityResolution {
+  const c: EntityCandidate = { ...candidate, tier: "context", score: SCORE_WEIGHTS.context, evidence: [evidence] };
+  return { role, mention: "", span, status: "resolved", selected: c, candidates: [c] };
+}
+
+function missing(role: EntityRole, span: Span, options: EntityCandidate[] = []): EntityResolution {
+  return { role, mention: "", span, status: "unknown", selected: null, candidates: options };
+}
+
+function asCandidate(e: IndexedEntity, evidence: string): EntityCandidate {
+  return { kind: e.kind, id: e.id, label: e.label, ...(e.parentId ? { parentId: e.parentId } : {}), tier: "context", score: SCORE_WEIGHTS.context, evidence: [evidence] };
+}
+
+/** Subjects a day's journal already holds. */
+function subjectsOnDay(ctx: EchoContext, date: ISODate | null): IndexedEntity[] {
+  if (!date) return [];
+  const day = ctx.records.journal.find((j) => j.date === date);
+  const ids = [...new Set((day?.blocks ?? []).filter((b) => b.subjectId && Number(b.hours) > 0).map((b) => b.subjectId))];
+  const subjects = ctx.entities("subject");
+  return ids.map((id) => subjects.find((s) => s.id === id)).filter((s): s is IndexedEntity => Boolean(s));
+}
+
+function mentions(input: EntityAgentInput, kinds: EntityKind[], filter?: (e: IndexedEntity) => boolean): MentionMatch[] {
+  return findMentions(input.clause, input.ctx, { kinds, skip: skipSet(input.clause), budget: input.budget, filter });
+}
+
+const hasPronoun = (clause: Clause) => clause.tokens.some((t) => PRONOUNS.has(t.norm));
+
+/** The subject a topic or book belongs to, as a candidate. */
+function subjectFrom(ctx: EchoContext, parentId: string | undefined, evidence: string): EntityCandidate | null {
+  if (!parentId) return null;
+  const s = ctx.entities("subject").find((e) => e.id === parentId);
+  return s ? { ...asCandidate(s, evidence), tier: "exact", score: SCORE_WEIGHTS.exact } : null;
+}
+
+function studySubjects(input: EntityAgentInput): EntityResolution[] {
+  const { clause, ctx } = input;
+  const found = mentions(input, ["subject"]);
+  if (found.length) return found.map((m) => resolution("subject", m));
+  const at: Span = [clause.span[0], clause.span[0]];
+  // A topic implies its subject: "two hours of Fundamental Rights".
+  const topics = mentions(input, ["topic"]);
+  if (topics.length) {
+    return topics.map((m) => {
+      const r = resolution("subject", m);
+      if (r.status !== "resolved" || !r.selected) return { ...r, role: "subject" as const, candidates: r.candidates.map((c) => subjectFrom(ctx, c.parentId, "subject_of_topic") ?? c) };
+      const subject = subjectFrom(ctx, r.selected.parentId, `subject_of_topic:${r.selected.id}`);
+      return subject ? { ...r, selected: subject, candidates: [subject] } : r;
+    });
+  }
+  // A book implies its subject: "an hour of Laxmikanth".
+  const books = mentions(input, ["book"]);
+  for (const m of books) {
+    if (m.status !== "resolved") continue;
+    const book = ctx.records.books.find((b) => b.id === m.candidates[0].id);
+    const subject = subjectFrom(ctx, book?.subjectId, `subject_of_book:${m.candidates[0].id}`);
+    if (subject) return [{ role: "subject", mention: m.text, span: m.span, status: "resolved", selected: subject, candidates: [subject] }];
+  }
+  // Something was named that isn't a subject here: ask, don't fall back on context.
+  const unknown = unmatchedNames(clause, skipSet(clause), [...topics, ...books]);
+  const onDay = subjectsOnDay(ctx, input.date);
+  if (unknown) return [{ ...missing("subject", at, onDay.map((s) => asCandidate(s, "context:on_day"))), mention: unknown }];
+  if (input.earlier.subject) return [contextual("subject", input.earlier.subject, "context:earlier_clause", at)];
+  if (onDay.length === 1) return [contextual("subject", asCandidate(onDay[0], "context:only_subject_on_day"), "context:only_subject_on_day", at)];
+  return [missing("subject", at, onDay.map((s) => asCandidate(s, "context:on_day")))];
+}
+
+/** "Change my History entry to Polity", "Polity instead of History", "from History to Polity". */
+function correctionSubjects(input: EntityAgentInput): EntityResolution[] {
+  const { clause, ctx } = input;
+  const found = mentions(input, ["subject"]);
+  const at: Span = [clause.span[0], clause.span[0]];
+  const toAt = clause.tokens.find((t) => t.norm === "to")?.i;
+  const insteadAt = clause.tokens.find((t) => t.norm === "instead")?.i;
+  let from: MentionMatch | undefined;
+  let to: MentionMatch | undefined;
+  if (insteadAt !== undefined) {
+    to = found.find((m) => m.tokens[1] <= insteadAt);
+    from = found.find((m) => m.tokens[0] > insteadAt);
+  } else if (toAt !== undefined) {
+    from = found.find((m) => m.tokens[1] <= toAt);
+    to = found.find((m) => m.tokens[0] > toAt);
+  } else if (found.length === 2) {
+    [from, to] = found;
+  }
+  const out: EntityResolution[] = [];
+  if (from) out.push(resolution("from_subject", from));
+  else {
+    // "Change it to Polity": the day's only subject is the one to change.
+    const onDay = subjectsOnDay(ctx, input.date);
+    out.push(onDay.length === 1 ? contextual("from_subject", asCandidate(onDay[0], "context:only_subject_on_day"), "context:only_subject_on_day", at) : missing("from_subject", at, onDay.map((s) => asCandidate(s, "context:on_day"))));
+  }
+  out.push(to ? resolution("to_subject", to) : missing("to_subject", at));
+  return out;
+}
+
+const overlaps = (a: MentionMatch, b: MentionMatch) => a.tokens[0] < b.tokens[1] && b.tokens[0] < a.tokens[1];
+
+function topics(input: EntityAgentInput): EntityResolution[] {
+  // A word that names both a subject and a topic ("Governance") is whichever
+  // it names better; a subject said beside a topic narrows the topic down
+  // ("Fundamental Rights in Polity").
+  const anyTopic = mentions(input, ["topic"]);
+  const subjects = mentions(input, ["subject"]).filter((s) => {
+    if (s.status !== "resolved") return false;
+    const rival = anyTopic.find((t) => overlaps(s, t));
+    return !rival || TIER_RANK[s.candidates[0].tier] < TIER_RANK[rival.candidates[0].tier];
+  });
+  const subjectIds = new Set(subjects.map((m) => m.candidates[0].id));
+  const filter = subjectIds.size ? (e: IndexedEntity) => !e.parentId || subjectIds.has(e.parentId) : undefined;
+  const found = (filter ? mentions(input, ["topic"], filter) : anyTopic).filter((m) => !subjects.some((s) => overlaps(s, m)));
+  if (found.length) return found.map((m) => resolution("topic", m));
+  const at: Span = [input.clause.span[0], input.clause.span[0]];
+  if (input.earlier.topic && hasPronoun(input.clause)) return [contextual("topic", input.earlier.topic, "context:earlier_clause", at)];
+  const unknown = unmatchedNames(input.clause, skipSet(input.clause), subjects);
+  return [{ ...missing("topic", at), mention: unknown }];
+}
+
+/** A revision names a syllabus topic, or a queue item typed in freehand. */
+function revisionTopics(input: EntityAgentInput): EntityResolution[] {
+  const syllabus = topics(input);
+  if (syllabus.some((r) => r.status !== "unknown")) return syllabus;
+  const queued = mentions(input, ["revision_item"]);
+  if (queued.length) return queued.map((m) => ({ ...resolution("topic", m) }));
+  return syllabus;
+}
+
+function planItems(input: EntityAgentInput): EntityResolution[] {
+  const { clause, ctx, date } = input;
+  const at: Span = [clause.span[0], clause.span[0]];
+  if (!date) return [missing("plan_item", at)];
+  const weeks = ctx.records.plans.filter((p) => p.level === "week" && !p.archivedAt && p.start <= date && date <= p.end);
+  const inWeek = new Set(weeks.flatMap((p) => (p.items ?? []).map((i) => i.id)));
+  const words = new Set(clause.tokens.map((t) => t.norm));
+  const wantKind = words.has("objective") || words.has("objectives") ? "objective" : words.has("milestone") ? "milestone" : words.has("activity") || words.has("task") ? "activity" : null;
+  const items = weeks.flatMap((p) => (p.items ?? []).map((item) => ({ plan: p, item })));
+  const kindOk = (id: string) => {
+    if (!wantKind) return true;
+    return items.find((x) => x.item.id === id)?.item.kind === wantKind;
+  };
+
+  const byTitle = mentions(input, ["plan_item"], (e) => inWeek.has(e.id) && kindOk(e.id));
+  const hits: EntityCandidate[] = byTitle.flatMap((m) => m.candidates);
+  // The subject an item is for: "my weekly History objective".
+  for (const m of mentions(input, ["subject"])) {
+    if (m.status !== "resolved") continue;
+    const subjectId = m.candidates[0].id;
+    for (const { plan, item } of items) {
+      if (item.subjectId !== subjectId || !kindOk(item.id)) continue;
+      if (hits.some((h) => h.id === item.id)) continue;
+      hits.push({ kind: "plan_item", id: item.id, label: item.title, parentId: plan.id, tier: "token", score: SCORE_WEIGHTS.tokenBase + SCORE_WEIGHTS.tokenSpan, evidence: [`item_subject:${subjectId}`] });
+    }
+  }
+  if (!hits.length) {
+    // One item of the asked kind in the week, and nothing else said: it's the one.
+    const only = items.filter((x) => kindOk(x.item.id));
+    if (wantKind && only.length === 1 && byTitle.length === 0) {
+      const { plan, item } = only[0];
+      const c: EntityCandidate = { kind: "plan_item", id: item.id, label: item.title, parentId: plan.id, tier: "context", score: SCORE_WEIGHTS.context, evidence: [`only_${wantKind}_this_week`] };
+      return [{ role: "plan_item", mention: "", span: at, status: "resolved", selected: c, candidates: [c] }];
+    }
+    return [missing("plan_item", at)];
+  }
+  const ranked = rank(hits);
+  const status = statusOf(ranked);
+  const span = byTitle[0]?.span ?? at;
+  return [{ role: "plan_item", mention: byTitle[0]?.text ?? "", span, status, selected: status === "resolved" ? ranked[0] : null, candidates: ranked }];
+}
+
+function simple(input: EntityAgentInput, kind: EntityKind, role: EntityRole, filter?: (e: IndexedEntity) => boolean): EntityResolution[] {
+  const found = mentions(input, [kind], filter);
+  if (found.length) return found.map((m) => resolution(role, m));
+  // "page 300 of Laxmi" in an account with no such book: name what wasn't found.
+  return [{ ...missing(role, [input.clause.span[0], input.clause.span[0]]), mention: unmatchedNames(input.clause, skipSet(input.clause), []) }];
+}
+
+export function resolveClauseEntities(input: EntityAgentInput): EntityResolution[] {
+  switch (input.intent.kind) {
+    case "study.log":
+      return studySubjects(input);
+    case "study.correct":
+      return correctionSubjects(input);
+    case "topic.complete":
+      return topics(input);
+    case "revision.record":
+      return revisionTopics(input);
+    case "roadmap.complete":
+      return planItems(input);
+    case "goal.progress":
+      return simple(input, "goal", "goal");
+    case "goal.milestone": {
+      const goals = mentions(input, ["goal"]).filter((m) => m.status === "resolved");
+      const goalIds = new Set(goals.map((g) => g.candidates[0].id));
+      const out = simple(input, "milestone", "milestone", goalIds.size ? (e) => Boolean(e.parentId && goalIds.has(e.parentId)) : undefined);
+      return out.filter((r) => !goals.some((g) => g.span[0] === r.span[0] && g.span[1] === r.span[1]));
+    }
+    case "habit.check":
+      return simple(input, "habit", "habit");
+    case "book.progress":
+      return simple(input, "book", "book");
+    default:
+      return [];
+  }
+}

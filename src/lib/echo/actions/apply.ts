@@ -1,0 +1,143 @@
+import type { ISODate, JournalEntry, LifeEntry, TopicCompletion } from "@/lib/types";
+import { emptyEntry, prepareJournalDraft, toDraft, type PreparedJournalEntry } from "@/lib/journal-draft";
+import { draftFromEntry, entryFromDraft, inputDef, type LifeDraft, type LifeDraftErrors, type LifeNumberKey } from "@/lib/life-entry";
+import { normName } from "@/lib/topics";
+import type { ExerciseType } from "@/lib/types";
+import type { ActionParams } from "../types";
+
+/* ════════════════════════════════════════════════════════════════
+   PROJECT ECHO — applying a change to a record, as a pure function
+   The Reconciliation Agent previews a request on copies of the
+   records, and the Distribution Agent applies approved proposals to
+   the live ones. Both call these functions, so what was shown is what
+   is written. They build the same drafts the journal and the Life
+   Dashboard build, and the same checks run on them
+   (prepareJournalDraft, entryFromDraft): Echo adds no rules of its own
+   about what a day may hold.
+   ════════════════════════════════════════════════════════════════ */
+
+export type JournalDayParams = Extract<ActionParams, { action: "journal.day.apply" }>;
+export type LifeDayParams = Extract<ActionParams, { action: "life.day.apply" }>;
+
+/** A day's journal opened for editing, or a fresh day with the journal's defaults. */
+export function journalDraftFor(existing: JournalEntry | undefined, date: ISODate): JournalEntry {
+  if (existing) return toDraft(existing);
+  // A new day starts without the editor's placeholder row.
+  return { ...emptyEntry(date), blocks: [] };
+}
+
+/** Minutes a day holds for a subject, and on how many rows. */
+export function subjectMinutes(entry: Pick<JournalEntry, "blocks"> | null | undefined, subjectId: string): { minutes: number; rows: number } {
+  const rows = (entry?.blocks ?? []).filter((b) => b.subjectId === subjectId && Number(b.hours) > 0);
+  return { minutes: rows.reduce((a, b) => a + Number(b.hours) * 60, 0), rows: rows.length };
+}
+
+/** Minutes a day holds across all subjects. */
+export function dayMinutes(entry: Pick<JournalEntry, "blocks"> | null | undefined): number {
+  return (entry?.blocks ?? []).filter((b) => b.subjectId && Number(b.hours) > 0).reduce((a, b) => a + Number(b.hours) * 60, 0);
+}
+
+const hoursOf = (minutes: number) => minutes / 60;
+
+/** One proposal's change, applied to a journal draft. Pure: returns a new draft. */
+export function applyJournalParams(draft: JournalEntry, p: JournalDayParams): JournalEntry {
+  const next: JournalEntry = {
+    ...draft,
+    blocks: draft.blocks.map((b) => ({ ...b })),
+    completedTopics: [...(draft.completedTopics ?? [])],
+    revisionSessions: [...(draft.revisionSessions ?? [])],
+  };
+  if (p.studyMinutes) {
+    const { subjectId, minutes, mode } = p.studyMinutes;
+    if (mode === "replace-row") {
+      const i = next.blocks.findIndex((b) => b.subjectId === subjectId && Number(b.hours) > 0);
+      if (i >= 0) next.blocks[i] = { ...next.blocks[i], hours: hoursOf(minutes) };
+    } else {
+      next.blocks.push({ subjectId, hours: hoursOf(minutes) });
+    }
+  }
+  if (p.correction) {
+    const { fromSubjectId, toSubjectId } = p.correction;
+    next.blocks = next.blocks.map((b) => (b.subjectId === fromSubjectId ? { ...b, subjectId: toSubjectId } : b));
+  }
+  if (p.topic) {
+    const { topicId, subjectId, name } = p.topic;
+    if (!next.completedTopics?.some((c) => c.topicId === topicId)) {
+      const completion: TopicCompletion = { id: `tc_${topicId}`, name, subjectId, topicId };
+      next.completedTopics = [...(next.completedTopics ?? []), completion];
+    }
+  }
+  if (p.revision) {
+    const { revisionItemId, subjectId, topic, recalled } = p.revision;
+    const sessions = next.revisionSessions ?? [];
+    const already = revisionItemId
+      ? sessions.some((s) => s.revisionItemId === revisionItemId)
+      : sessions.some((s) => !s.revisionItemId && normName(s.topic) === normName(topic) && (s.subjectId ?? null) === subjectId);
+    if (!already) {
+      next.revisionSessions = [
+        ...sessions,
+        { topic, ...(subjectId ? { subjectId } : {}), ...(revisionItemId ? { revisionItemId } : {}), ...(recalled ? {} : { recalled: false }) },
+      ];
+    }
+  }
+  if (p.rating) next[p.rating.key] = p.rating.value;
+  return next;
+}
+
+/** The entry a draft saves as, through the journal's own checks. */
+export function prepareJournal(draft: JournalEntry, today: ISODate, records: { journal: JournalEntry[]; lifeLog: LifeEntry[] }): PreparedJournalEntry {
+  return prepareJournalDraft(draft, today, records);
+}
+
+/* ── the Life Dashboard ───────────────────────────────────── */
+
+/** Storage scale for a reading: deep work is kept in hours, the rest as said. */
+export function storageScale(key: LifeNumberKey): number {
+  return key === "deepWorkHours" || key === "sleepHours" ? 60 : 1;
+}
+
+/** A reading in Echo's canonical unit (minutes for time), or null when not recorded. */
+export function lifeValue(entry: Partial<LifeEntry> | null | undefined, key: LifeNumberKey): number | null {
+  const v = entry?.[key];
+  return typeof v === "number" && Number.isFinite(v) ? v * storageScale(key) : null;
+}
+
+export function lifeDraftFor(existing: LifeEntry | undefined, date: ISODate): LifeDraft {
+  return draftFromEntry(date, existing);
+}
+
+/** Whether a canonical value can be stored exactly, as the form would store it. */
+export function representable(key: LifeNumberKey, canonical: number): boolean {
+  const def = inputDef(key);
+  const stored = canonical / storageScale(key);
+  if (def.integer) return Number.isInteger(stored);
+  return Math.abs(Math.round(stored * 100) / 100 - stored) < 1e-9;
+}
+
+const asString = (n: number) => String(Math.round(n * 1e6) / 1e6);
+
+/** One proposal's change, applied to a Life Dashboard draft. Pure. */
+export function applyLifeParams(draft: LifeDraft, p: LifeDayParams): LifeDraft {
+  const next: LifeDraft = { ...draft, numbers: { ...draft.numbers } };
+  if (p.key && p.value !== undefined) next.numbers[p.key] = asString(p.value / storageScale(p.key));
+  if (p.exerciseType) next.exerciseType = p.exerciseType as ExerciseType;
+  if (p.night) {
+    if (p.night.bedtime) next.bedtime = p.night.bedtime;
+    if (p.night.wakeTime) next.wakeTime = p.night.wakeTime;
+    if (p.night.hoursMinutes !== null) next.numbers.sleepHours = asString(p.night.hoursMinutes / 60);
+    if (p.night.quality !== null) next.sleepQuality = p.night.quality;
+  }
+  return next;
+}
+
+/**
+ * The entry a draft saves as, through the Life Dashboard's own checks. A
+ * night Echo sets is stamped with the request's time zone, the zone it
+ * read "last night" in; the form stamps the device's (the same on a phone).
+ */
+export function prepareLife(draft: LifeDraft, today: ISODate, existing: LifeEntry | undefined, timeZone: string): { entry: LifeEntry | null; errors: LifeDraftErrors } {
+  const timesChanged = (draft.bedtime || undefined) !== existing?.bedtime || (draft.wakeTime || undefined) !== existing?.wakeTime;
+  const stamp = timesChanged && Boolean(draft.bedtime || draft.wakeTime) && !existing?.sleepTimezone;
+  const base = stamp ? ({ ...(existing ?? { id: `life-${draft.date}`, date: draft.date }), sleepTimezone: timeZone } as LifeEntry) : existing;
+  return entryFromDraft(draft, today, base);
+}
