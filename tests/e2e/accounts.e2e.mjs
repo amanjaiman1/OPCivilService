@@ -1042,7 +1042,7 @@ async function main() {
       check((await htmlAttr(phonePage, "data-surface")) === "black", "the phone lost the dark theme");
     });
 
-    await scenario("11. Three themes follow the account: Light and Dark frosted, Lavender crisp; an older device's Blue Glass opens as Light", async () => {
+    await scenario("11. The themes follow the account: Light and Dark frosted, Lavender crisp; an older device's Blue Glass opens as Light", async () => {
       // Light and Dark alike: see-through cards and a frosted bar.
       for (const [radio, surface] of [[/^Light/, "white"], [/^Dark/, "black"]]) {
         await page.getByRole("radio", { name: radio }).click();
@@ -1131,8 +1131,8 @@ async function main() {
       check((await htmlAttr(page, "data-theme-mode")) === "lavender", "the retired theme wasn't read as Lavender");
       await page.getByRole("radio", { name: /^Lavender/, checked: true }).waitFor();
       check(
-        (await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio").count()) === 3,
-        "the theme picker doesn't offer exactly three themes",
+        (await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio").count()) === 4,
+        "the theme picker doesn't offer exactly four themes",
       );
 
       // Choosing again works as normal; A goes back to Dark for the rest of the run.

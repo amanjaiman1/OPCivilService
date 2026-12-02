@@ -1,7 +1,9 @@
-import { THEME_SURFACES } from "@/lib/theme";
+import { DEFAULT_THEME_MODE, RETIRED_THEMES, THEME_SURFACES } from "@/lib/theme";
 import type { Metadata, Viewport } from "next";
 import { Comfortaa, Poppins } from "next/font/google";
 import "./globals.css";
+// After globals.css: Crimson Liquid Glass's values and materials follow the general ones.
+import "./crimson-liquid-glass.css";
 import { INDEXABLE, SITE, SITE_URL } from "@/lib/seo/config";
 import { PAGES } from "@/lib/seo/pages";
 
@@ -75,6 +77,9 @@ export const metadata: Metadata = {
   },
 };
 
+/** What the default theme paints, before anything is read. */
+const DEFAULT_SURFACE = THEME_SURFACES[DEFAULT_THEME_MODE];
+
 export const viewport: Viewport = {
   // The Lavender canvas, the default; ThemeColorSync follows the theme once
   // the app loads.
@@ -91,6 +96,12 @@ export const viewport: Viewport = {
  * the wrong look. Appearance is per account: the keys carry the account id,
  * read here from the saved session (or "local" when accounts are off). With no
  * session, the defaults — so a sign-in screen never wears the last person's look.
+ *
+ * It also marks a browser that runs SVG filters as backdrop filters (Chromium:
+ * Chrome, Edge, Android) on a device with the memory for it, `data-optics`:
+ * there Crimson Liquid Glass refracts what's behind its toasts and menus, and
+ * everywhere else the same glass is drawn with blur alone
+ * (crimson-liquid-glass.css, "Optics").
  */
 const cloud = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -107,21 +118,30 @@ const themeScript = `
     var get = function (k, f) { return (id && localStorage.getItem('upsc-chronicle-' + k + ':' + id)) || f; };
     // Older values still paint the
     // theme they now mean (lib/theme.ts, legacyThemeMode): Blue Glass is
-    // Light, Auto is whichever theme the device shows, and a browser that
-    // last ran the five-surface version has only the old key, where Ivory
-    // meant light. Nothing saved, or no account, is the default, Lavender.
+    // Light, Auto is whichever theme the device shows, the four retired
+    // themes are Lavender, and a browser that last ran the five-surface
+    // version has only the old key, where Ivory meant light. Nothing saved,
+    // no account, or anything unknown is the default, Lavender.
+    var fallback = ${JSON.stringify(DEFAULT_THEME_MODE)};
     var mode = get('theme', '');
-    if (!mode) { var old = get('surface', ''); mode = old ? (old === 'white' ? 'light' : 'dark') : 'lavender'; }
+    if (!mode) { var old = get('surface', ''); mode = old ? (old === 'white' ? 'light' : 'dark') : fallback; }
     if (mode === 'system') mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     if (mode === 'blue') mode = 'light';
+    if (${JSON.stringify(RETIRED_THEMES)}.indexOf(mode) >= 0) mode = 'lavender';
     var surfaces = ${JSON.stringify(THEME_SURFACES)};
-    if (!Object.prototype.hasOwnProperty.call(surfaces, mode)) mode = 'lavender';
+    if (!Object.prototype.hasOwnProperty.call(surfaces, mode)) mode = fallback;
     d.setAttribute('data-surface', surfaces[mode]);
     d.setAttribute('data-theme-mode', mode);
     if (get('transparency', '') === 'reduced') d.setAttribute('data-transparency', 'reduced');
   } catch (e) {
-    d.setAttribute('data-surface','lavender');
+    d.setAttribute('data-surface', ${JSON.stringify(DEFAULT_SURFACE)});
   }
+  try {
+    var ua = navigator.userAgentData;
+    var chromium = ua && ua.brands && ua.brands.some(function (b) { return b.brand === 'Chromium'; });
+    var roomy = !navigator.deviceMemory || navigator.deviceMemory >= 4;
+    if (chromium && roomy && window.CSS && CSS.supports('backdrop-filter', 'url(#clg-refract)')) d.setAttribute('data-optics', 'refract');
+  } catch (e) {}
 })();
 `;
 
@@ -142,7 +162,7 @@ export default function RootLayout({
   return (
     // en-IN: the site is written for Indian aspirants, in Indian English, as
     // og:locale (en_IN) and the structured data's inLanguage already say.
-    <html lang="en-IN" data-surface="lavender" suppressHydrationWarning>
+    <html lang="en-IN" data-surface={DEFAULT_SURFACE} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />

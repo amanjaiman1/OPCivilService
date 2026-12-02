@@ -9,6 +9,9 @@ import type { ThemeMode } from "./types";
        one luminous blue.
      • Dark: pure black, charcoal glass cards on a #000 background, with
        white for what's interactive.
+     • Crimson Liquid Glass: clear white cards and liquid glass on a
+       blush-white backdrop lit by rose and peach, and crimson glass for
+       what's interactive.
 
    The mode is what's saved and synced; the screen shows its surface, the
    `data-surface` attribute on <html>.
@@ -20,10 +23,11 @@ import type { ThemeMode } from "./types";
    Royal Porcelain, Dreamscape and Emerald Liquid Glass, from 26 November
    to 1 December 2026). Those are retired: Blue Glass became Light, Auto
    resolves to whichever theme the device shows, the four themes open as
-   the default, Lavender, and the palette and material choices are dropped
+   Lavender, and the palette and material choices are dropped
    (`legacyThemeMode` and `account/normalize.ts`).
 
-   The colour values live as CSS variables in globals.css. The inline script
+   The colour values live as CSS variables: globals.css for Light, Dark and
+   Lavender, crimson-liquid-glass.css for Crimson Liquid Glass. The inline script
    in app/layout.tsx applies the saved theme before first paint, so a reload
    never flashes the wrong one.
    ════════════════════════════════════════════════════════════════ */
@@ -32,6 +36,7 @@ export type { ThemeMode } from "./types";
 
 /** The surfaces the CSS knows. */
 export const THEME_SURFACES = {
+  "crimson-liquid-glass": "crimson",
   light: "white",
   dark: "black",
   lavender: "lavender",
@@ -42,9 +47,12 @@ export type Surface = (typeof THEME_SURFACES)[ThemeMode];
 /**
  * What a new account, a signed-out screen and the public site wear. An
  * account keeps whichever theme it has saved; this only fills in where
- * nothing was chosen.
+ * nothing was chosen, or where what was saved means nothing today.
  */
 export const DEFAULT_THEME_MODE: ThemeMode = "lavender";
+
+/** The four themes retired on 1 December 2026. Each opens as Lavender. */
+export const RETIRED_THEMES = ["aurora-jade", "royal-porcelain", "dreamscape", "emerald-liquid-glass"] as const;
 
 export interface ThemeModeMeta {
   id: ThemeMode;
@@ -52,10 +60,12 @@ export interface ThemeModeMeta {
   hint: string;
 }
 
+/** The themes in the order Appearance offers them, the newest last. */
 export const THEME_MODES: ThemeModeMeta[] = [
   { id: "light", label: "Light", hint: "Frosted glass on a soft sky blue" },
   { id: "dark", label: "Dark", hint: "Pure black, for the night" },
   { id: "lavender", label: "Lavender", hint: "Crisp white on a soft pastel glow" },
+  { id: "crimson-liquid-glass", label: "Crimson Liquid Glass", hint: "Porcelain purity. Crimson intensity. Optical precision." },
 ];
 
 export function isThemeMode(v: unknown): v is ThemeMode {
@@ -77,13 +87,14 @@ export function systemPrefersDark(): boolean {
  * look Light now has; Auto becomes whichever theme this device shows; the
  * old five surfaces were one light and four dark ones. The four retired
  * themes ("aurora-jade", "royal-porcelain", "dreamscape",
- * "emerald-liquid-glass"), nothing saved, or anything unrecognisable, is
- * the default.
+ * "emerald-liquid-glass") are Lavender. Nothing saved, or anything
+ * unrecognisable, is the default.
  */
 export function legacyThemeMode(saved: unknown, prefersDark = systemPrefersDark()): ThemeMode {
   if (isThemeMode(saved)) return saved;
   if (saved === "blue") return "light";
   if (saved === "system") return prefersDark ? "dark" : "light";
+  if ((RETIRED_THEMES as readonly unknown[]).includes(saved)) return "lavender";
   return DEFAULT_THEME_MODE;
 }
 
@@ -94,9 +105,13 @@ export function themeModeFromSurface(surface: unknown): ThemeMode {
   return DEFAULT_THEME_MODE;
 }
 
-/** The surface a mode paints. A value no theme has (a retired one) paints the default's. */
+/**
+ * The surface a mode paints. A value no theme has paints the theme it means
+ * today (`legacyThemeMode`): a retired theme Lavender's, anything else the
+ * default's.
+ */
 export function surfaceFor(mode: ThemeMode): Surface {
-  return isThemeMode(mode) ? THEME_SURFACES[mode] : THEME_SURFACES[DEFAULT_THEME_MODE];
+  return THEME_SURFACES[isThemeMode(mode) ? mode : legacyThemeMode(mode)];
 }
 
 let easeTimer = 0;
@@ -129,7 +144,7 @@ export function applyTransparency(reduced: boolean, opts: { animate?: boolean } 
  * `animate` eases the change, for a switch the person just made.
  */
 export function applyThemeMode(mode: ThemeMode, opts: { animate?: boolean } = {}): Surface {
-  const shown = isThemeMode(mode) ? mode : DEFAULT_THEME_MODE;
+  const shown = isThemeMode(mode) ? mode : legacyThemeMode(mode);
   const surface = surfaceFor(shown);
   if (typeof document !== "undefined") {
     const root = document.documentElement;

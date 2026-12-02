@@ -12,10 +12,10 @@ export type Theme = "dark" | "light";
 
 /**
  * The appearance theme the user picked. Lavender is the default. Synced
- * with the account. Values older versions saved ("blue", "system") are read
- * by `legacyThemeMode` in lib/theme.ts.
+ * with the account. Values older versions saved ("blue", "system", the
+ * retired themes) are read by `legacyThemeMode` in lib/theme.ts.
  */
-export type ThemeMode = "light" | "dark" | "lavender";
+export type ThemeMode = "light" | "dark" | "lavender" | "crimson-liquid-glass";
 
 /** How clock times are shown: "11:30 PM" or "23:30". */
 export type TimeFormat = "12h" | "24h";

@@ -1,0 +1,679 @@
+/* ═══════════════════════════════════════════════════════════════════
+   CRIMSON LIQUID GLASS — the fourth theme, beside Light, Dark and Lavender.
+
+   Its values (colours, glass strengths, shadows) and what only it draws,
+   in one file. Every rule in it starts at a crimson surface, so none of it
+   reaches Light, Dark or Lavender. It loads after globals.css
+   (app/layout.tsx), so each value follows the general one it replaces and
+   each material refines the general one before it. In order:
+
+      0. The values: the tokens, the liquid glass values, phones, no blur,
+         Reduce transparency
+      1. The dock and its wheel, which keep the look they have everywhere
+      2. The canvas: pure white, with no glows
+      3. Crystal glass   secondary controls, search, filters, menus,
+                         toolbars, segmented controls, date and time controls
+      4. Crimson glass   the main action, Save and Add, what's selected or done
+      5. Obsidian glass  a few high-contrast controls: the solid pill, tooltips
+      6. States          hover lift, press, the crimson focus ring, selected,
+                         busy, disabled
+      7. Fields          Crimson Optical Elevation
+      8. Navigation      the crimson active mark
+      9. Overlays        dialogs, menus, search, notifications, toasts
+     10. Optics          refraction on overlays, in Chromium only
+     11. The rest        countdown, tour, walkthroughs, loading
+     12. Reduce transparency, reduced motion, forced colours
+
+   Motion is spring-like and short, on transform and opacity where it can
+   be, and nothing loops by itself.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 0. The values ─────────────────────────────────────────────────────
+   The tokens every theme sets (globals.css has the other three), then this
+   theme's liquid glass values, then how a phone, a browser without blur and
+   Reduce transparency adjust them. This file loads after globals.css
+   (app/layout.tsx), so each of these follows the general rule it adjusts.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* The tokens. Lavender's freshness, in crimson: a clear blush-white canvas
+   lit by soft rose, peach and pink glows, so the glass has colour to catch;
+   liquid glass for the navigation and for whatever floats over the page
+   (translucent white, blurred and saturated, with bright rims); clear white
+   cards for what you read; and crimson glass for what's interactive. No
+   grey anywhere: edges, tiles, shadows and washes take the crimson. What
+   only this theme draws (the three glass materials, the optics, the motion,
+   the form elevation and the active mark) follows the values below.
+
+     Canvas    #FFF7F8 blush white, under rose, peach and pink glows
+     Panes     #FFFFFF clear white, with white rims; tiles #FFF5F7
+     Fields    #FFFFFF with a rose edge; hairlines #F6DEE4
+     Shadows   a deep crimson (128 24 48), never grey
+     Signature Crimson #E63249   Deep Crimson #BD1732   Crimson Highlight #FF667D
+     Crimson Wash #FFF0F2        Obsidian #111111 (text)
+
+   Measured for small text, where WCAG AA asks 4.5:1. The deepest point of
+   the canvas is the rose glow at the top centre, #FFD0DA:
+     text #111111            13.8:1 there, 18.9:1 on a pane
+     accent text #BD1732     4.6:1 there, 5.7:1 or more on a pane or a tile
+     quiet text              0.66 straight on the canvas (5.4:1 there), 0.62
+                             on a pane (5.1:1 or more)
+     white on a crimson fill 5.0:1 on #D62740, the fill every label sits on.
+                             White on Signature Crimson itself is 4.27:1, under
+                             AA, so #E63249 is the glass's lit upper band, rings,
+                             marks and charts, and never the ground of a label.
+     status colours          4.6:1 or more on white, on a tile and on a 15%
+                             tint of their own colour
+   (tests/crimson-theme.test.ts measures all of these from this file.)
+   ─────────────────────────────────────────────────────────────────── */
+
+[data-surface="crimson"] {
+  --ink: 255 247 248;
+  --card: 255 255 255;
+  --card-2: 255 245 247;
+  --paper: 17 17 17;
+  --line: 246 222 228;
+  /* Shadows are a deep crimson at low strength: depth that stays warm. */
+  --shadow: 128 24 48;
+  --scrim: 34 10 20;
+  --wash: 1;
+  /* The public site's hero glow: rose and peach. */
+  --aura-1: 255 122 144;
+  --aura-2: 255 178 150;
+  --accent: 214 39 64;
+  /* The light end of the accent's gradient: Crimson Highlight. */
+  --accent-2: 255 102 125;
+  --accent-fg: 255 255 255;
+  --accent-ink: 189 23 50;
+  --accent-glow: 0.45;
+  --selection: 230 50 73;
+  /* Status colours stay apart from the crimson: green, amber, blue, and a
+     brick red for danger, all deep enough for small text on their own tint. */
+  --positive: 19 115 58;
+  --warning: 168 75 7;
+  --danger: 180 35 24;
+  --info: 29 78 216;
+  --vivid-up: 22 163 74;
+  --vivid-down: 214 69 32;
+  /* Charts: Signature Crimson, Apricot, Wine, Teal, Rose and Indigo. The
+     first three, which most charts use, differ in lightness as well as hue,
+     and no two neighbours share a hue. */
+  --bloom-1: 230 50 73;
+  --bloom-2: 255 160 107;
+  --bloom-3: 142 16 39;
+  --bloom-4: 20 184 166;
+  --bloom-5: 251 113 133;
+  --bloom-6: 99 102 241;
+  --quiet: 0.62;
+  --quiet-canvas: 0.66;
+  --gridline: 0.08;
+  --backdrop:
+    radial-gradient(42% 46% at 50% 14%, rgb(255 150 172 / 0.42), transparent 70%),
+    radial-gradient(34% 40% at 20% 30%, rgb(255 190 160 / 0.5), transparent 70%),
+    radial-gradient(30% 36% at 82% 22%, rgb(255 160 206 / 0.42), transparent 70%),
+    radial-gradient(40% 44% at 6% 94%, rgb(255 170 182 / 0.4), transparent 70%),
+    radial-gradient(40% 44% at 96% 96%, rgb(255 182 160 / 0.38), transparent 70%),
+    linear-gradient(180deg, rgb(255 251 252) 0%, rgb(255 246 248) 60%, rgb(255 241 244) 100%);
+  /* The navigation layer is liquid glass: the rail, the sidebar and the top
+     bar are translucent white, blurred and saturated, with a bright rim, so
+     the glows behind them show through. */
+  --shell-bg: rgb(255 255 255 / 0.5);
+  --shell-border: rgb(255 255 255 / 0.82);
+  --shell-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.35), 0 0 0 1px rgb(128 24 48 / 0.04), 0 20px 44px -26px rgb(128 24 48 / 0.32);
+  --shell-filter: blur(24px) saturate(1.8);
+  --stage-bg: rgb(255 255 255 / 0.36);
+  --stage-border: rgb(255 255 255 / 0.72);
+  --stage-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 24px 60px -38px rgb(128 24 48 / 0.3);
+  --stage-image: none;
+  /* The phone's menu, over a dimmed page: nearly solid, so it never greys. */
+  --drawer-bg: rgb(255 255 255 / 0.97);
+  --drawer-border: rgb(255 255 255 / 0.82);
+  /* The selected item: Crimson Wash with a Deep Crimson label. */
+  --nav-hover: rgb(255 255 255 / 0.55);
+  --nav-active: rgb(255 240 242);
+  --nav-active-fg: rgb(189 23 50);
+  --nav-active-ring: rgb(230 50 73 / 0.22);
+  /* Cards are clear white with a lit rim and a corner glint, firm enough
+     that what's written on them reads as on paper; tiles inside them are a
+     blush white. Dialogs are the most solid, menus and toasts the clearest
+     (`--clg-float-a`, section 9). */
+  --glass-tint: 255 255 255;
+  --glass-inner-tint: 255 245 247;
+  --glass-edge: 255 255 255;
+  --glass-panel-a: 0.84;
+  --glass-inner-a: 0.72;
+  --glass-chrome-a: 0.6;
+  --glass-overlay-a: 0.95;
+  --glass-field: 255 255 255;
+  --glass-field-a: 0.92;
+  --glass-field-focus-a: 1;
+  --glass-field-border: 214 39 64;
+  --glass-field-border-a: 0.16;
+  --glass-edge-a: 0.85;
+  --glass-rim-a: 1;
+  --glass-outline: 128 24 48;
+  --glass-outline-a: 0.05;
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 34%, rgb(255 255 255 / 0) 60%);
+  --glass-glint: radial-gradient(90% 60% at 0% 0%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 60%);
+  --glass-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0) 55%);
+  --glass-inner-image: none;
+  --glass-drop: 0 1px 2px rgb(128 24 48 / 0.05), 0 16px 36px -22px rgb(128 24 48 / 0.3);
+  --glass-drop-lift: 0 2px 8px rgb(128 24 48 / 0.08), 0 30px 64px -28px rgb(128 24 48 / 0.4);
+  --glass-chrome-filter: blur(24px) saturate(1.8);
+  --glass-overlay-filter: blur(28px) saturate(1.9);
+  --clg-float-a: 0.8;
+  color-scheme: light;
+}
+
+/* Crimson Liquid Glass. Crystal glass for the clear kind: translucent white
+   with a bright rim lit from the top left, a softer one at the bottom right,
+   light pooled along the base and a warm drop. Crimson glass for the tinted
+   kind, a gel: white light across the top edge, Crimson Highlight and
+   Signature Crimson in the upper band, Deep Crimson pooled low and light
+   caught again at the very bottom, with the label's ground left at the
+   text-safe fill. */
+[data-surface="crimson"] {
+  --lg-fill: rgb(255 255 255 / 0.55);
+  --lg-fill-hover: rgb(255 255 255 / 0.88);
+  --lg-border: rgb(189 23 50 / 0.12);
+  --lg-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.28) 46%, rgb(255 255 255 / 0.04) 70%, rgb(255 255 255 / 0.5) 100%);
+  --lg-shadow:
+    inset 1px 1.5px 0 rgb(255 255 255 / 1),
+    inset -1px -1px 0 rgb(255 255 255 / 0.65),
+    inset 0 -2px 3px -2px rgb(128 24 48 / 0.18),
+    inset 0 -8px 14px -10px rgb(255 255 255 / 0.95),
+    0 1px 2px rgb(128 24 48 / 0.08),
+    0 8px 18px -10px rgb(128 24 48 / 0.32);
+  --lg-tint-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 102 125 / 0.55) 9%, rgb(230 50 73 / 0.55) 20%, rgb(230 50 73 / 0) 34%, rgb(189 23 50 / 0) 64%, rgb(189 23 50 / 0.5) 86%, rgb(255 102 125 / 0.42) 100%);
+  --lg-tint-rims:
+    inset 0 1px 0 rgb(255 255 255 / 0.62),
+    inset 1px 0 0 rgb(255 255 255 / 0.16),
+    inset -1px -1px 0 rgb(110 8 26 / 0.32),
+    inset 0 0 0 1px rgb(150 14 38 / 0.24),
+    inset 0 -8px 14px -10px rgb(255 140 160 / 0.6);
+  --lg-track: rgb(214 39 64 / 0.06);
+  --lg-track-shadow: inset 0 1px 2px rgb(128 24 48 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.8);
+  --lg-blur: blur(14px) saturate(1.8);
+}
+
+/* This file loads after globals.css, so each adjustment below is restated
+   for this theme rather than inherited from the general rule there, which
+   the values above would otherwise outweigh. */
+
+/* Phones: less blur, which is most of the cost, for the same look. */
+@media (max-width: 640px) {
+  [data-surface="crimson"] {
+    --shell-filter: blur(18px) saturate(1.7);
+    --glass-chrome-filter: blur(16px) saturate(1.7);
+    --glass-overlay-filter: blur(22px) saturate(1.8);
+    --lg-blur: blur(8px) saturate(1.6);
+  }
+}
+
+/* No backdrop-filter: what would be blurred is nearly solid instead, so
+   nothing sharp shows through it. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  [data-surface="crimson"] {
+    --glass-chrome-a: 0.93;
+    --glass-overlay-a: 0.97;
+    --clg-float-a: 0.97;
+    --shell-bg: rgb(255 255 255 / 0.94);
+    --drawer-bg: rgb(255 255 255);
+  }
+}
+
+/* Reduce transparency, chosen in Appearance or asked for by the device:
+   solid white panes, blush tiles and a blush stage, so layers still read as
+   layers, and no blur anywhere. The glows stay behind them. */
+[data-transparency="reduced"][data-surface="crimson"] {
+  --lg-fill: rgb(255 255 255);
+  --lg-fill-hover: rgb(255 245 247);
+  --lg-blur: none;
+  --glass-panel-a: 1;
+  --glass-inner-a: 1;
+  --glass-chrome-a: 0.98;
+  --glass-overlay-a: 1;
+  --glass-field-a: 1;
+  --glass-chrome-filter: none;
+  --glass-overlay-filter: none;
+  --clg-float-a: 1;
+  --shell-bg: rgb(255 255 255 / 0.98);
+  --shell-filter: none;
+  --stage-bg: rgb(255 250 251 / 0.97);
+  --drawer-bg: rgb(255 255 255);
+  --nav-hover: rgb(214 39 64 / 0.05);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-surface="crimson"] {
+    --lg-fill: rgb(255 255 255);
+    --lg-fill-hover: rgb(255 245 247);
+    --lg-blur: none;
+    --glass-panel-a: 1;
+    --glass-inner-a: 1;
+    --glass-chrome-a: 0.98;
+    --glass-overlay-a: 1;
+    --glass-field-a: 1;
+    --glass-chrome-filter: none;
+    --glass-overlay-filter: none;
+    --clg-float-a: 1;
+    --shell-bg: rgb(255 255 255 / 0.98);
+    --shell-filter: none;
+    --stage-bg: rgb(255 250 251 / 0.97);
+    --drawer-bg: rgb(255 255 255);
+    --nav-hover: rgb(214 39 64 / 0.05);
+  }
+}
+
+[data-surface="crimson"] {
+  /* A spring that settles without a wobble, and the house ease. */
+  --clg-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --clg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Signature Crimson, for what carries no text: rings, marks, edges. */
+  --clg-crimson: 230 50 73;
+}
+
+/* ── 1. The dock and its wheel ────────────────────────────────────────
+   They are not part of any theme (components/layout/bottom-nav.tsx and
+   radial-action-wheel.tsx), so under Crimson Liquid Glass they compute
+   exactly as they do under the default, Lavender: every token
+   they read, directly or through the base rules (`* { border-color }`,
+   `:focus-visible`, `::selection`, inherited text colour), takes
+   Lavender's value inside them. Nothing below names anything inside them.
+   tests/e2e/theme.e2e.mjs compares their computed styles. */
+[data-surface="crimson"] [data-quick-actions] {
+  --paper: 24 24 40;
+  --line: 232 229 242;
+  --scrim: 20 16 40;
+  --accent: 108 92 231;
+  --selection: 108 92 231;
+  color: rgb(var(--paper));
+}
+
+/* ── 2. The canvas ─────────────────────────────────────────────────────
+   The blush-white backdrop and its glows are values (`--backdrop`, the
+   auras), drawn by the same layers as every other theme's. The soft pools
+   of accent behind a card's corner and in the install and walkthrough
+   cards are drawn too: here they are crimson light. */
+
+/* Native checkboxes, radios, ranges and progress take the crimson. */
+[data-surface="crimson"] :is(input, progress, meter) {
+  accent-color: rgb(var(--accent));
+}
+
+/* Wells, tracks, empty heatmap days and hover fills. The markup draws them
+   as faint washes of the ink (`bg-paper/[0.03]` and the like), which would
+   be grey here; they take the crimson instead, a step stronger so they
+   read the same on white. Fields, glass buttons and panels over media keep
+   their own, and the dock uses none of these classes. Each rule has the
+   weight of one utility, so a hover or focus colour still wins. */
+:where([data-surface="crimson"]) .bg-paper\/\[0\.015\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.02);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.02\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.03);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.03\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.045);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.04\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.055);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.05\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.07);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.06\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.085);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.07\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.1);
+}
+:where([data-surface="crimson"]) .bg-paper\/\[0\.08\]:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.11);
+}
+:where([data-surface="crimson"]) .bg-paper\/10:where(:not(.field, .lg-clear, .glass-ghost, .on-media *)) {
+  background-color: rgb(var(--accent) / 0.12);
+}
+:where([data-surface="crimson"]) :is(.hover\:bg-paper\/\[0\.02\], .hover\:bg-paper\/\[0\.03\]):where(:not(.on-media *)):hover {
+  background-color: rgb(var(--accent) / 0.045);
+}
+:where([data-surface="crimson"]) :is(.hover\:bg-paper\/\[0\.04\], .hover\:bg-paper\/\[0\.05\]):where(:not(.on-media *)):hover {
+  background-color: rgb(var(--accent) / 0.07);
+}
+:where([data-surface="crimson"]) :is(.hover\:bg-paper\/\[0\.06\], .hover\:bg-paper\/\[0\.07\], .hover\:bg-paper\/\[0\.08\]):where(:not(.on-media *)):hover {
+  background-color: rgb(var(--accent) / 0.09);
+}
+:where([data-surface="crimson"]) .hover\:bg-paper\/10:where(:not(.on-media *)):hover {
+  background-color: rgb(var(--accent) / 0.12);
+}
+:where([data-surface="crimson"]) :is(.border-paper\/\[0\.05\], .border-paper\/\[0\.06\]):where(:not(.on-media *)) {
+  border-color: rgb(var(--accent) / 0.12);
+}
+:where([data-surface="crimson"]) :is(.hover\:border-paper\/20, .hover\:border-paper\/25, .hover\:border-paper\/30):where(:not(.on-media *)):hover {
+  border-color: rgb(var(--accent) / 0.34);
+}
+
+/* ── 3. Crystal glass ──────────────────────────────────────────────────
+   The clear liquid glass of globals.css with this theme's values (the
+   `--lg-*` tokens). Here: the desktop search field becomes a lens of clear
+   glass in the bar, lit along its top edge, and segmented tracks a shallow
+   blush groove. */
+[data-surface="crimson"] header [aria-keyshortcuts="Control+K Meta+K"] {
+  background-color: rgb(255 255 255 / 0.62);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 60%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255),
+    inset 0 0 0 1px rgb(255 255 255 / 0.7),
+    0 0 0 1px rgb(var(--shadow) / 0.06),
+    0 6px 16px -12px rgb(var(--shadow) / 0.3);
+}
+[data-surface="crimson"] header [aria-keyshortcuts="Control+K Meta+K"]:hover {
+  background-color: rgb(255 255 255 / 0.9);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255),
+    0 0 0 1px rgb(var(--accent) / 0.22),
+    0 8px 20px -12px rgb(var(--shadow) / 0.36);
+}
+
+/* ── 4. Crimson glass ──────────────────────────────────────────────────
+   Tinted liquid glass in crimson (`--lg-tint-*`). Under the pointer it
+   lifts and its glow deepens rather than brightening: a brighter crimson
+   would take white text under 4.5:1. Pressed, it goes to Deep Crimson. */
+[data-surface="crimson"] .bg-accent:hover {
+  --tw-brightness: brightness(1);
+}
+[data-surface="crimson"] :is(button, a).bg-accent:not([role="switch"]):hover {
+  --accent-glow: 0.62;
+}
+[data-surface="crimson"] :is(button, a).bg-accent:not([role="switch"]):active {
+  background-color: rgb(var(--accent-ink));
+  --accent-glow: 0.3;
+  transition-duration: 0.09s;
+}
+
+/* A selected chip or filter: Crimson Wash under the glass, a crimson edge
+   and a Deep Crimson label (5.7:1). */
+[data-surface="crimson"] :is(button, a):is(.bg-accent\/10, .bg-accent\/15):where(.rounded-full, .rounded-lg, .rounded-xl, .lg-clear) {
+  background-color: rgb(255 240 242);
+  border-color: rgb(var(--clg-crimson) / 0.32);
+}
+[data-surface="crimson"] :is(button, a):is(.bg-accent\/10, .bg-accent\/15):where(.rounded-full, .rounded-lg, .rounded-xl, .lg-clear):hover {
+  background-color: rgb(255 228 232);
+}
+/* A clear control that's on (a pressed toolbar button, the current page). */
+[data-surface="crimson"] .lg-clear:is([aria-current="page"], .lg-on) {
+  background-color: rgb(255 240 242);
+  box-shadow:
+    var(--lg-shadow),
+    inset 0 0 0 1px rgb(var(--clg-crimson) / 0.24),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* ── 5. Obsidian glass ─────────────────────────────────────────────────
+   For the few places that want the most contrast: the solid ink pill
+   (`bg-paper text-ink`, chosen options on Mocks, Mistakes and the Coach)
+   and tooltips. Obsidian lit from above, white text at 18.9:1. Never in the
+   dock, which keeps its own black. */
+[data-surface="crimson"] :is(button, a).bg-paper {
+  background-color: rgb(17 17 17);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.03) 38%, rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.28) 100%);
+  box-shadow:
+    inset 1px 1.5px 0 rgb(255 255 255 / 0.26),
+    inset -1px -1px 0 rgb(0 0 0 / 0.45),
+    inset 0 -8px 14px -10px rgb(255 255 255 / 0.16),
+    0 8px 20px -12px rgb(17 17 17 / 0.55),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000);
+}
+[data-surface="crimson"] [role="tooltip"].glass-overlay {
+  --paper: 255 255 255;
+  --line: 58 58 62;
+  background-color: rgb(17 17 17 / 0.94);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%);
+  color: rgb(var(--paper));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 12px 28px -14px rgb(17 17 17 / 0.6);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── 6. States ─────────────────────────────────────────────────────────
+   Hover lifts a control a pixel and press compresses it, both on a short
+   spring. `translate` and `scale` compose with any transform the markup
+   already has, and a control that lifts itself (`hover:-translate-y-px`)
+   is left to do so. No tilt, no magnetism. */
+[data-surface="crimson"] :is(button, a, summary):is(.lg-clear, .bg-accent, .bg-paper, .glass-ghost) {
+  transition-timing-function: var(--clg-spring);
+  transition-duration: 0.26s;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-surface="crimson"] :is(button, a, summary):is(.lg-clear, .glass-ghost):not(:disabled, [aria-disabled="true"], [class*="hover:-translate"]):hover {
+    translate: 0 -1px;
+  }
+}
+[data-surface="crimson"] :is(button, summary):is(.lg-clear, .glass-ghost):not(:disabled, [class*="active:scale"]):active {
+  translate: 0 0;
+  scale: 0.97;
+  transition-duration: 0.09s;
+}
+
+/* The focus ring, keyboard only. Buttons, icon buttons and links draw a
+   Tailwind ring in the accent at 45%, too faint on white (2.3:1): here it
+   is Signature Crimson at 85%, 3.6:1 against the page. */
+[data-surface="crimson"] :is(.focus-visible\:ring-accent\/45, .focus-visible\:ring-accent\/30):focus-visible {
+  --tw-ring-color: rgb(var(--clg-crimson) / 0.85);
+}
+
+/* Busy (`aria-busy`, Save All Changes while it saves): the crimson stays
+   lit, since it isn't unavailable, only waiting, and a band of light
+   crosses it while the wait lasts. */
+[data-surface="crimson"] :is(button, a).bg-accent[aria-busy="true"] {
+  opacity: 1;
+  background-image:
+    linear-gradient(100deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.22) 50%, rgb(255 255 255 / 0) 70%),
+    var(--lg-tint-sheen);
+  background-size: 220% 100%, 100% 100%;
+  animation: clg-busy 1.4s var(--clg-ease) infinite;
+}
+@keyframes clg-busy {
+  from {
+    background-position: 130% 0, 0 0;
+  }
+  to {
+    background-position: -30% 0, 0 0;
+  }
+}
+
+/* Disabled: quieter and flat, with no lift and no glow. */
+[data-surface="crimson"] :is(button, a).bg-accent:disabled:not([aria-busy="true"]) {
+  --accent-glow: 0;
+  box-shadow: none;
+}
+
+/* ── 7. Fields: Crimson Optical Elevation ──────────────────────────────
+   At rest a field is clear white in a rose edge. Under the
+   pointer it rises a pixel. Entering data, it comes up to white, its edge
+   turns crimson and a crimson ring draws out once and settles; while it
+   holds text the edge deepens. Leaving, it settles back. An invalid field
+   takes the brick red of danger, never the accent. */
+[data-surface="crimson"] .field {
+  box-shadow:
+    inset 0 1px 2px rgb(var(--shadow) / 0.06),
+    0 1px 0 rgb(255 255 255);
+  transition:
+    background-color 0.24s var(--clg-ease),
+    border-color 0.24s var(--clg-ease),
+    box-shadow 0.32s var(--clg-ease),
+    color 0.24s var(--clg-ease),
+    translate 0.32s var(--clg-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-surface="crimson"] .field:not(:focus, :disabled, [aria-disabled="true"]):hover {
+    translate: 0 -1px;
+    border-color: rgb(var(--accent) / 0.34);
+    box-shadow:
+      inset 0 1px 2px rgb(var(--shadow) / 0.04),
+      0 6px 14px -10px rgb(var(--shadow) / 0.3);
+  }
+}
+[data-surface="crimson"] :is(input, textarea, select).field:focus,
+[data-surface="crimson"] .field:focus-visible {
+  translate: 0 -1px;
+  background-color: rgb(255 255 255);
+  border-color: rgb(var(--clg-crimson));
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgb(var(--clg-crimson) / 0.14),
+    0 8px 18px -12px rgb(214 39 64 / 0.36),
+    inset 0 1px 1px rgb(var(--shadow) / 0.04);
+  animation: clg-field-focus 0.6s var(--clg-ease) both;
+}
+[data-surface="crimson"] :is(input, textarea).field:focus:not(:placeholder-shown) {
+  border-color: rgb(var(--accent));
+}
+@keyframes clg-field-focus {
+  0% {
+    box-shadow:
+      0 0 0 0 rgb(var(--clg-crimson) / 0.34),
+      0 2px 6px -4px rgb(214 39 64 / 0.2),
+      inset 0 1px 1px rgb(var(--shadow) / 0.04);
+  }
+  45% {
+    box-shadow:
+      0 0 0 5px rgb(var(--clg-crimson) / 0.16),
+      0 10px 22px -12px rgb(214 39 64 / 0.42),
+      inset 0 1px 1px rgb(var(--shadow) / 0.04);
+  }
+  100% {
+    box-shadow:
+      0 0 0 3px rgb(var(--clg-crimson) / 0.14),
+      0 8px 18px -12px rgb(214 39 64 / 0.36),
+      inset 0 1px 1px rgb(var(--shadow) / 0.04);
+  }
+}
+[data-surface="crimson"] .field[aria-invalid="true"] {
+  border-color: rgb(var(--danger));
+}
+[data-surface="crimson"] .field[aria-invalid="true"]:focus {
+  border-color: rgb(var(--danger));
+  animation: none;
+  box-shadow:
+    0 0 0 3px rgb(var(--danger) / 0.14),
+    inset 0 1px 1px rgb(var(--shadow) / 0.04);
+}
+/* The label of the field being filled turns Deep Crimson with it. */
+[data-surface="crimson"] div:has(> .field:focus) > label {
+  color: rgb(var(--accent-ink));
+  transition: color 0.24s var(--clg-ease);
+}
+
+/* ── 8. Navigation ─────────────────────────────────────────────────────
+   The current page: Crimson Wash with a Deep Crimson label and icon (the
+   `--nav-*` tokens), and a crimson mark at its leading edge. Everything
+   else in the sidebar stays black and graphite. */
+[data-surface="crimson"] #app-sidebar nav a[aria-current="page"]::before {
+  position: absolute;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  left: 0.3rem;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgb(255 102 125), rgb(var(--clg-crimson)) 45%, rgb(189 23 50));
+  box-shadow: 0 0 8px rgb(var(--clg-crimson) / 0.45);
+  content: "";
+}
+
+/* ── 9. Overlays: crystal glass ────────────────────────────────────────
+   Menus, popovers, notifications and toasts float over the page as liquid
+   glass: clear white (`--clg-float-a`), blurred and saturated, so what's
+   behind shows through as soft colour, with a bright rim. Dialogs, search
+   and Help & feedback sit over a dimmed page and stay nearly solid
+   (`--glass-overlay-a`), so they never read as grey. */
+[data-surface="crimson"] :is(:is(.bg-card, .bg-card\/95):where(.shadow-lift), .glass-overlay):not([role="tooltip"]) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255),
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    0 0 0 1px rgb(var(--shadow) / 0.05),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
+}
+[data-surface="crimson"] :is(:is(.bg-card, .bg-card\/95).shadow-lift:not(.glass-on-scrim), .glass-overlay:not([role="tooltip"])) {
+  background-color: rgb(var(--glass-tint) / var(--clg-float-a));
+}
+
+/* ── 10. Optics ────────────────────────────────────────────────────────
+   Where the browser can bend what's behind an element (Chromium, which
+   runs SVG filters in backdrop-filter; app/layout.tsx sets
+   `data-optics="refract"` before first paint, and the app's layout renders
+   the filter, components/layout/optics.tsx), a toast or a menu over the
+   page refracts it: bent towards the rim and magnified a little there,
+   with the colour channels parting by under a pixel at the very edge,
+   under a lighter blur so the bend shows. Elsewhere (Safari, Firefox, iOS,
+   a phone short of memory) the same glass is drawn with blur alone. The
+   filter runs only while one of these is open. */
+@media (prefers-reduced-transparency: no-preference) {
+  html[data-optics="refract"][data-surface="crimson"]:not([data-transparency="reduced"]) .glass-overlay:not([role="tooltip"]) {
+    background-color: rgb(var(--glass-tint) / 0.76);
+    -webkit-backdrop-filter: url(#clg-refract) blur(10px) saturate(1.9);
+    backdrop-filter: url(#clg-refract) blur(10px) saturate(1.9);
+  }
+}
+/* Menus and popovers from a small screen up; on a phone they open as large
+   sheets, where the plain blur costs less. */
+@media (prefers-reduced-transparency: no-preference) and (min-width: 640px) {
+  html[data-optics="refract"][data-surface="crimson"]:not([data-transparency="reduced"]) :is(.bg-card, .bg-card\/95).shadow-lift:not(.glass-on-scrim) {
+    background-color: rgb(var(--glass-tint) / 0.76);
+    -webkit-backdrop-filter: url(#clg-refract) blur(10px) saturate(1.9);
+    backdrop-filter: url(#clg-refract) blur(10px) saturate(1.9);
+  }
+}
+
+/* ── 11. The rest ──────────────────────────────────────────────────── */
+
+/* The exam countdown: crimson tiles, lit from above, white figures
+   (large text, 4.3:1 at the lightest point). */
+[data-surface="crimson"] .flap {
+  --flap-from: 230 50 73;
+  --flap-to: 189 23 50;
+  --flap-glow: 214 39 64;
+}
+
+/* The tour and the walkthroughs stand on the theme's backdrop, lit by
+   drifting rose, peach and pink glows. */
+[data-surface="crimson"] :is(.tour-root, .walk-root) {
+  --tour-glow-1: 255 150 172;
+  --tour-glow-2: 255 190 160;
+  --tour-glow-3: 255 160 206;
+  --tour-glow-a: 0.4;
+}
+
+/* The page-to-page bar: Deep Crimson into Crimson Highlight. */
+[data-surface="crimson"] .route-progress {
+  background: linear-gradient(90deg, rgb(189 23 50), rgb(var(--clg-crimson)) 62%, rgb(255 102 125));
+  box-shadow: 0 0 10px rgb(var(--clg-crimson) / 0.5);
+}
+
+/* The cold-start ring: crimson, fading into its tail. */
+[data-surface="crimson"] .boot-ring {
+  background: conic-gradient(from 210deg, rgb(230 50 73 / 0.08), rgb(255 102 125 / 0.55), rgb(230 50 73), rgb(189 23 50), rgb(230 50 73 / 0.08));
+}
+
+/* ── 12. Reduce transparency, reduced motion, forced colours ──────────
+   Reduce transparency (Appearance, or the device) makes every surface
+   solid (section 0) and leaves the optics out (section 10). Reduced
+   motion keeps every state's colour and edge and drops the movement: no
+   lift, no compression, no ring drawing out, no band of light. */
+@media (prefers-reduced-motion: reduce) {
+  [data-surface="crimson"] :is(.field, .lg-clear, .glass-ghost, .bg-accent, .bg-paper) {
+    translate: none !important;
+    scale: none !important;
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  [data-surface="crimson"] #app-sidebar nav a[aria-current="page"]::before {
+    background: Highlight;
+    box-shadow: none;
+  }
+}

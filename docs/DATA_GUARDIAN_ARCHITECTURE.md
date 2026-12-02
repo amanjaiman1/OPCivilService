@@ -132,7 +132,7 @@ prepare ──► planned ──► executed ──► (rollback) executed + rol
 trusted recovery key; the snapshot's SHA-256 equal to the plan's; the plan's
 backup in the verified history with the same manifest digest; a plan id never
 used before; the target UUID existing in `auth.users`; a snapshot schema no
-newer than this app (19); a reason of 10–500 characters. A `replace` plan
+newer than this app (20, `APP_SNAPSHOT_SCHEMA`); a reason of 10–500 characters. A `replace` plan
 needs a current snapshot; a `restore_missing` plan needs none. At most 300
 previews an hour per Super Admin. The preview records counts per record type
 (current and recovered), sizes, last-saved times, attachment references
@@ -277,7 +277,7 @@ One account per file, the app's own backup format with two extra members
 before `data`, and `data` last:
 
 ```
-{"app":"the-upsc-chronicle","schemaVersion":19,"exportedAt":"…","account":{"id":"<uuid>"},
+{"app":"the-upsc-chronicle","schemaVersion":20,"exportedAt":"…","account":{"id":"<uuid>"},
  "dataGuardian":{"backupId":"…","snapshotVersion":7,"updatedAt":"…"},
  "dataGuardianPlan":"<plan JSON as text>","dataGuardianPlanSignature":"<base64>",
  "data":<the snapshot exactly as stored in the backup>}
@@ -301,7 +301,7 @@ The plan:
   "manifestSha256": "sha256:<hex of the backup's manifest text>",
   "snapshotSha256": "<hex SHA-256 of the data text>",
   "snapshotVersion": 7,
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "snapshotUpdatedAt": "<optional ISO time>",
   "createdAt": "<ISO time>",
   "expiresAt": "<ISO time, after createdAt, at most 7 days later>"

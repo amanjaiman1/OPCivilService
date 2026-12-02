@@ -6,11 +6,15 @@
    DoOrDie — design tokens.
 
    Themes, set by `data-surface` on <html> (lib/theme.ts):
+     • crimson → Crimson Liquid Glass, the default: a pure white canvas,
+       crystal glass panes, obsidian text and crimson glass for what's
+       interactive. Its values and its materials are in
+       crimson-liquid-glass.css, loaded after this file
      • white → Light: frosted white panes on a soft sky-blue
        backdrop, navy text, one luminous blue
      • black → Dark: pure black, charcoal glass cards on a #000 background,
        with white for what's interactive
-     • lavender → Lavender, the default: crisp white panels on a near-white backdrop with
+     • lavender → Lavender: crisp white panels on a near-white backdrop with
        pastel glows, and one violet
    Reduce transparency (`data-transparency="reduced"`) makes any theme
    nearly solid; see the end of this file.
@@ -21,8 +25,9 @@
                    glass (the materials below paint every `.bg-card` pane)
      --paper       foreground / text
      --line        hairline borders
-     --accent      fills, active states, data highlights: blue on Light,
-                   white on Dark, violet on Lavender
+     --accent      fills, active states, data highlights: crimson on Crimson
+                   Liquid Glass, blue on Light, white on Dark, violet on
+                   Lavender
      --accent-ink  accent-coloured text and icons
      --accent-glow how strongly accent buttons glow beneath
      --bloom-*     the six-colour data palette used by charts
