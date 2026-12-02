@@ -5,6 +5,9 @@ import type {
   CoachBriefingRecord,
   CoachDecision,
   CurrentAffair,
+  EchoAccountData,
+  EchoAlias,
+  EchoReceipt,
   ExerciseLog,
   FileRecord,
   Goal,
@@ -79,6 +82,29 @@ export const PROFILE_AUDIT: Audit<Profile> = {
   tourSeenAt: system("Set when the feature tour was first closed."),
   walkthroughs: system("Walkthrough progress, written by the walkthrough provider."),
   crashReports: context("A privacy setting; Echo never changes settings."),
+  // Phase 03: Echo's own data for the account (personal words and receipts).
+  echo: "profile.echo.aliases",
+};
+
+export const ECHO_DATA_AUDIT: Audit<EchoAccountData> = {
+  v: system("The format of Echo's account data."),
+  aliases: "profile.echo.aliases",
+  receipts: "profile.echo.receipts",
+};
+
+export const ECHO_ALIAS_AUDIT: Audit<EchoAlias> = {
+  id: id("One per phrase and kind, so devices merge the same alias."),
+  phrase: "profile.echo.aliases",
+  kind: "profile.echo.aliases",
+  recordId: "profile.echo.aliases",
+  at: system("When the person confirmed it."),
+};
+
+export const ECHO_RECEIPT_AUDIT: Audit<EchoReceipt> = {
+  id: "profile.echo.receipts",
+  at: "profile.echo.receipts",
+  r: "profile.echo.receipts",
+  f: "profile.echo.receipts",
 };
 
 export const SLEEP_TARGET_AUDIT: Audit<SleepTarget> = { bedtime: "profile.sleepTarget", wakeTime: "profile.sleepTarget" };
@@ -211,11 +237,11 @@ export const REVISION_AUDIT: Audit<RevisionItem> = {
   topicId: "revision.item.create",
   topic: "revision.item.create",
   addedOn: "revision.item.create",
-  lastRevised: "revision.item.schedule",
+  lastRevised: "revision.item.ladder",
   nextDue: "revision.item.schedule",
-  intervalDays: "revision.item.schedule",
-  repetitions: "revision.item.schedule",
-  confidence: "revision.item.schedule",
+  intervalDays: "revision.item.ladder",
+  repetitions: "revision.item.ladder",
+  confidence: "revision.item.ladder",
   passes: "revision.item.passes",
   // "confirmed" by a pass on the Revision page; "journal" entries are kept by journalRevisionChanges.
   journalPasses: "revision.item.review",
@@ -368,8 +394,8 @@ export const BOOK_AUDIT: Audit<Book> = {
   currentPage: "library.book.currentPage",
   status: "library.book.status",
   rating: "library.book.rating",
-  startedOn: "library.book.rating",
-  finishedOn: derived("Stamped by updateBookProgress when the last page is reached."),
+  startedOn: "library.book.dates",
+  finishedOn: "library.book.dates",
   isStandard: "library.book.details",
 };
 
@@ -586,5 +612,8 @@ export const FIELD_AUDIT = {
   PlanReview: PLAN_REVIEW_AUDIT,
   CoachDecision: COACH_DECISION_AUDIT,
   CoachBriefingRecord: COACH_BRIEFING_AUDIT,
+  EchoAccountData: ECHO_DATA_AUDIT,
+  EchoAlias: ECHO_ALIAS_AUDIT,
+  EchoReceipt: ECHO_RECEIPT_AUDIT,
   Snapshot: SNAPSHOT_AUDIT,
 } as const;

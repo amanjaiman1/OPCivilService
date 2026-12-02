@@ -1,4 +1,5 @@
-import type { ActionType, ModuleId } from "../types";
+import type { ActionType, ModuleAction, ModuleId } from "../types";
+import { MODULE_HANDLERS } from "../modules";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the action allowlist
@@ -25,7 +26,11 @@ export const ACTIONS: Readonly<Record<ActionType, ActionDefinition>> = {
   "journal.day.apply": {
     type: "journal.day.apply",
     module: "journal",
-    fields: ["journal.study.minutes", "journal.study.subject", "journal.completedTopics", "journal.revisionSessions", "journal.mood", "journal.energy", "journal.motivation", "journal.focus"],
+    fields: [
+      "journal.study.minutes", "journal.study.subject", "journal.completedTopics", "journal.revisionSessions", "journal.mood", "journal.energy", "journal.motivation", "journal.focus",
+      // Phase 03: the day's own words and the records it links to.
+      "journal.wins", "journal.failures", "journal.lessons", "journal.highlights", "journal.reflection", "journal.tags", "journal.booksStudied", "journal.mocksAttempted", "journal.currentAffairs",
+    ],
     writer: "prepareJournalDraft → saveJournalEntry (+ markAccomplished for a new day)",
     order: 1,
   },
@@ -35,6 +40,8 @@ export const ACTIONS: Readonly<Record<ActionType, ActionDefinition>> = {
     fields: [
       "life.waterLiters", "life.runKm", "life.walkKm", "life.exerciseMinutes", "life.meditationMin", "life.screenTimeMin", "life.deepWorkHours",
       "life.weightKg", "life.exerciseType", "life.sleepHours", "life.bedtime", "life.wakeTime", "life.sleepQuality",
+      // Phase 03: the day's note.
+      "life.note",
     ],
     writer: "entryFromDraft → upsertLifeEntry",
     order: 2,
@@ -50,8 +57,13 @@ export const ACTIONS: Readonly<Record<ActionType, ActionDefinition>> = {
   "goal.milestone.complete": { type: "goal.milestone.complete", module: "goals", fields: ["goals.milestone.done"], writer: "applyGoalDraft → toggleGoalMilestone", order: 4 },
   "habit.checkin.set": { type: "habit.checkin.set", module: "habits", fields: ["habits.checkin"], writer: "applyHabitDrafts → toggleHabit", order: 5 },
   "book.progress.set": { type: "book.progress.set", module: "library", fields: ["library.book.currentPage"], writer: "updateBookProgress", order: 6 },
-  "diary.entry.create": { type: "diary.entry.create", module: "diary", fields: ["diary.entry.content"], writer: "saveDiaryEntry", order: 7 },
+  "diary.entry.create": { type: "diary.entry.create", module: "diary", fields: ["diary.entry.content", "diary.entry.details"], writer: "saveDiaryEntry", order: 7 },
+  // Phase 03: one action per module handler (src/lib/echo/modules), each through the store action its form saves with.
+  ...(Object.fromEntries(
+    Object.values(MODULE_HANDLERS).map((h) => [h.action, { type: h.action, module: h.module, fields: h.fields, writer: h.writer, order: h.order }]),
+  ) as Record<ModuleAction, ActionDefinition>),
 };
+
 
 export function isAllowlisted(type: unknown): type is ActionType {
   return typeof type === "string" && Object.prototype.hasOwnProperty.call(ACTIONS, type);

@@ -35,14 +35,18 @@ test("every audited property names a registered field, and every field is audite
 });
 
 test("the action allowlist and the registry agree, both ways", () => {
+  // Phase 03: a field may be written by more than one action (a check-in is set by
+  // habit.checkin.set and taken back by habit.correct), so `actions` lists them all.
   for (const f of FIELD_REGISTRY) {
     if (!f.echo.interpretation) {
       assert.equal(f.echo.adapter, null, `${f.id} has an adapter but no interpretation`);
+      assert.deepEqual(f.echo.actions, [], `${f.id} has actions but no interpretation`);
       assert.ok(f.echo.unsupportedReason, `${f.id} says why it isn't supported`);
       continue;
     }
     assert.ok(f.echo.adapter, `${f.id} is interpreted without an adapter`);
-    assert.ok(ACTIONS[f.echo.adapter as keyof typeof ACTIONS].fields.includes(f.id), `${f.id} missing from ${f.echo.adapter}`);
+    assert.equal(f.echo.actions[0], f.echo.adapter, `${f.id}: the adapter is its first action`);
+    for (const a of f.echo.actions) assert.ok(ACTIONS[a as keyof typeof ACTIONS]?.fields.includes(f.id), `${f.id} missing from ${a}`);
     assert.ok(f.echo.operations.length > 0);
     assert.ok(f.writer, `${f.id} has no trusted writer`);
     assert.ok(["direct", "reference"].includes(f.writability), `${f.id} is ${f.writability}`);
@@ -51,7 +55,7 @@ test("the action allowlist and the registry agree, both ways", () => {
     for (const id of a.fields) {
       const f = fieldById(id);
       assert.ok(f, `${a.type} names unknown field ${id}`);
-      assert.equal(f!.echo.adapter, a.type, `${id} is written by ${f!.echo.adapter}, not ${a.type}`);
+      assert.ok(f!.echo.actions.includes(a.type), `${id} is written by ${f!.echo.actions.join(", ")}, not ${a.type}`);
     }
   }
 });

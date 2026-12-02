@@ -170,16 +170,47 @@ export interface FieldConstraints {
   rules?: string[];
 }
 
+/**
+ * Where a field stands at the end of Phase 03. Every field has exactly one.
+ * The first three are fields a person writes in the app ("eligible"):
+ * coverage is measured against those only.
+ *
+ * - supported: Echo interprets it and writes it through the trusted store
+ *   action that owns it; the write is read back from the store and the cloud.
+ * - partially_supported: as supported for some values or operations; the
+ *   rest is refused with the reason in `partial`.
+ * - unsupported: a person writes it in the app; Echo recognises it and
+ *   refuses it with the reason in `unsupportedReason`.
+ * - excluded: kept out of Echo on purpose (files can't be spoken, private
+ *   diary metadata); not eligible.
+ * - derived: the app calculates it; never written; not eligible.
+ * - system: the app's own bookkeeping; not eligible.
+ * - context: read to interpret what was said, never a destination; not eligible.
+ * - legacy: kept so older records load; nothing writes it; not eligible.
+ */
+export type FieldStatus = "supported" | "partially_supported" | "unsupported" | "excluded" | "derived" | "system" | "context" | "legacy";
+
+export const FIELD_STATUSES: readonly FieldStatus[] = ["supported", "partially_supported", "unsupported", "excluded", "derived", "system", "context", "legacy"];
+export const ELIGIBLE_STATUSES: readonly FieldStatus[] = ["supported", "partially_supported", "unsupported"];
+
 export interface EchoSupport {
   /** Echo can turn speech or text into a proposal for this field. */
   interpretation: boolean;
-  /** The allowlisted action that would write it, with a synthetic test adapter. */
+  /** The first allowlisted action that writes it (kept for Phase 01 callers); `actions` lists them all. */
   adapter: string | null;
-  /** Always false in Phase 01. */
+  /** Every allowlisted action that may write it: a check-in is set by one and taken back by another. */
+  actions: string[];
+  /** Always false: no phase so far executes against a real account. */
   production: false;
   operations: EchoOperation[];
+  /** The field's final Phase 03 status. */
+  status: FieldStatus;
+  /** For a partially supported field: what isn't, and why. */
+  partial?: string;
   /** Why it isn't supported, when it isn't. */
   unsupportedReason?: string;
+  /** The phase that made it writable by Echo. */
+  since?: "01" | "03";
 }
 
 export interface FieldDefinition {
@@ -203,5 +234,7 @@ export interface FieldDefinition {
   downstream: DownstreamCode[];
   conflict: ConflictStrategy;
   idempotency: IdempotencyRule;
+  /** How a write is confirmed: read back from the store, then from the cloud's copy. */
+  verification: "store-and-cloud-read-back" | "not-written";
   echo: EchoSupport;
 }

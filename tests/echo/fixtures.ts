@@ -173,11 +173,60 @@ export function syntheticData(size: AccountSize = "medium"): ChronicleData {
   };
 }
 
+/* ── Phase 03: the records the new modules are about ───────── */
+
+export const SPECTRUM_ID = "book-spectrum";
+export const NCERT_GEO_ID = "book-ncert-geo-11";
+
+/**
+ * The Phase 03 synthetic account (fixture v3): the medium account plus the
+ * records the Phase 03 examples name. "Judicial Review" sits beside
+ * "Judiciary" so a near name is never taken for the other; a hand-tracked
+ * reading goal counts pages; there is a mock, a mistake, a current-affairs
+ * note and this week's review draft to find, change and link.
+ */
+export function phase03Data(size: AccountSize = "medium"): ChronicleData {
+  const base = syntheticData(size);
+  const stamp = "2026-11-20T09:00:00.000Z";
+  return {
+    ...base,
+    subjects: base.subjects.map((s) =>
+      s.id === "polity"
+        ? { ...s, topics: [...s.topics, { id: "polity-judicial-review", name: "Judicial Review", status: "untouched" as const, confidence: 0, revisionCount: 0 }] }
+        : s.id === "economy"
+          ? { ...s, topics: [...s.topics, { id: "economy-monetary-policy", name: "Monetary Policy", status: "learning" as const, confidence: 40, revisionCount: 0 }] }
+          : s,
+    ),
+    books: [
+      ...base.books,
+      { id: SPECTRUM_ID, title: "A Brief History of Modern India (Spectrum)", author: "Rajiv Ahir", subjectId: "modern-history", totalPages: 560, currentPage: 80, status: "Reading", startedOn: "2026-11-10" },
+      { id: NCERT_GEO_ID, title: "NCERT Geography Class 11", author: "NCERT", subjectId: "geography", totalPages: 200, currentPage: 0, status: "To Read" },
+    ],
+    goals: [
+      ...base.goals,
+      { id: "g-reading", title: "Spectrum pages", horizon: "Monthly", metric: "manual", target: 560, current: 80, unit: "pages", status: "Active", createdOn: "2026-11-10", progressLog: [{ id: "gp-r1", date: "2026-11-20", value: 80 }] },
+    ],
+    mocks: [
+      { id: "m-vision-12", date: "2026-11-15", name: "Vision IAS Prelims Test 12", type: "Prelims GS", category: "Prelims", provider: "Vision IAS", score: 98, max: 200, markPerQ: 2, negPerWrong: 0.66 },
+    ],
+    mistakes: [
+      { id: "mis-article-32", date: "2026-11-15", subjectId: "polity", topic: "Article 32", category: "Factual", question: "Which article lets a citizen go straight to the Supreme Court?", userAnswer: "Article 226", correctAnswer: "Article 32", explanation: "", source: "Vision IAS Prelims Test 12", status: "Open", reviewCount: 0, nextReview: "2026-11-16", intervalDays: 1 },
+    ],
+    currentAffairs: [
+      { id: "ca-repo-rate", date: "2026-11-20", title: "RBI Repo Rate Decision", source: "The Hindu", category: "Economy", tags: ["monetary policy"], summary: "Repo rate held at 6.5%.", prelimsRelevant: true, mainsRelevant: true, bookmarked: false },
+    ],
+    reviews: [
+      { id: "rev-week-48", type: "Weekly", periodLabel: "23–29 Nov", startDate: WEEK_START, endDate: WEEK_END, status: "draft", answers: { wentWell: "Kept the morning revision every day." }, wins: ["Kept the morning revision every day."], struggles: [], lessons: [], nextFocus: [], createdAt: stamp, updatedAt: stamp },
+    ],
+    topicLinks: [{ id: "lk-fr-dpsp", source: "polity-t1", target: "polity-t2", relation: "contrast", createdOn: "2026-11-05" }],
+  };
+}
+
 /** What a host would pass Echo for the account: the store's collections, the diary included, which Echo must drop. */
 export function snapshotOf(data: ChronicleData, id: string): EchoSnapshot & { reflections?: Reflection[] } {
   return {
     accountId: id,
-    profile: { timezone: data.profile.timezone, weekStart: data.profile.weekStart, timeFormat: data.profile.timeFormat, lifeFields: data.profile.lifeFields },
+    profile: { timezone: data.profile.timezone, weekStart: data.profile.weekStart, timeFormat: data.profile.timeFormat, lifeFields: data.profile.lifeFields, ...(data.profile.echo ? { echo: data.profile.echo } : {}) },
     subjects: data.subjects,
     journal: data.journal,
     revisions: data.revisions,
@@ -187,6 +236,12 @@ export function snapshotOf(data: ChronicleData, id: string): EchoSnapshot & { re
     books: data.books,
     lifeLog: data.lifeLog,
     reflections: data.reflections,
+    // Phase 03's collections; Echo reads them only when a clause is about them.
+    mocks: data.mocks,
+    mistakes: data.mistakes,
+    currentAffairs: data.currentAffairs,
+    reviews: data.reviews,
+    topicLinks: data.topicLinks,
   };
 }
 
