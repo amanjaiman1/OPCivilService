@@ -1172,7 +1172,7 @@ button > .tour-autoplay {
   }
 }
 
-/* The HTF button's dot, for an account that hasn't watched the page's
+/* The How to fill button's dot, for an account that hasn't watched the page's
    walkthrough: a few pulses when the page opens, then it rests. */
 .tour-new {
   animation: tour-new 1.4s cubic-bezier(0, 0, 0.2, 1) 5 forwards;
@@ -1185,7 +1185,7 @@ button > .tour-autoplay {
   }
 }
 
-/* The HTF ("How to fill") mark: a clipboard whose fields fill in on a loop.
+/* The "How to fill" mark: a clipboard whose fields fill in on a loop.
    The first line writes itself, then the second, then a tick lands in the
    accent; it holds, clears, and starts again (3.6s). Each stroke is drawn
    with a dash the length of its path (pathLength="1"). The resting state,

@@ -8,7 +8,6 @@ import { AccountMenu } from "@/components/account/account-menu";
 import { useAccount } from "@/components/account/account-session";
 import { NotificationCentre } from "@/components/notifications/centre";
 import { Notifier } from "@/components/notifications/notifier";
-import { WalkthroughButton } from "@/components/walkthrough/walkthrough-button";
 import { IconButton } from "@/components/ui/button";
 import { useChronicle } from "@/lib/store";
 import { useMounted, useToday } from "@/lib/hooks";
@@ -19,8 +18,8 @@ import { daysBetween } from "@/lib/utils";
  * field that opens the command palette (⌘K / Ctrl+K), then the exam countdown
  * and the one loud action, logging today. The account and notifications live
  * on the rail there. On a phone the bar carries the menu, account and
- * notifications. The contextual walkthrough button is here on every entry
- * page: a labelled pill on a desktop, a compass on a phone.
+ * notifications. The "How to fill" button isn't here: it belongs to the
+ * page it explains, beside the page's title (walkthrough-button.tsx).
  */
 export function Topbar({
   onOpenDrawer,
@@ -89,16 +88,11 @@ export function Topbar({
           </div>
         )}
 
-        {desktop && <WalkthroughButton variant="pill" />}
-
         {!desktop && (
           <>
             <IconButton label="Search" onClick={onOpenPalette} onTouchStart={() => warmOverlays("palette")}>
               <Search className="h-5 w-5" />
             </IconButton>
-            {/* The one way back to this page's walkthrough on a phone. It hides
-                itself on a page that has none. */}
-            <WalkthroughButton variant="icon" />
 
             <NotificationCentre />
             <AccountMenu />

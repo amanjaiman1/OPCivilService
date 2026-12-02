@@ -63,9 +63,9 @@ rules are pure and tested, in `src/lib/walkthroughs/playback.ts`.
   an unsaved entry is open, during loading or error, after completion, after
   Learn later (quiet for 12 hours), or more than once a visit. Two walkthroughs
   never stack: forms win over pages, and the first eligible one wins.
-- **Any time**, from the contextual **HTF** ("How to fill") button in the top
-  bar, from "Walkthrough for this page" in search (⌘K / Ctrl K), and from the
-  library in **Settings → Interactive walkthroughs**.
+- **Any time**, from the **How to fill** button beside the page's title, from
+  "How to fill this page" in search (⌘K / Ctrl K), and from the library in
+  **Settings → Interactive walkthroughs**.
 
 ## Progress, per account and per walkthrough
 
@@ -140,9 +140,10 @@ distinguished, and a conditional link always states its condition.
 | Field contracts with the real forms | `src/lib/walkthroughs/contracts.ts` |
 | Types | `src/lib/walkthroughs/types.ts` |
 | Always-loaded provider: first-use, progress, offer card, lazy loader | `src/components/walkthrough/walkthrough-provider.tsx` |
-| `useWalkthrough()` handle | `src/components/walkthrough/walkthrough-context.ts` |
-| The contextual HTF button and the form's HTF control | `src/components/walkthrough/walkthrough-button.tsx` |
-| The HTF mark: a form filling itself in on a loop | `src/components/walkthrough/htf-glyph.tsx` |
+| `useWalkthrough()` and `useOptionalWalkthrough()` handles | `src/components/walkthrough/walkthrough-context.ts` |
+| The page's How to fill button and the form's How to fill control | `src/components/walkthrough/walkthrough-button.tsx` |
+| Where the page's button sits: beside the title | `src/components/ui/page-header.tsx`; Home's welcome card (`src/components/dashboard/widgets.tsx`); a journal day (`src/app/(product)/(app)/journal/[date]/day-view.tsx`) |
+| The How to fill mark: a form filling itself in on a loop | `src/components/walkthrough/htf-glyph.tsx` |
 | The player shell, timeline, controls, keyboard, focus trap | `src/components/walkthrough/player/player.tsx` |
 | The sandbox | `src/components/walkthrough/player/sandbox.tsx` |
 | The replica renderer | `src/components/walkthrough/player/replica.tsx` |
@@ -175,13 +176,21 @@ app already loads.
   own backdrop; the demonstrated form keeps the person's theme. Verified on
   Lavender, Light and Dark, with Reduce transparency and reduced motion.
 
-## The HTF button
+## The How to fill button
 
-**HTF** stands for "How to fill". The top-bar button opens the walkthrough for
-the page you're on — Goals on Goals, Revision on Revision — and carries a dot
-until that page's walkthrough is watched. A page with no walkthrough hides it,
-so it never launches something irrelevant. Daily Capture has its own HTF
-control inside the popup that opens the Daily Capture walkthrough.
+Each page with a walkthrough has a **How to fill** button of its own, beside
+the page's title. The words are spelled out on every screen size, since an
+abbreviation would leave people guessing. It opens the walkthrough for that
+page (Goals on Goals, Revision on Revision) and carries a dot until the
+walkthrough is watched. `PageHeader` places it first among the page's
+actions; Home has it in the welcome card, next to "Log today's study", and a
+journal day beside Edit. It is not in the shared top bar, so it reads as part
+of the page it explains.
+
+A page with no walkthrough (Study Heatmap, Settings, Announcements) has no
+button, so it never opens something irrelevant. Daily Capture has its own
+How to fill control inside the popup, which opens the Daily Capture
+walkthrough. (It was called "HTF" in the top bar before.)
 
 Its mark shows what it does before it's read: a clipboard whose form fills
 itself in on a 3.6-second loop. The first line writes itself, then the second,
@@ -193,9 +202,41 @@ JavaScript while it plays. It pauses while the walkthrough it opened is
 showing. With Reduce motion it doesn't move and shows the filled form. Search,
 the Settings library and the offer card use the same mark, still.
 
-Its accessible name starts with the visible label, "HTF: how to fill the form
-on this page" (WCAG 2.5.3), and its tooltip spells the name out. Searching for
-"htf" or "how to fill" finds it in search.
+Its accessible name starts with the visible label: "How to fill the form on
+this page" ("How to fill this form" in Daily Capture), with "(new)" while the
+dot shows (WCAG 2.5.3). Searching for "how to fill", "walkthrough" or the old
+"htf" finds it in search.
+
+`tests/e2e/accounts.e2e.mjs --web-route-smoke` checks, at 390 and 1280 px on
+every signed-in page, that the button is on the page beside the title, that
+the words "How to fill" show in full, that pages without a walkthrough have
+none, and that the shared top bar has none.
+
+## On a phone
+
+The player is laid out for phones first:
+
+- **Touch sizes.** On a touch screen every control in the player's top and
+  bottom bars is 44 px tall, and each chapter dot at least 24 px wide (the
+  dots share the width the bar leaves, so eight fit at 320 px). The How to
+  fill button itself is 44 px tall on a phone, 40 px from 640 px.
+- **Top bar.** Below 400 px the logo gives its room to the chapter dots and
+  "Learn later"; the speed control moves to the bottom bar, beside Play.
+- **Bottom bar.** Below 640 px "Study · 2 of 8 · Closes in 9s" has a line of
+  its own above Back, Play, the speed and Next, instead of wrapping into
+  three lines between them.
+- **The form.** The replica's section tabs (Daily Capture) drop their icons
+  below 640 px, like the real ones, so "Study", "Life", "Goals" and "Habits"
+  show whole.
+- **A phone on its side** (at most 500 px tall, landscape; the `short:`
+  variant in `tailwind.config.ts`): the caption sits beside the form instead
+  of above it, and the bars and type tighten, so the form keeps most of the
+  height (290 px of 390 instead of 110).
+
+The same route sweep opens the walkthrough on Home, Goals and Sleep at
+320×568, 390×844 and 844×390 and checks every step, paused: the touch sizes,
+nothing past the screen's edges, the form keeping at least a third of the
+height, and the section names whole.
 
 ## Adding a walkthrough
 

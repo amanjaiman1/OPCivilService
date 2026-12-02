@@ -253,7 +253,7 @@ export function WalkthroughProvider({ children }: { children: React.ReactNode })
   );
 }
 
-/** Where a walkthrough opens from: the HTF button, else the middle. */
+/** Where a walkthrough opens from: the How to fill button, else the middle. */
 function findOrigin(): { x: number; y: number } {
   const button = Array.from(document.querySelectorAll<HTMLElement>("[data-walkthrough-button]")).find((b) => b.getClientRects().length > 0);
   if (button) {

@@ -65,7 +65,7 @@ export interface WalkthroughMeta {
   icon: LucideIcon;
   /** The feature it belongs to, for access; null for help surfaces. */
   feature: FeatureKey | null;
-  /** Pages whose HTF button opens it. */
+  /** Pages whose How to fill button opens it. */
   routes: WalkthroughRoute[];
   /** Forms that open it by themselves on first use (they register as hosts). */
   forms: string[];

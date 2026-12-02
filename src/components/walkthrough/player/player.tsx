@@ -243,8 +243,11 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
     >
       <Aurora spots={GLOW} />
 
-      <header className="relative z-10 flex shrink-0 items-center gap-3 px-4 pb-1 pt-[max(env(safe-area-inset-top),0.85rem)] sm:px-7 sm:pt-5">
-        <div className="flex min-w-0 items-center gap-2.5 sm:flex-1">
+      {/* Phones: the progress track takes the room left by the two controls,
+          which keep a 44px touch size; the brand shows from 400px. Wider: the
+          brand, the chapter dots in the middle, the controls on the right. */}
+      <header className="relative z-10 flex shrink-0 items-center gap-2 px-3 pb-1 pt-[max(env(safe-area-inset-top),0.75rem)] min-[400px]:gap-3 min-[400px]:px-4 sm:px-7 sm:pt-5 short:pb-0 short:pt-2">
+        <div className="hidden min-w-0 items-center gap-2.5 min-[400px]:flex sm:flex-1">
           <Logo className="h-7 w-7 shrink-0" />
           <span className="hidden truncate font-brand text-[0.95rem] font-bold tracking-[-0.03em] text-paper sm:inline">DoOrDie</span>
           <span aria-hidden className="hidden h-4 w-px bg-paper/15 md:block" />
@@ -252,27 +255,30 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
         </div>
         <ChapterBar chapters={definition.chapters} current={step.chapter} onPick={(ci) => go(steps.findIndex((s) => s.chapter === ci))} />
         <div className="flex shrink-0 items-center gap-1.5 sm:flex-1 sm:justify-end">
-          <SpeedControl speed={speed} onChange={setSpeed} reduce={reduce} />
+          {/* On a phone the speed sits in the footer, by the playback buttons. */}
+          <SpeedControl speed={speed} onChange={setSpeed} reduce={reduce} className="hidden sm:inline-flex" />
           <button
             type="button"
             onClick={() => finish({ completed: atLast })}
-            className="lg-clear h-9 shrink-0 rounded-full px-3.5 text-[0.78rem] font-semibold text-paper/75 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+            className="lg-clear h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[0.78rem] sm:px-3.5 font-semibold text-paper/75 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 sm:h-9 short:h-11"
           >
             {atLast ? "Close" : "Learn later"}
           </button>
         </div>
       </header>
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+      {/* Side by side when the screen is short (a phone on its side), so the
+          form keeps most of the height; stacked otherwise. */}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col short:flex-row">
         {/* The instructional caption stays pinned at the top while the form
             scrolls under the focus camera, so it's always readable. The finale
             draws its own heading, so it isn't repeated here. */}
         {step.s.kind !== "finale" && (
-          <div className="shrink-0 px-4 pb-1 pt-2 sm:px-7">
+          <div className="shrink-0 px-3 pb-1 pt-2 min-[400px]:px-4 sm:px-7 short:no-scrollbar short:flex short:w-[38%] short:items-center short:overflow-y-auto short:py-2 short:pr-2">
             <SceneCaption scene={step.s} caption={caption} />
           </div>
         )}
-        <div ref={stageRef} className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 sm:px-7">
+        <div ref={stageRef} className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 min-[400px]:px-4 sm:px-7 short:pb-2">
           <AnimatePresence mode="wait">
             <motion.div
               key={sceneKey}
@@ -297,7 +303,9 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
         </div>
       </div>
 
-      <footer className="relative z-10 flex shrink-0 items-center gap-2 px-4 pb-[max(env(safe-area-inset-bottom),0.9rem)] pt-2 sm:gap-3 sm:px-7 sm:pb-5">
+      {/* Phones: where you are gets a line of its own above the buttons, so
+          it never squeezes into two or three lines between them. */}
+      <footer className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 min-[400px]:px-4 sm:flex-nowrap sm:gap-3 sm:px-7 sm:pb-5 short:pb-2 short:pt-1">
         <Button variant="ghost" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Back" className="h-11 w-11 shrink-0 px-0 sm:w-auto sm:px-4">
           <ArrowLeft className="h-4 w-4" />
           <span className="hidden sm:inline">Back</span>
@@ -310,21 +318,22 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
             <span className="hidden sm:inline">{playing ? "Pause" : "Play"}</span>
           </Button>
         )}
+        <SpeedControl speed={speed} onChange={setSpeed} reduce={reduce} className="sm:hidden" />
         {!reduce && step.s.kind === "form" && (
           <Button variant="ghost" onClick={() => { setPlaying(true); setReplayNonce((n) => n + 1); }} aria-label="Replay this step" className="hidden h-11 shrink-0 px-4 lg:inline-flex">
             <RotateCcw className="h-4 w-4" /> Replay
           </Button>
         )}
-        <p className="flex-1 text-center text-[0.74rem] font-medium text-paper/55">
+        <p className="order-first w-full text-center text-[0.74rem] font-medium text-paper/55 sm:order-none sm:w-auto sm:flex-1 short:order-none short:w-auto short:flex-1">
           {chapter.label} · {step.chapter + 1} of {definition.chapters.length}
           {closingIn !== null && (
-            <span data-walkthrough-closing="" className="block font-semibold text-paper/75 sm:inline">
-              <span aria-hidden className="hidden sm:inline"> · </span>
+            <span data-walkthrough-closing="" className="font-semibold text-paper/75">
+              <span aria-hidden> · </span>
               {playing ? `Closes in ${closingIn}s` : "Paused"}
             </span>
           )}
         </p>
-        <Button onClick={() => (atLast ? (onFinish(), finish({ completed: true })) : go(index + 1))} className="h-11 shrink-0 px-5">
+        <Button onClick={() => (atLast ? (onFinish(), finish({ completed: true })) : go(index + 1))} className="ml-auto h-11 shrink-0 px-5 sm:ml-0 short:ml-0">
           {atLast ? "Done" : "Next"}
           {atLast ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
         </Button>
@@ -344,12 +353,12 @@ function SceneCaption({ scene, caption }: { scene: Scene; caption: string }) {
         {...rise(0.05, 8)}
         className={cn(
           "text-balance font-display font-bold leading-tight tracking-tightest text-paper",
-          compact ? "text-[1.15rem] sm:text-[1.4rem]" : "text-[1.5rem] sm:text-[2.1rem]",
+          compact ? "text-[1.15rem] sm:text-[1.4rem] short:text-[1.05rem]" : "text-[1.5rem] sm:text-[2.1rem] short:text-[1.3rem]",
         )}
       >
         <WordReveal text={scene.title} delay={0.1} />
       </motion.h2>
-      <motion.p {...rise(0.22, 6)} className={cn("mx-auto max-w-2xl text-pretty leading-relaxed text-paper/70", compact ? "mt-1 text-[0.82rem] sm:text-[0.88rem]" : "mt-2 text-[0.9rem] sm:text-[0.98rem]")}>
+      <motion.p {...rise(0.22, 6)} className={cn("mx-auto max-w-2xl text-pretty leading-relaxed text-paper/70", compact ? "mt-1 text-[0.82rem] sm:text-[0.88rem] short:text-[0.78rem]" : "mt-2 text-[0.9rem] sm:text-[0.98rem] short:text-[0.82rem]")}>
         {scene.text}
       </motion.p>
       {compact && scene.tags && (
@@ -368,9 +377,14 @@ function SceneCaption({ scene, caption }: { scene: Scene; caption: string }) {
   );
 }
 
+/**
+ * One dot per chapter. On a phone the dots share the width the header
+ * leaves (eight still get 24px each at 320px) and stand 44px tall; from
+ * 640px they keep their own sizes, centred.
+ */
 function ChapterBar({ chapters, current, onPick }: { chapters: Definition["chapters"]; current: number; onPick: (i: number) => void }) {
   return (
-    <nav aria-label="Chapters" className="mx-auto flex shrink-0 items-center">
+    <nav aria-label="Chapters" className="flex min-w-0 flex-1 items-center sm:mx-auto sm:flex-none sm:shrink-0">
       {chapters.map((c, i) => (
         <button
           key={c.id}
@@ -378,16 +392,16 @@ function ChapterBar({ chapters, current, onPick }: { chapters: Definition["chapt
           onClick={() => onPick(i)}
           aria-label={`Chapter ${i + 1} of ${chapters.length}: ${c.label}`}
           aria-current={i === current ? "step" : undefined}
-          className="flex h-8 min-w-6 items-center justify-center px-[3px] focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-accent/45"
+          className="flex h-11 min-w-6 max-w-12 flex-1 items-center justify-center px-[3px] focus-visible:outline-none sm:h-8 sm:max-w-none sm:flex-none short:h-11 [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-accent/45"
         >
-          <span className={cn("block h-1.5 overflow-hidden rounded-full transition-[width] duration-500 ease-out", i === current ? "w-7 bg-accent sm:w-10" : i < current ? "w-3 bg-accent/60 sm:w-5" : "w-3 bg-paper/15 sm:w-5")} />
+          <span className={cn("block h-1.5 overflow-hidden rounded-full transition-[width] duration-500 ease-out", i === current ? "w-full bg-accent sm:w-10" : i < current ? "w-3 bg-accent/60 sm:w-5" : "w-3 bg-paper/15 sm:w-5")} />
         </button>
       ))}
     </nav>
   );
 }
 
-function SpeedControl({ speed, onChange, reduce }: { speed: number; onChange: (n: number) => void; reduce: boolean }) {
+function SpeedControl({ speed, onChange, reduce, className }: { speed: number; onChange: (n: number) => void; reduce: boolean; className?: string }) {
   if (reduce) return null;
   // 0.5× (the default), 1×, 1.5×, 2×, then round again.
   const next = nextSpeed(speed);
@@ -396,7 +410,7 @@ function SpeedControl({ speed, onChange, reduce }: { speed: number; onChange: (n
       type="button"
       onClick={() => onChange(next)}
       aria-label={`Playback speed ${speed}×. Change.`}
-      className="lg-clear inline-flex h-9 items-center gap-1 rounded-full px-3 text-[0.74rem] font-semibold text-paper/70 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+      className={cn("lg-clear inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[0.74rem] font-semibold text-paper/70 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 sm:h-9 short:h-11", className)}
     >
       <Clock3 className="h-3.5 w-3.5" aria-hidden />
       {speed}×
@@ -408,10 +422,10 @@ function Finale({ scene, cta, onFinish }: { scene: FinaleScene; cta: string; onF
   return (
     <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center text-center">
       <Confetti fire />
-      <motion.span {...rise(0.1, 10)} className="grid h-16 w-16 place-items-center rounded-full bg-accent text-accent-fg shadow-accent">
-        <GraduationCap className="h-8 w-8" aria-hidden />
+      <motion.span {...rise(0.1, 10)} className="grid h-16 w-16 place-items-center rounded-full bg-accent text-accent-fg shadow-accent short:h-11 short:w-11">
+        <GraduationCap className="h-8 w-8 short:h-6 short:w-6" aria-hidden />
       </motion.span>
-      <h2 className="mt-5 font-display text-[1.8rem] font-bold leading-tight tracking-tightest text-paper sm:text-[2.4rem]">
+      <h2 className="mt-5 text-balance font-display text-[1.8rem] font-bold leading-tight tracking-tightest text-paper sm:text-[2.4rem] short:mt-3 short:text-[1.5rem]">
         <WordReveal text={scene.title} delay={0.2} />
       </h2>
       <motion.p {...rise(0.5, 8)} className="mt-2 text-[0.95rem] text-paper/70">{scene.text}</motion.p>

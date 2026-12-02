@@ -46,7 +46,7 @@ export function walkthroughStatus(record: WalkthroughRecord | undefined, version
   return record.status;
 }
 
-/** Statuses that keep a dot on the HTF button: something not yet watched. */
+/** Statuses that keep a dot on the How to fill button: something not yet watched. */
 export function isUnwatched(status: WalkthroughStatus): boolean {
   return status !== "completed";
 }

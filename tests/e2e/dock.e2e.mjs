@@ -336,7 +336,7 @@ async function scenarios(browser, { student, waiting, owner }) {
     // It's the real form: its tabs, its save, its own walkthrough.
     for (const tab of [/^Study/, /^Life/, /^Goals/, /^Habits/]) check(await capture(page).getByRole("tab", { name: tab }).count(), `Daily Capture has no ${tab} tab`);
     check(await capture(page).getByRole("button", { name: "Save All Changes", exact: true }).count(), "no Save All Changes");
-    check(await capture(page).getByRole("button", { name: /^HTF: how to fill this form/ }).count(), "no HTF in Daily Capture");
+    check(await capture(page).getByRole("button", { name: /^How to fill this form/ }).count(), "no How to fill button in Daily Capture");
     await capture(page).getByRole("button", { name: "Close", exact: true }).first().click();
     await capture(page).waitFor({ state: "detached" });
     check((await focusedTestId(page)) === "quick-actions-plus", "closing Daily Capture didn't return focus to the Plus");
