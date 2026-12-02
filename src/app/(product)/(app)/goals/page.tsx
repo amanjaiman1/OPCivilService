@@ -111,6 +111,7 @@ export default function GoalsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formGoal, setFormGoal] = useState<Goal>(emptyGoal);
   const [isNew, setIsNew] = useState(true);
+  const [intent, setIntent] = useState<string | undefined>(undefined);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [view, setView] = useState<GoalView>("active");
   const [category, setCategory] = useState<"all" | GoalCategory>("all");
@@ -128,7 +129,11 @@ export default function GoalsPage() {
       const g = goals.find((x) => x.id === id);
       if (g && g.status !== "Active") setView("all");
     }
-    if (params.get("new") === "1") openAdd();
+    if (params.get("new") === "1") {
+      // `&intent=` carries a sentence over from the habit form ("Study 40 hours this week").
+      setIntent(params.get("intent")?.slice(0, 200) || undefined);
+      openAdd();
+    }
     if (id || params.get("new")) window.history.replaceState({}, "", "/goals");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
@@ -475,7 +480,17 @@ export default function GoalsPage() {
         />
       )}
 
-      <GoalForm open={formOpen} initial={formGoal} isNew={isNew} onClose={() => setFormOpen(false)} data={data} />
+      <GoalForm
+        open={formOpen}
+        initial={formGoal}
+        isNew={isNew}
+        intent={isNew ? intent : undefined}
+        onClose={() => {
+          setFormOpen(false);
+          setIntent(undefined);
+        }}
+        data={data}
+      />
     </div>
   );
 }

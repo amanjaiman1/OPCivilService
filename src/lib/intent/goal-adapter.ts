@@ -1,6 +1,6 @@
 import type { Goal, GoalCategory, GoalHorizon, GoalMilestone, GoalPriority, ISODate } from "../types";
-import { goalWindow, validateGoal } from "../goals";
-import { formatDate, uid } from "../utils";
+import { NO_RECORD, goalWindow, validateGoal, type GoalProgress } from "../goals";
+import { formatDate, round, uid } from "../utils";
 import { goalCapability, goalTypeOf, goalUpdatesText, type GoalCapability, type GoalTypeId } from "./capabilities";
 import { PERIOD_LABEL } from "./text";
 import type { IntentResult, PeriodChoice } from "./types";
@@ -341,4 +341,29 @@ export function changesMeasurement(before: Goal, plan: GoalPlan): boolean {
   if (was !== plan.type) return true;
   if (goalCapability(plan.type).needsSubject && (before.linkedSubjectId ?? "") !== plan.subjectId) return true;
   return false;
+}
+
+/**
+ * "24 of 40 hours so far this week (60%)": a goal as it reads today, in the
+ * words the goal form, the walkthrough and the cards share. Null for a goal
+ * with no number, which has nothing to report but done or not.
+ */
+export function progressSentence(p: GoalProgress, plan: Pick<GoalPlan, "type" | "period" | "steps">, unit: string): string | null {
+  const cap = goalCapability(plan.type);
+  if (cap.tracking === "done") return null;
+  if (cap.tracking === "steps") {
+    const n = plan.steps.filter((s) => s.title.trim()).length;
+    const done = plan.steps.filter((s) => s.title.trim() && s.doneOn).length;
+    return n ? `${done} of ${n} ${n === 1 ? "step" : "steps"} completed.` : "Add the steps to complete.";
+  }
+  if (cap.tracking === "self") {
+    if (!p.target) return "Set a target to see your progress.";
+    return `Starts at ${round(p.current ?? 0, 1)} of ${round(p.target, 1)}${unit ? ` ${unit}` : ""}.`;
+  }
+  if (cap.usesPeriod && !plan.period) return "Choose a time period to see your progress.";
+  if (p.problem) return p.problem === NO_RECORD ? "Nothing recorded yet. It updates as you record." : p.problem;
+  const when = cap.usesPeriod ? ` so far ${p.window.label}` : "";
+  const now = round(p.current ?? 0, 1);
+  if (cap.percent) return `${now}%${when}${p.target != null ? `, aiming for ${p.target}%` : ""}.`;
+  return `${now}${p.target != null ? ` of ${round(p.target, 1)}` : ""}${unit ? ` ${unit}` : ""}${when}${p.pct != null ? ` (${p.pct}%)` : ""}.`;
 }

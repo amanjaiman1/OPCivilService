@@ -23,7 +23,6 @@ import {
   contributionSeries,
   goalCategory,
   goalPriority,
-  healthLabel,
   milestoneCounts,
   paceNote,
   type GoalData,
@@ -45,7 +44,9 @@ import { FileLinker } from "@/components/attachments/file-linker";
 import { FileTile } from "@/components/attachments/file-tile";
 import { FilePreview } from "@/components/attachments/file-preview";
 import { cn, formatDate, formatDayShort, formatHours, round, uid } from "@/lib/utils";
-import { HEALTH_TONE, PriorityLabel } from "./goal-card";
+import { HEALTH_TONE, PriorityLabel, goalStatusLabel } from "./goal-card";
+import { goalCapability, goalTypeOf } from "@/lib/intent/capabilities";
+import { explainGoal } from "@/lib/intent/goal-adapter";
 import { useToday } from "@/lib/hooks";
 
 const STATUSES: GoalStatus[] = ["Active", "Completed", "Paused", "Missed"];
@@ -151,6 +152,8 @@ export function GoalDetail({
 function Overview({ p }: { p: GoalProgress }) {
   const g = p.goal;
   const setGoalStatus = useChronicle((s) => s.setGoalStatus);
+  const subjectName = useChronicle((s) => s.subjects.find((x) => x.id === g.linkedSubjectId)?.name);
+  const explanation = explainGoal(g, subjectName);
   const unit = g.unit || p.metric.unit;
   return (
     <div className="space-y-6">
@@ -173,7 +176,7 @@ function Overview({ p }: { p: GoalProgress }) {
           sublabel="of target"
         />
         <div className="min-w-0 flex-1 space-y-1.5 text-sm">
-          <Row label={p.tracked ? "Measured" : "Done so far"}>
+          <Row label={p.tracked ? "Your progress" : "Done so far"}>
             {p.current ?? "—"} {unit}
           </Row>
           <Row label="Target">{p.target != null ? `${p.target} ${unit}` : "None"}</Row>
@@ -190,7 +193,7 @@ function Overview({ p }: { p: GoalProgress }) {
           )}
           <p className="flex items-center justify-between gap-3 border-t border-line pt-1.5">
             <span className="text-paper/60">Standing</span>
-            <Badge tone={HEALTH_TONE[p.health]}>{healthLabel(p.health)}</Badge>
+            <Badge tone={HEALTH_TONE[p.health]}>{goalStatusLabel(p)}</Badge>
           </p>
         </div>
       </div>
@@ -232,21 +235,23 @@ function Overview({ p }: { p: GoalProgress }) {
 
       <RoadmapRefs goal={g} />
 
-      <Section title="Fed by">
+      <Section title="Where progress comes from">
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper/[0.02] p-3.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
             <Link2 className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-paper">{p.metric.label}</p>
-            <p className="text-[0.72rem] text-paper/55">{p.metric.hint}</p>
+            <p className="text-sm font-medium text-paper">{explanation.heading}</p>
+            <p className="text-[0.72rem] leading-relaxed text-paper/60">{explanation.text}</p>
+            <p className="mt-1 text-[0.7rem] leading-relaxed text-paper/50">{goalCapability(goalTypeOf(g)).counts}</p>
+            {explanation.limitation && <p className="mt-1 text-[0.7rem] leading-relaxed text-paper/50">{explanation.limitation}</p>}
           </div>
-          {p.tracked && p.metric.href !== "/goals" && (
+          {explanation.action && (
             <Link
-              href={p.metric.href}
+              href={explanation.action.href}
               className="inline-flex shrink-0 items-center gap-1 text-[0.75rem] font-semibold text-accent transition-opacity hover:opacity-80"
             >
-              {p.metric.source}
+              {explanation.action.label}
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -345,7 +350,7 @@ function MilestoneList({ goal }: { goal: Goal }) {
 
   return (
     <Section
-      title={total ? `Milestones · ${done} of ${total} done` : "Milestones"}
+      title={total ? `Steps to complete · ${done} of ${total} done` : "Steps to complete"}
       hint={total ? undefined : "Break the goal into steps you can tick off."}
     >
       {total > 0 && (
@@ -381,7 +386,7 @@ function MilestoneList({ goal }: { goal: Goal }) {
                 <button
                   type="button"
                   onClick={() => remove(m.id)}
-                  aria-label={`Remove milestone “${m.title}”`}
+                  aria-label={`Remove step “${m.title}”`}
                   className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-paper/35 hover:bg-paper/[0.06] hover:text-paper sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -401,8 +406,8 @@ function MilestoneList({ goal }: { goal: Goal }) {
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Add a milestone…"
-          aria-label="New milestone"
+          placeholder="Add a step…"
+          aria-label="New step"
           maxLength={120}
           className="flex-1"
         />
@@ -411,10 +416,10 @@ function MilestoneList({ goal }: { goal: Goal }) {
             type="date"
             value={due}
             onChange={(e) => setDue(e.target.value)}
-            aria-label="New milestone due date (optional)"
+            aria-label="New step due date (optional)"
             className="w-full sm:w-40"
           />
-          <Button type="submit" variant="ghost" disabled={!title.trim()} aria-label="Add milestone">
+          <Button type="submit" variant="ghost" disabled={!title.trim()} aria-label="Add step">
             <Plus className="h-4 w-4" />
           </Button>
         </div>
@@ -445,7 +450,7 @@ function ProgressTab({ p, data }: { p: GoalProgress; data: GoalData }) {
               ? `What each day added, read from ${p.metric.source}. Nothing to type in.`
               : p.metric.kind === "sum"
                 ? "The chart appears once the window is a few days old."
-                : `This measure is a reading of right now (${p.metric.label.toLowerCase()}), so it has no day-by-day history.`
+                : `This goal reads where things stand right now (${p.metric.label.toLowerCase()}), so it has no day-by-day history.`
           }
         >
           {series.length >= 3 && (
@@ -463,7 +468,7 @@ function ProgressTab({ p, data }: { p: GoalProgress; data: GoalData }) {
       )}
 
       {p.metric.id === "milestones" && (
-        <Section title="Milestones completed" hint={doneSteps.length ? undefined : "Nothing ticked off yet."}>
+        <Section title="Steps completed" hint={doneSteps.length ? undefined : "Nothing ticked off yet."}>
           {doneSteps.length > 0 && (
             <ol className="space-y-1.5">
               {doneSteps.map((m) => (
@@ -479,12 +484,12 @@ function ProgressTab({ p, data }: { p: GoalProgress; data: GoalData }) {
 
       {(log.length > 0 || !p.tracked) && (
         <Section
-          title="Readings"
+          title="Progress updates"
           hint={
             log.length === 0
               ? "Each update is kept here with its date, so you can see how it moved."
               : p.tracked
-                ? "Kept from when this goal was tracked by hand."
+                ? "Kept from when you updated this goal yourself."
                 : undefined
           }
         >
@@ -553,7 +558,7 @@ function LogProgress({ goal, unit, target }: { goal: Goal; unit: string; target:
   const ok = Number.isFinite(n) && n >= 0;
 
   return (
-    <Section title="Update progress" hint="Enter the new total. One reading is kept per day; a second update the same day replaces it.">
+    <Section title="Update progress" hint="Enter your new total, not the amount added. One update is kept per day; a second one the same day replaces it.">
       <form
         className="space-y-2"
         onSubmit={(e) => {
@@ -585,7 +590,7 @@ function LogProgress({ goal, unit, target }: { goal: Goal; unit: string; target:
         {!ok && <p className="text-[0.72rem] text-danger">Enter a number of zero or more.</p>}
         <div className="flex items-center gap-3">
           <Button type="submit" size="sm" disabled={!ok}>
-            Save reading
+            Save progress
           </Button>
           {saved && (
             <span className="inline-flex items-center gap-1 text-[0.75rem] text-positive" role="status">
@@ -627,8 +632,8 @@ function LinksTab({ goal }: { goal: Goal }) {
   return (
     <div className="space-y-6">
       <Section
-        title="Journal days"
-        hint="Days that served this goal. You can also tick the goal while writing a journal entry."
+        title="Days you worked on this"
+        hint="Journal days linked to this goal. You can also tick the goal while writing a journal entry."
       >
         {dates.length > 0 ? (
           <ul className="space-y-1.5">

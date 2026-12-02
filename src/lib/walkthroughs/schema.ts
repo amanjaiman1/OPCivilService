@@ -102,13 +102,11 @@ const SUBJECTS: FieldOption[] = [
   { value: "demo-geography", label: "Geography" },
 ];
 
-const GOAL_METRICS: FieldOption[] = [
-  { value: "studyHours", label: "Hours studied — from Daily Journal" },
-  { value: "manual", label: "Track it myself" },
-  { value: "topicsCompleted", label: "Topics completed — from Daily Journal" },
-  { value: "revisionPasses", label: "Revision passes — from Revision Tracker" },
-  { value: "subjectMastery", label: "Subject mastery — from Syllabus Tracker" },
-  { value: "milestones", label: "Milestones ticked off" },
+const GOAL_PERIODS: FieldOption[] = [
+  { value: "thisWeek", label: "This week" },
+  { value: "thisMonth", label: "This month" },
+  { value: "everyWeek", label: "Every week" },
+  { value: "byDate", label: "By a date" },
 ];
 
 /* ── the replicas ─────────────────────────────────────────────── */
@@ -251,40 +249,32 @@ const JOURNAL: ReplicaSchema = {
 };
 
 const GOALS: ReplicaSchema = {
-  title: "New goal",
-  subtitle: "Name it, say what feeds it, and when it's due.",
-  save: { demo: "goals.save", label: "Add goal" },
+  title: "Create a goal",
+  subtitle: "Say what you want to achieve. DoOrDie handles the tracking.",
+  save: { demo: "goals.save", label: "Create goal" },
   body: [
     {
-      id: "the-goal",
-      heading: "The goal",
+      id: "intent",
+      heading: "What do you want to achieve?",
       variant: "section",
       fields: [
-        { demo: "goal.name", kind: "text", label: "Name", placeholder: "e.g. 45 hours of study this week", required: true },
-        { demo: "goal.priority", kind: "segmented", label: "Priority", options: [{ value: "High", label: "High" }, { value: "Medium", label: "Medium" }, { value: "Low", label: "Low" }] },
+        { demo: "goal.intent", kind: "text", placeholder: "e.g. Study 40 hours this week", required: true },
+        { demo: "goal.understood", kind: "chips", label: "Understood" },
+        { demo: "goal.templates", kind: "chips", label: "Suggested goals" },
       ],
     },
     {
-      id: "measured",
-      heading: "How it's measured",
-      variant: "section",
-      fields: [
-        { demo: "goal.metric", kind: "select", label: "What feeds it", options: GOAL_METRICS },
-        { demo: "goal.target", kind: "number", label: "Target", unit: "hrs", width: "half" },
-        { demo: "goal.unit", kind: "text", label: "Unit", placeholder: "hrs", width: "half" },
-      ],
-    },
-    {
-      id: "when",
-      heading: "When",
+      id: "suggested",
+      heading: "Suggested goal",
       variant: "section",
       columns: true,
       fields: [
-        { demo: "goal.horizon", kind: "select", label: "Horizon", options: [{ value: "Weekly", label: "Weekly" }, { value: "Monthly", label: "Monthly" }, { value: "Long-term", label: "Long-term" }] },
-        { demo: "goal.deadline", kind: "date", label: "Target date", hint: "Optional." },
+        { demo: "goal.target", kind: "number", label: "Number of hours", unit: "hours", width: "half" },
+        { demo: "goal.period", kind: "select", label: "Time period", options: GOAL_PERIODS, width: "half" },
       ],
     },
-    { id: "reading", heading: "Reading right now", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", label: "Reading", format: "text" }] },
+    { id: "tracking", heading: "Updates automatically", variant: "well", fields: [{ demo: "goal.tracking", kind: "readout", format: "text" }] },
+    { id: "reading", heading: "Your current progress", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", format: "text" }] },
   ],
 };
 

@@ -2,8 +2,10 @@ import type { Chapter, DemoPrefs, DemoValues } from "./types";
 import type { WalkthroughId } from "./types";
 import type { DemoWorld } from "./fixtures";
 import {
+  GOAL_INTENT,
   goalReading,
   goalsOutcomes,
+  intentGoal,
   habitsOutcomes,
   hoursGoalShift,
   lifeOutcomes,
@@ -19,6 +21,8 @@ import { formatSpan, weekStartOf } from "../roadmap";
 import { addDays } from "../roadmap";
 import { formatClock } from "../sleep";
 import { formatDate } from "../utils";
+import { goalCapability } from "../intent/capabilities";
+import { goalTemplates } from "../intent/templates";
 
 /* ════════════════════════════════════════════════════════════════
    INTERACTIVE WALKTHROUGHS — the scripts
@@ -246,7 +250,7 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
           recap: [
             "One entry holds study, life, goals and habits.",
             "Finished topics feed Subject Progress and Revision.",
-            `Hours move your goals — Study 30 hours went from ${hours.before}% to ${hours.after}%.`,
+            `Hours move your goals: Study 40 hours a week went from ${hours.before}% to ${hours.after}%.`,
           ],
         },
       ],
@@ -333,16 +337,19 @@ function journal(w: DemoWorld): Definition {
 /* ── Goals ────────────────────────────────────────────────────── */
 
 function goals(w: DemoWorld): Definition {
+  const { result } = intentGoal(w);
+  const understood = result.understood.map((u) => `${u.label} ✓`);
+  const templates = goalTemplates().slice(0, 6).map((t) => t.label);
+  const tracking = goalCapability("studyHours").updates;
   return {
     initial: {
-      "goal.name": "",
-      "goal.priority": "Medium",
-      "goal.metric": "studyHours",
-      "goal.target": "10",
-      "goal.unit": "hrs",
-      "goal.horizon": "Weekly",
-      "goal.deadline": "",
-      "goal.preview": "Set a target to see the reading.",
+      "goal.intent": "",
+      "goal.understood": [],
+      "goal.templates": templates,
+      "goal.target": "",
+      "goal.period": "thisWeek",
+      "goal.tracking": "Choose what you want to achieve, and this says how it's tracked.",
+      "goal.preview": "",
     },
     chapters: [
       {
@@ -351,21 +358,34 @@ function goals(w: DemoWorld): Definition {
         scenes: [
           {
             kind: "form",
-            title: "Set a measured goal",
-            text: "Name it, choose what feeds it, and set a target. A goal fed by your journal measures itself from then on.",
+            title: "Say what you want to achieve",
+            text: "Type it the way you'd say it. DoOrDie works out what to count, how much and for how long. No metrics to choose.",
             tags: ["Required", "Automatic"],
             camera: "focus",
             actions: [
-              { do: "type", at: "goal.name", text: "Study 30 hours this week", say: "Name the goal." },
-              { do: "pick", at: "goal.metric", value: "studyHours", say: "Fed by your journal hours." },
-              { do: "type", at: "goal.target", text: "30", say: "The target." },
+              { do: "point", at: "goal.templates", say: "Start from a suggestion…" },
+              { do: "type", at: "goal.intent", text: GOAL_INTENT, say: "…or type it in your own words." },
+              { do: "set", patch: { "goal.understood": understood, "goal.target": "40", "goal.period": "thisWeek" } },
+              { do: "point", at: "goal.understood", say: "Study hours, 40 hours, this week." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "It updates automatically",
+            text: "Record study hours in Daily Journal and the goal moves on its own. Everything stays editable.",
+            tags: ["Automatic", "Your choice"],
+            actions: [
+              { do: "set", patch: { "goal.tracking": tracking } },
+              { do: "point", at: "goal.tracking", say: "One sentence says how progress moves." },
               { do: "set", patch: { "goal.preview": goalReading(w) } },
-              { do: "point", at: "goal.preview", say: "It reads itself from your records." },
+              { do: "point", at: "goal.preview", say: "Already counting this week's hours." },
               { do: "wait", ms: 500 },
             ],
             hold: 2,
           },
-          { kind: "form", title: "Add the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Add goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
+          { kind: "form", title: "Create the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Create goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
         ],
       },
       {
@@ -374,12 +394,17 @@ function goals(w: DemoWorld): Definition {
         scenes: [
           {
             kind: "ecosystem",
-            title: "A goal that keeps its own score",
-            text: "A measured goal fills in from the module it names. Creating a goal never creates a habit.",
-            source: { title: "Study 30 hours this week", icon: "Target", lines: ["Measured by hours studied", "Target 30 hrs by Sunday"] },
+            title: "One record, every goal it serves",
+            text: "Hours you record once in Daily Journal move this goal and any study habit. Nothing is copied, and creating a goal never creates a habit.",
+            source: { title: GOAL_INTENT, icon: "Target", lines: ["Updates from Daily Journal", "40 hours by Sunday"] },
             links: goalsOutcomes(w),
           },
-          { kind: "finale", title: "That's goals", text: "Create your own, and the journal keeps score.", recap: ["Pick what feeds the goal.", "Measured goals move on their own.", "Record readings in Daily Capture."] },
+          {
+            kind: "finale",
+            title: "That's goals",
+            text: "Say what you want to achieve; DoOrDie handles the tracking.",
+            recap: ["Type your goal or tap a suggestion.", "Recorded hours move it on their own.", "Change anything under More options."],
+          },
         ],
       },
     ],

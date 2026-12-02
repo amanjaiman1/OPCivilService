@@ -1,13 +1,15 @@
 import type { Connection } from "./types";
 import type { DemoWorld } from "./fixtures";
-import { computeGoalProgress, type GoalData } from "../goals";
+import { computeGoalProgress, emptyGoal, type GoalData } from "../goals";
+import { recognizeIntent } from "../intent/recognize";
+import { blankPlan, goalFromPlan, planFromIntent, progressSentence } from "../intent/goal-adapter";
 import { creditFinishedTopics, journalRevisionChanges, queueFinishedTopics } from "../journal-effects";
 import { mockMarks, normalizeMockSections } from "../mock-analytics";
 import { applyRevision } from "../revision";
 import { applyWeeklyTargets, weeklyTargets } from "../roadmap";
 import { creditTopics } from "../topic-credit";
 import { subjectMastery } from "../selectors";
-import { formatDate, fromISODate, round } from "../utils";
+import { fromISODate, round } from "../utils";
 import type { JournalEntry, MockType, Subject } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
@@ -63,7 +65,7 @@ function exampleDay(w: DemoWorld): JournalEntry {
 }
 
 /**
- * The 30-hour weekly goal before and after the example day's hours, both by
+ * The 40-hour weekly goal before and after the example day's hours, both by
  * computeGoalProgress, so the connected-ecosystem reveal and Daily Capture's
  * closing recap can only quote the same figures.
  */
@@ -99,7 +101,7 @@ export function studyOutcomes(w: DemoWorld, { revisionPass = true }: { revisionP
   const frAfter = passed.revisions.find((r) => r.id === "rev_topic_demo-t-fr");
 
   // Habits: the study habit counts the day's hours; the revision habit counts the pass.
-  // Goals: hours this week move toward the 30-hour goal.
+  // Goals: hours this week move toward the 40-hour goal.
   const goal = hoursGoalShift(w);
 
   return [
@@ -144,24 +146,36 @@ export function studyOutcomes(w: DemoWorld, { revisionPass = true }: { revisionP
       module: "Short Term Goals",
       icon: "Target",
       kind: "derived",
-      before: `Study 30 hours · ${goal.before}%`,
-      after: `Study 30 hours · ${goal.after}%`,
+      before: `Study 40 hours a week · ${goal.before}%`,
+      after: `Study 40 hours a week · ${goal.after}%`,
       detail: "A goal measured by study hours recounts itself from the journal. Nothing is copied.",
     },
   ];
 }
 
+/** The sentence the walkthrough types into the goal form. */
+export const GOAL_INTENT = "Study 40 hours this week";
+
 /**
- * The goal form's "Reading right now" line for the 30-hour weekly goal, in the
- * form's own words (components/goals/goal-form.tsx), measured on the example
- * world by computeGoalProgress — the reading the real form would show.
+ * The goal the real form would save for `GOAL_INTENT` on the example
+ * world: read by the INTENT Engine, turned into a goal by the same adapter
+ * the form uses (lib/intent/goal-adapter.ts).
+ */
+export function intentGoal(w: DemoWorld) {
+  const r = recognizeIntent(GOAL_INTENT, { entity: "goal", today: w.today, subjects: w.subjects.map((s) => ({ id: s.id, name: s.name })) });
+  const plan = planFromIntent(r, blankPlan(), new Set(), w.today);
+  return { result: r, plan, goal: goalFromPlan(plan, emptyGoal({ id: "demo-g-new", createdOn: w.today }), w.today) };
+}
+
+/**
+ * The goal form's "Your current progress" line for that goal, in the form's
+ * own words (progressSentence), measured on the example world by
+ * computeGoalProgress: the line the real form would show.
  */
 export function goalReading(w: DemoWorld): string {
-  const goal = w.goals.find((g) => g.id === "demo-g-hours")!;
+  const { plan, goal } = intentGoal(w);
   const p = computeGoalProgress(goal, goalData(w), w.today);
-  const target = p.target != null ? ` of ${p.target} — ${p.pct}% of the way,` : "";
-  const pace = p.expectedPct != null ? ` Even pace for today would be ${p.expectedPct}%.` : "";
-  return `${p.current ?? 0} ${goal.unit || p.metric.unit}${target} measured over ${p.window.label} (${formatDate(p.window.start)} – ${formatDate(p.window.end)}).${pace}`;
+  return progressSentence(p, plan, "hours") ?? "";
 }
 
 /**
@@ -274,15 +288,14 @@ export function revisionOutcomes(w: DemoWorld): Connection[] {
 
 /** Saving a goal: how it measures itself, where it shows, how to update it. */
 export function goalsOutcomes(w: DemoWorld): Connection[] {
-  const hoursGoal = w.goals.find((g) => g.id === "demo-g-hours")!;
-  const p = computeGoalProgress(hoursGoal, goalData(w), w.today);
+  const p = computeGoalProgress(intentGoal(w).goal, goalData(w), w.today);
   return [
     {
       module: "Short Term Goals",
       icon: "Target",
       kind: "derived",
-      after: `${p.current ?? 0} of ${p.target} hrs · ${p.pct ?? 0}%`,
-      detail: "A measured goal fills in from your records; one you track by hand waits for your readings.",
+      after: `${p.current ?? 0} of ${p.target} hours · ${p.pct ?? 0}%`,
+      detail: "A goal that updates automatically reads your records; one you update yourself waits for your updates.",
     },
     {
       module: "Home",
@@ -295,8 +308,8 @@ export function goalsOutcomes(w: DemoWorld): Connection[] {
       module: "Daily Capture",
       icon: "PenSquare",
       kind: "manual",
-      after: "Record a reading or tick a milestone each day",
-      detail: "The Goals tab in Daily Capture is where you log a reading or tick a milestone for the day.",
+      after: "Update your progress or tick a step each day",
+      detail: "The Goals tab in Daily Capture is where you update a goal you track yourself, or tick off a step.",
     },
     {
       module: "Roadmap",

@@ -35,11 +35,13 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "How did today really go?", source: "src/components/journal/journal-editor.tsx" },
   ],
   goals: [
-    { label: "What feeds it", source: "src/components/goals/goal-form.tsx" },
-    { label: "Target", source: "src/components/goals/goal-form.tsx" },
-    { label: "Horizon", source: "src/components/goals/goal-form.tsx" },
-    { label: "Add goal", source: "src/components/goals/goal-form.tsx" },
-    { label: "Hours studied", source: "src/lib/goals.ts" },
+    { label: "What do you want to achieve?", source: "src/components/goals/goal-form.tsx" },
+    { label: "e.g. Study 40 hours this week", source: "src/components/goals/goal-form.tsx" },
+    { label: "Time period", source: "src/components/goals/goal-form.tsx" },
+    { label: "Updates automatically", source: "src/components/goals/goal-form.tsx" },
+    { label: "Your current progress", source: "src/components/goals/goal-form.tsx" },
+    { label: "Create goal", source: "src/components/goals/goal-form.tsx" },
+    { label: "Number of hours", source: "src/lib/intent/capabilities.ts" },
   ],
   habits: [
     { label: "Name the habit", source: "src/components/habits/habit-form.tsx" },
