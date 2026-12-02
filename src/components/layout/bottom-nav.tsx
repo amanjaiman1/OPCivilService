@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { motion } from "framer-motion";
@@ -10,21 +10,27 @@ import { useReducedMotion } from "@/components/tour/kit";
 import { hasOpenOverlay, subscribeOverlays } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { canAccessFeature } from "@/lib/features";
-import { useMatchMedia } from "@/lib/hooks";
+import { CLOSE_RING, INVITE, closesRing, todayButtonName, todayState, type TodayState } from "@/lib/dock-today";
+import { useMatchMedia, useToday } from "@/lib/hooks";
 import { isActivePath } from "@/lib/nav";
 import type { PlacedRadialAction } from "@/lib/radial-actions";
 import { badgeText, wheelBadges } from "@/lib/radial-wheel";
+import { useChronicle, useHasHydrated } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { AppLink } from "./app-link";
+import { DockTodayFace } from "./dock-today";
 import { RadialActionWheel, WheelScrim, type WheelCloseReason, type WheelOrigin } from "./radial-action-wheel";
 import { useRadialActions } from "./use-radial-actions";
 import wheelStyles from "./radial-action-wheel.module.css";
 import styles from "./bottom-nav.module.css";
 
 /**
- * The dock, on every screen size: Home, and a Plus that opens the radial
- * command wheel over it. The wheel's centre opens Daily Capture and its
- * bottom sector Help & feedback; Alt+N still opens Daily Capture directly.
+ * The dock, on every screen size: Home, and "Log today", the button that
+ * opens the radial command wheel over it. The wheel's centre opens Daily
+ * Capture and its bottom sector Help & feedback; Alt+N still opens Daily
+ * Capture directly. The button says what it's for and how today stands
+ * (dock-today.tsx); for an account without Daily Capture it's the plain
+ * Plus it used to be.
  *
  * The wheel closes when the Plus is pressed again, on Escape, on a tap
  * outside it, on Home, once an action is chosen, on another page, when a
@@ -44,6 +50,12 @@ export function QuickActionsDock() {
   const homeActive = isActivePath(pathname, "/dashboard");
   const hasWheel = actions.length > 0;
   const visible = home || hasWheel;
+  // "Log today" when the wheel's centre is Daily Capture; the plain Plus otherwise.
+  const capture = actions.some((a) => a.id === "capture");
+  const hydrated = useHasHydrated();
+  const today = useToday();
+  const logged = useChronicle((s) => s.journal.some((e) => e.date === today));
+  const state = todayState(hydrated, logged);
 
   const ids = useId();
   const plusId = `${ids}plus`;
@@ -56,6 +68,17 @@ export function QuickActionsDock() {
   const [used, setUsed] = useState(false);
   const [resting, setResting] = useState(true);
   const [origin, setOrigin] = useState<WheelOrigin>({ x: 0, y: 0 });
+  // The invitation: played on arriving at a page while today is empty, once.
+  const [inviteKey, setInviteKey] = useState(0);
+  const [inviting, setInviting] = useState(false);
+  const invitedOn = useRef<string | null>(null);
+  const inviteEnds = useRef<number | undefined>(undefined);
+  // The ring closing: only when today is logged while the page is open, and
+  // only where it can be seen, so it waits for Daily Capture to close.
+  const [celebrating, setCelebrating] = useState(false);
+  const [celebrationDue, setCelebrationDue] = useState(false);
+  const covered = useSyncExternalStore(subscribeOverlays, hasOpenOverlay, () => false);
+  const lastState = useRef<{ state: TodayState; since: number; account: string } | null>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -114,6 +137,48 @@ export function QuickActionsDock() {
     for (const a of actions) a.prepare?.();
   };
 
+  // Each page arrived at, while today's entry is missing, plays the
+  // invitation once from the start, after any dialog over it has gone; it
+  // ends by itself in about four seconds. A dialog opening stops it.
+  useEffect(() => {
+    if (!capture || state !== "waiting" || reduce || covered) {
+      setInviting(false);
+      return;
+    }
+    const visit = `${accountId}|${today}|${pathname}`;
+    if (invitedOn.current === visit) return;
+    invitedOn.current = visit;
+    setInviteKey((k) => k + 1);
+    setInviting(true);
+    window.clearTimeout(inviteEnds.current);
+    inviteEnds.current = window.setTimeout(() => setInviting(false), (INVITE.delay + INVITE.duration) * 1000 + 150);
+  }, [pathname, state, accountId, today, capture, reduce, covered]);
+  useEffect(() => () => window.clearTimeout(inviteEnds.current), []);
+  // Opening the wheel ends it; closing it again doesn't replay it.
+  useEffect(() => {
+    if (open) setInviting(false);
+  }, [open]);
+
+  // Today logged while the page is open (here or on another device) closes
+  // the ring. Loading the account, or switching to another, doesn't.
+  useEffect(() => {
+    const now = performance.now();
+    const prev = lastState.current;
+    if (prev && prev.state === state && prev.account === accountId) return;
+    lastState.current = { state, since: now, account: accountId };
+    setCelebrationDue(closesRing(prev, { state, at: now, account: accountId }));
+  }, [state, accountId]);
+  useEffect(() => {
+    if (!celebrationDue || covered) return;
+    setCelebrationDue(false);
+    setCelebrating(true);
+  }, [celebrationDue, covered]);
+  useEffect(() => {
+    if (!celebrating) return;
+    const done = window.setTimeout(() => setCelebrating(false), (CLOSE_RING.check.delay + CLOSE_RING.check.duration) * 1000 + 400);
+    return () => window.clearTimeout(done);
+  }, [celebrating]);
+
   // Another page, another account, a walkthrough, or nothing left to offer closes it.
   useEffect(() => close("route"), [pathname, close]);
   useEffect(() => close("account"), [accountId, close]);
@@ -151,7 +216,9 @@ export function QuickActionsDock() {
   const badges = wheelBadges(open, actions);
   const waiting = actions.filter((a) => a.unread > 0);
   // Closed, the Plus is the only place what's waiting can be seen, so its name says it too.
-  const plusLabel = ["Quick actions", ...waiting.map((a) => a.ariaLabel)].join(". ");
+  const plusLabel = capture
+    ? todayButtonName({ open, state, waiting: waiting.map((a) => a.ariaLabel) })
+    : ["Quick actions", ...waiting.map((a) => a.ariaLabel)].join(". ");
 
   return (
     <nav
@@ -168,7 +235,7 @@ export function QuickActionsDock() {
             open={open}
             actions={actions}
             origin={origin}
-            labelledBy={plusId}
+            label="Quick actions"
             reduce={reduce}
             phone={!desktop}
             onSelect={select}
@@ -177,7 +244,7 @@ export function QuickActionsDock() {
           />
         )}
       </div>
-      <div className={cn(styles.dock, (!home || !hasWheel) && styles.single)}>
+      <div className={cn(styles.dock, capture && styles.withToday, (!home || !hasWheel) && styles.single)}>
         {home && (
           <AppLink
             href="/dashboard"
@@ -204,26 +271,31 @@ export function QuickActionsDock() {
             onClick={() => (openRef.current ? close("toggle") : openWheel())}
             onPointerEnter={prepare}
             onFocus={prepare}
-            whileTap={reduce ? undefined : { scale: 0.9 }}
+            data-today={capture ? state : undefined}
+            whileTap={reduce ? undefined : { scale: capture ? 0.96 : 0.9 }}
             transition={{ type: "spring", stiffness: 700, damping: 32 }}
-            className={cn(styles.action, styles.plus)}
+            className={cn(styles.action, styles.plus, capture && styles.today)}
           >
-            <span className={styles.icon}>
-              {/* Turns an eighth of the way round into a ×, and back. */}
-              <motion.span
-                className={styles.turn}
-                initial={false}
-                animate={{ rotate: open ? 45 : 0 }}
-                transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 24 }}
-              >
-                <Plus aria-hidden strokeWidth={2.4} />
-              </motion.span>
-              {badges.plus > 0 && (
-                <span aria-hidden className={styles.badge}>
-                  {badgeText(badges.plus)}
-                </span>
-              )}
-            </span>
+            {capture ? (
+              <DockTodayFace state={state} open={open} inviting={inviting} inviteKey={inviteKey} celebrating={celebrating} badge={badges.plus} />
+            ) : (
+              <span className={styles.icon}>
+                {/* Turns an eighth of the way round into a ×, and back. */}
+                <motion.span
+                  className={styles.turn}
+                  initial={false}
+                  animate={{ rotate: open ? 45 : 0 }}
+                  transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 24 }}
+                >
+                  <Plus aria-hidden strokeWidth={2.4} />
+                </motion.span>
+                {badges.plus > 0 && (
+                  <span aria-hidden className={styles.badge}>
+                    {badgeText(badges.plus)}
+                  </span>
+                )}
+              </span>
+            )}
           </motion.button>
         )}
       </div>

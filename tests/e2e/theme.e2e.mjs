@@ -175,6 +175,15 @@ const styleOf = (locator, prop, pseudo = null) => locator.evaluate((el, [p, ps])
 const DOCK_TOKENS = ["--scrim", "--paper", "--line", "--accent", "--selection", "--quick-actions-height", "--quick-actions-bottom", "--dock-ink", "--wheel-d", "--wheel-gap", "--dock-w"];
 const dockStyles = (page) =>
   page.evaluate((tokens) => {
+    // Log today's invitation may still be playing: read every animation at
+    // its end, so two readings compare what's drawn, not when they were taken.
+    for (const a of document.querySelector("[data-quick-actions]").getAnimations({ subtree: true })) {
+      try {
+        a.finish();
+      } catch {
+        // An endless animation can't finish; the dock has none.
+      }
+    }
     const out = {};
     const walk = (el, path) => {
       for (const pseudo of [null, "::before", "::after"]) {

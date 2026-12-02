@@ -310,7 +310,7 @@ const run = async () => {
       for (const [w, h, tag] of [[390, 844, "mobile"], [1440, 900, "desktop"]]) {
         const { context, page } = await newPage(browser, { width: w, height: h });
         await intoApp(page, waiting);
-        await page.getByRole("button", { name: /^Quick actions\. Help & feedback: the team answered/ }).waitFor({ timeout: 20000 }).catch(() => {});
+        await page.getByRole("button", { name: /^Log today[^.]*\. Help & feedback: the team answered/ }).waitFor({ timeout: 20000 }).catch(() => {});
         await openWheel(page);
         await wheel(page).getByRole("menuitem", { name: /^Help & feedback/ }).click();
         await page.getByRole("dialog", { name: "Help & feedback" }).waitFor();

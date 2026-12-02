@@ -385,7 +385,7 @@ async function phaseTwo(page, student) {
   const rail = page.getByRole("navigation", { name: "Global actions" });
   check(desktopEntry && Math.abs(desktopEntry.x + desktopEntry.width / 2 - 720) <= 1, "desktop Capture is centered");
   check(!(await rail.getByRole("link", { name: "Home", exact: true }).count()), "Home is still in the desktop rail");
-  check(!(await rail.getByRole("button", { name: /Log entry|Quick actions/ }).count()), "Capture is still in the desktop rail");
+  check(!(await rail.getByRole("button", { name: /Log entry|Log today|Quick actions/ }).count()), "Capture is still in the desktop rail");
   check(!(await rail.getByRole("link", { name: "DoOrDie — Home" }).count()), "signed-in desktop rail still shows the brand shortcut");
   await openCapture();
   await workspace.waitFor();

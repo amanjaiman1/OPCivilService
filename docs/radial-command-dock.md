@@ -1,10 +1,60 @@
 # The dock and its radial command wheel
 
 The dock at the bottom of every screen is a black capsule with two controls:
-**Home**, and a **Plus** that opens the radial command wheel above it. The
-wheel is one circle: a central button that opens Daily Capture, and four
-sectors between the arms of an X. The bottom sector opens Help & feedback.
-The top, right and left sectors are reserved for later and are empty.
+**Home**, and **Log today**, the button that opens the radial command wheel
+above it. The wheel is one circle: a central button that opens Daily Capture,
+and four sectors between the arms of an X. The bottom sector opens Help &
+feedback. The top, right and left sectors are reserved for later and are
+empty.
+
+## Log today (2 December 2026)
+
+The dock's second button was a bare **+**. New students couldn't tell it was
+where they record their day. It is now **Log today**: the words, beside a
+small copy of the wheel it opens (the same raised centre, now with a pen, in
+a ring of four arcs cut by the same X).
+
+| Before | After |
+| --- | --- |
+| ![The dock with Home and a plus](dock/evidence/closed-desktop-lavender.png) | ![The dock with Home and Log today](dock/evidence/today-closed-desktop.png) |
+| | ![Log today on a phone](dock/evidence/today-closed-mobile.png) |
+
+It tells the student how today stands:
+
+- **Nothing logged today.** On arriving at a page, a comet of light sweeps
+  the ring twice, the pen writes its line, and a ripple goes out. Then it
+  stops, with a dot of light parked on the ring at twelve o'clock: today is
+  still open. It plays once per page: it starts 0.45 s after the page
+  appears and is over 4.05 s after it appeared, inside the five seconds WCAG
+  2.2.2 (Pause, Stop, Hide) allows for movement nobody asked for. It waits while a dialog covers
+  the dock, and opening the wheel ends it.
+- **Today logged** (a journal entry for today, as Home's "Today" card counts
+  it): the ring is lit and a check sits on it. When today's entry is saved
+  while a page is open, here or on another device, the ring closes once: after
+  the form has gone, each arc draws in turn, clockwise from twelve o'clock, and
+  the check settles (about 1.1 s). Loading the account never plays it. After
+  that nothing moves, on any page, until tomorrow.
+- **The wheel open:** the small centre shows a ×, and the words say **Close**.
+
+The wheel's central button now carries the same pen, so the wheel visibly
+rises out of the button that was pressed. Everything else about the wheel is
+unchanged. An account without Daily Capture keeps the plain Plus, since its
+wheel holds only Help.
+
+![The invitation on arriving at a page, frame by frame](dock/evidence/today-invite-desktop.png)
+![The ring closing after today's entry is saved](dock/evidence/today-closing-desktop.png)
+![The wheel open over Log today on a phone](dock/evidence/today-open-mobile.png)
+![Log today in Lavender, Light, Dark and Crimson Liquid Glass](dock/evidence/today-themes-desktop.png)
+
+The first two images are frames every 0.23 s and 0.1 s. The ring closing
+starts behind Daily Capture (0.00 s), which closes on saving; the first arc
+draws at 0.44 s.
+
+The rest of this document comes from when the wheel was built, and calls the
+dock's button "the Plus". It means Log today: the button, its keys, focus and
+the wheel's motion are the same as they were.
+
+## The wheel (1 December 2026)
 
 | Before | After |
 | --- | --- |
@@ -13,8 +63,8 @@ The top, right and left sectors are reserved for later and are empty.
 
 ## Using it
 
-- **Plus** opens the wheel. Pressed again, it closes it. While the wheel is
-  open the Plus shows a ×.
+- **Log today** opens the wheel. Pressed again, it closes it. While the
+  wheel is open it shows a × and says **Close**.
 - **The centre** ("Log entry") opens the Daily Capture form, the same one
   as before, at today's date. **Alt+N** still opens Daily Capture directly,
   from anywhere.
@@ -32,18 +82,22 @@ The top, right and left sectors are reserved for later and are empty.
 
 | | Phone (below 1024 px) | Computer (1024 px and up) |
 | --- | ---: | ---: |
-| Dock | 156 × 50 px | 180 × 58 px |
+| Dock | 192 × 50 px (156 × 50 with the plain Plus) | 216 × 58 px (180 × 58) |
+| Log today's small wheel | 40 px | 46 px |
 | Wheel | 250 px | 290 px |
 | Central button | 65 px (26% of the wheel) | 75 px |
 | Opening | about 400 ms | about 500 ms |
 
 - **The dock** is deep black (`#050505`) with a soft shadow, in every theme.
   On Dark, where the page is black too, a hairline rim keeps it apart. Home
-  is a filled house with a small dot under it on Home itself. The Plus turns
-  an eighth of a turn into a × while the wheel is open.
+  is a filled house with a small dot under it on Home itself. **Log today**
+  is the words beside a small wheel: a raised charcoal centre with a white
+  pen, in a ring of four white arcs whose gaps sit where the wheel's X does.
+  Its pill lights under the pointer and while the wheel is open. The plain
+  Plus (accounts without Daily Capture) turns an eighth of a turn into a ×.
 - **The wheel** is a black and charcoal disc with an extremely soft
   gradient, a fine metal rim lit from above, an engraved X between the
-  sectors, and a groove round a raised central button with a white Plus. The
+  sectors, and a groove round a raised central button with a white pen. The
   bottom sector carries the Help icon, its label and the unread count.
   Hovering the centre lifts it a little. Hovering Help lights its sector from
   where the icon sits and lifts the icon and label. The reserved sectors
@@ -63,7 +117,9 @@ against the originals.
 ## Motion
 
 Everything moves on transform and opacity, with Framer Motion springs driven
-outside React, so nothing re-renders while it moves.
+outside React, so nothing re-renders while it moves. Log today's own motion
+(the invitation and the ring closing, above) is CSS keyframes on transform,
+opacity and stroke offsets; React only sets the state it starts from.
 
 1. **Press (0–100 ms):** the Plus presses in and starts turning into a ×.
 2. **Emergence (100–250 ms):** the wheel rises out of the Plus at about the
@@ -80,7 +136,8 @@ icon and label go, the arms draw back, and the wheel falls into the Plus on an
 over-damped spring. Pressing again mid-way simply turns it round. There is
 only ever one wheel, kept mounted after its first opening and hidden once it
 has closed. With **reduced motion** it is a 140 ms fade with no size, turn or
-travel.
+travel, and Log today is drawn still in each state: the dot already parked,
+or the ring lit with its check.
 
 ![The opening, frame by frame, on a computer](dock/evidence/film-desktop-open.png)
 ![The closing on a computer](dock/evidence/film-desktop-close.png)
@@ -90,11 +147,13 @@ and picked by time after the press (`scripts/dock-shots.mjs`).
 
 ## Accessibility
 
-- The Plus is a menu button (`aria-haspopup="menu"`, `aria-expanded`,
-  `aria-controls`). Its name is "Quick actions", and when an answer is
-  waiting it adds, for example, "Help & feedback: the team answered a
-  message".
-- The wheel is a menu named by the Plus. "Log entry" (with
+- Log today is a menu button (`aria-haspopup="menu"`, `aria-expanded`,
+  `aria-controls`). Its name starts with the words on it (WCAG 2.5.3) and
+  says how today stands: "Log today, nothing logged yet" or "Log today,
+  already logged". When an answer is waiting it adds, for example, "Help &
+  feedback: the team answered a message". Open, it's "Close quick actions".
+  The plain Plus is "Quick actions".
+- The wheel is a menu named "Quick actions". "Log entry" (with
   `aria-keyshortcuts="Alt+N"`) and "Help & feedback" are its items. The
   reserved sectors are drawing only: no element, no focus, nothing for a
   screen reader.
@@ -117,7 +176,10 @@ and picked by time after the press (`scripts/dock-shots.mjs`).
 
 | Part | File |
 | --- | --- |
-| The dock: Home, the Plus, opening and closing, every rule for closing | `src/components/layout/bottom-nav.tsx` |
+| The dock: Home, Log today, opening and closing, every rule for closing, when the invitation plays and the ring closes | `src/components/layout/bottom-nav.tsx` |
+| Log today's face: the small wheel, the pen, the ring, the words | `src/components/layout/dock-today.tsx` |
+| Its look and its keyframes | `src/components/layout/dock-today.module.css` |
+| Its name, the ring's geometry, the timings, when the ring closes (pure) | `src/lib/dock-today.ts` |
 | The dock's look, and the wheel's sizes (`--wheel-d`, `--wheel-gap`) | `src/components/layout/bottom-nav.module.css` |
 | The wheel: its face (SVG), its sectors and centre (buttons), its motion and keys | `src/components/layout/radial-action-wheel.tsx` |
 | The wheel's look | `src/components/layout/radial-action-wheel.module.css` |
@@ -169,7 +231,9 @@ is drawn empty, like a reserved one.
 | Check | Result |
 | --- | --- |
 | `tests/radial-wheel.test.ts` | 12 tests: the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, bottom, three reserved), only available actions becoming controls, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
-| `npm run test:e2e:dock` | 15 browser scenarios against the local mock Supabase, signed in: the two-button dock; opening and closing; rapid presses; the reserved sectors; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the Plus to Help; eight screen sizes from 320 px to 1920 px and two phones on their side; sign-out in another tab |
+| `tests/dock-today.test.ts` | 7 tests: Log today's words and names, today's three states, the ring's four arcs with their gaps on the wheel's X, the comet's mask, the invitation ending inside five seconds, the ring closing only when today is logged while the page is open (not on loading, another account or a new day), and the wheel's centre carrying the pen |
+| `npm run test:e2e:dock` | 18 browser scenarios against the local mock Supabase, signed in: the two-button dock; opening and closing (Close, ×, and back); rapid presses; the reserved sectors; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
+| `npm run test:e2e:theme` | The dock and the wheel compute the same under Crimson Liquid Glass as under Lavender. Log today's animations are read at their end in both, so the comparison doesn't depend on when it's taken |
 | `npm run test:e2e` (and `--phase-02`) | Daily Capture opened from the wheel, with focus back on the Plus |
 | `npm run test:e2e:admin -- --help-only` | Help & feedback on the wheel for signed-in students only, a message reaching the Feedback Center, and the team's answer on the Plus, then on Help |
 
@@ -186,9 +250,20 @@ against the mock:
 - `capture-from-wheel-*` and `help-from-wheel-*`.
 - `film-*`: the opening and closing, frame by frame.
 - `before-*`: the dock before this change.
+- `today-*`: Log today. `today-closed-*` at rest with nothing logged,
+  `today-invite-desktop` and `today-closing-desktop` frame by frame,
+  `today-done-desktop`, `today-reduced-desktop`, `today-open-mobile` and
+  `today-themes-desktop`. These were taken with the browser tests' build
+  against the mock (`next start`), not by `scripts/dock-shots.mjs`.
 
 ## Known limitations
 
+- Log today counts today as logged when there's a journal entry for today, as
+  Home's "Today" card does. A day with only Life, Goals or Habits recorded
+  still shows the invitation.
+- The invitation plays on every page visited while today is empty: about
+  four seconds each time, then still. Nothing switches it off apart from
+  reduced motion and logging the day.
 - The reference images weren't available, as noted above.
 - Search (Ctrl+K) isn't on the overlay stack, so the wheel closes on the
   shortcut key rather than through `subscribeOverlays`. While the wheel is
