@@ -14,6 +14,7 @@
  *     npm run test:e2e:admin -- --no-build --trust-only   # the review form and the demo only
  *     npm run test:e2e:admin -- --no-build --help-only    # Help & feedback and crash reports only
  *     npm run test:e2e:admin -- --no-build --refresh-only # Refresh Data only
+ *     npm run test:e2e:admin -- --no-build --data-guardian-only # Data Guardian only
  *
  * Everything here is local and thrown away at the end. The build points at
  * the mock, so run `npm run build` again before using the app for real.
@@ -21,10 +22,11 @@
  */
 
 import { spawn, execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { chromium } from "playwright";
 import { PLATFORM_ROLES, permissionsFor } from "../../src/lib/platform/roles.ts";
 import { ADMIN_RESOURCES } from "../../src/lib/platform/admin-refresh.ts";
@@ -858,6 +860,7 @@ const ADMIN_PAGES = [
   ["Platform settings", "Platform settings"],
   ["Admin access", "Admin access"],
   ["Audit log", "Audit log"],
+  ["Data Guardian", "Data Guardian"],
 ];
 
 /** The page's own content doesn't spill sideways. */
@@ -1862,6 +1865,515 @@ async function webReleaseScenarios(browser, people) {
   });
 }
 
+/* ── Data Guardian ─────────────────────────────────────────────── */
+
+// Keys made for this run only and given to the app server: the manifest key
+// stands in for Data Guardian's signing key (a GitHub secret), the recovery
+// key for the owner's offline one. Every backup and plan below is synthetic.
+const DG_MANIFEST = generateKeyPairSync("ed25519");
+const DG_RECOVERY = generateKeyPairSync("ed25519");
+const DG_STRANGER = generateKeyPairSync("ed25519");
+const publicPem = (k) => k.publicKey.export({ type: "spki", format: "pem" }).toString();
+// As Data Guardian prints it: SHA-256 of the SPKI DER, first 32 hex digits.
+const fingerprint = (k) => `sha256:${createHash("sha256").update(k.publicKey.export({ type: "spki", format: "der" })).digest("hex").slice(0, 32)}`;
+Object.assign(env, {
+  DATA_GUARDIAN_MANIFEST_PUBLIC_KEY: publicPem(DG_MANIFEST),
+  DATA_GUARDIAN_RECOVERY_PUBLIC_KEY: publicPem(DG_RECOVERY),
+  // On for this local run, so a recovery runs end to end. Off (the default)
+  // in every deployment until the owner turns it on. Mass recovery stays off.
+  DATA_GUARDIAN_RECOVERY_ENABLED: "true",
+});
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+const signB64 = (key, text) => sign(null, Buffer.from(text), key.privateKey).toString("base64");
+const AGE_HEADER = Buffer.from(readFileSync(join(root, "tests", "fixtures", "age-pq-header.b64"), "utf8"), "base64");
+
+/** The three files of one synthetic backup, named and signed as Data Guardian does. */
+function dgPackage({ agoMs = 1000, label = "doordie", signer = DG_MANIFEST, accounts = 3 } = {}) {
+  const at = new Date(Date.now() - agoMs).toISOString();
+  const id = `${at.replace(/[-:.]/g, "")}-${randomUUID().slice(0, 6)}`;
+  const encrypted = Buffer.concat([AGE_HEADER, Buffer.from(`synthetic encrypted payload ${id}`)]);
+  const manifest = {
+    format: "doordie-dataguardian-manifest",
+    manifestVersion: 2,
+    backupId: id,
+    createdAt: at,
+    backupFile: { name: `dataguardian-${id}.json.gz.age`, bytes: encrypted.length, sha256: sha256(encrypted), md5: createHash("md5").update(encrypted).digest("hex") },
+    content: { formatVersion: 1, accountCount: accounts, accountsDigest: sha256(`accounts ${id}`), jsonBytes: 1000, jsonSha256: sha256(`json ${id}`), gzipBytes: 400, gzipSha256: sha256(`gzip ${id}`) },
+    encryption: { tool: "age", ageVersion: "v1.4.0", postQuantum: true, stanzaTypes: ["mlkem768x25519"], recipients: ["sha256:0123456789abcdef"] },
+    signing: { algorithm: "ed25519", publicKeyFingerprint: fingerprint(signer) },
+    source: { label, table: "public.chronicle_state" },
+    tool: { name: "doordie-dataguardian", version: "0.2.1", gitSha: null },
+  };
+  const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
+  const signature = `${signB64(signer, manifestText)}\n`;
+  const file = (suffix, mimeType, buffer) => ({ name: `dataguardian-${id}${suffix}`, mimeType, buffer });
+  return {
+    id,
+    manifest,
+    manifestText,
+    signature,
+    digest: `sha256:${sha256(manifestText)}`,
+    files: [
+      file(".json.gz.age", "application/octet-stream", encrypted),
+      file(".manifest.json", "application/json", Buffer.from(manifestText)),
+      file(".manifest.json.sig", "text/plain", Buffer.from(signature)),
+    ],
+  };
+}
+
+/** One account's recovery file, as `dg recover --plan` writes it (docs/DATA_GUARDIAN_ARCHITECTURE.md). */
+function dgRecoveryFile(pkg, accountId, snapshot, { operation = "replace", signer = DG_RECOVERY, tamper = false } = {}) {
+  const snapshotText = JSON.stringify(snapshot);
+  const now = Date.now();
+  const plan = {
+    format: "doordie-dataguardian-recovery-plan",
+    formatVersion: 1,
+    planId: randomUUID(),
+    operation,
+    accountId,
+    backupId: pkg.id,
+    manifestSha256: pkg.digest,
+    snapshotSha256: sha256(snapshotText),
+    snapshotVersion: 3,
+    schemaVersion: 19,
+    createdAt: new Date(now - 60_000).toISOString(),
+    expiresAt: new Date(now + 3600_000).toISOString(),
+  };
+  const planText = JSON.stringify(plan);
+  const head = JSON.stringify({
+    app: "the-upsc-chronicle",
+    schemaVersion: 19,
+    exportedAt: pkg.manifest.createdAt,
+    account: { id: accountId },
+    dataGuardian: { backupId: pkg.id, snapshotVersion: 3 },
+    dataGuardianPlan: planText,
+    dataGuardianPlanSignature: signB64(signer, planText),
+  });
+  const body = tamper ? snapshotText.replace("RECOVERED", "REPLACED!") : snapshotText;
+  const text = `${head.slice(0, -1)},"data":${body}}\n`;
+  return { plan, text, upload: { name: `${accountId}.json`, mimeType: "application/json", buffer: Buffer.from(text) } };
+}
+
+/** Journal entries as the app saves them, carrying a marker that must never reach a log. */
+const journalOf = (n, marker) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `dg-${marker}-${i}`,
+    date: new Date(Date.now() - (30 - i) * 86_400_000).toISOString().slice(0, 10),
+    blocks: [{ subjectId: "polity", hours: 3, topics: ["Federalism"] }],
+    totalHours: 3,
+    mood: 4,
+    energy: 3,
+    motivation: 4,
+    focus: 4,
+    highlights: `${marker}-JOURNAL-TEXT`,
+  }));
+
+const journalCount = async (id) =>
+  Number((await sql(`select coalesce(jsonb_array_length(data -> 'journal'), -1) as n from public.chronicle_state where user_id = '${id}'`)).rows[0]?.n ?? -2);
+const freshToken = async (person) => (await signInApi(person.email)).body.access_token;
+
+async function sendReport(fields, { signer = DG_MANIFEST, pkg } = {}) {
+  const report = JSON.stringify({
+    format: "doordie-dataguardian-status-report",
+    formatVersion: 1,
+    reportId: randomUUID(),
+    sentAt: new Date().toISOString(),
+    sourceLabel: "doordie",
+    toolVersion: "0.3.0",
+    ...fields,
+  });
+  const body = { report, signature: signB64(signer, report) };
+  if (pkg) Object.assign(body, { manifest: pkg.manifestText, manifestSignature: pkg.signature.trim() });
+  const send = async () => {
+    const res = await fetch(`${APP}/api/data-guardian/report`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  return { ...(await send()), again: send };
+}
+
+const dgHealth = async (owner) => data(await api(owner.token, "GET", "/api/admin/data-guardian/overview")).health;
+
+async function dataGuardianScenarios(browser, people) {
+  const { owner, s1 } = people;
+  mkdirSync(SHOTS, { recursive: true });
+  const dgAdmin = await signUpApi("Guardian Admin", `dg-admin-${RUN}@example.com`);
+  const dgMod = await signUpApi("Guardian Moderator", `dg-mod-${RUN}@example.com`);
+  check((await api(owner.token, "POST", "/api/admin/access", { email: dgAdmin.email, role: "admin" })).status === 200, "the Admin's role");
+  check((await api(owner.token, "POST", "/api/admin/access", { email: dgMod.email, role: "moderator" })).status === 200, "the Moderator's role");
+  const rec = await signUpApi("Recovering Student", `dg-recover-${RUN}@example.com`);
+  const gone = await signUpApi("Missing Student", `dg-missing-${RUN}@example.com`);
+  for (const [who, n] of [[rec, 6], [gone, 5]]) {
+    const r = await sql(`insert into public.chronicle_state (user_id, data) values ('${who.id}', '${q(JSON.stringify({ journal: journalOf(n, "PRIVATE") }))}'::jsonb)`);
+    check(r.ok, `couldn't store a snapshot: ${JSON.stringify(r.error)}`);
+  }
+  const reported = dgPackage({ agoMs: 3 * 3600_000 });
+  let imported = null;
+
+  await scenario("DG1. Data Guardian is Super Admin only, in the roles, the API and the database", async () => {
+    check(permissionsFor("super_admin").includes("recovery.manage"), "Super Admin holds recovery.manage");
+    for (const role of PLATFORM_ROLES.filter((r) => r !== "super_admin")) check(!permissionsFor(role).includes("recovery.manage"), `${role} holds recovery.manage`);
+    const o = await api(owner.token, "GET", "/api/admin/data-guardian/overview");
+    check(o.status === 200, `the overview: ${o.status} ${JSON.stringify(o.body)}`);
+    const t = data(o).trust;
+    check(t.manifestKeyConfigured && t.manifestKeyFingerprint === fingerprint(DG_MANIFEST), `the manifest key: ${JSON.stringify(t)}`);
+    check(t.recoveryKeyConfigured && t.recoveryKeyFingerprint === fingerprint(DG_RECOVERY), "the recovery key");
+    check(t.recoveryEnabled === true && t.massRecoveryEnabled === false && t.problems.length === 0, `the switches: ${JSON.stringify(t)}`);
+    const routes = [
+      ["GET", "/api/admin/data-guardian/overview"],
+      ["GET", "/api/admin/data-guardian/backups"],
+      ["GET", `/api/admin/data-guardian/account?q=${rec.id}`],
+      ["POST", "/api/admin/data-guardian/import", {}],
+      ["POST", "/api/admin/data-guardian/inventory", {}],
+      ["POST", "/api/admin/data-guardian/recovery/prepare", {}],
+      ["GET", "/api/admin/data-guardian/recoveries"],
+      ["GET", "/api/admin/data-guardian/config"],
+      ["PATCH", "/api/admin/data-guardian/config", { monitoringEnabled: true }],
+    ];
+    for (const [who, person] of [["an Admin", dgAdmin], ["a Moderator", dgMod], ["a student", s1]]) {
+      for (const [method, path, body] of routes) {
+        const r = await api(person.token, method, path, body);
+        check(r.status === 403, `${who}: ${method} ${path} answered ${r.status}`);
+      }
+    }
+    check((await api(null, "GET", "/api/admin/data-guardian/overview")).status === 401, "no session is 401");
+    check((await api(owner.token, "PATCH", "/api/admin/data-guardian/config", { monitoringEnabled: true }, { origin: "https://evil.example" })).status === 403, "a cross-site change is refused");
+    // Straight at the database through the Data API, as a browser could try, even as the Super Admin.
+    for (const [fn, args] of [["platform_admin_dg_overview", { p_actor: owner.id }], ["platform_dg_health", {}], ["platform_admin_dg_update_config", { p_actor: owner.id, p_values: { monitoringEnabled: true } }]]) {
+      const r = await rpcAs(owner.token, fn, args);
+      check(r.status !== 200, `${fn} answered the Data API: ${JSON.stringify(r.body)}`);
+    }
+    for (const table of ["platform_dg_backups", "platform_dg_reports", "platform_dg_recoveries", "platform_dg_config"]) {
+      const res = await fetch(`${MOCK}/rest/v1/${table}?select=*`, { headers: { apikey: ANON, authorization: `Bearer ${owner.token}` } });
+      const text = await res.text();
+      check(!res.ok || text.trim() === "[]", `${table} is readable through the Data API: ${res.status} ${text.slice(0, 200)}`);
+    }
+    const health = await dgHealth(owner);
+    check(health.state === (health.missingSnapshots > 0 ? "recovery_required" : "not_configured"), `health before any backup: ${health.state}`);
+  });
+
+  await scenario("DG2. Signed status reports count only from the trusted key, once each, while fresh", async () => {
+    const ok = await sendReport({ kind: "backup_succeeded", backupId: reported.id, manifestSha256: reported.digest, detail: { accounts: 3, uploadVerified: true } }, { pkg: reported });
+    check(ok.status === 200 && ok.body?.data?.status === "recorded", `a signed success report: ${ok.status} ${JSON.stringify(ok.body)}`);
+    const again = await ok.again();
+    check(again.status === 200 && again.body?.data?.status === "duplicate", `a replayed report: ${JSON.stringify(again.body)}`);
+    const forged = await sendReport({ kind: "backup_succeeded", backupId: reported.id, manifestSha256: reported.digest }, { pkg: reported, signer: DG_STRANGER });
+    check(forged.status === 401, `another key's report: ${forged.status}`);
+    const stale = await sendReport({ kind: "backup_failed", errorCode: "database_auth_failed", sentAt: new Date(Date.now() - 20 * 60_000).toISOString() });
+    check(stale.status === 400, `a 20-minute-old report: ${stale.status}`);
+    const test = dgPackage({ agoMs: 3 * 3600_000, label: "synthetic" });
+    const synthetic = await sendReport({ kind: "backup_succeeded", backupId: test.id, manifestSha256: test.digest }, { pkg: test });
+    check(synthetic.status === 400, `a synthetic test backup: ${synthetic.status}`);
+    const listed = data(await api(owner.token, "GET", "/api/admin/data-guardian/backups")).items.map((b) => b.backupId);
+    check(listed.includes(reported.id) && !listed.includes(test.id), `the history: ${listed}`);
+    const b = data(await api(owner.token, "GET", `/api/admin/data-guardian/backup?id=${reported.id}`));
+    check(b.uploadVerifiedAt && b.signatureVerifiedAt && !b.decryptionVerifiedAt, `the reported backup's steps: ${JSON.stringify(b)}`);
+    check(b.commands.verify === `node bin/dg.mjs verify --backup ${reported.id} --identity "$HOME/DoOrDie-SecureKeys/recovery-pq.txt"`, `the verify command: ${b.commands.verify}`);
+    const pending = await dgHealth(owner);
+    check(pending.state === (pending.missingSnapshots > 0 ? "recovery_required" : "verification_pending"), `health after an unverified backup: ${pending.state}`);
+    const failed = await sendReport({ kind: "backup_failed", errorCode: "database_auth_failed" });
+    check(failed.status === 200, `a signed failure report: ${failed.status} ${JSON.stringify(failed.body)}`);
+    const after = await dgHealth(owner);
+    check(after.state === (after.missingSnapshots > 0 ? "recovery_required" : "failed") && after.issues.some((i) => i.code === "backup_failed"), `health after a failure: ${JSON.stringify(after)}`);
+  });
+
+  await scenario("DG3. Import backup verifies the three files in the browser and the signature on the server, and never says restored", async () => {
+    // Made after DG2's failure report, as the next scheduled backup would be.
+    imported = dgPackage({ agoMs: 0 });
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+    const page = await ctx.newPage();
+    const sent = [];
+    page.on("request", (r) => r.url().endsWith("/api/admin/data-guardian/import") && sent.push(r.postData() ?? ""));
+    await signInUi(page, owner.email, "/admin/data-guardian/import");
+    await page.getByRole("heading", { name: "Data Guardian", level: 1 }).waitFor();
+    const input = page.getByLabel("Backup files");
+
+    // Two files only: the third is reported missing and nothing can be verified.
+    await input.setInputFiles(imported.files.slice(1));
+    await page.getByText("1 of 3 files still missing.").waitFor();
+    check(await page.getByRole("button", { name: "Verify package" }).isDisabled(), "an incomplete package can be verified");
+
+    // The encrypted file changed after it was made: refused in the browser, nothing sent.
+    const corrupted = { ...imported.files[0], buffer: Buffer.concat([imported.files[0].buffer, Buffer.from("x")]) };
+    await input.setInputFiles([corrupted]);
+    await page.getByRole("button", { name: "Verify package" }).click();
+    await page.getByText("Package refused").waitFor();
+    await page.getByText(/It is incomplete or corrupted/).waitFor();
+    check(sent.length === 0, "a corrupted package reached the server");
+    await page.screenshot({ path: join(SHOTS, "dg-import-refused.png"), fullPage: true });
+
+    // Signed by a key the server doesn't trust: refused by the server.
+    await page.getByRole("button", { name: "Start over" }).click();
+    const forged = dgPackage({ agoMs: 1000, signer: DG_STRANGER });
+    await input.setInputFiles(forged.files);
+    await page.getByRole("button", { name: "Verify package" }).click();
+    await page.getByText(/isn't from the trusted Data Guardian key/).waitFor();
+    check(sent.length === 1 && !sent[0].includes("synthetic encrypted payload"), "the encrypted file itself was uploaded");
+
+    // The real package.
+    await page.getByRole("button", { name: "Start over" }).click();
+    await input.setInputFiles(imported.files);
+    await page.getByRole("button", { name: "Verify package" }).click();
+    await page.getByRole("heading", { name: "Encrypted package verified" }).waitFor();
+    await page.getByText("Added to the backup history. No student data was decrypted or restored.").waitFor();
+    await page.getByText(`node bin/dg.mjs verify --from "$HOME/DataGuardianCopies" --backup ${imported.id} --identity "$HOME/DoOrDie-SecureKeys/recovery-pq.txt"`).waitFor();
+    check(!(await page.getByText(/\brestored successfully\b|\bdecrypted successfully\b/i).count()), "the page claims a restore or decryption");
+    check(sent.length === 2 && !sent[1].includes("synthetic encrypted payload") && JSON.parse(sent[1]).observed.sha256 === sha256(imported.files[0].buffer), "the server got the measurements, not the file");
+    await page.screenshot({ path: join(SHOTS, "dg-import-verified.png"), fullPage: true });
+
+    // The same files again only refresh the checks.
+    await page.getByRole("button", { name: "Start over" }).click();
+    await input.setInputFiles(imported.files);
+    await page.getByRole("button", { name: "Verify package" }).click();
+    await page.getByText("Already in the history; its checks were refreshed.", { exact: false }).waitFor();
+    await ctx.close();
+
+    const b = data(await api(owner.token, "GET", `/api/admin/data-guardian/backup?id=${imported.id}`));
+    check(b.packageVerifiedAt && b.signatureVerifiedAt && !b.decryptionVerifiedAt && !b.recoveryTestedAt, `the imported backup's steps: ${JSON.stringify(b)}`);
+    // The owner's Mac reports a decryption and a recovery drill: the ladder completes, and health recovers from the earlier failure.
+    for (const kind of ["decryption_verified", "recovery_tested"]) {
+      const r = await sendReport({ kind, backupId: imported.id, manifestSha256: imported.digest, detail: { accounts: 3 } });
+      check(r.status === 200 && r.body?.data?.status === "recorded", `${kind}: ${JSON.stringify(r.body)}`);
+    }
+    const health = await dgHealth(owner);
+    check(health.state === (health.missingSnapshots > 0 ? "recovery_required" : "healthy"), `health after a verified, newer backup: ${JSON.stringify(health)}`);
+    const audit = await auditRows("action like 'data_guardian.%'");
+    check(audit.some((a) => a.action === "data_guardian.backup_imported" && a.actor_id === owner.id), `the import's audit entry: ${audit.map((a) => a.action)}`);
+  });
+
+  await scenario("DG4. Every Data Guardian page renders on a laptop and a phone, for a Super Admin", async () => {
+    for (const [width, height, name] of [[1440, 960, "desktop"], [390, 844, "phone"]]) {
+      const ctx = await browser.newContext({ viewport: { width, height }, ...(name === "phone" ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
+      const page = await ctx.newPage();
+      await signInUi(page, owner.email, "/admin/data-guardian");
+      await page.getByRole("heading", { name: "Data Guardian", level: 1 }).waitFor();
+      const sections = page.getByRole("navigation", { name: "Data Guardian" });
+      for (const label of ["Overview", "Backup history", "Import backup", "Account recovery", "Mass recovery", "Emergency recovery", "Backup health", "Recovery audit", "Recovery settings"]) {
+        const link = sections.getByRole("link", { name: label, exact: true });
+        await link.click();
+        await waitFor(`${label} to open`, async () => (await link.getAttribute("aria-current")) === "page");
+        await page.waitForLoadState("networkidle");
+        await notCrashed(page, label);
+        await noErrorShown(page, `Data Guardian ${label}`);
+        check(await fitsWidth(page), `Data Guardian ${label} spills sideways (${name})`);
+        await page.screenshot({ path: join(SHOTS, `dg-${name}-${label.toLowerCase().replace(/\s+/g, "-")}.png`), fullPage: true });
+      }
+      await ctx.close();
+    }
+    // The overview and the emergency page say what they must.
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+    const page = await ctx.newPage();
+    await signInUi(page, owner.email, "/admin/data-guardian");
+    await page.getByText(imported.id).first().waitFor();
+    await page.goto(`${APP}/admin/data-guardian/emergency`);
+    await page.getByText("ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin';", { exact: false }).waitFor();
+    check(!(await page.getByText(/master password|emergency login/i).filter({ hasNotText: "There is no" }).count()), "the emergency page offers a bypass");
+    await page.goto(`${APP}/admin/data-guardian/history`);
+    await page.getByRole("row", { name: new RegExp(imported.id) }).getByRole("button", { name: "Details" }).click();
+    await page.getByRole("heading", { name: "Backup details" }).waitFor();
+    await page.screenshot({ path: join(SHOTS, "dg-history-details.png"), fullPage: true });
+    await ctx.close();
+  });
+
+  await scenario("DG5. Account recovery: a signed plan, a preview, a fresh sign-in, the UUID typed again, then the write read back and rolled back", async () => {
+    const snapshot = { journal: journalOf(9, "RECOVERED") };
+    const file = dgRecoveryFile(imported, rec.id, snapshot);
+    const prepare = (token, body) => api(token, "POST", "/api/admin/data-guardian/recovery/prepare", { reason: "Journal entries lost in the e2e incident", ...body });
+    // Refusals first, through the API.
+    const tampered = await prepare(owner.token, { file: dgRecoveryFile(imported, rec.id, snapshot, { tamper: true }).text });
+    check(tampered.status === 400 && tampered.body.code === "tampered", `a changed snapshot: ${JSON.stringify(tampered.body)}`);
+    const wrongKey = await prepare(owner.token, { file: dgRecoveryFile(imported, rec.id, snapshot, { signer: DG_MANIFEST }).text });
+    check(wrongKey.status === 400 && wrongKey.body.code === "untrusted", `a plan signed with the manifest key: ${JSON.stringify(wrongKey.body)}`);
+    const elsewhere = await prepare(owner.token, { file: file.text, expectedAccount: gone.id });
+    check(elsewhere.status === 400 && elsewhere.body.code === "wrong_account", `a file for another account: ${JSON.stringify(elsewhere.body)}`);
+    const nobody = await prepare(owner.token, { file: dgRecoveryFile(imported, randomUUID(), snapshot).text });
+    check(nobody.status === 409 && nobody.body.code === "identity_missing", `an account that doesn't exist: ${JSON.stringify(nobody.body)}`);
+    const unknownBackup = await prepare(owner.token, { file: dgRecoveryFile({ ...dgPackage(), digest: imported.digest }, rec.id, snapshot).text });
+    check(unknownBackup.status === 400, `a backup not in the history: ${JSON.stringify(unknownBackup.body)}`);
+    const versionBefore = Number((await sql(`select version from public.chronicle_state where user_id = '${rec.id}'`)).rows[0].version);
+
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const page = await ctx.newPage();
+    await signInUi(page, owner.email, "/admin/data-guardian/account");
+    await page.getByRole("heading", { name: "Data Guardian", level: 1 }).waitFor();
+    await page.getByLabel("Exact account UUID or email").fill(rec.email);
+    await page.getByRole("button", { name: "Find" }).click();
+    await page.getByText(rec.id, { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "This is the account" }).click();
+    await page.getByRole("radio", { name: new RegExp(imported.id) }).check();
+    await page.getByText(`--account ${rec.id} --out "$HOME/DataGuardianRecovery"`, { exact: false }).waitFor();
+    await page.getByRole("button", { name: "I have the recovery file" }).click();
+    // A file for a different account is refused before anything is sent.
+    await page.locator('input[type="file"]').setInputFiles(dgRecoveryFile(imported, gone.id, snapshot).upload);
+    await page.getByText("This recovery file is for a different account than the one selected. Nothing was sent.").waitFor();
+    await page.locator('input[type="file"]').setInputFiles(file.upload);
+    await page.getByText("Layout, account and backup match.", { exact: false }).waitFor();
+    await page.getByLabel("Recovery reason").fill("Journal entries lost in the e2e incident");
+    await page.getByLabel(/^Incident id/).fill("INC-E2E-001");
+    await page.getByRole("button", { name: "Validate and preview (dry run)" }).click();
+    await page.getByRole("heading", { name: "4. Preview the changes" }).waitFor();
+    await page.getByRole("row", { name: /Journal entries\s+6\s+9\s+\+3/ }).waitFor();
+    check(!(await page.getByText(/PRIVATE-JOURNAL-TEXT|RECOVERED-JOURNAL-TEXT/).count()), "the preview shows journal text");
+    check(await journalCount(rec.id) === 6, "the preview changed the account");
+    await page.screenshot({ path: join(SHOTS, "dg-account-preview.png"), fullPage: true });
+    await page.getByRole("button", { name: "Continue to approval" }).click();
+    const go = page.getByRole("button", { name: "Recover this account", exact: true });
+    check(await go.isDisabled(), "approval is possible before the sign-in and the UUID");
+    await page.getByLabel(`Password for ${owner.email}`).fill(PASSWORD);
+    await page.getByRole("button", { name: "Confirm it's you" }).click();
+    await page.getByText("Identity confirmed. Approve within ten minutes.").waitFor();
+    await page.getByLabel("Type the account's UUID to confirm the target").fill(rec.id.slice(0, 30));
+    check(await go.isDisabled(), "a partly typed UUID approves");
+    await page.getByLabel("Type the account's UUID to confirm the target").fill(rec.id);
+    await page.screenshot({ path: join(SHOTS, "dg-account-approve.png"), fullPage: true });
+    await go.click();
+    await page.getByRole("heading", { name: "Recovered and read back" }).waitFor();
+    await page.getByText("Identical", { exact: true }).waitFor();
+    await page.screenshot({ path: join(SHOTS, "dg-account-recovered.png"), fullPage: true });
+
+    // What the database did: the write, the copy kept first, the sync event, an audit entry without content.
+    check(await journalCount(rec.id) === 9, "the recovery didn't write the backup's snapshot");
+    const row = (await sql(`select version, data::text as data from public.chronicle_state where user_id = '${rec.id}'`)).rows[0];
+    check(Number(row.version) === versionBefore + 1, `the version went ${versionBefore} → ${row.version}`);
+    // jsonb keeps its own key order, so compare the values.
+    check(isDeepStrictEqual(JSON.parse(row.data), snapshot), "the recovered snapshot isn't exactly the backup's");
+    const copy = (await sql(`select jsonb_array_length(data -> 'journal') as n from public.chronicle_state_history where user_id = '${rec.id}' and reason = 'before_restore' order by id desc limit 1`)).rows[0];
+    check(Number(copy?.n) === 6, "the pre-restore copy wasn't kept");
+    check((await sql(`select 1 from public.chronicle_sync_events where user_id = '${rec.id}' and event = 'restored' and detail ->> 'source' = 'data_guardian'`)).rows.length === 1, "no 'restored' sync event");
+    const recRows = (await sql(`select row_to_json(r)::text as t from public.platform_dg_recoveries r where target_user = '${rec.id}'`)).rows;
+    const audit = await auditRows(`action like 'data_guardian.recovery%' and target_id = '${rec.id}'`);
+    check(audit.some((a) => a.action === "data_guardian.recovery_executed") && audit.some((a) => a.action === "data_guardian.recovery_planned"), `audit: ${audit.map((a) => a.action)}`);
+    for (const t of [...recRows.map((r) => r.t), ...audit.map((a) => a.metadata)]) check(!/JOURNAL-TEXT/.test(t), `content leaked into a recovery record: ${t.slice(0, 200)}`);
+
+    // The same plan can't be used twice.
+    const replay = await prepare(owner.token, { file: file.text });
+    check(replay.status === 409, `a reused plan: ${replay.status} ${JSON.stringify(replay.body)}`);
+    const id = data(await api(owner.token, "GET", `/api/admin/data-guardian/recovery/by-plan?plan=${file.plan.planId}`)).id;
+    const twice = await api(await freshToken(owner), "POST", `/api/admin/data-guardian/recovery/${id}/execute`, { file: file.text, confirmAccount: rec.id });
+    check(twice.status === 200 && data(twice).status === "already_executed" && await journalCount(rec.id) === 9, `executing again: ${JSON.stringify(twice.body)}`);
+
+    // Rollback from Recovery audit, under the same checks.
+    await page.getByRole("navigation", { name: "Data Guardian" }).getByRole("link", { name: "Recovery audit", exact: true }).click();
+    await page.getByRole("button", { name: "Roll back" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Roll back this recovery?" });
+    await dialog.waitFor();
+    await dialog.getByLabel("Reason", { exact: true }).fill("Undoing the e2e recovery drill");
+    await dialog.getByLabel(`Password for ${owner.email}`).fill(PASSWORD);
+    await dialog.getByRole("button", { name: "Confirm it's you" }).click();
+    await dialog.getByText("Identity confirmed.", { exact: false }).waitFor();
+    await dialog.getByRole("button", { name: "Roll back", exact: true }).click();
+    await dialog.getByText(/Rolled back and read back \(version \d+\)/).waitFor();
+    await page.screenshot({ path: join(SHOTS, "dg-audit-rolled-back.png"), fullPage: true });
+    check(await journalCount(rec.id) === 6, "the rollback didn't restore the pre-recovery data");
+    check((await auditRows(`action = 'data_guardian.recovery_rolled_back' and target_id = '${rec.id}'`)).length === 1, "no rollback audit entry");
+    await ctx.close();
+  });
+
+  await scenario("DG6. A missing snapshot: health says so, Mass recovery finds it and previews, its execution stays off, and one account is restored on its own", async () => {
+    check((await sql(`delete from public.chronicle_state where user_id = '${gone.id}'`)).ok, "the incident");
+    const health = await dgHealth(owner);
+    check(health.state === "recovery_required" && health.missingSnapshots >= 1, `health with a missing snapshot: ${JSON.stringify(health)}`);
+    const snapshot = { journal: journalOf(5, "RECOVERED") };
+    const missing = dgRecoveryFile(imported, gone.id, snapshot, { operation: "restore_missing" });
+    const replace = dgRecoveryFile(imported, rec.id, { journal: journalOf(2, "RECOVERED") });
+
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const page = await ctx.newPage();
+    await signInUi(page, owner.email, "/admin/data-guardian");
+    await page.getByText("Recovery required").first().waitFor();
+    await page.screenshot({ path: join(SHOTS, "dg-overview-recovery-required.png"), fullPage: true });
+    await page.getByRole("navigation", { name: "Data Guardian" }).getByRole("link", { name: "Mass recovery", exact: true }).click();
+    await page.getByText("Mass recovery execution is off on this server").waitFor();
+    await page.getByRole("button", { name: "Scan the database" }).click();
+    await page.getByText(gone.id).first().waitFor();
+    await page.getByLabel(/^Incident id/).fill("INC-E2E-002");
+    await page.getByLabel("Reason", { exact: true }).fill("Snapshot deleted in the e2e incident");
+    await page.locator('input[type="file"][multiple]').setInputFiles([missing.upload, replace.upload]);
+    await page.getByText(/skipped · Replaces existing data/).waitFor();
+    await page.getByRole("button", { name: "Dry run (preview each)" }).click();
+    await page.getByText("previewed · 5 journal entries would return").waitFor();
+    check(!(await page.getByRole("button", { name: "Restore missing snapshots" }).count()), "mass execution is offered while switched off");
+    await page.screenshot({ path: join(SHOTS, "dg-mass-dry-run.png"), fullPage: true });
+    await ctx.close();
+    check((await sql(`select count(*)::int as n from public.chronicle_state where user_id = '${gone.id}'`)).rows[0].n === 0, "the dry run wrote a snapshot");
+
+    const id = data(await api(owner.token, "GET", `/api/admin/data-guardian/recovery/by-plan?plan=${missing.plan.planId}`)).id;
+    const token = await freshToken(owner);
+    const batch = await api(token, "POST", `/api/admin/data-guardian/recovery/${id}/execute`, { file: missing.text, confirmAccount: gone.id, batch: true });
+    check(batch.status === 409 && batch.body.code === "mass_recovery_disabled", `a batch execution while switched off: ${JSON.stringify(batch.body)}`);
+    const stale = await api(owner.token, "POST", `/api/admin/data-guardian/recovery/${id}/execute`, { file: missing.text, confirmAccount: gone.id });
+    // The owner's first token is from sign-up: older than ten minutes in a full run, fresh in a short one.
+    check(stale.status === 401 || stale.status === 200, `an execution without a recent sign-in: ${stale.status}`);
+    if (stale.status === 401) {
+      check(stale.body.code === "reauthenticate", "the refusal names re-authentication");
+      const one = await api(token, "POST", `/api/admin/data-guardian/recovery/${id}/execute`, { file: missing.text, confirmAccount: gone.id });
+      check(one.status === 200 && data(one).status === "restored", `restoring one missing snapshot: ${JSON.stringify(one.body)}`);
+    } else {
+      check(data(stale).status === "restored", `restoring one missing snapshot: ${JSON.stringify(stale.body)}`);
+    }
+    check(await journalCount(gone.id) === 5, "the missing snapshot didn't come back");
+    const after = await dgHealth(owner);
+    check(after.state !== "recovery_required" || after.missingSnapshots > 0, `health after the restore: ${JSON.stringify(after)}`);
+  });
+
+  await scenario("DG7. Admins and Moderators have no Data Guardian: no menu item, the page refuses, and nothing is asked for", async () => {
+    for (const [person, role] of [[dgAdmin, "Admin"], [dgMod, "Moderator"]]) {
+      const page = await (await browser.newContext()).newPage();
+      const asked = [];
+      page.on("request", (r) => r.url().includes("/api/admin/data-guardian") && asked.push(new URL(r.url()).pathname));
+      await signInUi(page, person.email, "/admin/data-guardian/account");
+      await page.getByRole("heading", { name: "Data Guardian isn't part of your role" }).waitFor();
+      const links = await page.getByRole("navigation", { name: "Admin Center" }).getByRole("link").evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label") ?? n.textContent));
+      check(!links.some((l) => /Data Guardian/.test(l ?? "")), `${role}'s navigation: ${links}`);
+      check(asked.length === 0, `${role}'s page asked for Data Guardian data: ${asked}`);
+      await page.screenshot({ path: join(SHOTS, `dg-no-access-${role.toLowerCase()}.png`) });
+      await page.close();
+    }
+  });
+
+  await scenario("DG8. Restore from file: another account's recovery file is refused, the student's own export restores and is confirmed by the cloud", async () => {
+    const student = await signUpApi("Restoring Student", `dg-restore-${RUN}@example.com`);
+    await giveUsage(student);
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    await signInUi(page, student.email);
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+    await intoApp(page, student);
+    await page.goto(`${APP}/settings`);
+    await page.getByRole("button", { name: "Restore from file" }).waitFor();
+    await page.waitForLoadState("networkidle");
+    const versionOf = async () => Number((await sql(`select version from public.chronicle_state where user_id = '${student.id}'`)).rows[0].version);
+    const before = await versionOf();
+    const input = page.locator('input[type="file"][accept="application/json,.json"]');
+    check((await input.count()) === 1, "one restore input in Settings");
+
+    // A Data Guardian file for someone else.
+    await input.setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "the-upsc-chronicle", schemaVersion: 19, exportedAt: new Date().toISOString(), account: { id: rec.id }, dataGuardian: { backupId: imported.id, snapshotVersion: 3 }, data: { journal: journalOf(9, "RECOVERED") } })) });
+    await page.getByRole("alert").filter({ hasText: "This recovery file belongs to a different account." }).waitFor();
+    // A file from a newer app version.
+    await input.setInputFiles({ name: "newer.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "the-upsc-chronicle", schemaVersion: 99, exportedAt: new Date().toISOString(), account: { id: student.id }, data: { journal: [] } })) });
+    await page.getByRole("alert").filter({ hasText: "This file comes from a newer version of DoOrDie." }).waitFor();
+    await page.screenshot({ path: join(SHOTS, "dg-student-restore-refused.png") });
+    check((await versionOf()) === before, "a refused file changed the account");
+
+    // The student's own export, with three more journal entries: restored, then read back from the cloud.
+    const current = JSON.parse((await sql(`select data::text as d from public.chronicle_state where user_id = '${student.id}'`)).rows[0].d);
+    const own = { ...current, journal: [...(current.journal ?? []), ...journalOf(3, "EXPORTED")] };
+    await input.setInputFiles({ name: "mine.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "the-upsc-chronicle", schemaVersion: 19, exportedAt: new Date().toISOString(), account: { id: student.id }, data: own })) });
+    const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog")).filter({ hasText: "Restore this backup?" });
+    await dialog.waitFor({ timeout: 8000 }).catch(async (e) => {
+      const said = await page.getByRole("alert").allInnerTexts();
+      throw new Error(`no confirmation for the student's own file; on screen: ${said.join(" | ")}\n${e.message}`);
+    });
+    await dialog.getByRole("button", { name: "Restore backup" }).click();
+    await page.getByText(/Restored and confirmed in the cloud \(version \d+\)/).waitFor({ timeout: 30_000 });
+    check((await versionOf()) > before && (await journalCount(student.id)) === own.journal.length, "the restore didn't reach the cloud");
+    const copies = await page.evaluate((id) => JSON.parse(localStorage.getItem(`upsc-chronicle-safety:${id}`) ?? "[]"), student.id);
+    check(copies.some((c) => c.reason === "before_restore_file"), "no local safety copy was kept before restoring");
+    await page.screenshot({ path: join(SHOTS, "dg-student-restore-confirmed.png") });
+    await ctx.close();
+  });
+}
+
 /* ── run ───────────────────────────────────────────────────────── */
 
 async function main() {
@@ -1911,6 +2423,12 @@ async function main() {
       console.log(`\nAll ${passed} scenarios passed. Screenshots: ${SHOTS}`);
       return;
     }
+    if (process.argv.includes("--data-guardian-only")) {
+      check((await sql(bootstrapSql(people.owner.id))).ok, "the owner's role");
+      await dataGuardianScenarios(browser, people);
+      console.log(`\nAll ${passed} scenarios passed. Screenshots: ${SHOTS}`);
+      return;
+    }
     if (process.argv.includes("--refresh-only")) {
       check((await sql(bootstrapSql(people.owner.id))).ok, "the owner's role");
       check((await api(people.owner.token, "POST", "/api/admin/access", { email: people.mod.email, role: "moderator" })).status === 200, "the Moderator's role");
@@ -1936,6 +2454,7 @@ async function main() {
       await liveBrowserScenarios(browser, people);
       await refreshScenarios(browser, people);
       await webReleaseScenarios(browser, people);
+      await dataGuardianScenarios(browser, people);
     }
     console.log(`\nAll ${passed} scenarios passed. Screenshots: ${SHOTS}`);
   } catch (e) {

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkRestoreFile, MAX_RESTORE_BYTES } from "@/lib/backup-file";
-import { SNAPSHOT_KEYS, STORE_VERSION } from "@/lib/store";
+import { readCloudSnapshot, SNAPSHOT_KEYS, STORE_VERSION } from "@/lib/store";
 
 /* Settings → Data → "Restore from file": what is accepted and what is refused.
    Synthetic data only. */
@@ -40,6 +40,16 @@ test("a file from another cloud account is refused, not merely warned about", ()
   assert.equal(code(r), "wrong_account");
   assert.match((r as { message: string }).message, /different account/);
   assert.equal(code(check({ exportedAt: "x", account: { id: OTHER }, data })), "wrong_account");
+});
+
+test("a full export of the store's own data is accepted, with every key in its real shape", () => {
+  // The shape "Download my data" writes: every snapshot key, as the store holds it.
+  const full: Record<string, unknown> = { ...readCloudSnapshot(), accomplished: ["2026-11-30", "2026-12-01"], selection: [{ id: "prelims", status: "cleared" }] };
+  for (const k of SNAPSHOT_KEYS) assert.ok(k in full, `${k} is in the export`);
+  const r = check({ app: "the-upsc-chronicle", schemaVersion: STORE_VERSION, account: { id: ME }, data: full });
+  assert.ok(r.ok, r.ok ? "" : r.message);
+  assert.equal(code(check({ data: { ...data, accomplished: [{ date: "2026-12-01" }] } })), "invalid_shape", "accomplished holds dates");
+  assert.equal(code(check({ data: { ...data, selection: { stage: "x" } } })), "invalid_shape", "selection is a list");
 });
 
 test("newer schemas, damaged shapes, malformed JSON, oversized and unrelated files are refused", () => {

@@ -128,7 +128,7 @@ export function DataBackup() {
       ]
         .filter(Boolean)
         .join(" "),
-      confirmLabel: lost.length ? "Replace my data" : "Restore backup",
+      confirmLabel: "Restore backup",
       tone: "danger",
     });
     if (!ok) return;

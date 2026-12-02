@@ -26,12 +26,14 @@ export const BACKUP_APP_ID = "the-upsc-chronicle";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The snapshot's lists: each must be an array when present. */
+/** The snapshot's lists of records (ChronicleData in lib/types.ts): each must be an array of objects when present. */
 const LIST_KEYS = [
   "subjects", "journal", "mocks", "revisions", "currentAffairs", "mistakes", "habits", "sleep", "exercise",
-  "lifeLog", "goals", "books", "milestones", "reflections", "reviews", "topicLinks", "accomplished", "files", "plans",
+  "lifeLog", "goals", "books", "milestones", "reflections", "reviews", "topicLinks", "selection", "files", "plans",
 ] as const;
-const OBJECT_KEYS = ["profile", "coach", "notify", "notifyState", "selection"] as const;
+/** Lists of plain values: `accomplished` holds ISO dates. */
+const STRING_LIST_KEYS = ["accomplished"] as const;
+const OBJECT_KEYS = ["profile", "coach", "notify", "notifyState"] as const;
 
 export type RestoreKind = "export" | "recovery" | "device_copy" | "raw";
 
@@ -104,6 +106,11 @@ export function checkRestoreFile(
     }
     if (Array.isArray(data[k]) && (data[k] as unknown[]).some((item) => item === null || typeof item !== "object")) {
       return refuse("invalid_shape", `The file's "${k}" holds something other than records. It may be damaged; nothing was changed.`);
+    }
+  }
+  for (const k of STRING_LIST_KEYS) {
+    if (k in data && data[k] !== undefined && data[k] !== null && (!Array.isArray(data[k]) || (data[k] as unknown[]).some((item) => typeof item !== "string"))) {
+      return refuse("invalid_shape", `The file's "${k}" isn't a list of dates. It may be damaged; nothing was changed.`);
     }
   }
   for (const k of OBJECT_KEYS) {
