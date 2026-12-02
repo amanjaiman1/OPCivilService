@@ -12,6 +12,7 @@ The full cluster tables (with the evidence) are in
 | URL | Primary | Secondary | Intent | Changed |
 | --- | --- | --- | --- | --- |
 | `/` | UPSC study tracker | DoOrDie, DoOrDie UPSC, UPSC preparation tracker, UPSC preparation planner, free UPSC tracker, upsc tracker app/website | Brand + tool | **Yes**: primary was "free UPSC tracker" (no autocomplete evidence); now brand-first |
+| `/creator` | Aman Jaiman | Aman Jaiman software engineer, Aman Jaiman DoOrDie, Aman Jaiman developer, DoOrDie creator, creator of DoOrDie, who created / built DoOrDie, Aman Jaiman Lovely Professional University | Person + product authorship | **New** (2 December 2026): the creator's profile page. Never targets the UPSC tracker searches `/` owns. See [`../creator-page/SEO_STRATEGY.md`](../creator-page/SEO_STRATEGY.md) |
 | `/features` | UPSC preparation app | free upsc preparation app, upsc study tracker app | Tool (overview) | – |
 | `/upsc-syllabus-tracker` | UPSC syllabus tracker | prelims / mains / cse syllabus tracker, syllabus tracker app | Tool | – |
 | `/daily-study-tracker` | UPSC daily study tracker | study hours log, upsc daily journal, upsc habit tracker, consistency tracker | Tool | – |
@@ -34,7 +35,7 @@ The full cluster tables (with the evidence) are in
 | `/blog/consistency-in-upsc-preparation` | how to maintain consistency in UPSC preparation | consistency in upsc preparation | Info | – |
 
 About, contact, trust, reviews, changelog, demo and the legal pages target no
-keyword; they exist for visitors and trust.
+keyword (the Creator page targets only its own name); they exist for visitors and trust.
 
 ## Pairs kept apart on purpose
 

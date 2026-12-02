@@ -10,7 +10,8 @@ interface FooterLink {
   label: string;
 }
 
-const COLUMNS: { title: string; links: FooterLink[] }[] = [
+/** Exported for tests/seo-creator.test.ts, which checks the Creator page is linked here. */
+export const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
@@ -35,7 +36,8 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
   {
     title: "DoOrDie",
-    links: [PAGES.about, PAGES.trust, PAGES.reviews, PAGES.changelog, PAGES.contact, PAGES.privacy, PAGES.terms, PAGES.disclaimer].map((p) => ({
+    // "Meet the Creator" sits beside About: who made it, next to what it is.
+    links: [PAGES.about, PAGES.creator, PAGES.trust, PAGES.reviews, PAGES.changelog, PAGES.contact, PAGES.privacy, PAGES.terms, PAGES.disclaimer].map((p) => ({
       href: p.path,
       label: p.label,
     })),
@@ -56,7 +58,7 @@ export function SiteFooter() {
             A free UPSC preparation tracker. Your study days, syllabus, revisions and mocks in one private account.
           </p>
         </div>
-        {COLUMNS.map((col) => (
+        {FOOTER_COLUMNS.map((col) => (
           <nav key={col.title} aria-label={col.title}>
             <h2 className="text-sm font-semibold text-paper">{col.title}</h2>
             <ul className="mt-4 space-y-2.5">
