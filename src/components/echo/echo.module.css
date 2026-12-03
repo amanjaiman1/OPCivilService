@@ -1171,6 +1171,12 @@ div.orb .orbLabel,
   color: rgb(var(--warning));
   background: rgb(var(--warning) / 0.07);
 }
+/* In, but worth a look: a signed-in account's save that a change elsewhere met. */
+.badge[data-tone="attention"] {
+  border-color: rgb(var(--warning) / 0.42);
+  color: rgb(var(--warning));
+  background: rgb(var(--warning) / 0.07);
+}
 .badge[data-kind="blocked"],
 .badge[data-tone="problem"] {
   border-color: rgb(var(--danger) / 0.35);
@@ -1400,7 +1406,8 @@ div.orb .orbLabel,
   color: rgb(var(--paper) / 0.75);
   background: rgb(var(--paper) / 0.06);
 }
-.doneIcon[data-tone="pending"] {
+.doneIcon[data-tone="pending"],
+.doneIcon[data-tone="attention"] {
   color: rgb(var(--warning));
   background: rgb(var(--warning) / 0.1);
 }
@@ -1487,7 +1494,8 @@ div.orb .orbLabel,
   color: rgb(var(--positive));
   background: rgb(var(--positive) / 0.1);
 }
-.outcomeIcon[data-tone="pending"] {
+.outcomeIcon[data-tone="pending"],
+.outcomeIcon[data-tone="attention"] {
   color: rgb(var(--warning));
   background: rgb(var(--warning) / 0.1);
 }

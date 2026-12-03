@@ -10,7 +10,8 @@ import { buildConfirmation, type ConfirmationContract, type ConfirmationItem } f
 import { snapshotFromStore } from "@/lib/echo/context";
 import type { EchoResult } from "@/lib/echo/types";
 import type { ActionReport, ExecutionReport } from "@/lib/echo/orchestrator";
-import type { EchoViewState, EngineState, SaveState } from "@/components/echo/controller";
+import { saveAnnouncement, type EchoViewState, type EngineState, type SaveState } from "@/components/echo/controller";
+import { REASON_TEXT } from "@/lib/echo/confirmation";
 import { echoExamples } from "@/components/echo/examples";
 import { SPEECH_TEXT } from "@/components/echo/labels";
 import {
@@ -324,6 +325,114 @@ test("a partial save lists what's in and what isn't, apart; a failure celebrates
   assert.ok(refusedBefore.reasons[0].length > 0);
   const nothing = outcomeView(savedReport([{ state: "already_applied", history: ["already_applied"] }], "nothing_to_do"), null, true);
   assert.equal(nothing.step, "nothing");
+});
+
+/* ── Done, for a signed-in account ───────────────────────────── */
+
+// A signed-in account's save (report.atomic): what the server did with it, all or nothing.
+const accountSave = (actions: Partial<ActionReport>[], status: ExecutionReport["status"] = "applied"): SaveState => {
+  const s = savedReport(actions, status);
+  return { ...s, report: { ...s.report!, atomic: true } };
+};
+const SAVED = ["applied_locally", "pending_sync", "cloud_synchronized"] as ActionReport["history"];
+const notSaved = (reason: string): Partial<ActionReport> => ({ state: "failed", reasons: [reason as never], history: ["applied_locally", "pending_sync", "failed"] });
+const labels = (v: ReturnType<typeof outcomeView>) => [...v.completed, ...v.remaining].map((r) => r.outcome.label);
+
+test("a signed-in account: verified, saved but not read back, and saved with a change elsewhere, each said as far as it went", () => {
+  const verified = outcomeView(accountSave([{ state: "content_verified", history: [...SAVED, "content_verified"] }, { state: "content_verified", history: [...SAVED, "content_verified"] }]), null, false);
+  assert.equal(verified.step, "success");
+  assert.equal(verified.title, "Your progress is recorded.");
+  assert.equal(verified.summary, "2 changes verified in your account");
+  assert.deepEqual(labels(verified), ["Verified in your account", "Verified in your account"]);
+
+  // The server saved it; the read-back didn't come. In the account, never "on this device".
+  const unread = outcomeView(accountSave([{ state: "cloud_synchronized", remote: "not_confirmed", reasons: ["cloud_not_confirmed"], history: SAVED }]), null, false);
+  assert.equal(unread.step, "pending");
+  assert.equal(unread.title, "Saved to your account");
+  assert.match(unread.summary, /saved to your account, not read back yet/);
+  assert.deepEqual(labels(unread), ["Saved to your account"]);
+
+  // Saved, and the read-back found the record changed elsewhere at the same time: in, with a look asked for.
+  const met = outcomeView(accountSave([{ state: "content_verified", history: [...SAVED, "content_verified"] }, { state: "conflicted", reasons: ["concurrent_change"], history: [...SAVED, "conflicted"] }], "conflicted"), null, false);
+  assert.equal(met.step, "attention");
+  assert.equal(met.title, "Saved, but a record changed at the same time");
+  assert.equal(met.remaining.length, 0, "a conflicted change was saved: it isn't 'not saved yet'");
+  assert.equal(met.completed.length, 2);
+  assert.equal(met.completed[1].outcome.label, "Saved · needs a look");
+  assert.equal(met.completed[1].outcome.tone, "attention");
+  assert.match(met.summary, /2 changes saved to your account\. One record changed elsewhere at the same time/);
+  assert.notEqual(met.title, "Nothing was saved");
+});
+
+test("a signed-in account: a replayed save is already recorded; an unanswered one is unknown, never 'nothing was saved'", () => {
+  const replayed = outcomeView(accountSave([{ state: "already_applied", reasons: ["already_applied"], history: ["applied_locally", "pending_sync", "already_applied"] }]), null, false);
+  assert.equal(replayed.step, "nothing");
+  assert.equal(replayed.title, "Already recorded");
+  assert.equal(replayed.summary, "Already in your account: nothing was saved twice");
+  assert.deepEqual(labels(replayed), ["Already recorded"]);
+  assert.equal(replayed.places.length, 0, "nothing changed this time, so nothing to go and look at");
+
+  const unknown = outcomeView(accountSave([notSaved("commit_unconfirmed")], "failed"), null, false);
+  assert.equal(unknown.step, "unconfirmed");
+  assert.equal(unknown.title, "Not confirmed yet");
+  assert.equal(unknown.summary, "Your account didn't answer, so it isn't known yet whether this saved");
+  assert.deepEqual(labels(unknown), ["Not confirmed"]);
+  assert.deepEqual(unknown.reasons, [REASON_TEXT.commit_unconfirmed]);
+  assert.equal(saveAnnouncement(accountSave([notSaved("commit_unconfirmed")], "failed").report!), "It isn't known yet whether this saved: your account didn't answer. Check again before saving anything else.");
+});
+
+test("a signed-in account: every way the server turns a save away is 'Nothing was saved', with why", () => {
+  const cases: [string, string][] = [
+    ["commit_refused", "Refused"],
+    ["commit_out_of_scope", "Refused"],
+    ["commit_expired", "Expired"],
+    ["account_recovered", "Restored meanwhile"],
+    ["commit_conflict", "Changed elsewhere"],
+    ["echo_paused", "Paused"],
+    ["typed_paused", "Paused"],
+    ["voice_paused", "Paused"],
+    ["commit_limited", "Paused for now"],
+    ["commit_outdated", "Update needed"],
+    ["not_saved", "Not saved"],
+    ["server_authority_missing", "Not saved"],
+  ];
+  for (const [reason, label] of cases) {
+    const save = accountSave([notSaved(reason), notSaved(reason)], "failed");
+    const v = outcomeView(save, null, false);
+    assert.equal(v.step, "failed", reason);
+    assert.equal(v.title, "Nothing was saved", reason);
+    assert.equal(v.summary, "No record changed: none of the 2 changes went in.", reason);
+    assert.equal(outcomeView(accountSave([notSaved(reason)], "failed"), null, false).summary, "No record changed.", reason);
+    assert.deepEqual(labels(v), [label, label], reason);
+    assert.deepEqual(v.reasons, [REASON_TEXT[reason as keyof typeof REASON_TEXT]], reason);
+    assert.equal(v.completed.length, 0, reason);
+    assert.equal(saveAnnouncement(save.report!), "Nothing was saved.", reason);
+  }
+  assert.match(REASON_TEXT.commit_expired, /date and time/);
+  // Refused before anything was sent (the controls, a restore seen first): the same words.
+  const before = outcomeView({ phase: "failed", report: null, refusal: ["echo_paused"], saved: [] }, null, false);
+  assert.equal(before.step, "failed");
+  assert.equal(before.title, "Nothing was saved");
+  assert.deepEqual(before.reasons, [REASON_TEXT.echo_paused]);
+});
+
+test("a signed-in account: part in, part left out before the server, and what the screen reader hears", () => {
+  const partial = accountSave([{ state: "content_verified", history: [...SAVED, "content_verified"] }, { state: "refused", reasons: ["stale_precondition"], history: ["refused"] }], "partially_applied");
+  const v = outcomeView(partial, null, false);
+  assert.equal(v.step, "partial");
+  assert.equal(v.completed.length, 1);
+  assert.equal(v.remaining.length, 1);
+  assert.equal(v.summary, "Partly saved: 1 of 2 changes in your account");
+  assert.equal(saveAnnouncement(partial.report!), "1 of 2 changes are in your account; the rest weren't saved.");
+  const one = accountSave([{ state: "content_verified", history: [...SAVED, "content_verified"] }]);
+  assert.equal(saveAnnouncement(one.report!), "1 change recorded in your account.");
+  const unread = accountSave([{ state: "cloud_synchronized", remote: "not_confirmed", history: SAVED }]);
+  assert.equal(saveAnnouncement(unread.report!), "1 change saved to your account. It hasn't been read back yet.");
+  const met = accountSave([{ state: "conflicted", reasons: ["concurrent_change"], history: [...SAVED, "conflicted"] }], "conflicted");
+  assert.equal(saveAnnouncement(met.report!), "1 change saved to your account, but a record changed elsewhere at the same time. Have a look at it.");
+  assert.equal(saveAnnouncement(accountSave([{ state: "already_applied", history: ["already_applied"] }]).report!), "It was already saved: nothing more to do.");
+  // The demo's words are untouched by any of this.
+  assert.equal(outcomeView(savedReport([{ local: "verified" }]), null, true).summary, "1 change recorded in the demo");
 });
 
 /* ── when voice can't go on ──────────────────────────────────── */

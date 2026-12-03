@@ -61,6 +61,20 @@ Worked out again after every answer, in this order:
 
 In the evidence run, the partial outcome came from a real save across midnight, which held back the changes the device dates (`partially_applied`). The failed outcome came from Echo's save lock being held, as a save in another tab would hold it (`refused`).
 
+A signed-in account's save (`report.atomic`, added with the Echo & Focus release) is the server's: every change in it went in together, or none did (`accountView`). What is in is what the server saved, read back or not:
+
+| Report | Step | Title |
+| --- | --- | --- |
+| no answer from the server (`commit_unconfirmed`) | `unconfirmed` | "Not confirmed yet" (Check again reads the account first) |
+| the server took none of it | `failed` | "Nothing was saved", with the server's reason |
+| some in, some left out before the server | `partial` | "Some changes were saved. Let's review what remains." |
+| saved by an earlier try (`replayed`) | `nothing` | "Already recorded" |
+| saved; a record read back differently (`conflicted`) | `attention` | "Saved, but a record changed at the same time" |
+| saved; read-back didn't come | `pending` | "Saved to your account" |
+| saved and read back | `success` | "Your progress is recorded." |
+
+Proven in `tests/flow-echo.test.ts` and, on the real save path, in `tests/e2e/release.e2e.mjs` (screenshots in `docs/echo-focus-release/evidence/`).
+
 ## Focus: `focusStage(active, summaryId)`
 
 | Session | Stage |

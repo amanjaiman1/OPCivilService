@@ -12,6 +12,7 @@ import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
 import { createAccountHost, type AccountHostOptions } from "./account-host";
 import { createDemoHost } from "./demo-host";
+import { unconfirmedSave } from "./labels";
 import { VoiceEngine, type VoicePlan } from "./voice-engine";
 
 /* ════════════════════════════════════════════════════════════════
@@ -803,10 +804,29 @@ export class EchoController {
 }
 
 export function saveAnnouncement(report: ExecutionReport): string {
+  if (report.atomic) return accountAnnouncement(report);
   // Applied, and not undone by a save that didn't happen (a signed-in account's working copy).
   const done = report.actions.filter((a) => a.history.includes("applied_locally") && a.state !== "failed" && a.state !== "verification_failed").length;
   if (report.status === "applied") return `${done} change${done === 1 ? "" : "s"} recorded.`;
   if (report.status === "partially_applied") return `${done} of ${report.actions.length} changes recorded; the rest weren't.`;
   if (report.status === "nothing_to_do") return "Nothing needed saving: it was already recorded.";
   return "Nothing was saved.";
+}
+
+/** A signed-in account's save, said as the server left it: saved together, turned away, or not known yet. */
+function accountAnnouncement(report: ExecutionReport): string {
+  if (unconfirmedSave(report)) return "It isn't known yet whether this saved: your account didn't answer. Check again before saving anything else.";
+  const n = report.actions.length;
+  const count = (state: string) => report.actions.filter((a) => a.state === state).length;
+  const conflicted = count("conflicted");
+  const unread = count("cloud_synchronized");
+  const saved = count("content_verified") + unread + conflicted;
+  const already = count("already_applied");
+  const changes = (k: number) => `${k} change${k === 1 ? "" : "s"}`;
+  if (!saved && !already) return "Nothing was saved.";
+  if (!saved) return "It was already saved: nothing more to do.";
+  if (saved + already < n) return `${saved + already} of ${n} changes are in your account; the rest weren't saved.`;
+  if (conflicted) return `${changes(saved)} saved to your account, but a record changed elsewhere at the same time. Have a look at it.`;
+  if (unread) return `${changes(saved)} saved to your account. It hasn't been read back yet.`;
+  return `${changes(saved)} recorded in your account.`;
 }

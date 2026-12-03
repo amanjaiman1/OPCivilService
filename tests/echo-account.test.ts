@@ -153,7 +153,7 @@ test("a signed-in account's save goes through the server first: the account chan
   assert.ok(!sent.includes("two more hours") && !sent.includes(r.input.original), "the words reached the server");
   assert.deepEqual(Object.keys((d.cloud.sentCommits[0].p_operations as object[])[0]).sort(), ["batch", "fingerprint", "id", "key"]);
   assert.equal(reachedAccount(rep, true), true);
-  assert.equal(saveAnnouncement(rep), "1 change recorded.");
+  assert.equal(saveAnnouncement(rep), "1 change recorded in your account.");
   // The approval's time went with it, and the recovery count the proposal was made under.
   assert.equal(d.cloud.sentCommits[0].p_recovery, 0);
   assert.equal(d.cloud.sentCommits[0].p_approved_at, new Date(NOW).toISOString());
@@ -205,7 +205,8 @@ test("no answer at all: unconfirmed, never called saved, and the same words late
   const rep = report(await d.save(r));
   assert.ok(rep.actions.every((a) => a.state === "failed" && a.reasons.includes("commit_unconfirmed")), JSON.stringify(rep.actions.map((a) => [a.state, a.reasons])));
   assert.equal(reachedAccount(rep, true), false);
-  assert.equal(saveAnnouncement(rep), "Nothing was saved.");
+  // Never "Nothing was saved": nobody knows yet.
+  assert.equal(saveAnnouncement(rep), "It isn't known yet whether this saved: your account didn't answer. Check again before saving anything else.");
   // It did reach the server (its first try): the same request, after a sync, is already recorded.
   assert.equal(d.cloud.saved, 1);
   await d.engine.sync();
