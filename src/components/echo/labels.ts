@@ -2,6 +2,7 @@ import type { ActionReport, ExecutionReport } from "@/lib/echo/orchestrator";
 import { REASON_TEXT } from "@/lib/echo/confirmation";
 import type { SpeechErrorCode } from "@/lib/echo/speech/contracts";
 import type { ModuleId, ProposalState, ReasonCode } from "@/lib/echo/types";
+import type { VoiceBlocker } from "./voice-engine";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — what the workspace calls things
@@ -164,3 +165,32 @@ export function duration(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** Why voice can't run here, one reason at a time (the capability check's own blockers). */
+export const BLOCKER_TEXT: Readonly<Record<VoiceBlocker, string>> = {
+  insecure_context: "This page isn't secure (https or localhost), so the browser won't open the microphone.",
+  no_workers: "This browser can't run background workers, which local recognition needs.",
+  no_wasm: "This browser can't run WebAssembly, which local recognition needs.",
+  no_wasm_simd: "This browser's WebAssembly lacks SIMD, so recognition would be far too slow here.",
+  no_cache_storage: "This browser can't keep the model (no Cache Storage here; a private window can do this).",
+  insufficient_storage: "There isn't enough free storage in this browser for the model.",
+  low_memory: "This device reports too little memory for the model.",
+  no_microphone_api: "This browser can't capture audio.",
+  no_runtime_in_build: "This version of DoOrDie was built without the speech runtime.",
+  no_approved_model: "No speech model is approved for the app yet.",
+  voice_off_in_build: "Voice is switched off in this version of DoOrDie. Typing works the same way.",
+};
+
+/** A download that stopped: what happened, what was kept, and what to do next. */
+export const INSTALL_TEXT: Readonly<Record<string, { what: string; kept: string; next: string }>> = {
+  network_error: { what: "The download was interrupted.", kept: "Files that finished and checked out are kept; nothing half-downloaded is.", next: "Try again: only what's missing is downloaded." },
+  http_error: { what: "The model host didn't send a file.", kept: "Nothing of that file was kept.", next: "Try again later." },
+  size_mismatch: { what: "A file arrived with the wrong size.", kept: "It was thrown away.", next: "Try again." },
+  integrity_mismatch: { what: "A file didn't match its published SHA-256, so it isn't the reviewed model.", kept: "It was thrown away; nothing unverified is ever kept.", next: "Try again. If it keeps happening, the host is serving something else: don't use voice." },
+  insufficient_storage: { what: "This browser hasn't enough free storage for the model.", kept: "Nothing was downloaded.", next: "Free some space (other sites' data, an old download), then try again, or type instead." },
+  quota_exceeded: { what: "The browser refused to store more.", kept: "Files stored before this one are kept.", next: "Free some space, then try again, or type instead." },
+  not_approved: { what: "That model isn't offered in the app.", kept: "Nothing was downloaded.", next: "Type instead." },
+  model_corrupt: { what: "A stored model file was damaged.", kept: "It was removed; the rest were checked.", next: "Download again: only the missing file comes down." },
+  incomplete: { what: "Some files are still missing.", kept: "What arrived and checked out is kept.", next: "Try again." },
+  failed: { what: "The download stopped.", kept: "Nothing unverified was kept.", next: "Try again." },
+};
