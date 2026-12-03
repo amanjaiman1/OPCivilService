@@ -60,3 +60,5 @@
   because a preview may use the production database. To try it with a real
   sign-in on a preview, the preview needs its own database, then
   `NEXT_PUBLIC_FOCUS_MODE=on` for Preview.
+- Any value other than `on`, `demo` or `off` is off, with a build warning
+  (Phase 06; before that, a mistyped value turned Focus on everywhere).

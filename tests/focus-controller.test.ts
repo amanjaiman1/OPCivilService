@@ -111,10 +111,13 @@ test("a finished session isn't cleared before it's a record, and an active one n
   assert.throws(() => c.run({ do: "pause" }), /closed/);
 });
 
-test("Focus is on where the build says: everywhere, the demo and local accounts only, or nowhere", () => {
+test("Focus is on where the build says: everywhere, the demo and local accounts only, or nowhere; a mistyped switch is off", () => {
   assert.equal(focusRollout(undefined), "on");
+  assert.equal(focusRollout(""), "on");
+  assert.equal(focusRollout("on"), "on");
   assert.equal(focusRollout("demo"), "demo");
-  assert.equal(focusRollout("nonsense"), "on");
+  assert.equal(focusRollout("off"), "off");
+  for (const typo of ["nonsense", "OFF", "Off", "false", "0", "disabled", "On"]) assert.equal(focusRollout(typo), "off", typo);
   assert.deepEqual((["cloud", "local", "demo"] as const).map((m) => focusAvailable(m, "demo")), [false, true, true]);
   assert.deepEqual((["cloud", "local", "demo"] as const).map((m) => focusAvailable(m, "off")), [false, false, false]);
   assert.deepEqual((["cloud", "local", "demo"] as const).map((m) => focusAvailable(m, "on")), [true, true, true]);

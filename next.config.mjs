@@ -104,9 +104,12 @@ function contentSecurityPolicy() {
  * (which may share the production database), on everywhere else (development,
  * tests, local builds).
  */
-const focusMode =
-  process.env.NEXT_PUBLIC_FOCUS_MODE ||
-  (process.env.VERCEL_ENV === "production" ? "off" : process.env.VERCEL_ENV === "preview" ? "demo" : "on");
+const focusSet = process.env.NEXT_PUBLIC_FOCUS_MODE;
+/** Anything set that isn't "on", "demo" or "off" means off, with a warning: it fails closed, like Echo's. */
+const focusMode = !focusSet
+  ? process.env.VERCEL_ENV === "production" ? "off" : process.env.VERCEL_ENV === "preview" ? "demo" : "on"
+  : ["on", "demo", "off"].includes(focusSet) ? focusSet : "off";
+if (focusSet && focusMode !== focusSet) console.warn(`[focus] NEXT_PUBLIC_FOCUS_MODE=${focusSet} isn't "on", "demo" or "off": Focus is off.`);
 
 /**
  * Project Echo's rollout (src/components/echo/availability.ts), separate from
