@@ -13,3 +13,5 @@
 11. **Download tested from local files.** The e2e suite answers the model host's addresses from `.echo-cache/models`; a real download over the network was verified in Phase 02, not in this pass.
 12. **The demo resets on reload.** Its records, drafts and personal words live in the tab's memory.
 13. **Several regression suites weren't re-run** (accounts, theme, popups, admin, echo-lab e2e, database, SEO, bundle report). See [PHASE_05_TEST_RESULTS.md](PHASE_05_TEST_RESULTS.md).
+
+**Phase 06 update.** These are carried into the consolidated [ISSUE_REGISTER.md](ISSUE_REGISTER.md), with priorities and release restrictions. Item 13 is closed: every regression suite was rerun in Phase 06 ([FINAL_TEST_RESULTS.md](FINAL_TEST_RESULTS.md)). Item 2 remains open (register #11, [EMERGENCY_DISABLEMENT.md](EMERGENCY_DISABLEMENT.md)). Voice now has its own switch, `NEXT_PUBLIC_ECHO_VOICE` ([FEATURE_ACTIVATION_GUIDE.md](FEATURE_ACTIVATION_GUIDE.md)).
