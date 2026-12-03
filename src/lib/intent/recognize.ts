@@ -639,7 +639,8 @@ export function recognizeIntent(raw: string, ctx: IntentContext & { timeFormat?:
     const oneTime = period?.choice;
     if (oneTime && !answer.repeat) {
       const word = oneTime === "today" ? "day" : oneTime === "thisWeek" ? "week" : oneTime === "thisMonth" ? "month" : "quarter";
-      const goalHref = `/goals?new=1&intent=${encodeURIComponent(text)}`;
+      // `from` returns the student to My Habits after the goal is created (Project ASCEND).
+      const goalHref = `/goals?new=1&intent=${encodeURIComponent(text)}&from=habits`;
       ask(
         word === "day" || word === "week"
           ? {
