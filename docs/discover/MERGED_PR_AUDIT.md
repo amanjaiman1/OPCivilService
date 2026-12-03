@@ -121,6 +121,10 @@ Superseded entries are archived and point to their replacement. They are never p
 - **Data Guardian's recovery center** (`data-guardian-center`) needs the `recovery.manage` permission (Super Admin only), and its execution switches are off by default. It isn't listed for students. The student-facing entries are the safer Restore from file and the existence of encrypted backups.
 - **Echo and Focus**: every entry is `shipped-default-off` and resolves through the runtime controls. #107's report keeps typed Echo for every student and English voice at NO-GO.
 
+## After the audit
+
+PR #112 (*Project ASCEND: Short Term Goals as an Achievement Space…*) was opened at 15:04 UTC, after the audit, and is open and unmerged. It isn't part of this release. If it merges, `npm run discover:intel -- --since the-next-chapter` will list it for the next release. `main` was still at the target commit `2be0977` when this branch was pushed.
+
 ## What didn't change in the range
 
 Announcements (`/announcements`) didn't change, apart from small notifier adjustments, so Discover claims nothing new about it. Student-facing communication improvements come from Popup Studio (#98).

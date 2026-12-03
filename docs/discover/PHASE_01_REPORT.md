@@ -87,6 +87,15 @@ No development preview page was needed: the tests and the two commands show the 
 
 The browser suites ran on a production build of this branch against the repository's mock Supabase, in headless Chromium.
 
+### On GitHub and Vercel (pull request #113, commit `de9ec05`)
+
+| Check | Result |
+| --- | --- |
+| SEO quality → `local-build` | Success, in 3 m 34 s: `npm ci`, type check, lint, unit tests, database checks (in-memory Postgres), and the SEO audit of a production build ([run 47134398211](https://github.com/amanjaiman1/OPCivilService/actions/runs/47134398211)) |
+| SEO quality → `preview` | Success: the Vercel preview isn't indexable |
+| SEO quality → `production` | Skipped (runs daily and on demand only) |
+| Vercel preview | Deployment succeeded (preview environment, behind Vercel's protection) |
+
 The release suite first failed when run with `--no-build` on the shared build. That build doesn't switch Echo on for accounts, and the suite says it needs its own (`NEXT_PUBLIC_ECHO_MODE=on`). It passed 20 / 20 on its own build. The popups and admin suites rewrite their evidence screenshots when they run; I restored those files and removed the admin suite's output folder, so the branch carries none of it.
 
 ### What the new tests prove
