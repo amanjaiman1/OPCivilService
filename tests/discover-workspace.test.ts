@@ -10,10 +10,14 @@ import { discoverPaths, parseDiscoverPath } from "@/lib/discover/integration";
 import { discoverMode } from "@/lib/discover/mode";
 import { THE_NEXT_CHAPTER } from "@/lib/discover/releases/the-next-chapter";
 import type { DiscoverRelease } from "@/lib/discover/schema";
-import { chapterDemos, chapterEvidence, discoverView, previewLatest } from "@/lib/discover/view";
+import { catalogSnapshots, chapterDemos, chapterEvidence, discoverView as viewOf, previewLatest } from "@/lib/discover/view";
+import type { DiscoverRoute } from "@/lib/discover/integration";
+
+/** The owner's preview: pages built from the catalog's drafts, as the route builds them where Discover is "preview". */
+const discoverView = (route: DiscoverRoute) => viewOf(route, { releases: catalogSnapshots() });
 
 /* ════════════════════════════════════════════════════════════════
-   PROJECT DISCOVER — the workspace (Phase 02)
+   PROJECT DISCOVER — the workspace (Phase 02, built from snapshots since Phase 03)
    Where it exists (never in production), which addresses it answers
    (each one a page, everything else a 404), what each page is built
    from, and that every sample a chapter offers is one the workspace
@@ -24,10 +28,15 @@ import { chapterDemos, chapterEvidence, discoverView, previewLatest } from "@/li
 
 const root = process.cwd();
 
-test("the build switch: a preview on Vercel Previews, locally and in the tests; off in production whatever is set", () => {
+test("the build switch: a preview on Vercel Previews, locally and in the tests; live only where it is set; off in production whatever is set", () => {
   assert.deepEqual(resolveDiscoverMode(undefined, "production"), { mode: "off", warning: null });
   assert.equal(resolveDiscoverMode("preview", "production").mode, "off");
   assert.match(resolveDiscoverMode("preview", "production").warning ?? "", /ignored in production/);
+  // Phase 03 never activates production: "live" there is ignored too, until Phase 04 changes this rule.
+  assert.equal(resolveDiscoverMode("live", "production").mode, "off");
+  assert.match(resolveDiscoverMode("live", "production").warning ?? "", /ignored in production/);
+  assert.deepEqual(resolveDiscoverMode("live", "preview"), { mode: "live", warning: null });
+  assert.deepEqual(resolveDiscoverMode("live", undefined), { mode: "live", warning: null });
   assert.deepEqual(resolveDiscoverMode("off", "production"), { mode: "off", warning: null });
   assert.deepEqual(resolveDiscoverMode(undefined, "preview"), { mode: "preview", warning: null });
   assert.deepEqual(resolveDiscoverMode(undefined, undefined), { mode: "preview", warning: null });
@@ -36,10 +45,11 @@ test("the build switch: a preview on Vercel Previews, locally and in the tests; 
   // A typo fails closed, with a warning.
   const typo = resolveDiscoverMode("Preview", "preview");
   assert.equal(typo.mode, "off");
-  assert.match(typo.warning ?? "", /isn't "preview" or "off"/);
-  // The app reads only the resolved value, and anything but "preview" is off.
+  assert.match(typo.warning ?? "", /isn't "preview", "live" or "off"/);
+  // The app reads only the resolved value, and anything but "preview" or "live" is off.
   assert.equal(discoverMode("preview"), "preview");
-  for (const v of [undefined, "", "off", "on", "PREVIEW", "true"]) assert.equal(discoverMode(v), "off");
+  assert.equal(discoverMode("live"), "live");
+  for (const v of [undefined, "", "off", "on", "PREVIEW", "LIVE", "true"]) assert.equal(discoverMode(v), "off");
 });
 
 test("the build resolves the switch once, in next.config.mjs, and hands the app only the result", () => {
@@ -112,7 +122,7 @@ test("each chapter offers its features' samples, leads first, never another chap
       assert.ok(!owner || owner === c.id, `${c.id} offers ${owner}'s own sample`);
     }
     if (c.demonstration) assert.ok(view.chapter.demos.includes(c.demonstration.id), `${c.id} offers its own sample`);
-    assert.deepEqual(chapterDemos(view.chapter, THE_NEXT_CHAPTER), view.chapter.demos);
+    assert.deepEqual(chapterDemos(view.chapter as never, THE_NEXT_CHAPTER), view.chapter.demos);
   }
   // Intelligent Preparation: Echo, Focus and INTENT's goal and habit.
   assert.deepEqual(offered["intelligent-preparation"], ["echo-instruction-to-proposal", "focus-session-preview", "intent-goal", "intent-habit"]);
@@ -130,7 +140,7 @@ test("before and after only from the repository's evidence, on the chapters whos
       assert.ok(features.has(p.feature), `${c.id} shows ${p.id}, for a feature it doesn't have`);
       assert.ok(EVIDENCE_PAIRS.includes(p));
     }
-    assert.deepEqual(view.chapter.evidence, chapterEvidence(view.chapter));
+    assert.deepEqual(view.chapter.evidence, c.evidence === false ? [] : chapterEvidence(view.chapter));
   }
   for (const img of [...EVIDENCE_PAIRS.flatMap((p) => [p.before, p.after]), ...PHONE_EVIDENCE]) {
     assert.ok(existsSync(join(root, "public", img.src)), `${img.src} is in public/`);

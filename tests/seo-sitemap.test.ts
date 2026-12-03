@@ -23,7 +23,8 @@ const review = (r: Partial<SitemapReview> & { slug: string }): SitemapReview => 
 });
 
 test("every registered page and guide is listed once, at its absolute canonical address", () => {
-  const entries = sitemapEntries({ changelog: [], changelogKnownEmpty: false, reviews: [], now: NOW });
+  // With a public release published, so /whats-new is listed too (it isn't otherwise: below).
+  const entries = sitemapEntries({ changelog: [], changelogKnownEmpty: false, reviews: [], whatsNew: [{ slug: "the-next-chapter", publishedAt: "2026-11-30T05:00:00Z", revisedAt: null }], now: NOW });
   const urls = entries.map((e) => e.url);
   assert.equal(new Set(urls).size, urls.length, "no duplicates");
   for (const p of ALL_PAGES) assert.ok(urls.includes(absoluteUrl(p.path)), p.path);
@@ -44,6 +45,28 @@ test("the changelog index is left out only when the database said it is empty", 
   assert.equal(listed(false), true);
   assert.equal(isListed(PAGES.changelog, { changelogKnownEmpty: true }), false);
   assert.equal(isListed(PAGES.home, { changelogKnownEmpty: true }), true);
+});
+
+test("What's new is listed only while a release is published for the public, dated by its latest revision; earlier ones at their own address", () => {
+  const urls = (whatsNew: { slug: string; publishedAt: string | null; revisedAt: string | null }[] | undefined) =>
+    sitemapEntries({ changelog: [], changelogKnownEmpty: false, reviews: [], whatsNew, now: NOW }).filter((e) => e.url.startsWith(absoluteUrl(PAGES.whatsNew.path)));
+  assert.deepEqual(urls(undefined), [], "nothing published (or Discover off, or the owner's preview): not listed");
+  assert.deepEqual(urls([]), []);
+  assert.deepEqual(urls([{ slug: "a-draft", publishedAt: null, revisedAt: null }]), [], "never a draft");
+  assert.deepEqual(urls([{ slug: "later", publishedAt: "2027-01-01T00:00:00Z", revisedAt: null }]), [], "never a date that hasn't come");
+  assert.deepEqual(urls([{ slug: "the-next-chapter", publishedAt: "2026-11-20T05:00:00Z", revisedAt: "2026-11-28T09:00:00Z" }]), [{ url: absoluteUrl(PAGES.whatsNew.path), lastModified: "2026-11-28T09:00:00Z" }]);
+  assert.deepEqual(
+    urls([
+      { slug: "a-second-release", publishedAt: "2026-11-29T05:00:00Z", revisedAt: null },
+      { slug: "the-next-chapter", publishedAt: "2026-11-20T05:00:00Z", revisedAt: null },
+      { slug: "../escape", publishedAt: "2026-11-20T05:00:00Z", revisedAt: null },
+    ]),
+    [
+      { url: absoluteUrl(PAGES.whatsNew.path), lastModified: "2026-11-29T05:00:00Z" },
+      { url: absoluteUrl(`${PAGES.whatsNew.path}/the-next-chapter`), lastModified: "2026-11-20T05:00:00Z" },
+    ],
+  );
+  assert.equal(isListed(PAGES.whatsNew, { changelogKnownEmpty: false }), false);
 });
 
 test("published entries are listed with their publication date; drafts, future dates and odd slugs are not", () => {

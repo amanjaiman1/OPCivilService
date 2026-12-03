@@ -76,8 +76,9 @@ test("a staff account: Admin Center permissions only as the server reports them"
     const staff = ctx({ mode: "cloud", permissions: permissionsFor(role) });
     assert.equal(r({ kind: "permission", permission: "admin.access" }, staff).state, "available", role);
     assert.equal(r({ kind: "permission", permission: "recovery.manage" }, staff).state, role === "super_admin" ? "available" : "role-restricted", role);
-    // Release Studio's permissions exist in no role until Phase 03 adds them in TypeScript and SQL together.
-    assert.equal(r({ kind: "permission", permission: "releases.publish" }, staff).state, "role-restricted", role);
+    // Release Studio's (Phase 03, in TypeScript and SQL together): only a Super Admin publishes; Admins prepare.
+    assert.equal(r({ kind: "permission", permission: "releases.publish" }, staff).state, role === "super_admin" ? "available" : "role-restricted", role);
+    assert.equal(r({ kind: "permission", permission: "releases.manage" }, staff).state, role === "moderator" ? "role-restricted" : "available", role);
   }
   const student = ctx({ mode: "cloud" });
   assert.equal(r({ kind: "permission", permission: "admin.access" }, student).state, "role-restricted", "no permissions, no Admin Center");

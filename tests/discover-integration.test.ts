@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { latestRelease, releaseFingerprint, releaseHistory, resolveRelease, RELEASE_CATALOG } from "@/lib/discover/catalog";
+import { latestRelease, releaseHistory, resolveRelease, RELEASE_CATALOG } from "@/lib/discover/catalog";
 import { announcementDecision, discoverHold, type DiscoverSignals } from "@/lib/discover/eligibility";
 import { discoverHref, entryPointVisible, parseDiscoverPath, publicReleaseView } from "@/lib/discover/integration";
 import { DISCOVER_THEMES, MIN_TOUCH_TARGET_PX, MOTION, REDUCED_MOTION } from "@/lib/discover/presentation";
@@ -12,15 +12,11 @@ import {
   AGGREGATE_MIN_COUNT,
   canManageReleases,
   canPublishReleases,
-  parsePublicationRecord,
-  planStudioRequest,
+  canReadReleaseInsights,
   presentAggregate,
-  PROPOSED_ROLE_GRANTS,
   RELEASE_PERMISSIONS,
+  ROLE_GRANTS,
   STUDIO_AUDIT_ACTIONS,
-  type CatalogFacts,
-  type PublicationRecord,
-  type StudioContext,
 } from "@/lib/discover/studio";
 import { holdReason } from "@/lib/popups/delivery";
 import { PERMISSIONS, PLATFORM_ROLES, permissionsFor } from "@/lib/platform/roles";
@@ -28,9 +24,9 @@ import { THEME_MODES } from "@/lib/theme";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — integration with the rest of DoOrDie
-   When an announcement may appear, who may publish (nobody yet), how
-   routes read, what the public page may show, and that Phase 01
-   changes nothing a student can reach.
+   When an announcement may appear, who may publish, how routes read,
+   what the public page may show, and that every entry point Phase 03
+   adds exists only where Discover does (never in production yet).
    ════════════════════════════════════════════════════════════════ */
 
 const root = process.cwd();
@@ -101,13 +97,15 @@ test("announcement policy: once per announcement revision, only the latest, neve
 
 test("manual entry points always work once a release is live, and never before", () => {
   const latest = { id: "the-next-chapter", status: "published" as const };
-  for (const entry of ["help-feedback", "settings-history", "workspace"] as const) {
-    assert.equal(entryPointVisible({ entry, latest, record: undefined, viewer: "student", homeCardDismissed: true }), true, entry);
-    assert.equal(entryPointVisible({ entry, latest: null, record: undefined, viewer: "student", homeCardDismissed: false }), false, entry);
+  for (const entry of ["help-feedback", "settings-history", "workspace", "home-card"] as const) {
+    assert.equal(entryPointVisible({ entry, latest, record: undefined, viewer: "student" }), true, entry);
+    assert.equal(entryPointVisible({ entry, latest: null, record: undefined, viewer: "student" }), false, entry);
+    assert.equal(entryPointVisible({ entry, latest, record: undefined, viewer: "public" }), false, `${entry} on the public site`);
   }
-  assert.equal(entryPointVisible({ entry: "home-card", latest, record: undefined, viewer: "student", homeCardDismissed: true }), false, "the Home card can be dismissed");
-  assert.equal(entryPointVisible({ entry: "home-card", latest, record: { v: 1, status: "completed", at: "2026-12-11T00:00:00Z", chapters: [] }, viewer: "student", homeCardDismissed: false }), false);
-  assert.equal(entryPointVisible({ entry: "popup-announcement", latest, record: undefined, viewer: "demo", homeCardDismissed: false }), false);
+  // Home's card stays once the release is explored, quieter (summary.ts entryAction).
+  assert.equal(entryPointVisible({ entry: "home-card", latest, record: { v: 1, status: "completed", at: "2026-12-11T00:00:00Z", chapters: [] }, viewer: "student" }), true);
+  assert.equal(entryPointVisible({ entry: "popup-announcement", latest, record: undefined, viewer: "demo" }), false);
+  assert.equal(entryPointVisible({ entry: "public-whats-new", latest, record: undefined, viewer: "public" }), true);
 });
 
 test("nothing is published in Phase 01: no latest release, no history, nothing for any entry point", () => {
@@ -117,67 +115,25 @@ test("nothing is published in Phase 01: no latest release, no history, nothing f
   assert.equal(publicReleaseView(resolveRelease(THE_NEXT_CHAPTER)), null, "a draft has no public page");
 });
 
-test("Release Studio's permissions exist in no role yet, so nobody can publish", () => {
-  for (const p of Object.values(RELEASE_PERMISSIONS)) assert.ok(!(PERMISSIONS as readonly string[]).includes(p), `${p} must arrive with its SQL in Phase 03`);
+test("Release Studio's permissions: Super Admin publishes, Admins prepare and read the figures, Moderators have neither", () => {
+  for (const p of Object.values(RELEASE_PERMISSIONS)) assert.ok((PERMISSIONS as readonly string[]).includes(p), `${p} is a platform permission`);
   for (const role of PLATFORM_ROLES) {
-    const actor = { permissions: permissionsFor(role, { adminsReadAudit: true, moderatorsHandleFeedback: true }) };
-    assert.equal(canPublishReleases(actor), false, role);
-    assert.equal(canManageReleases(actor), false, role);
+    for (const flags of [{}, { adminsReadAudit: true, moderatorsHandleFeedback: true, moderatorsHideReviews: true }]) {
+      const actor = { permissions: permissionsFor(role, flags) };
+      assert.deepEqual(
+        Object.values(RELEASE_PERMISSIONS).filter((p) => (actor.permissions as string[]).includes(p)).sort(),
+        [...ROLE_GRANTS[role]].sort(),
+        `${role} with ${JSON.stringify(flags)}`,
+      );
+    }
   }
+  assert.equal(canPublishReleases({ permissions: permissionsFor("super_admin") }), true);
+  assert.equal(canPublishReleases({ permissions: permissionsFor("admin", { adminsReadAudit: true }) }), false, "Admins prepare; only a Super Admin publishes");
+  assert.equal(canManageReleases({ permissions: permissionsFor("admin") }), true);
+  assert.equal(canReadReleaseInsights({ permissions: permissionsFor("admin") }), true);
+  assert.equal(canManageReleases({ permissions: permissionsFor("moderator", { moderatorsHandleFeedback: true }) }), false);
   assert.equal(canPublishReleases(null), false);
-  assert.deepEqual(PROPOSED_ROLE_GRANTS.moderator, []);
-  assert.ok(!(PROPOSED_ROLE_GRANTS.admin as readonly string[]).includes(RELEASE_PERMISSIONS.publish), "Admins prepare; only a Super Admin publishes");
   for (const a of STUDIO_AUDIT_ACTIONS) assert.match(a, /^[a-z_]+\.[a-z_]+$/, "fits platform_admin_audit_log's check");
-});
-
-function studio(over: Partial<StudioContext> = {}): StudioContext {
-  const fp = releaseFingerprint(THE_NEXT_CHAPTER);
-  const catalog: CatalogFacts = { get: (id) => (id === THE_NEXT_CHAPTER.id ? { revision: 1, fingerprint: fp, valid: true, issues: [] } : undefined) };
-  return { actor: { userId: "u1", permissions: [RELEASE_PERMISSIONS.manage, RELEASE_PERMISSIONS.publish] }, mode: "cloud", current: null, catalog, now: "2026-12-10T05:00:00.000Z", ...over };
-}
-
-test("publishing: an explicit request by a permitted administrator, for exactly what was previewed", () => {
-  const fp = releaseFingerprint(THE_NEXT_CHAPTER);
-  const req = { action: "publish" as const, releaseId: THE_NEXT_CHAPTER.id, revision: 1, fingerprint: fp, announce: true };
-  const ok = planStudioRequest(req, studio());
-  assert.ok(ok.ok);
-  assert.deepEqual(ok.ok && ok.record, { releaseId: "the-next-chapter", revision: 1, fingerprint: fp, state: "published", publishedAt: "2026-12-10T05:00:00.000Z", announce: true });
-  assert.equal(ok.ok && ok.audit.action, "discover.publish");
-  const refused = (c: Partial<StudioContext>, r = req) => {
-    const p = planStudioRequest(r, studio(c));
-    return p.ok ? "" : p.reason;
-  };
-  assert.match(refused({ mode: "demo" }), /demo/);
-  assert.match(refused({ actor: null }), /Sign in/);
-  assert.match(refused({ actor: { userId: "u2", permissions: permissionsFor("super_admin") } }), /releases\.publish/, "today's Super Admin lacks the permission");
-  assert.match(refused({ actor: { userId: "u3", permissions: [RELEASE_PERMISSIONS.manage] } }), /releases\.publish/);
-  assert.match(refused({}, { ...req, fingerprint: "0".repeat(16) }), /changed since it was previewed/);
-  assert.match(refused({}, { ...req, revision: 2 }), /revision 1/);
-  assert.match(refused({}, { ...req, releaseId: "nope" }), /catalog/);
-  assert.match(refused({ catalog: { get: () => ({ revision: 1, fingerprint: fp, valid: false, issues: [{ path: "x", code: "text", message: "x" }] }) } }), /doesn't validate/);
-  const current: PublicationRecord = { releaseId: THE_NEXT_CHAPTER.id, revision: 2, fingerprint: "a".repeat(16), state: "published", publishedAt: "2026-12-09T00:00:00Z", announce: true };
-  assert.match(refused({ current }), /later revision/);
-});
-
-test("archive, withdraw and linking an announcement campaign", () => {
-  const current: PublicationRecord = { releaseId: THE_NEXT_CHAPTER.id, revision: 1, fingerprint: releaseFingerprint(THE_NEXT_CHAPTER), state: "published", publishedAt: "2026-12-10T05:00:00Z", announce: true };
-  const archive = planStudioRequest({ action: "archive", releaseId: THE_NEXT_CHAPTER.id }, studio({ current }));
-  assert.ok(archive.ok && archive.record?.state === "archived" && archive.record.announce === false);
-  const withdraw = planStudioRequest({ action: "withdraw", releaseId: THE_NEXT_CHAPTER.id }, studio({ current }));
-  assert.ok(withdraw.ok && withdraw.record?.state === "withdrawn");
-  assert.equal(planStudioRequest({ action: "archive", releaseId: THE_NEXT_CHAPTER.id }, studio()).ok, false, "only the published release");
-  const campaign = "3f1c2b8e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
-  const link = planStudioRequest({ action: "link-popup", releaseId: THE_NEXT_CHAPTER.id, campaignId: campaign }, studio({ current, actor: { userId: "u4", permissions: [RELEASE_PERMISSIONS.manage] } }));
-  assert.ok(link.ok && link.record?.popupCampaignId === campaign);
-  assert.equal(planStudioRequest({ action: "link-popup", releaseId: THE_NEXT_CHAPTER.id, campaignId: "x" }, studio({ current })).ok, false);
-});
-
-test("the publication record is read strictly at the trust boundary", () => {
-  const good = { releaseId: "the-next-chapter", revision: 1, fingerprint: "0123456789abcdef", state: "published", publishedAt: "2026-12-10T05:00:00Z", announce: true };
-  assert.deepEqual(parsePublicationRecord(good), good);
-  for (const bad of [null, [], { ...good, extra: 1 }, { ...good, revision: 0 }, { ...good, fingerprint: "xyz" }, { ...good, state: "live" }, { ...good, releaseId: "../x" }, { ...good, popupCampaignId: "nope" }, { ...good, announce: "yes" }]) {
-    assert.equal(parsePublicationRecord(bad), null, JSON.stringify(bad));
-  }
 });
 
 test("aggregate progress never shows a count small enough to single anyone out", () => {
@@ -208,22 +164,54 @@ test("the public page shows only public-safe features and public links, with no 
   assert.equal(publicReleaseView(resolveRelease(published({ availability: { students: true, demo: true, public: false } }))), null);
 });
 
-test("Phase 02 adds one gated route and nothing a student can reach: no menu entry, no dock change, no public page", () => {
+test("every route and entry point Discover adds exists only where Discover does: no menu entry, no dock change", () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? [join(d, n), ...walk(join(d, n))] : []));
   const dirs = walk(join(root, "src/app")).map((d) => d.slice(root.length + 1).split("\\").join("/"));
-  // The workspace, only: no /whats-new yet (Phase 03), and no second way to the workspace.
   assert.deepEqual(
-    dirs.filter((d) => /(^|\/)(discover|whats-new)(\/|$)/.test(d)),
-    ["src/app/(product)/(app)/discover", "src/app/(product)/(app)/discover/[[...path]]"],
+    dirs.filter((d) => /(^|\/)(discover|whats-new|release-preview|releases)(\/|$)/.test(d)).sort(),
+    [
+      "src/app/(marketing)/whats-new",
+      "src/app/(marketing)/whats-new/[release]",
+      "src/app/(product)/(admin)/admin/releases",
+      "src/app/(product)/(admin)/admin/releases/[id]",
+      "src/app/(product)/(app)/discover",
+      "src/app/(product)/(app)/discover/[[...path]]",
+      "src/app/release-preview",
+    ],
   );
+  // Each page is a 404 where Discover is off, whatever is asked for.
   const route = readFileSync(join(root, "src/app/(product)/(app)/discover/[[...path]]/page.tsx"), "utf8");
-  // Every address is built ahead, none beyond them; and none at all unless Discover is a preview.
-  assert.match(route, /export const dynamicParams = false;/);
   assert.match(route, /if \(discoverMode\(\) !== "preview"\) return \[\];/);
-  assert.match(route, /if \(discoverMode\(\) !== "preview"\) notFound\(\);/);
+  assert.match(route, /if \(discoverMode\(\) === "off"\) notFound\(\);/);
+  for (const f of ["src/app/release-preview/page.tsx", "src/app/(product)/(admin)/admin/releases/page.tsx", "src/app/(product)/(admin)/admin/releases/[id]/page.tsx"]) {
+    assert.match(readFileSync(join(root, f), "utf8"), /if \(!discoverEnabled\(\)\) notFound\(\);/, f);
+  }
+  assert.match(readFileSync(join(root, "src/lib/release-studio/published.ts"), "utf8"), /if \(mode === "off"\) return null;/);
   assert.ok(!/discover|what'?s new/i.test(readFileSync(join(root, "src/lib/nav.ts"), "utf8")), "no menu entry");
-  // No entry point links to it yet: Home's card, Help and Settings come with Phase 03's publication.
-  for (const f of ["src/app/(product)/(app)/dashboard/page.tsx", "src/app/(product)/(app)/settings/page.tsx", "src/components/help/help-feedback.tsx", "src/components/layout/sidebar.tsx", "src/components/layout/topbar.tsx"]) {
+  // Home's card, Help, Settings and the popup host reach Discover only through gate.ts, where every
+  // export is chosen by the build switch written out on its own line, with `require` in the branch
+  // that runs: webpack drops the other branch, so production carries none of it (an `import` would
+  // ship whatever the switch says).
+  const gate = readFileSync(join(root, "src/components/discover/entry/gate.ts"), "utf8");
+  const exports = [...gate.matchAll(/^export const (\w+)[^\n]* =\n\s*(.*)$/gm)];
+  assert.equal(exports.length, 7, "the gate's exports");
+  for (const [, name, line] of exports) {
+    assert.match(line, /^process\.env\.NEXT_PUBLIC_DISCOVER_MODE === "preview" \|\| process\.env\.NEXT_PUBLIC_DISCOVER_MODE === "live"$|^process\.env\.NEXT_PUBLIC_DISCOVER_MODE === "preview" \|\| process\.env\.NEXT_PUBLIC_DISCOVER_MODE === "live" \? require\(/, name);
+  }
+  assert.doesNotMatch(gate.replace(/^\s*(\/\/|\/\*|\*).*$/gm, ""), /^import (?!type )/m, "the gate imports nothing at run time");
+  const users: Record<string, RegExp> = {
+    "src/app/(product)/(app)/dashboard/page.tsx": /from "@\/components\/discover\/entry\/gate"/,
+    "src/app/(product)/(app)/settings/page.tsx": /from "@\/components\/discover\/entry\/gate"/,
+    "src/components/help/help-feedback.tsx": /from "@\/components\/discover\/entry\/gate"/,
+    "src/components/help/demo-help.tsx": /from "@\/components\/discover\/entry\/gate"/,
+    "src/components/popups/popup-host.tsx": /from "@\/components\/discover\/entry\/gate"/,
+  };
+  for (const [f, re] of Object.entries(users)) {
+    const src = readFileSync(join(root, f), "utf8");
+    assert.match(src, re, f);
+    assert.doesNotMatch(src, /from "@\/(components\/discover\/entry\/(home-card|product-updates|help-entry)|lib\/discover\/(summary|announcement|eligibility|progress))"/, `${f} imports Discover past the gate`);
+  }
+  for (const f of ["src/components/layout/sidebar.tsx", "src/components/layout/topbar.tsx"]) {
     if (existsSync(join(root, f))) assert.ok(!/["'`]\/discover/.test(readFileSync(join(root, f), "utf8")), `${f} links to Discover`);
   }
   for (const f of ["src/components/layout/bottom-nav.tsx", "src/components/layout/radial-action-wheel.tsx", "src/lib/radial-actions.ts"]) {

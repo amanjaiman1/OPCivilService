@@ -2,7 +2,10 @@
 /**
  * Project DISCOVER, Phase 02, in a real browser: the "Discover — What's New
  * in DoOrDie" workspace for The Next Chapter, against the local mock
- * Supabase, on throwaway synthetic accounts and the interactive demo.
+ * Supabase, on throwaway synthetic accounts and the interactive demo, in
+ * the owner's preview (the code catalog's draft). Release Studio, the
+ * published releases and the entry points of Phase 03 have their own run,
+ * tests/e2e/release-studio.e2e.mjs.
  *
  * The welcome (its scenes, Skip, reduced motion), the gallery and its
  * exhibits, the chapters' four steps, progress kept with the account and
@@ -281,7 +284,7 @@ async function student(browser, asha) {
     check(/Explored/.test(await page.getByTestId(`discover-chapter-link-intelligent-preparation`).innerText()), "the chapter list doesn't show it explored");
   });
 
-  await scenario("every address is a page, with noindex; anything else is a 404", async () => {
+  await scenario("every address is a page, with noindex; anything else is the not-found page", async () => {
     for (const p of ["", "/history", `/${R}`, `/${R}/all-changes`, `/${R}/complete`, ...CHAPTERS.map((c) => `/${R}/${c}`)]) {
       const res = await fetch(`${APP}/discover${p}`);
       check(res.status === 200, `/discover${p} answered ${res.status}`);
@@ -289,10 +292,25 @@ async function student(browser, asha) {
       check(/<meta name="robots" content="noindex, nofollow"/.test(html), `/discover${p} lacks noindex`);
       check(!/googletagmanager/.test(html), `/discover${p} carries the public site's Tag Manager`);
     }
-    for (const p of ["/discover/no-such-release", `/discover/${R}/no-such-chapter`, `/discover/${R}/intelligent-preparation/more`, "/discover/history/more", "/whats-new", `/whats-new/${R}`]) {
+    // Since Phase 03 an address is resolved when it is first opened (a release published in Release
+    // Studio needs no new build), inside the app's loading boundary: Next has answered 200 by then,
+    // so an unknown one is its not-found page with that status, like /journal/<not-a-date>.
+    for (const p of ["/discover/no-such-release", `/discover/${R}/no-such-chapter`, `/discover/${R}/intelligent-preparation/more`, "/discover/history/more"]) {
       const res = await fetch(`${APP}${p}`);
-      check(res.status === 404, `${p} answered ${res.status}`);
+      const html = await res.text();
+      check(html.includes("NEXT_HTTP_ERROR_FALLBACK;404"), `${p} isn't the not-found page (${res.status})`);
+      check(!html.includes('data-testid="discover"'), `${p} draws the workspace`);
+      check(/<meta name="robots" content="noindex/.test(html), `${p} lacks noindex`);
     }
+    // The public page is the preview's too, kept out of search; an unknown release is a 404.
+    for (const p of ["/whats-new", `/whats-new/${R}`]) {
+      const res = await fetch(`${APP}${p}`);
+      check(res.status === 200, `${p} answered ${res.status}`);
+      const html = await res.text();
+      check(/<meta name="robots" content="noindex/.test(html), `${p} lacks noindex in the preview`);
+      check(html.includes("Preview"), `${p} isn't marked as a preview`);
+    }
+    check((await fetch(`${APP}/whats-new/no-such-release`)).status === 404, "/whats-new/no-such-release isn't a 404");
   });
 
   await scenario("Echo's sample: the real workspace on its own copy of the sample account, typed only, nothing of yours read or saved", async () => {
@@ -587,11 +605,14 @@ async function student(browser, asha) {
     check((await page.getByTestId(`discover-history-status-${R}`).innerText()) === "Not published yet (preview)", "the release's status");
   });
 
-  await scenario("nothing is linked from the app: no menu entry, no dock change, nothing on Home", async () => {
+  await scenario("Home links to it from its card alone: no menu entry, no dock change", async () => {
     await page.goto(`${APP}/dashboard`);
     await page.locator("main").waitFor();
     await sleep(800);
-    check(!(await page.locator('a[href^="/discover"]').count()), "something links to Discover");
+    const links = await page.locator('a[href^="/discover"]').evaluateAll((els) => els.map((el) => Boolean(el.closest("[data-testid=discover-home-card]"))));
+    check(links.length >= 1 && links.every(Boolean), `links to Discover outside Home's card: ${links}`);
+    check((await page.getByTestId("discover-home-card").getAttribute("data-state")) === "completed", "Home's card doesn't know the release is explored");
+    check((await page.getByTestId("discover-home-card-action").innerText()).includes("Revisit the update"), "the explored card doesn't offer Revisit the update");
     check((await page.locator("[data-quick-actions] [data-dock-button], [data-quick-actions] [data-testid=quick-actions-plus]").count()) === 3, "the dock changed");
   });
 

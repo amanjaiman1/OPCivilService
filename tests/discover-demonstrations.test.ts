@@ -52,6 +52,8 @@ function valueImports(source: string): string[] {
   for (const m of s.matchAll(/\bimport\s*["']([^"']+)["']/g)) out.push(m[1]);
   for (const m of s.matchAll(/\bexport\s+(?!type\b)[^;]*?\bfrom\s*["']([^"']+)["']/g)) out.push(m[1]);
   for (const m of s.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) out.push(m[1]);
+  // components/discover/entry/gate.ts reaches its modules with require, in the branch that runs.
+  for (const m of s.matchAll(/\brequire\(\s*["']([^"']+)["']\s*\)/g)) out.push(m[1]);
   return out;
 }
 
@@ -124,34 +126,61 @@ test("by source: no file in lib/discover names a browser door", () => {
 });
 
 /*
- * Phase 02 opens one way in: the Discover workspace, its route and its
- * components. Everything else in the app still imports nothing of
- * lib/discover, so no other page loads any of it.
+ * Phase 02 opened one way in: the Discover workspace. Phase 03 adds the
+ * entry points (Home's card, Help, Settings, the announcement), Release
+ * Studio, the server's reads of published releases and the public page.
+ * Nothing else in the app imports any of lib/discover, so no other page
+ * loads any of it; and Release Studio's pages carry only its light rules.
  */
 const relPath = (f: string) => relative(root, f).split("\\").join("/");
 const WORKSPACE = [/^src\/components\/discover\//, /^src\/app\/\(product\)\/\(app\)\/discover\//];
+const ENTRY_POINTS = [
+  /^src\/app\/\(product\)\/\(app\)\/dashboard\/page\.tsx$/,
+  /^src\/app\/\(product\)\/\(app\)\/settings\/page\.tsx$/,
+  /^src\/components\/popups\/popup-host\.tsx$/,
+];
+const STUDIO = [/^src\/components\/admin\/releases\//, /^src\/app\/\(product\)\/\(admin\)\/admin\/releases\//, /^src\/app\/release-preview\//];
+const SERVER_SIDE = [/^src\/lib\/release-studio\//, /^src\/app\/\(marketing\)\/whats-new\//, /^src\/app\/sitemap\.ts$/];
 const COMPONENTS = files(join(src, "components", "discover"));
 
-test("by source: only the Discover workspace imports lib/discover, so no other page loads any of it", () => {
+test("by source: only Discover's own parts import lib/discover, so no other page loads any of it", () => {
   const others = [...files(join(src, "app")), ...files(join(src, "components")), ...files(join(src, "lib")).filter((f) => !f.includes(join("lib", "discover")))];
+  const importers: string[] = [];
   for (const f of others) {
-    if (WORKSPACE.some((w) => w.test(relPath(f)))) continue;
-    for (const spec of valueImports(readFileSync(f, "utf8"))) assert.ok(!/lib\/discover/.test(spec), `${relPath(f)} imports ${spec}`);
+    const rel = relPath(f);
+    const imports = valueImports(readFileSync(f, "utf8")).filter((spec) => /lib\/discover/.test(spec));
+    if (!imports.length) continue;
+    importers.push(rel);
+    assert.ok([...WORKSPACE, ...ENTRY_POINTS, ...STUDIO, ...SERVER_SIDE].some((w) => w.test(rel)), `${rel} imports ${imports.join(", ")}`);
   }
   assert.ok(COMPONENTS.length > 0, "the workspace exists");
+  // The popup host applies the release's announcement rules (lib/discover/announcement.ts) through the
+  // entry points' gate, which a build without Discover leaves out.
+  assert.ok(importers.includes("src/components/discover/entry/gate.ts"));
+  assert.match(readFileSync(join(src, "components/popups/popup-host.tsx"), "utf8"), /from "@\/components\/discover\/entry\/gate"/);
+  assert.ok(importers.some((f) => f.startsWith("src/components/admin/releases/")), "Release Studio's pages");
 });
 
-/** What only the server reads: the route builds each page from these, and a browser gets the page's words alone. */
-const SERVER_ONLY = /^src\/lib\/discover\/(catalog|inventory|validate|release-notes|pr-ledger|studio|view|boundary|fingerprint|eligibility)\.ts$|^src\/lib\/discover\/releases\//;
+/** What only the server reads: pages are built from these, and a browser gets the page's words alone. */
+const SERVER_ONLY = /^src\/lib\/discover\/(catalog|inventory|validate|release-notes|pr-ledger|view|boundary|fingerprint|snapshot|studio-check|demonstrations-server)\.ts$|^src\/lib\/discover\/releases\/|^src\/lib\/release-studio\//;
+/** Everything that runs in a browser and reads lib/discover: the workspace, its entry points, Release Studio's pages and its preview. */
+const CLIENT_FILES = [...COMPONENTS, ...files(join(src, "components", "admin", "releases")), ...files(join(src, "app", "release-preview"))]
+  .concat([join(src, "app/(product)/(app)/dashboard/page.tsx"), join(src, "app/(product)/(app)/settings/page.tsx"), join(src, "components/popups/popup-host.tsx"), join(src, "components/help/help-feedback.tsx"), join(src, "components/help/demo-help.tsx")])
+  .filter((f) => /^["']use client["']/m.test(readFileSync(f, "utf8")) || /components\//.test(relPath(f)));
 
 test("by source: the catalog, the inventory and the validator never reach a browser", () => {
-  for (const f of COMPONENTS) {
+  assert.ok(CLIENT_FILES.length > 30);
+  for (const f of CLIENT_FILES) {
     for (const r of closure([f]).files) assert.ok(!SERVER_ONLY.test(relPath(r)), `${relPath(f)} reaches ${relPath(r)}`);
   }
-  // The route does read them, on the server.
-  const route = readFileSync(join(src, "app/(product)/(app)/discover/[[...path]]/page.tsx"), "utf8");
-  assert.doesNotMatch(route, /^["']use client["']/m, "the route is a server component");
-  assert.match(route, /lib\/discover\/view/);
+  // The pages that do read them do it on the server.
+  for (const page of ["app/(product)/(app)/discover/[[...path]]/page.tsx", "app/(product)/(app)/layout.tsx", "app/(marketing)/whats-new/page.tsx", "app/(marketing)/whats-new/[release]/page.tsx"]) {
+    const route = readFileSync(join(src, page), "utf8");
+    assert.doesNotMatch(route, /^["']use client["']/m, `${page} is a server component`);
+    assert.match(route, /lib\/release-studio\/published/, `${page} reads published releases on the server`);
+  }
+  // The entry points read releases from the layout's list, never with a request of their own.
+  for (const f of files(join(src, "components", "discover", "entry"))) assert.doesNotMatch(stripStrings(stripComments(readFileSync(f, "utf8"))), /\b(fetch|XMLHttpRequest|adminApi|apiCall)\b/, relPath(f));
 });
 
 /** The samples: each reaches its own engine and the app's presentational parts, never anything that stores, syncs or sends. */
