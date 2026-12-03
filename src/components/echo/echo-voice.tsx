@@ -7,62 +7,84 @@ import { ThreeBody } from "@/components/ui/loaders/three-body";
 import { cn } from "@/lib/utils";
 import type { EchoController, EchoViewState, Meter } from "./controller";
 import { duration } from "./labels";
+import type { OrbState } from "./presentation";
 import styles from "./echo.module.css";
 
 /* ════════════════════════════════════════════════════════════════
-   PROJECT ECHO — the microphone orb, the waveform and the meter
-   The orb is the one control that matters while recording: it starts,
-   stops and resumes. It and the waveform follow the meter channel
-   (controller.onMeter), which carries the microphone's measured level
-   for each block of audio; they draw straight to the page, so the
-   workspace doesn't re-render a dozen times a second. With the
-   microphone off, nothing here moves.
+   PROJECT FLOW — Echo's orb, its waveform and its meter
+   The orb is Echo's identity and, while voice is in use, its one
+   control: it enables voice, starts a recording, stops it, resumes it.
+   It is glass made of layered gradients and a lit rim, tinted by the
+   theme's accent; its core and halo follow the microphone's measured
+   level (controller.onMeter), drawn straight to the page so nothing
+   re-renders a dozen times a second. With the microphone off nothing
+   in it moves, and with reduced motion only the brightness does.
    ════════════════════════════════════════════════════════════════ */
-
-type OrbState = "ready" | "requesting" | "listening" | "paused" | "working" | "unavailable";
 
 /** -60 dBFS and below is silence, -12 and above is loud: the level between, as 0–1. */
 const levelOf = (rmsDb: number) => Math.max(0, Math.min(1, (rmsDb + 60) / 48));
 
-export function orbStateOf(s: EchoViewState): OrbState {
-  if (s.engine.phase === "loading" || s.engine.phase === "probing" || s.voice.state === "transcribing" || s.voice.state === "proposing") return "working";
-  if (s.engine.phase !== "ready") return "unavailable";
-  if (s.voice.requestingMicrophone) return "requesting";
-  if (s.voice.state === "recording") return "listening";
-  if (s.voice.state === "paused") return "paused";
-  return "ready";
-}
+const GLYPH: Partial<Record<OrbState, typeof Mic>> = { dormant: Mic, ready: Mic, requesting: Mic, listening: Square, paused: MicOff, error: MicOff };
 
-export function MicrophoneOrb({ controller, state, onPrimary, label }: { controller: EchoController; state: OrbState; onPrimary: () => void; label: string }) {
-  const orb = useRef<HTMLButtonElement>(null);
+/**
+ * The orb, as a button with its label beneath it, or a still picture when `onPress` is
+ * absent. Disabled while something is being worked out: it never offers what can't start.
+ */
+export function EchoOrb({
+  controller,
+  state,
+  label,
+  onPress,
+  size = "hero",
+  testId = "echo-orb",
+}: {
+  controller: EchoController;
+  state: OrbState;
+  /** What pressing it does ("Start speaking"), or what's happening ("Checking this device…"). */
+  label: string;
+  onPress?: () => void;
+  size?: "hero" | "compact";
+  testId?: string;
+}) {
+  const root = useRef<HTMLElement | null>(null);
   useEffect(() => {
     let smooth = 0;
     return controller.onMeter((m) => {
       // Eased towards each new reading, and straight back to rest when the microphone is off.
       const target = m.live ? levelOf(m.rmsDb) : 0;
       smooth = m.live ? smooth + (target - smooth) * 0.45 : 0;
-      orb.current?.style.setProperty("--level", smooth.toFixed(3));
+      root.current?.style.setProperty("--level", smooth.toFixed(3));
     });
   }, [controller]);
-  const waiting = state === "working" || state === "requesting";
-  const Glyph = state === "listening" ? Square : state === "paused" ? Play : state === "unavailable" ? MicOff : Mic;
+  const busy = state === "working" || state === "requesting";
+  const Glyph = GLYPH[state];
+  const body = (
+    <>
+      <span className={styles.sphere} data-state={state} aria-hidden>
+        <span className={styles.halo} />
+        <span className={styles.glass} />
+        <span className={styles.core} />
+        <span className={styles.caustic} />
+        <span className={styles.rim} />
+        <span className={styles.glint} />
+        <span className={styles.glyphWrap}>{state === "working" ? <ThreeBody size="standard" /> : Glyph ? <Glyph className={styles.glyph} strokeWidth={1.8} /> : null}</span>
+      </span>
+      <span className={styles.orbLabel} data-testid="echo-orb-label">
+        {label}
+      </span>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <div ref={(el) => void (root.current = el)} className={styles.orb} data-size={size} data-state={state} data-testid={testId} role={busy ? "status" : undefined} aria-busy={busy || undefined}>
+        {body}
+      </div>
+    );
+  }
   return (
-    <div className={styles.stage}>
-      <button
-        ref={orb}
-        type="button"
-        className={styles.orb}
-        data-state={state}
-        data-testid="echo-orb"
-        aria-label={label}
-        disabled={waiting || state === "unavailable"}
-        aria-busy={waiting || undefined}
-        onClick={onPrimary}
-      >
-        <span aria-hidden className={styles.core} />
-        {waiting ? <ThreeBody size="standard" /> : <Glyph aria-hidden className={styles.glyph} />}
-      </button>
-    </div>
+    <button ref={(el) => void (root.current = el)} type="button" className={styles.orb} data-size={size} data-state={state} data-testid={testId} disabled={busy} aria-busy={busy || undefined} onClick={onPress}>
+      {body}
+    </button>
   );
 }
 
@@ -82,19 +104,26 @@ export function Waveform({ controller }: { controller: EchoController }) {
       const h = (el.height = Math.max(1, Math.round(el.clientHeight * dpr)));
       if (!colour) colour = `rgb(${getComputedStyle(el).getPropertyValue("--accent").trim() || "120 100 220"})`;
       ctx.clearRect(0, 0, w, h);
-      const bars = 64;
-      const gap = 2 * dpr;
+      const bars = 48;
+      const gap = 3 * dpr;
       const bw = Math.max(1, (w - gap * (bars - 1)) / bars);
       ctx.fillStyle = colour;
       for (let i = 0; i < bars; i++) {
         const v = history[history.length - bars + i] ?? 0;
-        const bh = Math.max(1.5 * dpr, v * h * 0.92);
-        ctx.globalAlpha = live ? 0.35 + v * 0.65 : 0.18;
-        ctx.fillRect(i * (bw + gap), (h - bh) / 2, bw, bh);
+        const bh = Math.max(2 * dpr, v * h * 0.94);
+        ctx.globalAlpha = live ? 0.28 + v * 0.72 : 0.16;
+        const x = i * (bw + gap);
+        const y = (h - bh) / 2;
+        const r = Math.min(bw / 2, bh / 2);
+        if (typeof ctx.roundRect === "function") {
+          ctx.beginPath();
+          ctx.roundRect(x, y, bw, bh, r);
+          ctx.fill();
+        } else ctx.fillRect(x, y, bw, bh);
       }
     };
     let wasLive = false;
-    const off = controller.onMeter((m: Meter) => {
+    return controller.onMeter((m: Meter) => {
       if (m.live) {
         history.push(levelOf(m.rmsDb));
         if (history.length > 256) history.splice(0, history.length - 256);
@@ -105,7 +134,6 @@ export function Waveform({ controller }: { controller: EchoController }) {
       }
       wasLive = m.live;
     });
-    return off;
   }, [controller]);
   return <canvas ref={canvas} className={styles.wave} aria-hidden data-testid="echo-waveform" />;
 }
@@ -121,39 +149,40 @@ export function MeterReadout({ controller, paused }: { controller: EchoControlle
       setRead((r) => (r.seconds === next.seconds && r.silent === next.silent && r.clipped === next.clipped && r.live === next.live ? r : next));
     });
   }, [controller]);
-  const words = paused ? "Paused: the microphone is off" : read.clipped ? "Too loud: move a little further from the microphone" : read.silent ? "No speech heard yet" : read.live ? "Listening on this device" : "";
+  const words = paused ? "Paused: the microphone is off" : read.clipped ? "Too loud: move a little further from the microphone" : read.silent ? "No speech heard yet" : read.live ? "Recording on this device" : "";
   return (
     <p className={styles.meterLine} data-testid="echo-meter">
       {(read.live || paused) && (
-        <span className={styles.rec}>
-          {!paused && <span aria-hidden className={styles.recDot} />}
+        <span className={styles.rec} data-paused={paused ? "true" : "false"}>
+          <span aria-hidden className={styles.recDot} />
           <span className="tabular">{duration(read.seconds * 1000)}</span>
         </span>
       )}
-      {words && <span className={cn((read.live || paused) && "ml-2", read.clipped && "font-semibold text-warning")}>{words}</span>}
+      {words && <span className={cn(read.clipped && styles.meterWarn)}>{words}</span>}
     </p>
   );
 }
 
-/** Pause, resume, stop and cancel: what a recording can do. */
+/** Pause, resume, stop and cancel: what a recording can do, always in reach while it runs. */
 export function RecordingControls({ state, controller }: { state: EchoViewState; controller: EchoController }) {
-  const v = state.voice.state;
-  if (v !== "recording" && v !== "paused") return null;
+  const v = state.voice;
+  if (v.state !== "recording" && v.state !== "paused") return null;
+  const asking = v.requestingMicrophone;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      {v === "recording" ? (
-        <Button variant="outline" size="sm" onClick={() => controller.pause()} data-testid="echo-pause" disabled={state.voice.requestingMicrophone}>
+    <div className={styles.recordControls} role="group" aria-label="Recording">
+      {v.state === "recording" ? (
+        <Button variant="outline" size="lg" onClick={() => controller.pause()} data-testid="echo-pause" disabled={asking}>
           <Pause className="h-4 w-4" aria-hidden /> Pause
         </Button>
       ) : (
-        <Button variant="outline" size="sm" onClick={() => controller.resume()} data-testid="echo-resume">
+        <Button variant="outline" size="lg" onClick={() => controller.resume()} data-testid="echo-resume">
           <Play className="h-4 w-4" aria-hidden /> Resume
         </Button>
       )}
-      <Button size="sm" onClick={() => controller.stop()} data-testid="echo-stop" disabled={state.voice.requestingMicrophone}>
-        <Square className="h-4 w-4" aria-hidden /> Stop and transcribe
+      <Button size="lg" onClick={() => controller.stop()} data-testid="echo-stop" disabled={asking}>
+        <Square className="h-4 w-4" aria-hidden /> Stop and check words
       </Button>
-      <Button variant="subtle" size="sm" onClick={() => controller.cancel()} data-testid="echo-cancel-recording">
+      <Button variant="subtle" size="lg" onClick={() => controller.cancel()} data-testid="echo-cancel-recording">
         <X className="h-4 w-4" aria-hidden /> Cancel
       </Button>
     </div>
