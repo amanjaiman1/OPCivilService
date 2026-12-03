@@ -924,7 +924,16 @@ function mistakes(): Definition {
 
 function diary(): Definition {
   return {
-    initial: { "diary.title": "", "diary.body": "", "diary.tags": [], "diary.status": "Starts saving once you write" },
+    // A made-up entry, in the walkthrough's own sandbox: nothing here reaches the real diary.
+    initial: {
+      "diary.start": "",
+      "diary.title": "",
+      "diary.body": "",
+      "diary.status": "Saves automatically",
+      "diary.optional": ["Attach a file", "Add tags", "Need inspiration?", "Entry details"],
+      "diary.entries": "No entries yet",
+      "diary.reopen": "",
+    },
     chapters: [
       {
         id: "write",
@@ -932,18 +941,46 @@ function diary(): Definition {
         scenes: [
           {
             kind: "form",
-            title: "Write privately",
-            text: "A title if you like, then whatever is on your mind. It saves as you type.",
-            tags: ["Optional", "Automatic"],
+            title: "Open it and start writing",
+            text: "Write a new entry opens a page dated today. Start typing straight away: a title, tags, a prompt and files are all optional.",
+            tags: ["Optional"],
             camera: "focus",
             actions: [
-              { do: "type", at: "diary.title", text: "Second thoughts about the optional" },
-              { do: "type", at: "diary.body", text: "Whatever you want to remember, in your own words." },
-              { do: "set", patch: { "diary.status": "Saved 9:14 AM" } },
+              { do: "pick", at: "diary.start", value: "new", say: "Write a new entry." },
+              { do: "type", at: "diary.body", text: "Mock went better than I feared. Writing it down helps." },
+              { do: "point", at: "diary.optional", say: "All optional." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "It saves by itself",
+            text: "A moment after you pause, it's saved: on this device first, then to your account. The bar says which.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "set", patch: { "diary.status": "Saving…" } },
+              { do: "wait", ms: 500 },
+              { do: "set", patch: { "diary.status": "Synced" } },
               { do: "point", at: "diary.status", say: "Saved as you go." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Finish, and find it again",
+            text: "Finish saves anything left and takes you back to your entries, with this one marked. Open it to read; Edit entry to carry on.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "diary.finish", result: { "diary.entries": "Today · Mock went better than I feared." }, say: "Finish." },
+              { do: "point", at: "diary.entries", say: "There it is." },
+              { do: "pick", at: "diary.reopen", value: "edit", say: "Edit entry, any time." },
               { do: "wait", ms: 500 },
             ],
-            hold: 2.5,
+            hold: 2,
           },
           {
             kind: "ecosystem",
@@ -955,7 +992,7 @@ function diary(): Definition {
               { module: "Short Term Goals", icon: "Target", kind: "conditional", condition: "only if you set a goal to count entries", after: "Just the count, never the words", detail: "A diary-entries goal counts the number of entries, as a number." },
             ]),
           },
-          { kind: "finale", title: "That's the diary", text: "Start writing — it's private and saves itself.", recap: ["Write freely, with tags.", "It saves as you type.", "Nothing else can read it."] },
+          { kind: "finale", title: "That's the diary", text: "Open a page and write. It saves itself, and Finish takes you back to your entries.", recap: ["Nothing to set up before writing.", "It saves as you write.", "Finish, then open it again any time.", "Nothing else can read it."] },
         ],
       },
     ],

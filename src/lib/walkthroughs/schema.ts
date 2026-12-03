@@ -532,19 +532,37 @@ const MISTAKES: ReplicaSchema = {
   ],
 };
 
+/** The Personal Diary (Project SOLACE): open it, write, see it save itself, Finish, find it again. */
 const DIARY: ReplicaSchema = {
   title: "Personal Diary",
-  subtitle: "It saves as you type, and nothing here is read by anything else.",
-  save: { demo: "diary.status", label: "Saved" },
+  subtitle: "Open. Write. Finish. Revisit. Only you can read it.",
+  save: { demo: "diary.finish", label: "Finish" },
   body: [
     {
-      id: "entry",
-      heading: "Your entry",
+      id: "open",
+      heading: "A little space for yourself.",
+      hint: "Nothing to set up first: no title, category, tags or prompt is needed.",
+      variant: "well",
+      fields: [{ demo: "diary.start", kind: "segmented", label: "Start", options: [{ value: "new", label: "Write a new entry" }, { value: "prompt", label: "Write with this prompt" }] }],
+    },
+    {
+      id: "write",
+      heading: "Write",
       variant: "bare",
       fields: [
-        { demo: "diary.title", kind: "text", placeholder: "Title (optional)" },
-        { demo: "diary.body", kind: "textarea", placeholder: "Write whatever is on your mind. Only you can read this." },
-        { demo: "diary.tags", kind: "chips", label: "Tags" },
+        { demo: "diary.status", kind: "readout", label: "Saves automatically", format: "text" },
+        { demo: "diary.title", kind: "text", placeholder: "Give this moment a title..." },
+        { demo: "diary.body", kind: "textarea", placeholder: "Whatever is on your mind, this space is yours." },
+        { demo: "diary.optional", kind: "chips", label: "Optional, if you want them" },
+      ],
+    },
+    {
+      id: "entries",
+      heading: "Your entries",
+      variant: "well",
+      fields: [
+        { demo: "diary.entries", kind: "readout", label: "In your diary", format: "text" },
+        { demo: "diary.reopen", kind: "segmented", label: "Open it again", options: [{ value: "read", label: "Read" }, { value: "edit", label: "Edit entry" }] },
       ],
     },
   ],

@@ -120,8 +120,14 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "Save mistake", source: "src/app/(product)/(app)/mistakes/page.tsx" },
   ],
   diary: [
-    { label: "Title (optional)", source: "src/components/diary/diary-editor.tsx" },
-    { label: "Write whatever is on your mind. Only you can read this.", source: "src/components/diary/diary-editor.tsx" },
+    { label: "Write a new entry", source: "src/components/diary/diary-library.tsx" },
+    { label: "Write with this prompt", source: "src/components/diary/diary-library.tsx" },
+    { label: "Give this moment a title...", source: "src/components/diary/diary-editor.tsx" },
+    { label: "Whatever is on your mind, this space is yours.", source: "src/components/diary/diary-editor.tsx" },
+    { label: "Finish", source: "src/components/diary/diary-editor.tsx" },
+    { label: "Saves automatically", source: "src/lib/diary-session.ts" },
+    { label: "Need inspiration?", source: "src/components/diary/diary-editor.tsx" },
+    { label: "Edit entry", source: "src/components/diary/diary-reader.tsx" },
   ],
   "performance-review": [
     { label: "What went well?", source: "src/lib/performance.ts" },
