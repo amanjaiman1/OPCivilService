@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Mic, MicOff, Pause, Play, Square, X } from "lucide-react";
+import { Mic, MicOff, Pause, Play, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThreeBody } from "@/components/ui/loaders/three-body";
 import { cn } from "@/lib/utils";
 import type { EchoController, EchoViewState, Meter } from "./controller";
 import { duration } from "./labels";
@@ -43,7 +44,8 @@ export function MicrophoneOrb({ controller, state, onPrimary, label }: { control
       orb.current?.style.setProperty("--level", smooth.toFixed(3));
     });
   }, [controller]);
-  const Glyph = state === "listening" ? Square : state === "paused" ? Play : state === "working" || state === "requesting" ? Loader2 : state === "unavailable" ? MicOff : Mic;
+  const waiting = state === "working" || state === "requesting";
+  const Glyph = state === "listening" ? Square : state === "paused" ? Play : state === "unavailable" ? MicOff : Mic;
   return (
     <div className={styles.stage}>
       <button
@@ -53,11 +55,12 @@ export function MicrophoneOrb({ controller, state, onPrimary, label }: { control
         data-state={state}
         data-testid="echo-orb"
         aria-label={label}
-        disabled={state === "working" || state === "requesting" || state === "unavailable"}
+        disabled={waiting || state === "unavailable"}
+        aria-busy={waiting || undefined}
         onClick={onPrimary}
       >
         <span aria-hidden className={styles.core} />
-        <Glyph aria-hidden className={cn(styles.glyph, (state === "working" || state === "requesting") && "motion-safe:animate-spin")} />
+        {waiting ? <ThreeBody size="standard" /> : <Glyph aria-hidden className={styles.glyph} />}
       </button>
     </div>
   );

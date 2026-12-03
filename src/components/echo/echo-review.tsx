@@ -14,7 +14,6 @@ import {
   Layers,
   Link2,
   ListChecks,
-  Loader2,
   Network,
   Newspaper,
   NotebookPen,
@@ -29,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThreeBody } from "@/components/ui/loaders/three-body";
 import type { ConfirmationContract, ConfirmationItem } from "@/lib/echo/confirmation";
 import type { ActionProposal, EchoPermissions, ModuleId } from "@/lib/echo/types";
 import { useChronicle } from "@/lib/store";
@@ -289,7 +289,7 @@ export function Review({ state, controller, demo }: { state: EchoViewState; cont
   if (v.state === "proposing") {
     return (
       <section className={cn(styles.surface, "flex items-center gap-2.5 p-4 text-sm text-paper/70")} role="status" data-testid="echo-interpreting">
-        <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden /> Reading it against your records…
+        <ThreeBody size="inline" /> Reading it against your records…
       </section>
     );
   }
@@ -430,11 +430,12 @@ function ConfirmBar({ state, controller, contract: c, demo }: { state: EchoViewS
             <Button
               size="md"
               disabled={disabled}
+              busy={saving}
               // From a press only: a pointer gives a click count, the keyboard gives 0. Nothing said can reach here.
               onClick={(e) => void controller.save(e.detail === 0 ? "keyboard" : "pointer")}
               data-testid="echo-save"
             >
-              {saving ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
+              {!saving && <Check className="h-4 w-4" aria-hidden />}
               {saving ? "Saving…" : `Save ${n} change${n === 1 ? "" : "s"}`}
             </Button>
           )}
@@ -576,7 +577,7 @@ export function AliasOffer({ state, controller, demo }: { state: EchoViewState; 
         )}
         {a.phase === "proposing" && (
           <span className="flex items-center gap-1.5 text-[0.78rem] text-paper/60" role="status">
-            <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden /> Preparing…
+            <ThreeBody size="inline" /> Preparing…
           </span>
         )}
         <Button size="sm" variant="subtle" onClick={() => controller.dismissAlias()} data-testid="echo-alias-dismiss">

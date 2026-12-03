@@ -262,20 +262,8 @@
 .orb[data-state="requesting"] .glyph {
   color: rgb(var(--paper) / 0.7);
 }
-.orb[data-state="working"]::after {
-  /* An honest indeterminate ring: something is running, its length isn't known. */
-  background: conic-gradient(from 0deg, rgb(var(--echo-accent) / 0) 0deg, rgb(var(--echo-accent) / 0.8) 90deg, rgb(var(--echo-accent) / 0) 160deg);
-  padding: 2px;
-  animation: echo-spin 1.4s linear infinite;
-}
 .orb[data-state="unavailable"] {
   cursor: default;
-}
-
-@keyframes echo-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* The waveform: the real level, block by block. */
@@ -502,9 +490,6 @@
   }
   .core {
     transform: none;
-  }
-  .orb[data-state="working"]::after {
-    animation: none;
   }
   .enter {
     animation: none;
