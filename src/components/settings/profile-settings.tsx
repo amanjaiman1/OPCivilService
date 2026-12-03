@@ -142,7 +142,7 @@ export function ProfileSettings() {
           </Field>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit">Save profile</Button>
           <SaveNote note={note} />
         </div>
