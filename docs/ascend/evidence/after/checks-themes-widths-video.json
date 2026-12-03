@@ -1,0 +1,224 @@
+{
+  "generated": "2026-12-03T14:57:52.987Z",
+  "fit": [
+    {
+      "label": "space Lavender desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Lavender desktop",
+      "ok": true
+    },
+    {
+      "label": "space Light desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Light desktop",
+      "ok": true
+    },
+    {
+      "label": "space Dark desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Dark desktop",
+      "ok": true
+    },
+    {
+      "label": "space Crimson Liquid Glass desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Crimson Liquid Glass desktop",
+      "ok": true
+    },
+    {
+      "label": "space Lavender phone",
+      "ok": true
+    },
+    {
+      "label": "workspace Lavender phone",
+      "ok": true
+    },
+    {
+      "label": "space Light phone",
+      "ok": true
+    },
+    {
+      "label": "workspace Light phone",
+      "ok": true
+    },
+    {
+      "label": "space Dark phone",
+      "ok": true
+    },
+    {
+      "label": "workspace Dark phone",
+      "ok": true
+    },
+    {
+      "label": "space Crimson Liquid Glass phone",
+      "ok": true
+    },
+    {
+      "label": "workspace Crimson Liquid Glass phone",
+      "ok": true
+    },
+    {
+      "label": "space at 320px",
+      "ok": true
+    },
+    {
+      "label": "studio at 320px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 320px",
+      "ok": true
+    },
+    {
+      "label": "space at 375px",
+      "ok": true
+    },
+    {
+      "label": "studio at 375px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 375px",
+      "ok": true
+    },
+    {
+      "label": "space at 390px",
+      "ok": true
+    },
+    {
+      "label": "studio at 390px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 390px",
+      "ok": true
+    },
+    {
+      "label": "space at 430px",
+      "ok": true
+    },
+    {
+      "label": "studio at 430px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 430px",
+      "ok": true
+    },
+    {
+      "label": "space at 768px",
+      "ok": true
+    },
+    {
+      "label": "studio at 768px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 768px",
+      "ok": true
+    },
+    {
+      "label": "space at 1024px",
+      "ok": true
+    },
+    {
+      "label": "studio at 1024px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 1024px",
+      "ok": true
+    },
+    {
+      "label": "space at 1280px",
+      "ok": true
+    },
+    {
+      "label": "studio at 1280px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 1280px",
+      "ok": true
+    },
+    {
+      "label": "space at 1440px",
+      "ok": true
+    },
+    {
+      "label": "studio at 1440px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 1440px",
+      "ok": true
+    },
+    {
+      "label": "space at 1920px",
+      "ok": true
+    },
+    {
+      "label": "studio at 1920px",
+      "ok": true
+    },
+    {
+      "label": "workspace at 1920px",
+      "ok": true
+    }
+  ],
+  "reach": [
+    {
+      "label": "Finish at 320px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 375px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 390px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 430px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 768px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 1024px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 1280px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 1440px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish at 1920px, scrolled to the end",
+      "ok": true
+    },
+    {
+      "label": "Finish on a 375×667 screen",
+      "ok": true
+    },
+    {
+      "label": "Finish on a 1280×720 screen",
+      "ok": true
+    }
+  ],
+  "errors": []
+}
