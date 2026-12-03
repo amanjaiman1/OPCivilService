@@ -18,6 +18,7 @@ import { NotificationsProvider } from "@/components/notifications/use-notificati
 import { WalkthroughProvider } from "@/components/walkthrough/walkthrough-provider";
 import { useAccount } from "@/components/account/account-session";
 import { FeatureAccessScope, FeatureGate } from "@/components/features/feature-access";
+import { RuntimeFeaturesProvider } from "@/components/features/runtime-features";
 import { ReviewInvitation } from "@/components/platform/review-invitation";
 import { PlatformInbox } from "@/components/platform/inbox";
 import { TeamBanner } from "@/components/platform/team-notices";
@@ -78,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { accountId, mode, user } = useAccount();
   const demo = mode === "demo";
-  // Help & feedback is for signed-in accounts: not the demo, not a build without accounts.
+  // Help & feedback is for signed-in accounts. The demo has help of its own, which reaches nobody.
   const help = mode === "cloud";
 
   const docked = desktop && wide && !collapsed;
@@ -172,12 +173,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // of it, and its button lives in the top bar. Around them: what the
     // account may open (lib/features.ts) and what the team has sent it.
     <FeatureAccessScope accountId={accountId}>
+    {/* Echo's and Focus's runtime controls for this account (Admin Center), asked of the server. */}
+    <RuntimeFeaturesProvider key={`features-${accountId ?? mode}`} accountId={accountId} mode={mode} userId={mode === "cloud" ? (user?.id ?? null) : null}>
     <PlatformInbox userId={mode === "cloud" ? (user?.id ?? null) : null}>
-    <HelpFeedback enabled={help}>
     <DemoChrome>
     <NotificationsProvider>
       <MotionConfig reducedMotion="user">
         <WalkthroughProvider>
+          {/* Inside the walkthroughs, so the demo's help can open them. */}
+          <HelpFeedback enabled={help} demo={demo}>
           <CaptureProvider key={accountId ?? mode}>
           {/* Focus Mode: one per account, above every page, so a session survives any navigation. */}
           <FocusProvider key={`focus-${accountId ?? mode}`}>
@@ -347,12 +351,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </FocusBusy>
           </FocusProvider>
           </CaptureProvider>
+          </HelpFeedback>
         </WalkthroughProvider>
       </MotionConfig>
     </NotificationsProvider>
     </DemoChrome>
-    </HelpFeedback>
     </PlatformInbox>
+    </RuntimeFeaturesProvider>
     </FeatureAccessScope>
   );
 }

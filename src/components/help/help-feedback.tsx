@@ -14,7 +14,7 @@
    the team answers here, and the bell says when they have.
    ════════════════════════════════════════════════════════════════ */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bug } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import { FEEDBACK_MIN_LENGTH } from "@/lib/report";
@@ -31,28 +31,20 @@ import { EMPTY_DRAFT, FeedbackForm, technicalDetails, type FeedbackDraft, type F
 import { FeedbackHistory } from "./feedback-history";
 import { LoadingState } from "@/components/ui/loaders";
 
-export type HelpView = "send" | "messages";
+import { HelpContext, type HelpValue, type HelpView } from "./help-context";
+import { DemoHelp } from "./demo-help";
 
-interface HelpValue {
-  /** Opens the panel, on "Your messages" when the team has answered something unread, else on a new message. */
-  open: (view?: HelpView) => void;
-  isOpen: boolean;
-  unseen: number;
-}
-
-const HelpContext = createContext<HelpValue | null>(null);
-
-/** Null where Help & feedback isn't offered: signed out, the demo, or a build without accounts. */
-export const useHelpFeedback = () => useContext(HelpContext);
+export { useHelpFeedback, type HelpView } from "./help-context";
 
 type Sent = MyFeedback & { screenshot: "stored" | "failed" | null };
 
 /**
  * Wraps the app's shell. With `enabled` off it adds nothing at all: no
- * button, no panel, no requests.
+ * button, no panel, no requests. The demo (`demo`) gets its own help
+ * instead, which reaches nobody (demo-help.tsx).
  */
-export function HelpFeedback({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
-  if (!enabled) return <>{children}</>;
+export function HelpFeedback({ enabled, demo = false, children }: { enabled: boolean; demo?: boolean; children: React.ReactNode }) {
+  if (!enabled) return demo ? <DemoHelp>{children}</DemoHelp> : <>{children}</>;
   return <HelpFeedbackOn>{children}</HelpFeedbackOn>;
 }
 
