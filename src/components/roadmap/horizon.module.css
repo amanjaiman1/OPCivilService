@@ -1668,6 +1668,13 @@ button.nowRow:hover {
   position: relative;
   min-width: 0;
 }
+/* An open menu stands above what comes after it: the row, card or section holding it is lifted while it's open
+   (each row's rise animation makes its own layer, which would otherwise paint over the menu). */
+.view > *:has([aria-haspopup="menu"][aria-expanded="true"]),
+.planItem:has([aria-haspopup="menu"][aria-expanded="true"]),
+.rowMore:has([aria-haspopup="menu"][aria-expanded="true"]) {
+  z-index: 40;
+}
 .planRow {
   position: relative;
   display: grid;
