@@ -274,9 +274,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "diary",
-    version: 1,
+    version: 2,
     title: "Personal Diary",
-    purpose: "Write privately. It saves as you type, and nothing else reads it.",
+    purpose: "Open a page and write. It saves itself; Finish takes you back to your entries. Nothing else reads it.",
     icon: BookLock,
     feature: "diary",
     routes: [{ path: "/diary", auto: true }],
