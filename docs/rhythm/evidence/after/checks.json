@@ -1,0 +1,496 @@
+{
+  "fit": [
+    {
+      "what": "empty desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "compare desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "empty phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "compare phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today Lavender desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey Lavender desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today Light desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey Light desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today Dark desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey Dark desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today Crimson Liquid Glass desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey Crimson Liquid Glass desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today Lavender phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey Lavender phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today Light phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey Light phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today Dark phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey Dark phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today Crimson Liquid Glass phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey Crimson Liquid Glass phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today 320",
+      "ok": true,
+      "doc": 320,
+      "vw": 320,
+      "sideways": []
+    },
+    {
+      "what": "studio 320",
+      "ok": true,
+      "doc": 320,
+      "vw": 320,
+      "sideways": []
+    },
+    {
+      "what": "journey 320",
+      "ok": true,
+      "doc": 320,
+      "vw": 320,
+      "sideways": []
+    },
+    {
+      "what": "today 375",
+      "ok": true,
+      "doc": 375,
+      "vw": 375,
+      "sideways": []
+    },
+    {
+      "what": "studio 375",
+      "ok": true,
+      "doc": 375,
+      "vw": 375,
+      "sideways": []
+    },
+    {
+      "what": "journey 375",
+      "ok": true,
+      "doc": 375,
+      "vw": 375,
+      "sideways": []
+    },
+    {
+      "what": "today 390",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "studio 390",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey 390",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today 430",
+      "ok": true,
+      "doc": 430,
+      "vw": 430,
+      "sideways": []
+    },
+    {
+      "what": "studio 430",
+      "ok": true,
+      "doc": 430,
+      "vw": 430,
+      "sideways": []
+    },
+    {
+      "what": "journey 430",
+      "ok": true,
+      "doc": 430,
+      "vw": 430,
+      "sideways": []
+    },
+    {
+      "what": "today 768",
+      "ok": true,
+      "doc": 768,
+      "vw": 768,
+      "sideways": []
+    },
+    {
+      "what": "studio 768",
+      "ok": true,
+      "doc": 768,
+      "vw": 768,
+      "sideways": []
+    },
+    {
+      "what": "journey 768",
+      "ok": true,
+      "doc": 768,
+      "vw": 768,
+      "sideways": []
+    },
+    {
+      "what": "today 1024",
+      "ok": true,
+      "doc": 1024,
+      "vw": 1024,
+      "sideways": []
+    },
+    {
+      "what": "studio 1024",
+      "ok": true,
+      "doc": 1024,
+      "vw": 1024,
+      "sideways": []
+    },
+    {
+      "what": "journey 1024",
+      "ok": true,
+      "doc": 1024,
+      "vw": 1024,
+      "sideways": []
+    },
+    {
+      "what": "today 1280",
+      "ok": true,
+      "doc": 1280,
+      "vw": 1280,
+      "sideways": []
+    },
+    {
+      "what": "studio 1280",
+      "ok": true,
+      "doc": 1280,
+      "vw": 1280,
+      "sideways": []
+    },
+    {
+      "what": "journey 1280",
+      "ok": true,
+      "doc": 1280,
+      "vw": 1280,
+      "sideways": []
+    },
+    {
+      "what": "today 1440",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "studio 1440",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey 1440",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today 1920",
+      "ok": true,
+      "doc": 1920,
+      "vw": 1920,
+      "sideways": []
+    },
+    {
+      "what": "studio 1920",
+      "ok": true,
+      "doc": 1920,
+      "vw": 1920,
+      "sideways": []
+    },
+    {
+      "what": "journey 1920",
+      "ok": true,
+      "doc": 1920,
+      "vw": 1920,
+      "sideways": []
+    },
+    {
+      "what": "today short-375x667",
+      "ok": true,
+      "doc": 375,
+      "vw": 375,
+      "sideways": []
+    },
+    {
+      "what": "studio short-375x667",
+      "ok": true,
+      "doc": 375,
+      "vw": 375,
+      "sideways": []
+    },
+    {
+      "what": "journey short-375x667",
+      "ok": true,
+      "doc": 375,
+      "vw": 375,
+      "sideways": []
+    },
+    {
+      "what": "today short-1280x720",
+      "ok": true,
+      "doc": 1280,
+      "vw": 1280,
+      "sideways": []
+    },
+    {
+      "what": "studio short-1280x720",
+      "ok": true,
+      "doc": 1280,
+      "vw": 1280,
+      "sideways": []
+    },
+    {
+      "what": "journey short-1280x720",
+      "ok": true,
+      "doc": 1280,
+      "vw": 1280,
+      "sideways": []
+    }
+  ],
+  "reach": [
+    {
+      "what": "Finish desktop",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "New habit desktop",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish phone",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "New habit phone",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 320",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 375",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 390",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 430",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 768",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 1024",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 1280",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 1440",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish 1920",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish short-375x667",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish short-1280x720",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    }
+  ],
+  "errors": []
+}

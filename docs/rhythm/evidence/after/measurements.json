@@ -1,0 +1,611 @@
+{
+  "generated": "2026-12-03T17:02:28.759Z",
+  "states": {
+    "01-empty-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1019,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 97,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "05-studio-default-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "What would you like to do consistently?"
+      ],
+      "choices": 13,
+      "buttons": 3,
+      "height": 802,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 69,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "06-studio-recognised-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Study at least"
+      ],
+      "choices": 5,
+      "buttons": 4,
+      "height": 1470,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 183,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "12-saved-highlight-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 9,
+      "height": 1234,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 141,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "09-studio-manual-desktop": {
+      "fields": 2,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name"
+      ],
+      "choices": 3,
+      "buttons": 4,
+      "height": 1329,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 149,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "14-after-check-in-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 1,
+      "buttons": 12,
+      "height": 1361,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 181,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "07-studio-how-often-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least"
+      ],
+      "choices": 5,
+      "buttons": 4,
+      "height": 1414,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 184,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "08-studio-more-options-desktop": {
+      "fields": 8,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least",
+        "Updates from",
+        "What counts",
+        "DescriptionOptional",
+        "Category",
+        "Start counting from"
+      ],
+      "choices": 25,
+      "buttons": 6,
+      "height": 2165,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 366,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "02-today-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 19,
+      "height": 1806,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 295,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "04-your-habits-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 19,
+      "height": 1806,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 295,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "04b-compare-consistency-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 23,
+      "height": 2068,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 8,
+      "words": 357,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "15-journey-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 31,
+      "buttons": 13,
+      "height": 1567,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 2,
+      "words": 229,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "16-journey-day-and-corrections-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 30,
+      "buttons": 12,
+      "height": 1594,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 2,
+      "words": 224,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "19-paused-is-not-today-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 19,
+      "height": 1799,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 292,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "01-empty-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1015,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 97,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "05-studio-default-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "What would you like to do consistently?"
+      ],
+      "choices": 13,
+      "buttons": 2,
+      "height": 855,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 62,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "06-studio-recognised-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Study at least"
+      ],
+      "choices": 5,
+      "buttons": 3,
+      "height": 1720,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 182,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "12-saved-highlight-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 9,
+      "height": 1217,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 141,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "09-studio-manual-phone": {
+      "fields": 2,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name"
+      ],
+      "choices": 3,
+      "buttons": 3,
+      "height": 1440,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 142,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "14-after-check-in-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 1,
+      "buttons": 12,
+      "height": 1613,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 178,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "07-studio-how-often-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least"
+      ],
+      "choices": 5,
+      "buttons": 3,
+      "height": 1682,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 177,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "08-studio-more-options-phone": {
+      "fields": 8,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least",
+        "Updates from",
+        "What counts",
+        "DescriptionOptional",
+        "Category",
+        "Start counting from"
+      ],
+      "choices": 25,
+      "buttons": 5,
+      "height": 2819,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 359,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "02-today-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 19,
+      "height": 2553,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 282,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "04-your-habits-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 19,
+      "height": 2553,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 282,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "04b-compare-consistency-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 23,
+      "height": 2973,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 8,
+      "words": 333,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "15-journey-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 31,
+      "buttons": 13,
+      "height": 1756,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 2,
+      "words": 221,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "16-journey-day-and-corrections-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 30,
+      "buttons": 12,
+      "height": 1783,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 2,
+      "words": 216,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "19-paused-is-not-today-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 19,
+      "height": 2546,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 284,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    }
+  },
+  "checkIn": {
+    "account-desktop": [
+      5.7,
+      13.4,
+      15.3,
+      9.6
+    ],
+    "demo-desktop": [
+      10.2,
+      13.6,
+      12.3,
+      13.7,
+      13.2,
+      13.3
+    ],
+    "account-phone": [
+      7.9,
+      6.3,
+      14.1,
+      12.7
+    ],
+    "demo-phone": [
+      5.2,
+      13.3,
+      12.6,
+      11.9,
+      12.9,
+      13
+    ]
+  }
+}
