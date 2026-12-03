@@ -29,6 +29,7 @@
     "test:e2e:focus": "node tests/e2e/focus.e2e.mjs",
     "test:e2e:diary": "node tests/e2e/diary.e2e.mjs",
     "test:e2e:goals": "node tests/e2e/goals.e2e.mjs",
+    "test:e2e:roadmap": "node tests/e2e/roadmap.e2e.mjs",
     "test:e2e:echo": "node --import tsx tests/e2e/echo.e2e.mjs",
     "test:e2e:creator": "node tests/e2e/creator.e2e.mjs",
     "test:e2e:home": "node tests/e2e/home.e2e.mjs",

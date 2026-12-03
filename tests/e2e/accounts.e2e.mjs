@@ -249,18 +249,23 @@ async function phaseOne(page, phone, student) {
   await onboard(page, student.name);
   await passSleepPromptIfShown(page);
   await passTourIfShown(page);
+  // Project HORIZON: the Planning Studio, from the empty Roadmap's one action.
   await page.goto(`${APP}/roadmap`);
-  await page.getByRole("button", { name: "Create a plan" }).first().click();
-  const form = page.getByRole("dialog", { name: "Create a plan" });
-  await form.getByRole("radio", { name: /^A week/ }).click();
+  await page.getByRole("button", { name: /^Create my first plan/ }).click();
+  const form = page.getByTestId("horizon-studio");
+  await form.getByRole("radio", { name: /^The next 7 days/ }).click();
+  await form.getByRole("button", { name: /^Next: Intention/ }).click();
   await form.getByLabel("Title", { exact: true }).fill("Independent Polity week");
+  await form.getByRole("button", { name: /^Next: Actions/ }).click();
   for (const [index, title] of ["Complete Federal practice drill", "Write a weekly answer"].entries()) {
     await form.getByRole("button", { name: "Add an objective" }).click();
     await form.getByRole("textbox", { name: `Objective ${index + 1}` }).fill(title);
   }
   await form.getByRole("button", { name: "Add a milestone" }).click();
   await form.getByRole("textbox", { name: "Milestone 1" }).fill("Finish the first practice set");
-  await form.getByRole("button", { name: "Create plan" }).click();
+  await form.getByRole("button", { name: "Finish planning" }).first().click();
+  await page.getByTestId("horizon-finished").getByText("Independent Polity week").waitFor();
+  await page.getByRole("button", { name: /^Open plan/ }).click();
   await page.getByRole("heading", { name: "Independent Polity week" }).waitFor();
 
   const first = await waitFor("standalone plan in the cloud", async () => {
@@ -299,8 +304,13 @@ async function phaseOne(page, phone, student) {
 
   await page.goto(`${APP}/roadmap?plan=${first.id}`);
   await page.getByRole("heading", { name: "Objectives · 1 of 2 complete" }).waitFor();
-  await page.getByText("Milestones reached · 1", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Save review", exact: true }).click();
+  await page.getByRole("heading", { name: "Milestones · 1 of 1 reached" }).waitFor();
+  // The review: the evidence, then Finish review, back on the plan; the snapshot is kept with it.
+  await page.getByRole("button", { name: /^Review this week/ }).first().click();
+  await page.getByTestId("horizon-evidence-completed").getByText("Finish the first practice set").waitFor();
+  await page.getByRole("button", { name: "Finish review", exact: true }).click();
+  await page.getByTestId("horizon-finished").getByText("Your review is saved.").waitFor();
+  await page.getByRole("button", { name: "Open the review", exact: true }).click();
   await page.getByText(/Saved activity snapshot/).waitFor();
 
   const mobile = await phone.newPage();
@@ -1264,23 +1274,28 @@ async function main() {
       await page.goto(`${APP}/roadmap`);
       await passSleepPromptIfShown(page);
       await page.getByRole("heading", { name: "Roadmap", exact: true, level: 1 }).waitFor();
-      await page.getByText("Your roadmap starts empty.").waitFor();
+      await page.getByText("A great journey starts with one small plan.").waitFor();
       const html = await page.content();
       for (const old of ["Foundation & Notes", "Prelims Grind", "Mains Intensive"]) check(!html.includes(old), `the retired plan shows: ${old}`);
 
-      // A year…
-      await page.getByRole("button", { name: "Create a plan" }).first().click();
-      const form = page.getByRole("dialog", { name: "Create a plan" });
+      // A year, through the Planning Studio…
+      await page.getByRole("button", { name: /^Create my first plan/ }).click();
+      const form = page.getByTestId("horizon-studio");
       await form.getByRole("radio", { name: /^A year/ }).click();
       await form.getByLabel("Year", { exact: true }).selectOption(String(Y));
+      await form.getByRole("button", { name: /^Next: Intention/ }).click();
       await form.getByLabel("Title", { exact: true }).fill("Attempt year");
-      await form.getByRole("button", { name: "Create plan" }).click();
+      await form.getByRole("button", { name: "Finish planning" }).first().click();
+      await page.getByTestId("horizon-finished").getByText("Attempt year").waitFor();
+      await page.getByRole("button", { name: /^Open plan/ }).click();
       await page.getByRole("heading", { name: "Attempt year", exact: true }).waitFor();
 
-      // …three months, from the year's own month grid…
+      // …three months, from the year's own path of months…
       for (const m of ["January", "February", "March"]) {
         await page.getByRole("button", { name: `Plan ${m} ${Y}` }).click();
-        await page.getByRole("dialog", { name: "New monthly plan" }).getByRole("button", { name: "Create plan" }).click();
+        await page.getByTestId("horizon-studio").getByRole("button", { name: "Finish planning" }).first().click();
+        await page.getByTestId("horizon-finished").getByText(`${m} ${Y}`).first().waitFor();
+        await page.getByTestId("horizon-finished").getByRole("button", { name: /^Open plan/ }).click();
         await page.getByRole("heading", { name: `${m} ${Y}`, exact: true }).waitFor();
         await crumbs(page).getByRole("button", { name: "Attempt year" }).click();
         await page.getByRole("heading", { name: "Attempt year", exact: true }).waitFor();
@@ -1298,7 +1313,8 @@ async function main() {
       const before = Object.fromEntries(four.map((p) => [p.id, JSON.stringify(p)]));
       await page.getByRole("button", { name: new RegExp(`^February ${Y}`) }).click();
       await page.getByRole("heading", { name: `February ${Y}`, exact: true }).waitFor();
-      await page.getByRole("button", { name: "Delete", exact: true }).click();
+      await page.getByRole("button", { name: "More for this plan" }).click();
+      await page.getByRole("menuitem", { name: /^Delete/ }).click();
       await page.getByRole("dialog", { name: `Delete February ${Y}?` }).getByRole("button", { name: "Delete plan" }).click();
       await page.getByRole("heading", { name: "Attempt year", exact: true }).waitFor();
       const three = await waitFor("February gone from A's cloud", async () => {
@@ -1314,9 +1330,10 @@ async function main() {
       const [y, mo, d] = week.split("-").map(Number);
       const label = `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][mo - 1]} ${y}`;
       await page.getByRole("button", { name: `Plan the week of ${label}` }).click();
-      const weekForm = page.getByRole("dialog", { name: "New weekly plan" });
+      const weekForm = page.getByTestId("horizon-studio");
       await weekForm.getByLabel("Title", { exact: true }).fill("First full week");
-      await weekForm.getByRole("button", { name: "Create plan" }).click();
+      await weekForm.getByRole("button", { name: "Finish planning" }).first().click();
+      await page.getByTestId("horizon-finished").getByRole("button", { name: /^Open plan/ }).click();
       await page.getByRole("heading", { name: "First full week", exact: true }).waitFor();
       for (const t of ["Revise Polity notes", "Two Prelims mocks", "One full essay"]) {
         await page.getByLabel("New activity").fill(t);
@@ -1331,7 +1348,7 @@ async function main() {
       const january = three.find((p) => p.level === "month" && p.start === `${Y}-01-01`);
       check(w.parentId === january.id, "the week isn't in January");
       check(w.items.every((i) => i.status === "notStarted"), "new activities didn't start as not started");
-      await page.getByText("Activities · 0 of 3 done").waitFor();
+      await page.getByRole("heading", { name: "My activities · 0 of 3 done" }).waitFor();
     });
 
     await scenario("13. Roadmap work points at a goal and a journal day without changing either, and follows A to the phone", async () => {
@@ -1364,7 +1381,7 @@ async function main() {
       // Finishing planned work moves roadmap progress only.
       await page.getByRole("button", { name: "Mark “Revise Polity notes” complete" }).click();
       await page.getByRole("button", { name: "Mark “Two Prelims mocks” complete" }).click();
-      await page.getByText("Activities · 2 of 3 done").waitFor();
+      await page.getByRole("heading", { name: "My activities · 2 of 3 done" }).waitFor();
       await page.getByText("Goal achievement (from Short Term Goals)").first().waitFor();
       await waitFor("two activities completed in A's cloud", async () => {
         const w = await weekOf(A.email);
@@ -1411,7 +1428,7 @@ async function main() {
       await phonePage.goto(`${APP}/roadmap?plan=${roadmap.week}`);
       await passSleepPromptIfShown(phonePage);
       await phonePage.getByRole("heading", { name: "First full week", exact: true }).waitFor();
-      await phonePage.getByText("Activities · 2 of 3 done").waitFor();
+      await phonePage.getByRole("heading", { name: "My activities · 2 of 3 done" }).waitFor();
       await phone.setOffline(true);
       await phonePage.getByLabel("New activity").fill("Phone activity");
       await phonePage.getByRole("button", { name: "Add activity" }).click();
@@ -1431,8 +1448,10 @@ async function main() {
 
       // Archiving the year keeps everything in it, readable.
       await page.goto(`${APP}/roadmap?plan=${roadmap.year}`);
-      await page.getByRole("button", { name: "Archive", exact: true }).click();
-      await page.getByText("Archived", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "More for this plan" }).click();
+      await page.getByRole("menuitem", { name: /^Archive/ }).click();
+      await page.getByTestId("horizon-archived-note").waitFor();
+      await page.getByText("Archived", { exact: true }).first().waitFor();
       const archived = await waitFor("the archived year in A's cloud", async () => {
         const p = await plansOf(A.email);
         return p.find((x) => x.id === roadmap.year)?.archivedAt ? p : null;
@@ -1440,7 +1459,7 @@ async function main() {
       check(archived.length === 4 && archived.find((p) => p.id === roadmap.week).items.length === 5, "archiving lost plans or activities");
       await page.goto(`${APP}/roadmap?plan=${roadmap.week}`);
       await page.getByText("Part of an archived plan (Attempt year)").waitFor();
-      await page.getByText("Activities · 2 of 5 done").waitFor();
+      await page.getByRole("heading", { name: "My activities · 2 of 5 done" }).waitFor();
       await page.getByRole("button", { name: "View “Laptop activity”" }).click();
       const readOnly = page.getByRole("dialog", { name: "Activity" });
       check(await readOnly.getByRole("textbox").first().isDisabled(), "an archived activity can still be edited");
@@ -1458,7 +1477,7 @@ async function main() {
       await passTourIfShown(bPage);
       await dashboardGreets(bPage, "Student");
       await bPage.goto(`${APP}/roadmap`);
-      await bPage.getByText("Your roadmap starts empty.").waitFor();
+      await bPage.getByText("A great journey starts with one small plan.").waitFor();
       check(!(await bPage.content()).includes("Attempt year"), "B can see A's roadmap");
       const b = await cloudOf(B.email);
       check((b.data.plans ?? []).length === 0 && !JSON.stringify(b.data).includes("First full week"), "A's plans reached B's cloud copy");
