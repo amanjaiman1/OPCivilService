@@ -1,12 +1,50 @@
 # The dock and its radial command wheel
 
-The dock at the bottom of every screen is a black capsule with two controls:
-**Home**, and **Log today**, the button that opens the radial command wheel
+The dock at the bottom of every screen is a black capsule with three controls:
+**Home**, **Log today** in the middle, and **Personal note**, which opens the
+Personal Diary (see [Personal note](#personal-note-3-december-2026)). Log today
+is the button that opens the radial command wheel
 above it. The wheel is one circle: a central button that opens Daily Capture,
 and four sectors between the arms of an X. The right sector opens **Focus
 Mode**, the left sector opens **Echo** (Phase 05, the interactive demo
 only) and the bottom sector opens Help & feedback. The top is reserved for
 later and stays empty.
+
+## Personal note (3 December 2026)
+
+The third button, **Personal note** (accessible name and tooltip "Personal
+note"), opens the **Personal Diary** (`/diary`). It sits right of **Log
+today**, which moved to the middle so the wheel now rises from the dock's
+centre. Accounts without the `diary` feature don't get the button, and the
+dock lays out whatever controls remain.
+
+Its icon, drawn for the dock, is a **sticky note**: three lines written on it,
+the last one short, and its bottom corner turned. It reads as "something
+noted down" and doesn't repeat the pen inside Log today.
+
+Home and Personal note are now animated, as Log today is. Each has a story,
+told in CSS on transform, opacity and stroke offsets only:
+
+| | Arriving at its page | Under the pointer or keyboard focus | Pressed |
+| --- | --- | --- | --- |
+| **Home** (now with a chimney) | settles on its feet, the doorway lights up and stays lit while you're home, two puffs of smoke rise: over by 1.75 s | hops, one puff | the disc and the face give |
+| **Personal note** | swings from its top edge and settles straight (it hangs a little askew elsewhere), and its lines write themselves in one after another: over by 1.2 s | sways | the disc and the face give |
+
+- The current page's dot pops in under the button, for Home and Personal note alike.
+- An arrival plays once each time its page opens, after any dialog over the page has gone. It never replays by itself, and it stops well inside WCAG 2.2.2's five seconds.
+- With reduced motion nothing moves. The doorway's light and the note's straight hang still show where you are.
+- With forced colours the drawing uses system colours, and the smoke and the light go.
+- The dock is 246 × 50 px on a phone (220 × 50 below 360 px wide) and 278 × 58 px from 1024 px. Focus's minimized capsule moved right with it. On phones up to 519 px it's the round button with the minutes, so it stays clear of the dock and on screen down to 320 px.
+
+| Away from both pages | At Home | At the diary |
+| --- | --- | --- |
+| ![The dock with Home, Log today and Personal note](dock/evidence/personal-note/dock-elsewhere-desktop.png) | ![Home current: the doorway lit, a dot under it](dock/evidence/personal-note/dock-at-home-desktop.png) | ![Personal note current: hanging straight, a dot under it](dock/evidence/personal-note/dock-at-diary-desktop.png) |
+
+| Home arriving | Personal note arriving |
+| --- | --- |
+| ![Home settles](dock/evidence/personal-note/home-arrival-0150ms.png) ![The doorway lights](dock/evidence/personal-note/home-arrival-0550ms.png) ![Smoke rises](dock/evidence/personal-note/home-arrival-1100ms.png) | ![The note swings](dock/evidence/personal-note/note-arrival-0200ms.png) ![It settles](dock/evidence/personal-note/note-arrival-0650ms.png) ![Its lines write themselves in](dock/evidence/personal-note/note-arrival-0900ms.png) |
+
+More in `dock/evidence/personal-note/`: phones at 390 and 320 px, all four themes, Focus's capsule beside the dock, and `arrivals.webm` (both arrivals and both hovers, recorded by Playwright). They're captured by `scripts/dock/personal-note-evidence.mjs`, in the interactive demo of a local build.
 
 ## Echo in the left sector (Phase 05)
 
@@ -138,7 +176,7 @@ the wheel's motion are the same as they were.
 
 | | Phone (below 1024 px) | Computer (1024 px and up) |
 | --- | ---: | ---: |
-| Dock | 192 × 50 px (156 × 50 with the plain Plus) | 216 × 58 px (180 × 58) |
+| Dock | 246 × 50 px (220 × 50 below 360 px; 192 × 50 without Personal note; 78 px slots with the plain Plus) | 278 × 58 px (216 × 58 without Personal note; 90 px slots with the plain Plus) |
 | Log today's small wheel | 40 px | 46 px |
 | Wheel | 250 px | 290 px |
 | Central button | 65 px (26% of the wheel) | 75 px |
@@ -234,7 +272,8 @@ and picked by time after the press (`scripts/dock-shots.mjs`).
 
 | Part | File |
 | --- | --- |
-| The dock: Home, Log today, opening and closing, every rule for closing, when the invitation plays and the ring closes | `src/components/layout/bottom-nav.tsx` |
+| The faces of Home and Personal note: their drawing and their arrivals | `src/components/layout/dock-glyphs.tsx`, `dock-glyphs.module.css` |
+| The dock: Home, Log today, Personal note, opening and closing, every rule for closing, when the invitation plays and the ring closes | `src/components/layout/bottom-nav.tsx` |
 | Log today's face: the small wheel, the pen, the ring, the words | `src/components/layout/dock-today.tsx` |
 | Its look and its keyframes | `src/components/layout/dock-today.module.css` |
 | Its name, the ring's geometry, the timings, when the ring closes (pure) | `src/lib/dock-today.ts` |
@@ -290,7 +329,7 @@ is drawn empty, like a reserved one.
 | --- | --- |
 | `tests/radial-wheel.test.ts` | 13 tests: the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, right for Focus, bottom, two reserved), only available actions becoming controls, Focus's sector, dot and keys, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
 | `tests/dock-today.test.ts` | 7 tests: Log today's words and names, today's three states, the ring's four arcs with their gaps on the wheel's X, the comet's mask, the invitation ending inside five seconds, the ring closing only when today is logged while the page is open (not on loading, another account or a new day), and the wheel's centre carrying the pen |
-| `npm run test:e2e:dock` | 18 browser scenarios against the local mock Supabase, signed in: the two-button dock; opening and closing (Close, ×, and back); rapid presses; the two reserved sectors and Focus in the right one; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
+| `npm run test:e2e:dock` | 20 browser scenarios against the local mock Supabase, signed in: the three-button dock, Log today in the middle; Personal note opening the Personal Diary and marked as the page showing; Home and Personal note playing their arrival and still again within two seconds; opening and closing (Close, ×, and back); rapid presses; the two reserved sectors and Focus in the right one; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today, Home and Personal note drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
 | `npm run test:e2e:theme` | The dock and the wheel compute the same under Crimson Liquid Glass as under Lavender. Log today's animations are read at their end in both, so the comparison doesn't depend on when it's taken |
 | `npm run test:e2e` (and `--phase-02`) | Daily Capture opened from the wheel, with focus back on the Plus |
 | `npm run test:e2e:admin -- --help-only` | Help & feedback on the wheel for signed-in students only, a message reaching the Feedback Center, and the team's answer on the Plus, then on Help |
