@@ -94,9 +94,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "focus",
-    version: 1,
+    version: 2,
     title: "Focus Mode",
-    purpose: "Time a study session, take breaks, and add the minutes to your journal when you confirm.",
+    purpose: "Choose how to study, focus with a clock you can trust, then decide whether the minutes go to your journal.",
     icon: Timer,
     feature: "focus",
     routes: [],
@@ -107,9 +107,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "echo",
-    version: 1,
+    version: 2,
     title: "Echo",
-    purpose: "Say or type what you did, check what it would change in your records, and save it with one press.",
+    purpose: "Tell Echo about your study day, answer what it asks, review each change, and confirm once.",
     icon: AudioLines,
     feature: "echo",
     routes: [],

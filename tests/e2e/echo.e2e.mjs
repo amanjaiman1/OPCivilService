@@ -250,15 +250,64 @@ async function closeEcho(page) {
   await workspace(page).waitFor({ state: "detached" });
 }
 
-/** Typed mode, the words in the box, and Read it: what Echo would change. */
+/** Something of the review is on screen: a permission, a question, the changes, or a refusal. */
+const reviewShown = async (page) =>
+  (await page.getByTestId("echo-review").count()) ||
+  (await page.getByTestId("echo-refused").count()) ||
+  (await page.getByTestId("echo-question").count()) ||
+  (await page.locator('[data-testid^="echo-permission-"]').count());
+
+/** Typing (from the welcome, a voice screen or the words), the words in the box, and Review changes. */
 async function typeAndRead(page, text) {
-  if (await page.getByTestId("echo-choose-typed").count()) await page.getByTestId("echo-choose-typed").click();
-  else if ((await page.getByRole("group", { name: "How to tell Echo" }).getByRole("button", { name: "Type" }).getAttribute("aria-pressed")) !== "true")
-    await page.getByRole("group", { name: "How to tell Echo" }).getByRole("button", { name: "Type" }).click();
+  for (const id of ["echo-choose-typed", "echo-switch-typed"]) {
+    if (await page.getByTestId(id).count()) {
+      await page.getByTestId(id).first().click();
+      break;
+    }
+  }
   const box = page.getByTestId("echo-transcript-text");
   await box.fill(text);
   await page.getByTestId("echo-read").click();
-  await waitFor("Echo's reading", async () => (await page.getByTestId("echo-review").count()) || (await page.getByTestId("echo-refused").count()));
+  await waitFor("Echo's reading", () => reviewShown(page));
+}
+
+/** Answers what Echo asks (the option matching `pick`, else the first) and allows what it needs, until the changes show. */
+async function settle(page, pick = /^Add /) {
+  for (let i = 0; i < 8 && !(await page.getByTestId("echo-review").count()); i++) {
+    if (await page.getByTestId("echo-question").count()) {
+      const options = page.getByTestId("echo-options").getByRole("button");
+      const labels = await options.allInnerTexts();
+      if (!labels.length) await page.getByTestId("echo-skip-question").click();
+      else await options.nth(Math.max(0, labels.findIndex((l) => pick.test(l)))).click();
+    } else if (await page.locator('[data-testid^="echo-permission-"]').count()) await page.locator('[data-testid^="echo-allow-"]').first().click();
+    else if (await page.getByTestId("echo-refused").count()) return;
+    await sleep(150);
+    await waitFor("the next step", () => reviewShown(page));
+  }
+  await page.getByTestId("echo-review").waitFor();
+}
+
+/** Leaves every question out, so the review shows (with what it left out among "Not included"). */
+async function skipQuestions(page) {
+  for (let i = 0; i < 12 && (await page.getByTestId("echo-question").count()); i++) {
+    await page.getByTestId("echo-skip-question").click();
+    await sleep(120);
+  }
+}
+
+/** Clears the words, from the words screen or (by going back to them) from the review. */
+async function clearEntry(page) {
+  if (!(await page.getByTestId("echo-clear").count())) {
+    await page.getByTestId("echo-edit-words-review").first().click();
+    await page.getByTestId("echo-clear").waitFor();
+  }
+  await page.getByTestId("echo-clear").click();
+  // Typing: the box is empty. Speaking: the words are gone and the orb is back, ready for new ones.
+  await waitFor("the words cleared", async () =>
+    (await page.getByTestId("echo-transcript-text").count())
+      ? !(await page.getByTestId("echo-transcript-text").inputValue())
+      : (await page.getByTestId("echo-orb").count()) > 0 && !(await page.getByTestId("echo-transcript").count()),
+  );
 }
 
 const proposals = (page) =>
@@ -266,7 +315,7 @@ const proposals = (page) =>
     els.map((e) => ({
       state: e.getAttribute("data-state"),
       module: e.getAttribute("data-module"),
-      title: e.querySelector("label, p")?.textContent?.trim() ?? "",
+      title: [e.querySelector("[data-testid=echo-proposal-title]")?.textContent?.trim(), e.querySelector("[data-testid=echo-proposal-record]")?.textContent?.trim()].filter(Boolean).join(" · "),
       after: e.querySelector("[data-testid=echo-proposal-after]")?.textContent?.trim() ?? null,
       text: e.textContent ?? "",
       ticked: e.querySelector("input[type=checkbox]")?.checked ?? null,
@@ -377,18 +426,25 @@ async function demoScenarios(browser) {
   });
 
   let saved = null;
-  await scenario("typed, the mandatory sentence becomes six changes against the sample's records; health asks first", async () => {
+  await scenario("typed, the mandatory sentence becomes six changes against the sample's records; health asks first, when it's needed", async () => {
     await openEcho(page);
     const writesBefore = net.writes.length;
     await typeAndRead(page, MANDATORY);
+    // Asked when a change needs it, quoting the words it's for, before any change is shown.
+    const ask = page.getByTestId("echo-permission-health");
+    await ask.waitFor();
+    check((await ask.innerText()).includes("water"), `the permission doesn't say what it's for: ${await ask.innerText()}`);
+    check(!(await page.getByTestId("echo-save").count()), "Save is offered before the permission is answered");
     await shot(page, "echo-typed-health-asks-desktop.png");
+    // Not now: the review goes on without the water, which can't be ticked.
+    await page.getByTestId("echo-decline-health").click();
+    await page.getByTestId("echo-review").waitFor();
     let list = await proposals(page);
     check(list.length === 6, `${list.length} proposals: ${JSON.stringify(list.map((p) => p.title))}`);
     const life = list.find((p) => p.module === "life");
     check(life && life.state === "invalid" && life.text.includes("Health readings need your permission"), `water before permission: ${JSON.stringify(life)}`);
     check(list.filter((p) => p.state === "valid").length === 5, "five ready before permission");
-    await page.getByTestId("echo-permission-health").waitFor();
-    // The proposal can't be ticked: only the explicit yes above lets Echo read the readings.
+    // The proposal can't be ticked: only the explicit yes lets Echo read the readings.
     check(life.ticked === null, "the water change could be ticked without permission");
     await page.getByTestId("echo-allow-health").click();
     await waitFor("the water change worked out with permission", async () => (await proposals(page)).filter((p) => p.state === "valid").length === 6);
@@ -404,7 +460,7 @@ async function demoScenarios(browser) {
     check(by("library", "Spectrum")?.after === `page ${sample.spectrum.currentPage + 30}`, `Spectrum shows ${by("library", "Spectrum")?.after}`);
     check(by("roadmap", "Gandhian Era")?.after === "done", "the weekly History objective isn't done");
     check(list.every((p) => p.ticked === true), "not every change starts ticked");
-    check((await page.getByTestId("echo-save").innerText()).includes("Save 6 changes"), "the Save button doesn't count six");
+    check((await page.getByTestId("echo-save").innerText()).includes("Confirm and save 6 changes"), "the Confirm button doesn't count six");
     check(net.writes.length === writesBefore, `reading it sent something: ${net.writes.slice(writesBefore).join(", ")}`);
     await shot(page, "echo-typed-review-desktop.png");
     saved = list;
@@ -422,9 +478,12 @@ async function demoScenarios(browser) {
     await page.getByTestId("echo-outcome").waitFor();
     const status = await page.getByTestId("echo-outcome").getAttribute("data-status");
     const title = await page.getByTestId("echo-outcome-title").innerText();
+    const summary = await page.getByTestId("echo-outcome-summary").innerText();
     const labels = await page.getByTestId("echo-outcome-label").allInnerTexts();
     check(status === "applied", `the save was ${status}: ${title}, ${labels.join(", ")}`);
-    check(title === "6 changes recorded in the demo", `the headline: ${title}`);
+    check(title === "Your progress is recorded.", `the headline: ${title}`);
+    check(summary === "6 changes recorded in the demo", `the summary: ${summary}`);
+    check((await page.getByTestId("echo-success-mark").count()) === 1, "a complete save has no success mark");
     check(labels.length === 6 && labels.every((l) => l === "Recorded in demo"), `the outcomes: ${labels.join(", ")}`);
     const words = await page.getByTestId("echo-outcome").innerText();
     check(!/Verified in your account|Synced|Waiting to sync|Saved on this device/.test(words), `the demo claims more than it did: ${words}`);
@@ -455,43 +514,56 @@ async function demoScenarios(browser) {
     await openEcho(page);
     await page.getByTestId("echo-start-over").click();
     await typeAndRead(page, "Today I studied two more hours of Polity");
+    await settle(page);
     const [study] = await proposals(page);
     check(minutesOf(study.after) === sample.polityMinutes + 240, `the second time reads ${study.after}, not +2 h on the saved +2 h`);
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
     await closeEcho(page);
   });
 
   await scenario("the same words said again soon are flagged, and can't be saved until marked a separate change", async () => {
     await openEcho(page);
     await typeAndRead(page, MANDATORY);
+    // (The permission ended when Echo closed: asked again, declined, and the rest reviewed.)
+    if (await page.getByTestId("echo-permission-health").count()) await page.getByTestId("echo-decline-health").click();
+    await skipQuestions(page);
     await page.getByTestId("echo-repeat").waitFor();
     check(await page.getByTestId("echo-save").isDisabled(), "Save is pressable on an unconfirmed repeat");
     await shot(page, "echo-repeat-desktop.png");
     await page.getByTestId("echo-repeat-confirm").click();
     await waitFor("Save once it's said to be separate", async () => !(await page.getByTestId("echo-save").isDisabled()));
-    await page.getByTestId("echo-clear").click();
-    await page.getByTestId("echo-review-empty").waitFor();
+    await clearEntry(page);
   });
 
   await scenario("an edit takes the proposals away until it's read again; nothing prepared from the old words can be saved", async () => {
     await typeAndRead(page, "Studied two hours of Polity today");
+    await settle(page);
     check((await proposals(page)).length === 1, "one change");
+    // Back to the words: the review still stands until they change.
+    await page.getByTestId("echo-edit-words-review").first().click();
+    await page.getByTestId("echo-back-to-review").waitFor();
     const box = page.getByTestId("echo-transcript-text");
     await box.click();
     await page.keyboard.press("End");
     await page.keyboard.type(" and revised Parliament");
-    await waitFor("the review gone", async () => (await page.getByTestId("echo-review").count()) === 0);
+    await waitFor("the review gone", async () => (await page.getByTestId("echo-review").count()) === 0 && (await page.getByTestId("echo-back-to-review").count()) === 0);
     check((await page.getByTestId("echo-save").count()) === 0, "Save stayed after an edit");
     await page.getByTestId("echo-read").click();
+    await waitFor("Echo's reading", () => reviewShown(page));
+    await settle(page);
     await waitFor("two changes", async () => (await proposals(page)).length === 2);
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
   });
 
-  await scenario("which record? answered on the card; then remembered as a personal word, listed, and removed", async () => {
+  await scenario("which record? asked on its own, one question at a time; then remembered as a personal word, listed, and removed", async () => {
     await typeAndRead(page, "Revised Fedralism");
-    const [first] = await proposals(page);
-    check(first.state === "ambiguous", `"Fedralism" is ${first.state}`);
+    const question = page.getByTestId("echo-question");
+    await question.waitFor();
+    check((await question.getAttribute("data-state")) === "ambiguous", `"Fedralism" is ${await question.getAttribute("data-state")}`);
+    check(!(await page.getByTestId("echo-save").count()), "Save is offered while a question is open");
+    await shot(page, "echo-question-desktop.png");
     await page.getByTestId("echo-options").getByRole("button", { name: "Federalism" }).click();
+    await page.getByTestId("echo-review").waitFor();
     await waitFor("the answer applied", async () => (await proposals(page))[0]?.state === "valid");
     await page.getByTestId("echo-alias").waitFor();
     await shot(page, "echo-clarified-desktop.png");
@@ -500,11 +572,12 @@ async function demoScenarios(browser) {
     await page.getByTestId("echo-alias-confirm").click();
     await waitFor("the personal word saved", async () => (await page.getByTestId("echo-alias").getAttribute("data-phase")) === "saved");
     await page.getByTestId("echo-alias-dismiss").click();
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
     // Now Echo knows it: no question.
     await typeAndRead(page, "Revised Fedralism");
+    check(!(await page.getByTestId("echo-question").count()), "Echo asked again despite the personal word");
     check((await proposals(page))[0]?.state === "valid", "the personal word wasn't used");
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
     await page.getByTestId("echo-settings-button").click();
     const words = page.getByTestId("echo-personal-words");
     await words.getByText("“Fedralism”").waitFor();
@@ -517,9 +590,17 @@ async function demoScenarios(browser) {
   await scenario("the diary needs its own yes, and shows the exact words before anything is saved", async () => {
     const words = "Today felt calm and focused.";
     await typeAndRead(page, `Write in my diary: ${words}`);
+    await page.getByTestId("echo-permission-diary").waitFor();
+    check(!(await page.getByTestId("echo-diary-text").count()), "the diary's words were shown before permission");
+    check(!(await page.getByTestId("echo-permission-diary").innerText()).includes(words), "the permission quoted the diary's words");
+    await shot(page, "echo-diary-asks-desktop.png");
+    // Not now first: the entry stays out, and still shows nothing of its words.
+    await page.getByTestId("echo-decline-diary").click();
+    await page.getByTestId("echo-review").waitFor();
     const [entry] = await proposals(page);
     check(entry.module === "diary" && entry.state === "invalid", `the diary entry is ${entry.state} before permission`);
     check(!(await page.getByTestId("echo-diary-text").count()), "the diary's words were shown before permission");
+    check(!(await page.getByTestId("echo-save").count()), "a review with nothing to save offers Save");
     await page.getByTestId("echo-allow-diary").click();
     await page.getByTestId("echo-diary-text").waitFor();
     check((await page.getByTestId("echo-diary-text").innerText()).trim() === words, `the diary text shown: ${await page.getByTestId("echo-diary-text").innerText()}`);
@@ -538,26 +619,33 @@ async function demoScenarios(browser) {
   });
 
   await scenario("typed Hinglish and Hindi are read too (voice is English only)", async () => {
-    // Polity already has time today, so "two hours" asks: added to it, or the day's total? Answered on the card.
-    const settle = async (label) => {
-      let [p] = await proposals(page);
-      check(p.title.includes("Study time · Polity"), `${label}: ${JSON.stringify(p)}`);
-      if (p.state === "ambiguous") {
-        await page.getByTestId("echo-options").getByRole("button", { name: /^Add 2 h/ }).click();
-        await waitFor(`${label} answered`, async () => (await proposals(page))[0]?.state === "valid");
-        [p] = await proposals(page);
+    // Polity has the first save's two more hours today, on top of the sample's (none on some weekdays).
+    // "Two hours" against exactly two recorded is already recorded (the reconciliation agent's rule);
+    // against any other amount Echo asks: added to it, or the day's total? Asked on its own, answered Add.
+    const existing = sample.polityMinutes + 120;
+    const settleStudy = async (label) => {
+      if (existing === 120) {
+        await page.getByTestId("echo-review").waitFor();
+        const [p] = await proposals(page);
+        check(p?.title.includes("Study time · Polity") && p.state === "noop" && p.text.includes("That's already recorded."), `${label}: ${JSON.stringify(p)}`);
+        return;
       }
-      // Read either way: a change to make, or, on a day whose sample (plus the save above) already holds
-      // exactly two hours, "2 h, already recorded". The sample is built for today's date, so both happen.
-      check((p.state === "valid" && minutesOf(p.after) > 0) || (p.state === "noop" && minutesOf(p.after) === 120), `${label}: ${JSON.stringify(p)}`);
+      await page.getByTestId("echo-question").waitFor();
+      check((await page.getByTestId("echo-question").innerText()).includes("Study time"), `${label}: the question isn't about study time`);
+      await page.getByTestId("echo-options").getByRole("button", { name: /^Add 2 h/ }).click();
+      await page.getByTestId("echo-review").waitFor();
+      await waitFor(`${label} answered`, async () => (await proposals(page))[0]?.state === "valid");
+      const [p] = await proposals(page);
+      check(p.title.includes("Study time · Polity"), `${label}: ${JSON.stringify(p)}`);
+      check(p.state === "valid" && minutesOf(p.after) === existing + 120, `${label}: ${JSON.stringify(p)}`);
     };
     await typeAndRead(page, "aaj maine do ghante polity padhi");
-    await settle("Hinglish");
-    await page.getByTestId("echo-clear").click();
+    await settleStudy("Hinglish");
+    await clearEntry(page);
     await typeAndRead(page, "मैंने आज दो घंटे पॉलिटी पढ़ी");
-    await settle("Hindi");
+    await settleStudy("Hindi");
     await shot(page, "echo-typed-hindi-desktop.png");
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
   });
 
   await scenario("an approval lasts fifteen minutes: after that, Save gives way to Prepare again", async () => {
@@ -570,9 +658,10 @@ async function demoScenarios(browser) {
     await page.getByTestId("echo-prepare-again").waitFor();
     check(!(await page.getByTestId("echo-save").count()), "Save is still there after the approval expired");
     await shot(page, "echo-expired-desktop.png");
+    check((await page.getByTestId("echo-expiry").innerText()).includes("Your review needs refreshing before it can be saved."), "the expiry isn't explained");
     await page.getByTestId("echo-prepare-again").click();
     await page.getByTestId("echo-save").waitFor();
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
     await closeEcho(page);
   });
 
@@ -603,6 +692,7 @@ async function focusScenarios(page) {
     await openEcho(page);
     await page.getByTestId("echo-focus-note").waitFor();
     await typeAndRead(page, "Revised DPSP");
+    await settle(page);
     await page.getByTestId("echo-save").click();
     await page.getByTestId("echo-outcome").waitFor();
     await shot(page, "echo-with-focus-desktop.png");
@@ -629,12 +719,15 @@ async function focusScenarios(page) {
     await openEcho(page);
     await typeAndRead(page, `Studied 30 minutes more of ${subject} today`);
     // The day already has time for the subject (Focus's): if Echo asks whether to add or replace, add.
-    if ((await proposals(page))[0]?.state === "ambiguous") await page.getByTestId("echo-options").getByRole("button", { name: /^Add 30 min/ }).click();
+    await settle(page, /^Add 30 min/);
     const overlap = page.getByTestId("echo-focus-overlap");
     await overlap.waitFor();
-    check(/Focus Mode already added \d+ min/.test(await overlap.innerText()), `the overlap note: ${await overlap.innerText()}`);
+    const said = await overlap.innerText();
+    check(/Focus already recorded \d+ min of study time for this subject today\. If this is the same study session, exclude this change\./.test(said), `the overlap note: ${said}`);
+    // The note never removes the change by itself: it's still there to keep or exclude.
+    check((await proposals(page))[0]?.state === "valid", "the overlapping change was dropped rather than left to the person");
     await shot(page, "echo-focus-overlap-desktop.png");
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
     await closeEcho(page);
   });
 }
@@ -664,13 +757,16 @@ async function journeyScenario(browser) {
     // 7–10: Echo, typed, then the words corrected (three hours → two) before reading.
     await openEcho(page);
     await typeAndRead(page, MANDATORY.replace("two more hours", "three more hours"));
+    // Back to the words from the review, and corrected there.
+    await page.getByTestId("echo-edit-words-review").first().click();
     const box = page.getByTestId("echo-transcript-text");
     await box.fill(MANDATORY);
-    await waitFor("the review gone after the edit", async () => (await page.getByTestId("echo-review").count()) === 0);
+    await waitFor("the review gone after the edit", async () => (await page.getByTestId("echo-review").count()) === 0 && !(await page.locator('[data-testid^="echo-permission-"]').count()));
     await page.getByTestId("echo-read").click();
-    await page.getByTestId("echo-review").waitFor();
+    await waitFor("Echo's reading", () => reviewShown(page));
     // 11–14: resolved against the records; what's missing is asked (health readings), and answered.
     await page.getByTestId("echo-allow-health").click();
+    await page.getByTestId("echo-review").waitFor();
     await waitFor("six ready", async () => (await proposals(page)).filter((p) => p.state === "valid").length === 6);
     await shot(page, "journey-review-desktop.png");
     // 15–18: all six selected, one Save, recorded in the demo.
@@ -700,6 +796,10 @@ async function journeyScenario(browser) {
     await openEcho(page);
     await typeAndRead(page, MANDATORY);
     if (await page.getByTestId("echo-allow-health").count()) await page.getByTestId("echo-allow-health").click();
+    await waitFor("the review or a question", async () => (await page.getByTestId("echo-review").count()) || (await page.getByTestId("echo-question").count()));
+    // What Echo can't settle alone is asked one at a time; left out here, so the review shows everything else.
+    await skipQuestions(page);
+    await page.getByTestId("echo-review").waitFor();
     // (The page's clock moved on 16 minutes for the countdown, past the ten in which the same words are
     // flagged as said twice: that flag is tested above. Here, what's already there can't be added again.)
     const again = await proposals(page);
@@ -708,7 +808,7 @@ async function journeyScenario(browser) {
     // Only amounts said as more ("two more hours", "another litre", "thirty more pages") can be new again, and only with a press of Save.
     check(again.filter((p) => p.state === "valid").every((p) => ["journal", "life", "library"].includes(p.module) && !/Topics completed|Revision/.test(p.title)), `a completion or revision would apply twice: ${JSON.stringify(again.map((p) => [p.title, p.state]))}`);
     await shot(page, "journey-repeat-refused-desktop.png");
-    await page.getByTestId("echo-clear").click();
+    await clearEntry(page);
     await closeEcho(page);
     // 24: a reload ends the demo's sitting: its records are the sample again, so nothing carries over to repeat.
     await page.reload();
@@ -741,7 +841,7 @@ async function themeShots(page) {
       await openEcho(page);
       if (!(await page.getByTestId("echo-review").count())) {
         await typeAndRead(page, MANDATORY);
-        if (await page.getByTestId("echo-allow-health").count()) await page.getByTestId("echo-allow-health").click();
+        await settle(page);
         await waitFor("six ready", async () => (await proposals(page)).filter((p) => p.state === "valid").length === 6);
       }
       for (const width of WIDTHS) {
@@ -786,6 +886,11 @@ async function voiceScenarios() {
       await openEcho(page);
       await page.getByTestId("echo-choose-voice").click();
       await page.getByTestId("echo-model-offer").waitFor({ timeout: 20_000 });
+      // The size at a glance, then every fact under More information.
+      check((await page.getByTestId("echo-model-offer").innerText()).includes(`${(downloadSize(MODEL) / 1e6).toFixed(1)} MB`), "the download size isn't shown at a glance");
+      await shot(page, "echo-voice-offer-desktop.png");
+      await page.getByTestId("echo-model-offer").getByRole("button", { name: "More information" }).click();
+      await page.getByTestId("echo-model-size").waitFor();
       const size = await page.getByTestId("echo-model-size").innerText();
       const bytes = downloadSize(MODEL);
       check(size.includes(`${(bytes / 1e6).toFixed(1)} MB`) && size.includes(bytes.toLocaleString("en-IN")), `the size shown: ${size}`);
@@ -793,7 +898,7 @@ async function voiceScenarios() {
       await sleep(800);
       check(net.model.length === 0, `the model host was reached before Download: ${net.model.join(", ")}`);
       check((await page.evaluate(() => window.__gum)) === 0, "choosing voice asked for the microphone");
-      await shot(page, "echo-voice-offer-desktop.png");
+      await shot(page, "echo-voice-offer-details-desktop.png");
     });
 
     await scenario("Download fetches the five files from the model host in the download worker, checks each, then starts the model", async () => {
@@ -806,6 +911,9 @@ async function voiceScenarios() {
       const workers = await page.evaluate(() => window.__workers);
       check(workers.some((w) => /\/echo-runtime\/[0-9a-f]{12}\/install\.js$/.test(w)) && workers.some((w) => /\/transcribe-(wasm|webgpu)\.js$/.test(w)), `workers: ${workers.join(", ")}`);
       check((await page.getByTestId("echo-voice-status").innerText()) === "Ready", "voice isn't ready");
+      // Ready after a download in this sitting: it says so, and waits for the press.
+      check((await page.locator("[data-stage-heading]").innerText()) === "Voice is ready", "the ready screen doesn't say voice is ready");
+      check((await page.getByTestId("echo-orb-label").innerText()) === "Start recording", "the orb doesn't offer to start recording");
       check((await page.evaluate(() => window.__gum)) === 0, "the download asked for the microphone");
       await shot(page, "echo-voice-ready-desktop.png");
     });
@@ -830,13 +938,15 @@ async function voiceScenarios() {
       const text = await page.getByTestId("echo-transcript-text").inputValue();
       check(/two more hours of polity/i.test(text), `heard: ${text}`);
       check(net.external.length === 0, `requests tried to leave localhost: ${net.external.join(", ")}`);
+      check((await page.locator("[data-stage-heading]").innerText()) === "Did I get that right?", "the transcript isn't asked about");
       await shot(page, "echo-voice-transcript-desktop.png");
       await page.getByTestId("echo-read").click();
-      await page.getByTestId("echo-review").waitFor();
+      await waitFor("Echo's reading", () => reviewShown(page));
+      await settle(page);
       const [p] = await proposals(page);
       check(p?.state === "valid" && p.title.includes("Study time") && p.text.includes("Yesterday"), `the change from speech: ${JSON.stringify(p)}`);
       await shot(page, "echo-voice-review-desktop.png");
-      await page.getByTestId("echo-clear").click();
+      await clearEntry(page);
     });
 
     const recording = async () => {
@@ -969,7 +1079,8 @@ async function voiceScenarios() {
         await p.getByTestId("echo-stop").tap();
         await waitFor("the transcript", async () => (await voiceState(p)) === "review", 120_000);
         await p.getByTestId("echo-read").tap();
-        await p.getByTestId("echo-review").waitFor();
+        await waitFor("Echo's reading", () => reviewShown(p));
+        await settle(p);
         await shot(p, "echo-voice-review-phone.png");
         await phone.close();
       });

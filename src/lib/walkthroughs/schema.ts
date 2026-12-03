@@ -638,26 +638,28 @@ const PRODUCT_REVIEW: ReplicaSchema = {
   ],
 };
 
-/** Focus Mode (components/focus): a session set up, timed, paused, minimized, then added to the journal. */
+/** Focus Mode (components/focus), Project FLOW: choose a way to study, focus, then decide about the journal. */
 const FOCUS: ReplicaSchema = {
   title: "Focus Mode",
-  subtitle: "A study session, measured from the clock.",
-  save: { demo: "focus.save", label: "Add 45 min to the journal" },
+  subtitle: "Choose · Focus · Accomplish. Measured from the clock.",
+  save: { demo: "focus.save", label: "Add 45 minutes to Journal" },
   body: [
     {
-      id: "setup",
-      heading: "Set up",
+      id: "choose",
+      heading: "Make this moment count.",
+      hint: "How would you like to study?",
       variant: "section",
       columns: true,
       fields: [
-        { demo: "focus.subject", kind: "select", label: "Subject", options: SUBJECTS, required: true },
+        { demo: "focus.mode", kind: "segmented", label: "How would you like to study?", width: "full", options: [{ value: "pomodoro", label: "Quick focus" }, { value: "deep", label: "Deep concentration" }, { value: "countdown", label: "Set my own time" }, { value: "stopwatch", label: "Study freely" }] },
         { demo: "focus.length", kind: "segmented", label: "Focus for", options: [{ value: "25", label: "25 min" }, { value: "45", label: "45 min" }, { value: "60", label: "60 min" }, { value: "90", label: "90 min" }] },
-        { demo: "focus.mode", kind: "segmented", label: "Session mode", width: "full", options: [{ value: "pomodoro", label: "Pomodoro" }, { value: "deep", label: "Deep Work" }, { value: "countdown", label: "Countdown" }, { value: "stopwatch", label: "Stopwatch" }] },
+        { demo: "focus.subject", kind: "select", label: "What are you studying?", options: SUBJECTS },
       ],
     },
     {
       id: "session",
-      heading: "The session",
+      heading: "Focus",
+      hint: "One clock, the action that matters now, and nothing else competing.",
       variant: "hero",
       fields: [
         { demo: "focus.timer", kind: "readout", label: "Timer", format: "text" },
@@ -667,41 +669,56 @@ const FOCUS: ReplicaSchema = {
     },
     {
       id: "review",
-      heading: "Add it to your Daily Journal",
+      heading: "Add this study time to your Daily Journal?",
       variant: "well",
       fields: [
-        { demo: "focus.measured", kind: "readout", label: "Measured", format: "text" },
+        { demo: "focus.measured", kind: "readout", label: "Another step forward.", format: "text" },
         { demo: "focus.journal", kind: "readout", label: "Polity in today's journal", format: "text" },
       ],
     },
   ],
 };
 
-/** Project Echo (components/echo): a day put in words, read back as changes record by record, and saved with one press. */
+/** Project Echo (components/echo), Project FLOW: tell it, check it, answer it, review it, confirm it. */
 const ECHO: ReplicaSchema = {
   title: "Echo",
-  subtitle: "Say or type what you did. Nothing is saved until you press Save.",
-  save: { demo: "echo.save", label: "Save 2 changes" },
+  subtitle: "Tell · Review · Done. Nothing is saved until you confirm.",
+  save: { demo: "echo.save", label: "Confirm and save 3 changes" },
   body: [
     {
-      id: "entry",
-      heading: "How to tell Echo",
+      id: "tell",
+      heading: "How was your study day?",
+      hint: "Tell Echo what you accomplished. Review the changes before saving them.",
       variant: "section",
       fields: [
-        { demo: "echo.mode", kind: "segmented", label: "How to tell Echo", options: [{ value: "voice", label: "Speak" }, { value: "typed", label: "Type" }] },
-        { demo: "echo.text", kind: "textarea", label: "What you did", placeholder: "Type what you did, as you'd say it" },
-        { demo: "echo.read", kind: "segmented", label: "Then", options: [{ value: "idle", label: "Not read yet" }, { value: "read", label: "Read it" }] },
+        { demo: "echo.mode", kind: "segmented", label: "Speak or type", options: [{ value: "voice", label: "Start speaking" }, { value: "typed", label: "I'd rather type" }] },
+        { demo: "echo.text", kind: "textarea", label: "What did you accomplish?", placeholder: "For example: I studied Polity for two hours and revised Parliament." },
+        { demo: "echo.read", kind: "segmented", label: "Then", options: [{ value: "idle", label: "Not reviewed yet" }, { value: "read", label: "Review changes" }] },
       ],
     },
     {
+      id: "clarify",
+      heading: "Which topic did you mean?",
+      hint: "One question at a time, with the choices your own records offer.",
+      variant: "well",
+      fields: [{ demo: "echo.answer", kind: "segmented", label: "You said “Fedralism”", options: [{ value: "", label: "Not answered" }, { value: "federalism", label: "Federalism" }, { value: "rights", label: "Fundamental Rights" }] }],
+    },
+    {
       id: "review",
-      heading: "What Echo would change",
+      heading: "Here's what I'll update",
       variant: "well",
       fields: [
-        { demo: "echo.study", kind: "readout", label: "Daily Journal · Study time · Polity", format: "text" },
-        { demo: "echo.water", kind: "readout", label: "My Health · Water", format: "text" },
+        { demo: "echo.study", kind: "readout", label: "Study time · Polity · Today", format: "text" },
+        { demo: "echo.revision", kind: "readout", label: "Revision · Federalism · Today", format: "text" },
+        { demo: "echo.water", kind: "readout", label: "My Health · Water · Today", format: "text" },
         { demo: "echo.health", kind: "toggle", label: "Allow health readings" },
       ],
+    },
+    {
+      id: "done",
+      heading: "Done",
+      variant: "plain",
+      fields: [{ demo: "echo.outcome", kind: "readout", label: "What became of it", format: "text" }],
     },
   ],
 };

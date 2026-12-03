@@ -1,0 +1,203 @@
+/* ════════════════════════════════════════════════════════════════
+   PROJECT FLOW — the guided stage's look
+   Shared by Echo and Focus. Every colour is a theme token (card,
+   paper, line, accent, positive, warning, danger, shadow), so Lavender,
+   Light, Dark and Crimson Liquid Glass each give their own look with
+   nothing theme-specific here. Depth is a hairline rim, an inner light
+   and one soft shadow, not stacked blur. With reduced transparency the
+   glass turns solid; with reduced motion nothing moves; on a device
+   with little memory (data-graphics="lite") the extra light goes.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── the three steps ───────────────────────────────────────────── */
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgb(var(--paper) / 0.45);
+  white-space: nowrap;
+  transition: color 210ms ease;
+}
+.step + .step::before {
+  content: "";
+  width: 1.25rem;
+  height: 1px;
+  margin-right: 0.05rem;
+  background: rgb(var(--paper) / 0.16);
+}
+.stepDot {
+  display: inline-grid;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(var(--paper) / 0.22);
+  color: rgb(var(--accent-fg));
+  transition: background-color 210ms ease, border-color 210ms ease, box-shadow 210ms ease;
+}
+.step[data-state="current"] {
+  color: rgb(var(--paper));
+}
+.step[data-state="current"] .stepDot {
+  border-color: rgb(var(--accent));
+  background: radial-gradient(circle, rgb(var(--accent)) 0 34%, transparent 38%);
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.14);
+}
+.step[data-state="done"] {
+  color: rgb(var(--paper) / 0.62);
+}
+.step[data-state="done"] .stepDot {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--accent));
+}
+@media (max-width: 359px) {
+  .step + .step::before { width: 0.6rem; }
+  .steps { gap: 0.3rem; }
+}
+
+/* ── a stage: a scrolling body over a fixed footer ─────────────── */
+
+.stage {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.stageBody {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The last field can always scroll clear of an on-screen keyboard. */
+  padding-bottom: calc(0.75rem + var(--flow-kb, 0px));
+  scroll-padding-bottom: calc(1rem + var(--flow-kb, 0px));
+}
+.stageInner {
+  margin-inline: auto;
+  width: 100%;
+  min-height: 100%;
+  padding-top: 0.5rem;
+}
+.w-narrow { max-width: 34rem; }
+.w-regular { max-width: 42rem; }
+.w-wide { max-width: 56rem; }
+
+.footer {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid rgb(var(--line) / 0.8);
+}
+.footerInner {
+  margin-inline: auto;
+  width: 100%;
+}
+/* While the keyboard is up, the stage's own inline action is the one in reach. */
+:global([data-keyboard="open"]) .footer {
+  display: none;
+}
+
+/* ── headings ──────────────────────────────────────────────────── */
+
+.heading {
+  display: grid;
+  gap: 0.45rem;
+}
+.headingCenter {
+  justify-items: center;
+  text-align: center;
+}
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-ink, var(--accent)));
+}
+.title {
+  font-size: clamp(1.4rem, 1.15rem + 1.1vw, 1.95rem);
+  font-weight: 650;
+  line-height: 1.14;
+  letter-spacing: -0.032em;
+  color: rgb(var(--paper));
+  text-wrap: balance;
+}
+.title:focus {
+  outline: none;
+}
+.title:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.55);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+.lede {
+  max-width: 34rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: rgb(var(--paper) / 0.66);
+  /* Short: lines of even length rather than a word or two left on the last. */
+  text-wrap: balance;
+}
+
+/* ── panels ────────────────────────────────────────────────────── */
+
+.panel {
+  border-radius: 1.35rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card) / 0.74);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 18px 40px -32px rgb(var(--shadow) / 0.45);
+}
+.panel[data-tone="accent"] {
+  border-color: rgb(var(--accent) / 0.32);
+  background: linear-gradient(160deg, rgb(var(--accent) / 0.07), rgb(var(--accent) / 0.02) 60%), rgb(var(--card) / 0.8);
+}
+.panel[data-tone="attention"] {
+  border-color: rgb(var(--warning) / 0.42);
+  background: linear-gradient(160deg, rgb(var(--warning) / 0.07), rgb(var(--warning) / 0.02) 60%), rgb(var(--card) / 0.8);
+}
+.panel[data-tone="danger"] {
+  border-color: rgb(var(--danger) / 0.35);
+  background: linear-gradient(160deg, rgb(var(--danger) / 0.06), rgb(var(--danger) / 0.015) 60%), rgb(var(--card) / 0.8);
+}
+.panel[data-tone="quiet"] {
+  background: rgb(var(--paper) / 0.025);
+  box-shadow: none;
+}
+
+:global(html[data-transparency="reduced"]) .panel {
+  background: rgb(var(--card));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel { background: rgb(var(--card)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .stepDot {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .panel { border: 1px solid CanvasText; }
+  .step[data-state="current"] .stepDot,
+  .step[data-state="done"] .stepDot { background: Highlight; border-color: Highlight; }
+}
