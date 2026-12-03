@@ -122,7 +122,8 @@ Bing also supplies Yahoo's results.
 
 ## 6. Google Analytics 4 (optional)
 
-Analytics only loads for visitors who press **Allow analytics** in the banner,
+Analytics only loads for visitors who press **Accept all** in the cookie banner
+(or switch Analytics on in **Cookie settings**, at the foot of every page),
 only on the public pages and sign-in screens, and never inside anyone's
 account. The public site loads Tag Manager container `GTM-WMRWPLMS` after
 consent, including when the direct GA4 integration below is disabled.

@@ -19,6 +19,9 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     // `site-root` keeps the public site's rounded display face; the app sets
     // its headings in the text face (globals.css).
     <div className="site-root">
+      {/* The cookie banner comes first, so the first Tab and a screen reader reach it before
+          anything else (it is drawn over the foot of the page, so nothing moves). */}
+      <Analytics includeTagManager />
       <a
         href="#main"
         className="sr-only z-50 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -29,7 +32,6 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <main id="main">{children}</main>
       <SiteFooter />
       <JsonLd data={siteGraph()} />
-      <Analytics includeTagManager />
       <SiteServiceWorker />
     </div>
   );

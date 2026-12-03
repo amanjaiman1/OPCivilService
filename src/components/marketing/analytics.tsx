@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CONSENT_KEY, CookieBanner, CookieSettingsDialog, OPEN_COOKIE_SETTINGS, clearAnalyticsCookies } from "./cookie-consent";
 
 /* ════════════════════════════════════════════════════════════════
    GOOGLE TAGS, OPT-IN
    The public site's layout enables Tag Manager. The optional direct GA4
    integration also covers the sign-in screens. Both wait for the visitor
-   to agree in the banner, and the choice is remembered on this device.
+   to agree in the cookie banner (cookie-consent.tsx), and the choice is
+   remembered on this device. Cookie settings change it at any time; a
+   withdrawn consent clears Google's cookies and reloads the page, since
+   tags that have loaded can't be unloaded.
 
    It is mounted by the public site's layout and the sign-in screens only.
    While it is unmounted (inside the app itself) Google's opt-out flag is
@@ -21,7 +24,6 @@ import { usePathname } from "next/navigation";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
 const GTM_ID = "GTM-WMRWPLMS";
-const CONSENT_KEY = "doordie-analytics-consent";
 
 type Choice = "granted" | "denied";
 
@@ -154,68 +156,54 @@ export function Analytics({ includeTagManager = false }: { includeTagManager?: b
     return () => document.removeEventListener("click", onClick);
   }, [choice]);
 
-  if (!enabled || choice !== null) return null;
+  // Cookie settings, from anywhere on the page: the banner, the footer, the privacy policy.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    const onOpen = (e: Event) => {
+      e.preventDefault(); // tells the caller the settings opened here
+      setSettingsOpen(true);
+    };
+    window.addEventListener(OPEN_COOKIE_SETTINGS, onOpen);
+    return () => window.removeEventListener(OPEN_COOKIE_SETTINGS, onOpen);
+  }, [enabled]);
 
-  const choose = (c: Choice) => {
+  /** What was chosen, for screen readers (the banner simply goes). */
+  const [said, setSaid] = useState("");
+
+  if (!enabled || choice === undefined) return null;
+
+  const choose = (next: Choice) => {
+    const withdrawn = choice === "granted" && next === "denied";
     try {
-      localStorage.setItem(CONSENT_KEY, c);
+      localStorage.setItem(CONSENT_KEY, next);
     } catch {
-      /* storage blocked: ask again next time */
+      /* storage blocked: the choice lasts for this page, and the banner asks again next time */
     }
-    setChoice(c);
+    setSettingsOpen(false);
+    if (withdrawn) {
+      // Tags that have loaded can't be unloaded: remove their cookies and start the page again without them.
+      if (GA_ID) setDisabled(true);
+      clearAnalyticsCookies();
+      window.location.reload();
+      return;
+    }
+    setChoice(next);
+    setSaid(`${next === "granted" ? "Analytics cookies accepted." : "Analytics cookies rejected."} You can change this in Cookie settings at the foot of the page.`);
   };
 
   return (
-    <div
-      role="dialog"
-      aria-label="Analytics consent"
-      className="fixed inset-x-3 bottom-3 z-50 rounded-2xl border border-line bg-card p-4 shadow-lift sm:inset-x-auto sm:left-5 sm:bottom-5 sm:max-w-sm"
-    >
-      <p className="text-sm font-semibold text-paper">Can we count your visit?</p>
-      <p className="mt-1 text-xs leading-relaxed text-paper/65">
-        With your permission, we use Google tags to see which pages people visit. These tags may set cookies.{" "}
-        <Link href="/privacy-policy" className="font-semibold text-accent hover:underline">
-          Privacy policy
-        </Link>
+    <>
+      {choice === null && <CookieBanner onAccept={() => choose("granted")} onReject={() => choose("denied")} onManage={() => setSettingsOpen(true)} />}
+      <CookieSettingsDialog
+        open={settingsOpen}
+        analytics={choice === "granted"}
+        onSave={(on) => choose(on ? "granted" : "denied")}
+        onClose={() => setSettingsOpen(false)}
+      />
+      <p className="sr-only" role="status">
+        {said}
       </p>
-      <div className="mt-3 flex gap-2">
-        <button
-          onClick={() => choose("granted")}
-          className="h-9 rounded-full bg-accent px-4 text-xs font-semibold text-accent-fg hover:brightness-[1.08]"
-        >
-          Allow analytics
-        </button>
-        <button
-          onClick={() => choose("denied")}
-          className="h-9 rounded-full border border-line px-4 text-xs font-semibold text-paper/75 hover:border-paper/25 hover:text-paper"
-        >
-          No thanks
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Lets a visitor change their mind: forgets the stored choice, so the banner
- * asks again. Shown on the public privacy policy.
- */
-export function AnalyticsChoiceReset() {
-  const [cleared, setCleared] = useState(false);
-  return (
-    <button
-      onClick={() => {
-        try {
-          localStorage.removeItem(CONSENT_KEY);
-        } catch {
-          /* nothing stored */
-        }
-        setCleared(true);
-        window.location.reload();
-      }}
-      className="inline-flex h-10 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold text-paper hover:border-paper/25"
-    >
-      {cleared ? "Choice cleared" : "Change my analytics choice"}
-    </button>
+    </>
   );
 }
