@@ -4,7 +4,7 @@ import { PAGES } from "@/lib/seo/pages";
 import { PageHero } from "@/components/marketing/page-hero";
 import { Band, Container } from "@/components/marketing/ui";
 import { Prose } from "@/components/marketing/prose";
-import { AnalyticsChoiceReset } from "@/components/marketing/analytics";
+import { CookieSettingsButton } from "@/components/marketing/cookie-consent";
 import { longDate } from "@/content/upsc-calendar";
 
 const page = PAGES.privacy;
@@ -154,14 +154,19 @@ export default function PrivacyPolicyPage() {
               Our hosting and database providers record technical information such as IP addresses, browser type and the
               time of requests, for security and to keep the service running.
             </p>
-            <h3>Analytics, only with your consent</h3>
+            <h3 id="analytics">Analytics, only with your consent</h3>
             <p>
-              A banner asks before Google Tag Manager loads on the public website. It loads tags for visit statistics.
-              If Google Analytics is enabled, it also measures public page visits, button clicks and completed sign-ups.
-              These services may use cookies. They run outside your account and receive no preparation data.
+              A cookie banner asks before Google Tag Manager loads on the public website. It loads tags for visit
+              statistics. If Google Analytics is enabled, it also measures public page visits, button clicks and completed
+              sign-ups. These services may use cookies. They run outside your account and receive no preparation data.
+              Rejecting them is as easy as accepting them, and nothing loads until you choose.
+            </p>
+            <p>
+              DoOrDie itself sets no cookies. What it needs to work (your sign-in, this choice, your settings and the pages
+              kept for offline use) is stored in your browser on your device.
             </p>
             <div className="not-prose my-4">
-              <AnalyticsChoiceReset />
+              <CookieSettingsButton />
             </div>
 
             <h2 id="use">How we use it</h2>
@@ -252,8 +257,9 @@ export default function PrivacyPolicyPage() {
                 withdraw it, or delete it entirely, together with its earlier versions and its consent history.
               </li>
               <li>
-                <strong>Withdraw analytics consent:</strong> use the button above, or clear this site&apos;s data in your
-                browser.
+                <strong>Withdraw analytics consent:</strong> open Cookie settings at the foot of any page (or use the
+                button above) and switch Analytics off. Google&apos;s cookies are removed from this site and its tags stop
+                loading. You can also clear this site&apos;s data in your browser.
               </li>
             </ul>
             <p>
