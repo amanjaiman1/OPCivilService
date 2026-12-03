@@ -1,6 +1,7 @@
 "use client";
 
-import { create } from "zustand";
+import { create, type StateCreator } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { createBlankAccount, createAccountTemplate, type AccountSetup } from "./seed";
 import { accountStorage, STORE_KEY, writeAppearance } from "./account/scope";
@@ -575,9 +576,14 @@ function withDate(list: ISODate[] | undefined, date: ISODate): ISODate[] {
 }
 
 
-export const useChronicle = create<ChronicleState>()(
-  persist(
-    (set, get) => ({
+/**
+ * The store's state and actions, apart from where it's kept. The app's store
+ * (`useChronicle`) persists them per account; Echo's working copy of a
+ * signed-in account (`createScratchChronicle`) runs the same actions in
+ * memory only, so a change Echo prepares is made by the app's own writers
+ * without touching the account until the server has saved it.
+ */
+const chronicleState: StateCreator<ChronicleState> = (set, get) => ({
       ...createBlankAccount(),
       themeMode: DEFAULT_THEME_MODE,
       reduceTransparency: false,
@@ -1934,8 +1940,10 @@ export const useChronicle = create<ChronicleState>()(
         set((s) => ({
           notifyLog: recordDelivery(s.notifyLog, delivered, now, digest),
         })),
-    }),
-    {
+    });
+
+export const useChronicle = create<ChronicleState>()(
+  persist(chronicleState, {
       name: STORE_KEY,
       version: STORE_VERSION,
       /**
@@ -2096,10 +2104,29 @@ export function useHasHydrated(): boolean {
 
 /** Read the current synced slice of state (data + appearance) for the cloud. */
 export function readCloudSnapshot(): CloudSnapshot {
-  const s = useChronicle.getState();
+  return cloudSnapshotOf(useChronicle.getState());
+}
+
+/** The synced slice of any state shaped like the store's (the live store, a working copy). */
+export function cloudSnapshotOf(s: Pick<ChronicleState, (typeof SNAPSHOT_KEYS)[number]>): CloudSnapshot {
   const snap: Record<string, unknown> = {};
   for (const k of SNAPSHOT_KEYS) snap[k] = s[k];
   return snap as CloudSnapshot;
+}
+
+/**
+ * A working copy of the store: the same actions over a deep copy of
+ * `source`'s data, in memory only. Nothing it does reaches storage, the
+ * cloud or the app's store; it is dropped with the last reference to it.
+ * The only actions with effects beyond their own state are the appearance
+ * setters (they repaint the page), which nothing uses on a copy.
+ */
+export function createScratchChronicle(source: ChronicleState): StoreApi<ChronicleState> {
+  const store = createStore<ChronicleState>()(chronicleState);
+  const data: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(source)) if (typeof v !== "function") data[k] = v;
+  store.setState(structuredClone(data) as Partial<ChronicleState>);
+  return store;
 }
 
 /**

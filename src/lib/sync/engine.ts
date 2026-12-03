@@ -145,6 +145,16 @@ export interface BaseStore {
   save(base: SyncBase): Promise<void>;
 }
 
+/** A save made outside the ordinary push (SyncEngine.exclusive): what the cloud now holds, or null when nothing was saved. */
+export interface ExclusiveSave {
+  head: RemoteHead;
+  data: Snapshot;
+}
+
+export type ExclusiveWork<T> = (base: SyncBase) => Promise<{ saved: ExclusiveSave | null; value: T }>;
+
+export type ExclusiveResult<T> = { ok: true; value: T } | { ok: false; reason: "stopped" | "blocked" | "unsynced" };
+
 /**
  * idle / syncing / synced / offline / error: the ordinary cycle.
  * held: a save would have removed much of the account; waiting for the student.
@@ -407,6 +417,61 @@ export class SyncEngine {
    */
   hasUnsyncedChanges(): boolean {
     return this.base ? !deepEqual(this.o.store.read(), this.base.data) : true;
+  }
+
+  /**
+   * Runs `work` between sync cycles, with the copy this device and the cloud
+   * agree on: no push or pull runs meanwhile (a sync asked for waits, and runs
+   * after). Only when this device is fully in step: nothing pending, no
+   * decision waiting, a copy agreed on. `work` makes its own save from that
+   * copy, naming its version (Echo's echo_commit), and says what came of it;
+   * a save the cloud took becomes the agreed copy and is folded into the local
+   * one three ways, as any newer cloud copy is, so an edit made on this
+   * device while `work` ran is kept and then pushed.
+   */
+  async exclusive<T>(work: ExclusiveWork<T>): Promise<ExclusiveResult<T>> {
+    if (this.stopped) return { ok: false, reason: "stopped" };
+    // A cycle under way may be pushing this device's edits: let it finish.
+    while (this.running) await this.running.catch(() => undefined);
+    if (this.stopped) return { ok: false, reason: "stopped" };
+    if (this.blocked()) return { ok: false, reason: "blocked" };
+    const base = this.base;
+    if (!base || this.hasUnsyncedChanges()) return { ok: false, reason: "unsynced" };
+    // Held before the work starts, so a sync asked for from inside it already waits. Calls to
+    // sync() meanwhile coalesce into one pass after the section, as they would after a cycle.
+    let release!: () => void;
+    const ended = new Promise<void>((resolve) => (release = resolve));
+    this.running = (async () => {
+      await ended;
+      while (this.rerun && !this.stopped) {
+        this.rerun = false;
+        await this.cycle();
+      }
+    })().finally(() => {
+      this.running = null;
+      if (this.recheck && !this.stopped) {
+        this.recheck = false;
+        void this.checkRemote();
+      }
+    });
+    try {
+      // The work's own failure propagates: nothing was agreed, and sync carries on as it was.
+      const done = await work(base);
+      if (done.saved && !this.stopped) {
+        try {
+          this.setState({ status: "syncing", error: null, errorKind: null });
+          await this.integrate({ ...done.saved.head, data: done.saved.data });
+          this.settled();
+        } catch (e) {
+          // The cloud has the save; folding it in here failed. The next sync pulls it as any newer copy.
+          this.lastOk = false;
+          this.fail(e);
+        }
+      }
+      return { ok: true, value: done.value };
+    } finally {
+      release();
+    }
   }
 
   /** Pushes anything pending and waits, up to `timeoutMs`. True when fully in sync. */
