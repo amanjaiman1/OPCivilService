@@ -320,10 +320,17 @@ const GOALS: ReplicaSchema = {
 };
 
 const HABITS: ReplicaSchema = {
-  title: "Build a habit",
+  title: "Habit Studio",
   subtitle: "Say what you'd like to do consistently. DoOrDie checks it for you where it can.",
-  save: { demo: "habit.save", label: "Create habit" },
+  save: { demo: "habit.save", label: "Finish & build habit" },
   body: [
+    {
+      id: "start",
+      heading: "My Habits",
+      hint: "Find your rhythm. Small actions. Repeated with purpose.",
+      variant: "well",
+      fields: [{ demo: "habit.start", kind: "segmented", label: "Begin", options: [{ value: "new", label: "New habit" }] }],
+    },
     {
       id: "intent",
       heading: "What would you like to do consistently?",
@@ -335,10 +342,13 @@ const HABITS: ReplicaSchema = {
       ],
     },
     {
-      id: "habit",
-      heading: "Your habit",
+      id: "yours",
+      heading: "Here's your habit",
       variant: "section",
       fields: [
+        { demo: "habit.what", kind: "readout", label: "Your habit", format: "text" },
+        { demo: "habit.when", kind: "readout", label: "When", format: "text" },
+        { demo: "habit.progress", kind: "readout", label: "Progress", format: "text" },
         { demo: "habit.target", kind: "number", label: "Study at least", unit: "hours" },
         { demo: "habit.schedule", kind: "segmented", label: "How often?", options: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Selected days" }, { value: "weekly", label: "A few days each week" }] },
       ],
@@ -353,6 +363,25 @@ const HABITS: ReplicaSchema = {
       ],
     },
     { id: "preview", heading: "How it would look today", variant: "well", fields: [{ demo: "habit.preview", kind: "readout", format: "text" }] },
+    {
+      id: "today",
+      heading: "Today's Rhythm",
+      variant: "well",
+      fields: [
+        { demo: "habit.today", kind: "readout", label: "The Rhythm Ring", format: "text" },
+        { demo: "habit.check", kind: "checkbox", label: "Read the newspaper: done today" },
+        { demo: "habit.auto", kind: "readout", label: "Updates from Daily Journal", format: "text" },
+      ],
+    },
+    {
+      id: "recover",
+      heading: "Your rhythm over time",
+      variant: "well",
+      fields: [
+        { demo: "habit.calendar", kind: "readout", label: "The Rhythm Calendar", format: "text" },
+        { demo: "habit.rest", kind: "readout", label: "Rest days and pauses", format: "text" },
+      ],
+    },
   ],
 };
 
