@@ -1,20 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import { Flag } from "lucide-react";
-import type { ISODate, JournalEntry, PlanItem, RoadmapPlan } from "@/lib/types";
-import {
-  WEEKDAY_NAMES,
-  addDays,
-  daysOf,
-  descendantIds,
-  formatDay,
-  monthKeyOf,
-  weekPlanFor,
-  weeksOfMonth,
-} from "@/lib/roadmap";
-import { cn, formatHours } from "@/lib/utils";
+import type { ISODate, PlanItem, RoadmapPlan } from "@/lib/types";
+import { WEEKDAY_NAMES, addDays, descendantIds, formatDay, monthKeyOf, weekPlanFor, weeksOfMonth } from "@/lib/roadmap";
+import { cn } from "@/lib/utils";
 
 function itemsByDate(plans: RoadmapPlan[], ids: Set<string>): Map<ISODate, PlanItem[]> {
   const out = new Map<ISODate, PlanItem[]>();
@@ -102,91 +92,6 @@ export function MonthCalendar({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-/**
- * A week day by day: what was planned for each day next to what the journal
- * recorded on it. Planned and recorded stay separate; the strip only puts
- * them side by side.
- */
-export function WeekStrip({
-  plan,
-  journal,
-  today,
-}: {
-  plan: RoadmapPlan;
-  journal: JournalEntry[];
-  today: ISODate;
-}) {
-  const days = daysOf(plan);
-  const byDate = useMemo(() => new Map(journal.map((e) => [e.date, e] as const)), [journal]);
-  const due = useMemo(() => {
-    const out = new Map<ISODate, PlanItem[]>();
-    for (const it of plan.items ?? []) if (it.targetDate) out.set(it.targetDate, [...(out.get(it.targetDate) ?? []), it]);
-    return out;
-  }, [plan.items]);
-  const undated = (plan.items ?? []).filter((i) => i.kind === "activity" && !i.targetDate).length;
-
-  return (
-    <div>
-      <div>
-        {/* Seven across when there's room; on a narrow screen the days wrap onto a second row. */}
-        <ol className="grid grid-cols-[repeat(auto-fit,minmax(4.25rem,1fr))] gap-1.5">
-          {days.map((d) => {
-            const list = due.get(d) ?? [];
-            const acts = list.filter((i) => i.kind === "activity");
-            const doneCount = acts.filter((i) => i.status === "completed").length;
-            const entry = d <= today ? byDate.get(d) : undefined;
-            return (
-              <li
-                key={d}
-                className={cn(
-                  "rounded-xl border p-2 text-[0.68rem]",
-                  d === today ? "border-accent/45 bg-accent/[0.07]" : "border-line bg-paper/[0.02]",
-                )}
-              >
-                <p className="font-semibold text-paper/80">
-                  {WEEKDAY_NAMES[new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8))).getDay()].slice(0, 3)}{" "}
-                  <span className="tabular text-paper/60">{Number(d.slice(8))}</span>
-                </p>
-                <p className="mt-1.5 text-paper/70">
-                  {acts.length ? (
-                    <>
-                      <span className="tabular">{acts.length}</span> planned
-                      {doneCount > 0 && <span className="text-positive"> · {doneCount} done</span>}
-                    </>
-                  ) : (
-                    <span className="text-paper/50">Nothing dated</span>
-                  )}
-                </p>
-                {list.some((i) => i.kind === "milestone") && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-accent">
-                    <Flag className="h-3 w-3" /> Milestone
-                  </p>
-                )}
-                <p className="mt-1 border-t border-line pt-1 text-paper/60">
-                  {entry ? (
-                    <Link href={`/journal/${d}`} className="font-semibold text-accent hover:underline">
-                      {entry.totalHours > 0 ? `${formatHours(entry.totalHours)} logged` : "Journal entry"}
-                    </Link>
-                  ) : d <= today ? (
-                    <span className="text-paper/50">Not logged</span>
-                  ) : (
-                    <span className="text-paper/40">Still to come</span>
-                  )}
-                </p>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      {undated > 0 && (
-        <p className="mt-2 text-[0.7rem] text-paper/55">
-          {undated} activit{undated === 1 ? "y has" : "ies have"} no date, so {undated === 1 ? "it isn't" : "they aren't"} on a day above.
-        </p>
-      )}
     </div>
   );
 }
