@@ -1,10 +1,10 @@
 import type { ConfirmationContract, ConfirmationItem } from "@/lib/echo/confirmation";
-import type { ActionReport } from "@/lib/echo/orchestrator";
+import type { ActionReport, ExecutionReport } from "@/lib/echo/orchestrator";
 import type { CorrectionEdit } from "@/lib/echo/session/corrections";
 import type { SpeechErrorCode } from "@/lib/echo/speech/contracts";
 import type { ClarificationOption, EchoPermissions, EntityRole, ModuleId, ReasonCode } from "@/lib/echo/types";
 import { draftOf, type EchoViewState, type EngineState, type SaveState } from "./controller";
-import { BLOCKER_TEXT, dayLabel, INSTALL_TEXT, MODULE_ROUTE, outcomeOf, refusalText, saveHeadline, SPEECH_TEXT, type Outcome, type OutcomeTone } from "./labels";
+import { BLOCKER_TEXT, dayLabel, IN_ACCOUNT_STATES, INSTALL_TEXT, MODULE_ROUTE, outcomeOf, refusalText, saveHeadline, SPEECH_TEXT, unconfirmedSave, type Outcome, type OutcomeTone } from "./labels";
 import type { VoiceBlocker } from "./voice-engine";
 
 /* ════════════════════════════════════════════════════════════════
@@ -354,12 +354,19 @@ export function excludedCount(c: ConfirmationContract, selected: number): number
 
 /* ── Done ─────────────────────────────────────────────────────── */
 
-export type DoneStep = "success" | "pending" | "partial" | "failed" | "nothing";
+/**
+ * "attention": a signed-in account's save that is in, but met a change made
+ * elsewhere at the same time. "unconfirmed": its answer never came, so it
+ * isn't known whether it saved; the next look at the account says.
+ */
+export type DoneStep = "success" | "pending" | "attention" | "partial" | "failed" | "unconfirmed" | "nothing";
 
 export interface OutcomeRow {
   proposalId: string;
   item: ConfirmationItem | null;
   outcome: Outcome;
+  /** Where the change's own lifecycle ended. */
+  state: ActionReport["state"];
 }
 
 export interface OutcomeView {
@@ -386,12 +393,13 @@ export function outcomeView(save: SaveState, contract: ConfirmationContract | nu
   }
   const report = save.report;
   const head = saveHeadline(report, demo);
-  const rows: OutcomeRow[] = report.actions.map((a: ActionReport) => ({ proposalId: a.proposalId, item: contract?.items.find((i) => i.proposalId === a.proposalId) ?? null, outcome: outcomeOf(a, demo) }));
+  const atomic = report.atomic && !demo;
+  const rows: OutcomeRow[] = report.actions.map((a: ActionReport) => ({ proposalId: a.proposalId, item: contract?.items.find((i) => i.proposalId === a.proposalId) ?? null, outcome: outcomeOf(a, demo, atomic), state: a.state }));
+  if (atomic) return accountView(report, rows, contract, head);
   const remaining = rows.filter((r) => r.outcome.tone === "problem");
   const completed = rows.filter((r) => r.outcome.tone !== "problem");
   const changed = completed.filter((r) => r.outcome.tone === "done" || r.outcome.tone === "pending");
-  const modules = [...new Set(changed.map((r) => r.item?.module).filter((m): m is ModuleId => Boolean(m && MODULE_ROUTE[m])))];
-  const places = modules.map((m) => ({ module: m, label: contract?.groups.find((g) => g.module === m)?.label ?? m, href: MODULE_ROUTE[m]! }));
+  const places = placesFor(changed, contract);
   let step: DoneStep;
   let title: string;
   if (report.status === "nothing_to_do" || (!remaining.length && !changed.length)) {
@@ -410,7 +418,57 @@ export function outcomeView(save: SaveState, contract: ConfirmationContract | nu
     step = "success";
     title = "Your progress is recorded.";
   }
-  const reasons = step === "failed" ? [...new Set(remaining.map((r) => r.outcome.detail).filter((d): d is string => Boolean(d)))] : [];
+  const reasons = step === "failed" ? detailsOf(remaining) : [];
+  return { step, title, summary: head.title, tone: head.tone, completed, remaining, places, reasons };
+}
+
+function detailsOf(rows: OutcomeRow[]): string[] {
+  return [...new Set(rows.map((r) => r.outcome.detail).filter((d): d is string => Boolean(d)))];
+}
+
+function placesFor(changed: OutcomeRow[], contract: ConfirmationContract | null): OutcomeView["places"] {
+  const modules = [...new Set(changed.map((r) => r.item?.module).filter((m): m is ModuleId => Boolean(m && MODULE_ROUTE[m])))];
+  return modules.map((m) => ({ module: m, label: contract?.groups.find((g) => g.module === m)?.label ?? m, href: MODULE_ROUTE[m]! }));
+}
+
+/**
+ * A signed-in account's save (the report is atomic): the server saved every
+ * change in it together, or none. What's in is what the server saved, read
+ * back or not, and a conflict found on reading back is in too, with a look
+ * asked for. A save the server turned away is "Nothing was saved", and one
+ * whose answer never came is said to be unknown, never saved or unsaved.
+ */
+function accountView(report: ExecutionReport, rows: OutcomeRow[], contract: ConfirmationContract | null, head: { title: string; tone: OutcomeTone }): OutcomeView {
+  const completed = rows.filter((r) => IN_ACCOUNT_STATES.has(r.state));
+  const remaining = rows.filter((r) => !IN_ACCOUNT_STATES.has(r.state));
+  const changed = completed.filter((r) => r.state !== "already_applied");
+  const places = placesFor(changed, contract);
+  const unconfirmed = unconfirmedSave(report);
+  let step: DoneStep;
+  let title: string;
+  if (unconfirmed) {
+    step = "unconfirmed";
+    title = "Not confirmed yet";
+  } else if (!completed.length) {
+    step = "failed";
+    title = "Nothing was saved";
+  } else if (remaining.length) {
+    step = "partial";
+    title = "Some changes were saved. Let's review what remains.";
+  } else if (!changed.length) {
+    step = "nothing";
+    title = "Already recorded";
+  } else if (changed.some((r) => r.state === "conflicted")) {
+    step = "attention";
+    title = "Saved, but a record changed at the same time";
+  } else if (changed.some((r) => r.state === "cloud_synchronized")) {
+    step = "pending";
+    title = "Saved to your account";
+  } else {
+    step = "success";
+    title = "Your progress is recorded.";
+  }
+  const reasons = step === "failed" || step === "unconfirmed" ? detailsOf(remaining) : [];
   return { step, title, summary: head.title, tone: head.tone, completed, remaining, places, reasons };
 }
 

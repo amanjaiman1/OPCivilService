@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
 import { useChronicle } from "@/lib/store";
 import type { EchoController, EchoViewState } from "./controller";
+import { echoVoiceOffered } from "./availability";
 import { ModelSettings } from "./echo-model";
 import { echoExamples } from "./examples";
 import styles from "./echo.module.css";
@@ -25,7 +26,22 @@ const PERMISSIONS = [
   ["diary", "Diary", "A diary entry you ask for, shown word for word before it's saved. Echo never reads your diary."],
 ] as const;
 
-export function EchoSettings({ state, controller, onBack, onSetUpVoice, voiceOffered }: { state: EchoViewState; controller: EchoController; onBack: () => void; onSetUpVoice: () => void; voiceOffered: boolean }) {
+export function EchoSettings({
+  state,
+  controller,
+  onBack,
+  onSetUpVoice,
+  voiceOffered,
+  account = false,
+}: {
+  state: EchoViewState;
+  controller: EchoController;
+  onBack: () => void;
+  onSetUpVoice: () => void;
+  voiceOffered: boolean;
+  /** A signed-in account: what saving sends is said, and voice may be off for it rather than for the build. */
+  account?: boolean;
+}) {
   // Re-read whenever the account's personal words change.
   useChronicle((s) => s.profile.echo?.aliases);
   const words = controller.aliases();
@@ -49,7 +65,9 @@ export function EchoSettings({ state, controller, onBack, onSetUpVoice, voiceOff
         {voiceOffered ? (
           <ModelSettings engine={state.engine} controller={controller} onSetUp={onSetUpVoice} />
         ) : (
-          <Panel className="p-4 text-[0.84rem] text-paper/70">Voice isn&apos;t offered in this version. Typing works in English, Hindi or Hinglish.</Panel>
+          <Panel className="p-4 text-[0.84rem] text-paper/70">
+            {account && echoVoiceOffered() ? "Voice isn't switched on for your account yet." : "Voice isn't offered in this version."} Typing works in English, Hindi or Hinglish.
+          </Panel>
         )}
       </section>
 
@@ -135,6 +153,11 @@ export function EchoSettings({ state, controller, onBack, onSetUpVoice, voiceOff
           <li>
             <ShieldCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden /> The microphone is on only while the orb is lit. Closing Echo, opening another page, or hiding the page turns it off.
           </li>
+          {account && (
+            <li data-testid="echo-account-privacy">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden /> When you confirm, the changes go to your account like any edit you make in the app, with a receipt of ids so a retry never saves them twice. Your words don&apos;t go with them.
+            </li>
+          )}
         </ul>
       </section>
 

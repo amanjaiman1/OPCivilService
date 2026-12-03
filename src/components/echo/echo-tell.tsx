@@ -44,6 +44,8 @@ export function TellStage({
   state,
   controller,
   voiceOffered,
+  voiceOff = "Voice isn't offered in this version.",
+  typedOffered = true,
   justInstalled,
   editing,
   onBackToReview,
@@ -51,6 +53,10 @@ export function TellStage({
   state: EchoViewState;
   controller: EchoController;
   voiceOffered: boolean;
+  /** Why voice isn't offered, when it isn't: off in this build, or not yet on for this account. */
+  voiceOff?: string;
+  /** Typing is offered (a signed-in account's runtime control can pause it). */
+  typedOffered?: boolean;
   /** Voice was downloaded in this sitting and hasn't been used yet: "Voice is ready". */
   justInstalled: boolean;
   /** Back at the words from a review that still stands. */
@@ -73,15 +79,15 @@ export function TellStage({
       <Stage stageKey="tell-setup" width="narrow" testId="echo-voice-setup">
         <StageHeading title="How was your study day?" lede="Tell Echo what you accomplished. Review the changes before saving them." />
         <div className="mt-6">
-          <VoiceSetup engine={state.engine} controller={controller} onType={toTyped} />
+          <VoiceSetup engine={state.engine} controller={controller} onType={toTyped} typedOffered={typedOffered} />
         </div>
       </Stage>
     );
   }
   if (screen === "words") {
-    return <WordsScreen state={state} controller={controller} step={step} voiceOffered={voiceOffered} examples={examples} onFill={fill} editing={editing} onBackToReview={onBackToReview} />;
+    return <WordsScreen state={state} controller={controller} step={step} voiceOffered={voiceOffered} voiceOff={voiceOff} typedOffered={typedOffered} examples={examples} onFill={fill} editing={editing} onBackToReview={onBackToReview} />;
   }
-  return <VoiceScreen state={state} controller={controller} step={step} voiceOffered={voiceOffered} justInstalled={justInstalled} examples={examples} onFill={fill} onType={toTyped} />;
+  return <VoiceScreen state={state} controller={controller} step={step} voiceOffered={voiceOffered} voiceOff={voiceOff} typedOffered={typedOffered} justInstalled={justInstalled} examples={examples} onFill={fill} onType={toTyped} />;
 }
 
 /* ── the voice screen ─────────────────────────────────────────── */
@@ -118,6 +124,8 @@ function VoiceScreen({
   controller,
   step,
   voiceOffered,
+  voiceOff,
+  typedOffered,
   justInstalled,
   examples,
   onFill,
@@ -127,6 +135,8 @@ function VoiceScreen({
   controller: EchoController;
   step: TellStep;
   voiceOffered: boolean;
+  voiceOff: string;
+  typedOffered: boolean;
   justInstalled: boolean;
   examples: string[];
   onFill: (text: string) => void;
@@ -231,9 +241,15 @@ function VoiceScreen({
         ) : step === "welcome" || step === "voice-ready" || step === "mic-error" ? (
           <div className={styles.secondaryRow}>
             {step === "welcome" && <p className={styles.orbHint}>Echo checks this device first. Nothing downloads without your yes.</p>}
-            <Button variant="outline" size="lg" onClick={onType} data-testid="echo-choose-typed">
-              <Keyboard className="h-4 w-4" aria-hidden /> {step === "welcome" ? "Start typing" : "I'd rather type"}
-            </Button>
+            {typedOffered ? (
+              <Button variant="outline" size="lg" onClick={onType} data-testid="echo-choose-typed">
+                <Keyboard className="h-4 w-4" aria-hidden /> {step === "welcome" ? "Start typing" : "I'd rather type"}
+              </Button>
+            ) : (
+              <p className={styles.statusLine} data-testid="echo-typed-off">
+                Typing to Echo is paused for your account just now.
+              </p>
+            )}
           </div>
         ) : null}
         {trouble && (
@@ -241,19 +257,21 @@ function VoiceScreen({
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
             <div className="min-w-0">
               <p className="text-paper">{SPEECH_TEXT[v.error!]}</p>
-              <p className="mt-1 text-paper/60">{press ? "Press the orb to try again, or type it instead." : "Typing does everything voice does."}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={onType}>
-                  <Keyboard className="h-4 w-4" aria-hidden /> Type instead
-                </Button>
-              </div>
+              <p className="mt-1 text-paper/60">{press ? (typedOffered ? "Press the orb to try again, or type it instead." : "Press the orb to try again.") : typedOffered ? "Typing does everything voice does." : ""}</p>
+              {typedOffered && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={onType}>
+                    <Keyboard className="h-4 w-4" aria-hidden /> Type instead
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         )}
-        {(step === "welcome" || step === "voice-ready") && <Examples examples={examples} onPick={onFill} title={step === "voice-ready" ? "Try saying, or tap one to type it" : "Or start from one of these"} />}
+        {(step === "welcome" || step === "voice-ready") && typedOffered && <Examples examples={examples} onPick={onFill} title={step === "voice-ready" ? "Try saying, or tap one to type it" : "Or start from one of these"} />}
         {step === "voice-ready" && e.phase === "ready" && e.fellBack && <p className={styles.statusLine}>WebGPU couldn&apos;t run the model here, so it runs on the processor: a little slower.</p>}
         {!recording && step !== "transcribing" && <Privacy />}
-        {!voiceOffered && <p className={styles.statusLine}>Voice isn&apos;t offered in this version.</p>}
+        {!voiceOffered && <p className={styles.statusLine}>{voiceOff}</p>}
       </div>
     </Stage>
   );
@@ -347,6 +365,8 @@ function WordsScreen({
   controller,
   step,
   voiceOffered,
+  voiceOff,
+  typedOffered,
   examples,
   onFill,
   editing,
@@ -356,6 +376,8 @@ function WordsScreen({
   controller: EchoController;
   step: TellStep;
   voiceOffered: boolean;
+  voiceOff: string;
+  typedOffered: boolean;
   examples: string[];
   onFill: (text: string) => void;
   editing: boolean;
@@ -371,7 +393,8 @@ function WordsScreen({
   const hintId = useId();
   // Before there is a draft the box holds nothing: the first character typed makes one.
   const text = draft ? draft.transcript : "";
-  const canRead = Boolean(draft && draft.transcript.trim() && (v.state === "review" || v.state === "error") && !draft.question);
+  // Typed words can be read only while typing is offered (a signed-in account's control can pause it).
+  const canRead = Boolean(draft && draft.transcript.trim() && (v.state === "review" || v.state === "error") && !draft.question && (typedOffered || !draft.typed));
   const backToReview = editing && v.state === "proposed" && Boolean(state.contract);
   const voiceReady = state.engine.phase === "ready";
   const marks = draft && !draft.edited ? repairRanges(text, draft.repairs) : [];
@@ -521,7 +544,7 @@ function WordsScreen({
               <Eraser className="h-4 w-4" aria-hidden /> Clear
             </Button>
           )}
-          {!typedMode && !interpreting && (
+          {!typedMode && !interpreting && typedOffered && (
             <Button size="sm" variant="subtle" onClick={() => controller.choose("typed")} data-testid="echo-switch-typed">
               <Keyboard className="h-4 w-4" aria-hidden /> Type instead
             </Button>
@@ -534,9 +557,14 @@ function WordsScreen({
         </div>
 
         {typedMode && !draft && <Examples examples={examples} onPick={(x) => { onFill(x); window.setTimeout(() => field.current?.focus(), 0); }} title="Or start from one of these" />}
+        {typedMode && !typedOffered && (
+          <p className={styles.statusLine} data-testid="echo-typed-off">
+            Typing to Echo is paused for your account just now. Your words stay here.
+          </p>
+        )}
         {!voiceOffered && (
           <p className={styles.statusLine} data-testid="echo-voice-off">
-            Voice isn&apos;t offered in this version. Typing does everything voice does.
+            {voiceOff} Typing does everything voice does.
           </p>
         )}
         {!draft && <Privacy />}

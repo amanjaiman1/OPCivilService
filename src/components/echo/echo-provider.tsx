@@ -4,11 +4,15 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useM
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/components/account/account-session";
 import { useFeatureAccess } from "@/components/features/feature-access";
+import { useRuntimeFeatures } from "@/components/features/runtime-features";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { canAccessFeature } from "@/lib/features";
 import { useHasHydrated } from "@/lib/store";
-import { echoAvailable } from "./availability";
+import { supabase } from "@/lib/supabase";
+import { deviceLabel } from "@/lib/sync/device";
+import type { AccountHostOptions } from "./account-host";
+import { echoAvailable, echoVoiceOffered } from "./availability";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the provider
@@ -22,6 +26,12 @@ import { echoAvailable } from "./availability";
    Echo and Focus are independent: nothing here reads, starts or
    changes a Focus session. The shell tells Echo whether one is going
    (`focusActive`), only so its workspace can mention it.
+
+   For a signed-in account the build offering Echo isn't enough: the
+   account's runtime controls (Admin Center) must say yes too, and are
+   asked again each time the workspace opens. Turned off while the
+   workspace is open, it stays open with its draft and says that
+   saving is paused; the dock no longer offers it once it closes.
    ════════════════════════════════════════════════════════════════ */
 
 const loadRuntime = () => import("./echo-runtime");
@@ -40,11 +50,41 @@ const EchoContext = createContext<EchoContextValue>({ available: false, busy: fa
 export const useEcho = () => useContext(EchoContext);
 
 export function EchoProvider({ focusActive = false, children }: { focusActive?: boolean; children: React.ReactNode }) {
-  const { accountId, mode } = useAccount();
+  const { accountId, mode, syncAndWait, exclusive } = useAccount();
   const access = useFeatureAccess();
   const hydrated = useHasHydrated();
   const { isOpen: walkthroughOpen } = useWalkthrough();
-  const available = hydrated && Boolean(accountId) && echoAvailable(mode) && canAccessFeature(access, "echo");
+  const runtime = useRuntimeFeatures();
+  // What this build offers this kind of account, and what this account may open.
+  const built = hydrated && Boolean(accountId) && echoAvailable(mode) && canAccessFeature(access, "echo");
+  // The inputs offered now: the build's voice, and for a signed-in account its runtime controls.
+  const inputs = useMemo(
+    () => ({
+      typed: mode !== "cloud" || runtime.features.echo.typed,
+      voice: echoVoiceOffered() && (mode !== "cloud" || runtime.features.echo.voice),
+    }),
+    [mode, runtime.features.echo.typed, runtime.features.echo.voice],
+  );
+  // A signed-in account also needs its runtime controls' yes, with at least one input this build can offer; the demo follows the build.
+  const allowed = mode !== "cloud" || (runtime.known && runtime.features.echo.workspace && (inputs.typed || inputs.voice));
+  const available = built && allowed;
+  // What the account host reads at each step: the newest answer, through a ref.
+  const featuresRef = useRef(runtime);
+  featuresRef.current = runtime;
+  const account = useMemo<Omit<AccountHostOptions, "mode" | "permissions" | "generation" | "clock"> | undefined>(
+    () =>
+      mode === "cloud" && supabase && accountId
+        ? {
+            accountId,
+            features: () => ({ features: featuresRef.current.features, known: featuresRef.current.known, checkedAt: null }),
+            refreshFeatures: () => featuresRef.current.refresh({ force: true }),
+            sync: { syncAndWait, exclusive },
+            client: supabase,
+            device: deviceLabel,
+          }
+        : undefined,
+    [mode, accountId, syncAndWait, exclusive],
+  );
   const pathname = usePathname();
 
   const [opened, setOpened] = useState<{ opener: HTMLElement | null } | null>(null);
@@ -59,22 +99,33 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setWanted(true);
     setOpened({ opener });
-  }, [available, walkthroughOpen]);
+    // The controls as they are now, each time it opens (the review then shows what's paused).
+    if (mode === "cloud") void featuresRef.current.refresh({ force: true });
+  }, [available, walkthroughOpen, mode]);
   const close = useCallback(() => setOpened(null), []);
-  // Another page closes it (and with it any recording); so does Echo stopping being offered.
+  // Another page closes it (and with it any recording); so does the build or the account no longer offering it.
   useEffect(() => setOpened(null), [pathname]);
   useEffect(() => {
-    if (!available) setOpened(null);
-  }, [available]);
+    if (!built) setOpened(null);
+  }, [built]);
 
   const value = useMemo<EchoContextValue>(() => ({ available, busy: available && opened !== null, open, prepare }), [available, opened, open, prepare]);
 
   return (
     <EchoContext.Provider value={value}>
       {children}
-      {available && wanted && (
+      {built && wanted && (
         <Suspense fallback={opened ? <p className="sr-only" role="status">Opening Echo</p> : null}>
-          <Runtime mode={mode} opened={opened} onClose={close} focusActive={focusActive} />
+          <Runtime
+            mode={mode}
+            opened={opened}
+            onClose={close}
+            focusActive={focusActive}
+            account={account}
+            paused={!allowed}
+            savePaused={mode === "cloud" && !runtime.features.echo.execution}
+            inputs={inputs}
+          />
         </Suspense>
       )}
     </EchoContext.Provider>

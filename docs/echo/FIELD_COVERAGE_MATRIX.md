@@ -26,7 +26,7 @@ against those only.
 - Coverage of eligible fields: **54.6%** fully, **81.5%** fully or in part.
 - Writable by Echo since Phase 01: 27; made writable in Phase 03: 61.
 - Not eligible: excluded 5, derived 13, system 1, context 1, legacy 0.
-- Executable in production: **0** (every phase so far executes against synthetic accounts only).
+- Writable for a signed-in account: **88**, only through the server's save (echo_commit), while the Admin Center's runtime controls allow it.
 
 ## By module
 

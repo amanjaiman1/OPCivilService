@@ -1254,11 +1254,21 @@ async function helpScenarios(browser, people) {
     await visitor.waitForURL(`${APP}/dashboard`);
     await visitor.getByRole("button", { name: "Account: Meera. Demo." }).waitFor();
     await visitor.waitForTimeout(1_500);
-    // The demo's command wheel has Daily Capture at its centre, and no Help & feedback.
+    // The demo's command wheel has Daily Capture at its centre and, at the bottom, the demo's own help:
+    // how it works, the walkthroughs and an invitation, with no feedback form, no messages and no request.
+    const sentFromDemo = [];
+    visitor.on("request", (r) => {
+      if (/\/api\/feedback|\/rest\/v1\//.test(r.url())) sentFromDemo.push(r.url());
+    });
     await visitor.getByTestId("quick-actions-plus").click();
     await visitor.getByRole("menuitem", { name: "Log entry", exact: true }).waitFor();
-    check(!(await visitor.getByTestId("help-feedback-button").count()), "the demo has the button");
+    check((await visitor.getByTestId("help-feedback-button").getAttribute("aria-label")) === "Help & feedback", "the demo's help counts something");
+    await visitor.getByTestId("help-feedback-button").click();
+    await visitor.getByTestId("demo-help").waitFor();
+    check(!(await visitor.getByTestId("demo-help").getByRole("textbox").count()), "the demo's help has a message box");
+    check(!(await visitor.getByText("Your messages").count()), "the demo's help shows messages");
     await visitor.keyboard.press("Escape");
+    check(sentFromDemo.length === 0, `the demo's help sent: ${sentFromDemo.join(", ")}`);
     await visitor.close();
 
     // A signed-in student reaches Home from the mobile dock, and Daily Capture

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleHelp, Mic, MicOff, Settings2, Timer, X } from "lucide-react";
+import { CircleHelp, Mic, MicOff, Settings2, ShieldCheck, Timer, X } from "lucide-react";
 import { StageIndicator, useKeyboardInset, useStageFocus } from "@/components/flow/stage";
 import { Modal } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
@@ -21,7 +21,14 @@ import styles from "./echo.module.css";
    you did, by voice or by typing; check the words; answer what it
    asks, one thing at a time; see exactly what it would change, record
    by record; then one Confirm. In the demo it works on the sample
-   records only, in this tab's memory.
+   records only, in this tab's memory. For a signed-in account, Confirm
+   goes to the account through the server (account-host.ts), and only
+   once the server has saved it does anything change.
+
+   What a signed-in account may use is its runtime controls' to decide
+   (Admin Center): the inputs offered (`inputs`), and whether Echo, or
+   only its saving, is paused just now. Paused, the words stay on
+   screen and Confirm waits.
 
    The stage on screen is worked out from the controller every render
    (presentation.ts), so it can't run ahead of the engine. Closing it
@@ -34,12 +41,14 @@ import styles from "./echo.module.css";
 const fresh = (key: string): FlowChoices => ({ key, skipped: [], declined: [], editing: false });
 
 export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null }) {
-  const { controller, mode, focusActive, close } = useEchoInternals();
+  const { controller, mode, focusActive, close, paused, inputs } = useEchoInternals();
   const state = useEchoState(controller);
   const [view, setView] = useState<"flow" | "settings">("flow");
   const walkthrough = useWalkthrough();
   const demo = mode === "demo";
-  const voiceOffered = echoVoiceOffered();
+  // The build's voice, and for a signed-in account its runtime control too.
+  const voiceOffered = inputs.voice;
+  const voiceOff = echoVoiceOffered() ? "Voice isn't switched on for your account yet." : "Voice isn't offered in this version.";
   const v = state.voice;
   const root = useRef<HTMLDivElement>(null);
 
@@ -139,6 +148,13 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
 
         {view === "flow" && <StageIndicator steps={ECHO_STEPS} current={stage} label="Echo's steps" className={styles.steps} />}
 
+        {paused && view === "flow" && (
+          <p className={styles.focusNote} role="status" data-testid="echo-paused">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+            <span>Echo is paused for your account just now. Your words stay here, and nothing can be saved until it&apos;s back.</span>
+          </p>
+        )}
+
         {focusActive && view === "flow" && (
           <p className={styles.focusNote} data-testid="echo-focus-note">
             <Timer className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
@@ -152,13 +168,23 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
             controller={controller}
             onBack={() => setView("flow")}
             voiceOffered={voiceOffered}
+            account={mode === "cloud"}
             onSetUpVoice={() => {
               setView("flow");
               controller.choose("voice");
             }}
           />
         ) : stage === "tell" ? (
-          <TellStage state={state} controller={controller} voiceOffered={voiceOffered} justInstalled={justInstalled} editing={choices.editing} onBackToReview={() => setChoices({ editing: false })} />
+          <TellStage
+            state={state}
+            controller={controller}
+            voiceOffered={voiceOffered}
+            voiceOff={voiceOff}
+            typedOffered={inputs.typed}
+            justInstalled={justInstalled}
+            editing={choices.editing}
+            onBackToReview={() => setChoices({ editing: false })}
+          />
         ) : stage === "review" ? (
           <ReviewStage
             state={state}

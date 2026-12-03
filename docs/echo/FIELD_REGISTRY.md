@@ -13,7 +13,7 @@ it).
 | Registered fields | 124 |
 | Interpreted by Echo in Phase 01 | 27 |
 | Recognised, not interpreted (each with a reason) | 97 |
-| Executable in production | 0 |
+| Executable in production | 0 in Phase 01. Since the Echo & Focus release, every field Echo can write, for a signed-in account, only through the server's save and its runtime controls (current count in [FIELD_COVERAGE_MATRIX.md](FIELD_COVERAGE_MATRIX.md)) |
 | Record types audited | 39 |
 | Properties audited | 382 |
 | Properties that are a registered field's destination | 272 |

@@ -632,6 +632,8 @@ async function main() {
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
   try {
+    // Focus for signed-in accounts needs its runtime control as well as the build (Admin Center → Platform settings).
+    await sql("insert into public.platform_settings (key, value) values ('focus_enabled', 'true'::jsonb) on conflict (key) do update set value = excluded.value");
     const owner = await signUpApi("Dock Owner", `dock-owner-${RUN}@example.com`);
     await makeOwner(owner);
     const student = await signUpApi("Asha Rao", `dock-student-${RUN}@example.com`);

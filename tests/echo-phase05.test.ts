@@ -48,14 +48,21 @@ beforeEach(() => {
 
 /* ── where Echo is offered ───────────────────────────────────── */
 
-test("the rollout is demo or off, and anything else, a typo included, is off", () => {
+test("the rollout is on, demo or off, and anything else, a typo included, is off", () => {
   assert.equal(echoRollout("demo"), "demo");
-  for (const v of ["off", "on", "Demo", "demo ", "true", "", undefined]) assert.equal(echoRollout(v), "off", String(v));
-  // Only the demo, never a real account, even with the demo rollout.
+  assert.equal(echoRollout("on"), "on");
+  for (const v of ["off", "On", "ON", "Demo", "demo ", "on ", "true", "all", "", undefined]) assert.equal(echoRollout(v), "off", String(v));
+  // The demo rollout: only the demo, never a real account.
   assert.equal(echoAvailable("demo", "demo"), true);
   assert.equal(echoAvailable("cloud", "demo"), false);
   assert.equal(echoAvailable("local", "demo"), false);
   assert.equal(echoAvailable("demo", "off"), false);
+  assert.equal(echoAvailable("cloud", "off"), false);
+  // On: the demo and signed-in accounts (their runtime controls decide the rest); never a local-only account,
+  // which has no server to authorise a save or keep its receipts.
+  assert.equal(echoAvailable("demo", "on"), true);
+  assert.equal(echoAvailable("cloud", "on"), true);
+  assert.equal(echoAvailable("local", "on"), false);
 });
 
 test("a build resolves its mode from the owner's setting, else the deployment: off in production", () => {
@@ -64,9 +71,14 @@ test("a build resolves its mode from the owner's setting, else the deployment: o
   assert.deepEqual(resolveEchoMode(undefined, "local"), { mode: "demo", warning: null });
   assert.deepEqual(resolveEchoMode("demo", "production"), { mode: "demo", warning: null });
   assert.deepEqual(resolveEchoMode("off", "preview"), { mode: "off", warning: null });
-  const typo = resolveEchoMode("dmeo", "preview");
-  assert.equal(typo.mode, "off");
-  assert.match(typo.warning ?? "", /isn't "demo" or "off"/);
+  // "on" only when the owner sets it: never a default, in any deployment.
+  assert.deepEqual(resolveEchoMode("on", "production"), { mode: "on", warning: null });
+  for (const d of ["production", "preview", "local"] as const) assert.notEqual(resolveEchoMode(undefined, d).mode, "on", d);
+  for (const typo of ["dmeo", "ON", "true", "everyone"]) {
+    const r = resolveEchoMode(typo, "preview");
+    assert.equal(r.mode, "off", typo);
+    assert.match(r.warning ?? "", /isn't "on", "demo" or "off"/);
+  }
 });
 
 test("the speech runtime's path is taken only in its exact shape, else voice is unavailable", () => {

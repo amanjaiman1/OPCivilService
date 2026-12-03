@@ -412,6 +412,33 @@ export const SETTINGS = {
     options: ANNOUNCEMENT_CATEGORY.ids.map((id) => ({ id, label: ANNOUNCEMENT_CATEGORY.label[id] })),
   },
   app_notice: { kind: "notice", label: "Notice in the app", help: "A line shown at the top of every page of the app while it's on: planned maintenance, say." },
+  // Echo and Focus (supabase/migrations/20261227120000_echo_focus_release.sql): off until switched on here.
+  echo_audience: {
+    kind: "choice",
+    label: "Who sees Echo",
+    help: "Signed-in accounts offered the Echo workspace. Staff means accounts with an Admin Center role: Admins and Moderators use the app (a Super Admin account opens the Admin Center instead). The deployment must offer Echo too (NEXT_PUBLIC_ECHO_MODE=on).",
+    options: [
+      { id: "off", label: "Nobody" },
+      { id: "staff", label: "Staff only" },
+      { id: "everyone", label: "Everyone" },
+    ],
+  },
+  echo_typed: { kind: "boolean", label: "Typed entry", help: "Students can type to Echo. Off: the server refuses typed saves too." },
+  echo_voice: {
+    kind: "boolean",
+    label: "English voice",
+    help: "Students can speak to Echo, in English, recognised on their own device. Keep it off until it has passed testing with real voices. Off: the server refuses spoken saves too.",
+  },
+  echo_execution: {
+    kind: "boolean",
+    label: "Saving to accounts",
+    help: "Echo may save changes to a student's records. Off: Echo still shows what it would change, and the server refuses every save, at once.",
+  },
+  focus_enabled: {
+    kind: "boolean",
+    label: "Focus Mode",
+    help: "Students can start Focus sessions. Off: Focus leaves the dock; a session already running finishes and is kept. This hides Focus in the app; it isn't a server barrier.",
+  },
 } as const satisfies Record<string, SettingDef>;
 
 export type SettingKey = keyof typeof SETTINGS;

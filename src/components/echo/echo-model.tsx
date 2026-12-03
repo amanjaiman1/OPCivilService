@@ -91,7 +91,7 @@ function Technical({ text }: { text: string | null }) {
  * Voice before it's ready: offered, downloading, failed, or not possible here. The
  * person can always carry on by typing; nothing on this card records anything.
  */
-export function VoiceSetup({ engine, controller, onType }: { engine: EngineState; controller: EchoController; onType: () => void }) {
+export function VoiceSetup({ engine, controller, onType, typedOffered = true }: { engine: EngineState; controller: EchoController; onType: () => void; typedOffered?: boolean }) {
   if (engine.phase === "unavailable") {
     const trouble = engineTrouble(engine)!;
     return (
@@ -101,11 +101,13 @@ export function VoiceSetup({ engine, controller, onType }: { engine: EngineState
         </span>
         <h4 className={styles.setupTitle}>{trouble.title}</h4>
         <p className={styles.setupBody}>{trouble.body} Echo never sends your voice anywhere else to make up for it. Typing does everything voice does.</p>
-        <div className={styles.setupActions}>
-          <Button size="lg" onClick={onType} data-testid="echo-choose-typed">
-            <Keyboard className="h-4 w-4" aria-hidden /> Start typing
-          </Button>
-        </div>
+        {typedOffered && (
+          <div className={styles.setupActions}>
+            <Button size="lg" onClick={onType} data-testid="echo-choose-typed">
+              <Keyboard className="h-4 w-4" aria-hidden /> Start typing
+            </Button>
+          </div>
+        )}
         <Technical text={trouble.technical} />
       </Panel>
     );
@@ -153,9 +155,11 @@ export function VoiceSetup({ engine, controller, onType }: { engine: EngineState
           <Button size="md" variant="outline" onClick={() => controller.cancelInstall()} data-testid="echo-install-cancel">
             <X className="h-4 w-4" aria-hidden /> Cancel download
           </Button>
-          <Button size="md" variant="subtle" onClick={onType}>
-            <Keyboard className="h-4 w-4" aria-hidden /> Type while it downloads
-          </Button>
+          {typedOffered && (
+            <Button size="md" variant="subtle" onClick={onType}>
+              <Keyboard className="h-4 w-4" aria-hidden /> Type while it downloads
+            </Button>
+          )}
         </div>
       </Panel>
     );
@@ -177,9 +181,11 @@ export function VoiceSetup({ engine, controller, onType }: { engine: EngineState
           <Button size="md" variant="outline" onClick={() => void controller.repairModel()}>
             <HardDrive className="h-4 w-4" aria-hidden /> Check stored files
           </Button>
-          <Button size="md" variant="subtle" onClick={onType}>
-            <Keyboard className="h-4 w-4" aria-hidden /> Type instead
-          </Button>
+          {typedOffered && (
+            <Button size="md" variant="subtle" onClick={onType}>
+              <Keyboard className="h-4 w-4" aria-hidden /> Type instead
+            </Button>
+          )}
         </div>
         <Technical text={trouble.technical} />
       </Panel>
@@ -212,9 +218,11 @@ export function VoiceSetup({ engine, controller, onType }: { engine: EngineState
           <Button size="lg" onClick={() => controller.install()} data-testid="echo-install">
             <Download className="h-4 w-4" aria-hidden /> {trouble ? "Try the download again" : "Download and enable voice"}
           </Button>
-          <Button size="lg" variant="outline" onClick={onType} data-testid="echo-choose-typed">
-            <Keyboard className="h-4 w-4" aria-hidden /> Continue by typing
-          </Button>
+          {typedOffered && (
+            <Button size="lg" variant="outline" onClick={onType} data-testid="echo-choose-typed">
+              <Keyboard className="h-4 w-4" aria-hidden /> Continue by typing
+            </Button>
+          )}
         </div>
         <Disclosure summary="More information">
           <div className={styles.moreInfo}>

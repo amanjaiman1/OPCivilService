@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useAuth, type AccountUser } from "@/components/auth/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { STORE_VERSION, readCloudSnapshot } from "@/lib/store";
-import { SyncEngine, type Snapshot, type SyncState } from "@/lib/sync/engine";
+import { SyncEngine, type ExclusiveResult, type ExclusiveWork, type Snapshot, type SyncState } from "@/lib/sync/engine";
 import { createSupabaseTransport, reportSyncEvent } from "@/lib/sync/supabase-transport";
 import { createBaseStore } from "@/lib/sync/base-store";
 import { chronicleStoreAdapter } from "@/lib/sync/store-adapter";
@@ -87,6 +87,15 @@ export interface AccountContextValue {
   act: (action: SyncAction) => void;
   /** Pushes pending changes; true when everything is in the cloud. */
   flush: (timeoutMs?: number) => Promise<boolean>;
+  /** A full sync, waited for: pushes what's pending and pulls another device's saves. True when in step. */
+  syncAndWait: (timeoutMs?: number) => Promise<boolean>;
+  /**
+   * A save made outside the ordinary push (Echo's, components/echo/account-host.ts):
+   * runs `work` in the tab that syncs this account, between sync cycles
+   * (SyncEngine.exclusive). Another tab syncing, a local-only account or the
+   * demo: refused, and nothing runs.
+   */
+  exclusive: <T>(work: ExclusiveWork<T>) => Promise<ExclusiveResult<T> | { ok: false; reason: "follower" | "local" }>;
   /**
    * Signs out of this device at once: a last save for a moment, then the
    * session ends and the welcome screen opens. Anything the cloud hasn't
@@ -373,11 +382,22 @@ export function AccountSession({
     setConflicts([]);
   }, [accountId]);
   const syncNow = useCallback(() => coordinator.current?.syncNow(), []);
+  const syncAndWait = useCallback(
+    (timeoutMs = 8_000) => (mode === "local" ? Promise.resolve(true) : (coordinator.current?.syncAndWait(timeoutMs) ?? Promise.resolve(false))),
+    [mode],
+  );
+  const exclusive = useCallback(
+    <T,>(work: ExclusiveWork<T>): Promise<ExclusiveResult<T> | { ok: false; reason: "follower" | "local" }> =>
+      mode === "local" || !coordinator.current
+        ? Promise.resolve({ ok: false as const, reason: mode === "local" ? ("local" as const) : ("stopped" as const) })
+        : coordinator.current.exclusive(work),
+    [mode],
+  );
   const act = useCallback((action: SyncAction) => coordinator.current?.act(action), []);
 
   const value = useMemo<AccountContextValue>(
-    () => ({ accountId, mode, user, syncNow, act, flush, signOut, endAfterDeletion, dismissConflicts }),
-    [accountId, mode, user, syncNow, act, flush, signOut, endAfterDeletion, dismissConflicts],
+    () => ({ accountId, mode, user, syncNow, act, flush, syncAndWait, exclusive, signOut, endAfterDeletion, dismissConflicts }),
+    [accountId, mode, user, syncNow, act, flush, syncAndWait, exclusive, signOut, endAfterDeletion, dismissConflicts],
   );
   const status = useMemo<SyncStatusValue>(() => ({ sync, conflicts }), [sync, conflicts]);
 

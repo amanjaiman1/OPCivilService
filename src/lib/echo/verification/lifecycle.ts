@@ -16,6 +16,12 @@ import type { ReasonCode } from "../types";
    device's after the push, so another change reached the record at the
    same time and the person should look at it. Nothing is called
    verified before it was read back.
+
+   For a signed-in account (an account target) "applied_locally" is the
+   working copy the save is built from, never the account itself; then
+   "pending_sync" while the server decides, "cloud_synchronized" once it
+   saved, "already_applied" when it says an earlier try already did, and
+   "failed" when nothing was saved.
    ════════════════════════════════════════════════════════════════ */
 
 export type LifecycleState =
@@ -39,8 +45,10 @@ export const TRANSITIONS: Readonly<Record<LifecycleState, readonly LifecycleStat
   validated: ["approved", "refused"],
   approved: ["applying", "already_applied", "refused", "failed", "cancelled"],
   applying: ["applied_locally", "failed", "cancelled"],
-  applied_locally: ["pending_sync", "verification_failed"],
-  pending_sync: ["cloud_synchronized"],
+  // A signed-in account's save runs on a working copy first (account targets): from there it is
+  // saved, found saved already (an earlier try went through), or not saved at all.
+  applied_locally: ["pending_sync", "verification_failed", "already_applied", "failed"],
+  pending_sync: ["cloud_synchronized", "already_applied", "failed"],
   cloud_synchronized: ["content_verified", "conflicted"],
   content_verified: [],
   conflicted: [],

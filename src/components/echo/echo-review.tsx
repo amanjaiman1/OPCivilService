@@ -41,6 +41,7 @@ import { useChronicle } from "@/lib/store";
 import type { JournalEntry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { focusOverlap, withPrerequisites, type EchoController, type EchoViewState } from "./controller";
+import { useEchoInternals } from "./echo-runtime";
 import { RepeatNotice } from "./echo-tell";
 import { refusalText } from "./labels";
 import { changeCard, excludedCount, placesOf, reviewStep, type FlowChoices, type PermissionAsk, type Question } from "./presentation";
@@ -59,7 +60,29 @@ import styles from "./echo.module.css";
    Every count, card and choice comes from the confirmation contract
    (lib/echo/confirmation). Skipping a question or declining a
    permission only leaves that change out; it can be brought back.
+
+   For a signed-in account, a review can come back after Confirm: the
+   records moved on (another device saved first), or were restored
+   from a backup, and the same words were worked out again on them
+   (controller.ts). It says why, and the person confirms again. While
+   the account's controls have saving paused, Confirm waits.
    ════════════════════════════════════════════════════════════════ */
+
+/** Why the review on screen is a new one after Confirm was pressed (a signed-in account). */
+const NOTICE_TEXT: Record<NonNullable<EchoViewState["notice"]>, string> = {
+  changed_elsewhere: "Your records changed on another device while this was prepared, so nothing was saved. Here is what it would change now: check it, then save.",
+  restored: "Your records were restored from a backup since this was prepared, so nothing was saved. Here is what it would change now: check it, then save.",
+  already_saved: "This was already saved, by an earlier try. Nothing more needed saving.",
+};
+
+function SaveNotice({ notice }: { notice: EchoViewState["notice"] }) {
+  if (!notice) return null;
+  return (
+    <Panel tone="accent" className="mb-3 p-3 text-[0.84rem] leading-relaxed text-paper" role="status" data-testid="echo-save-notice" data-notice={notice}>
+      {NOTICE_TEXT[notice]}
+    </Panel>
+  );
+}
 
 export const MODULE_ICON: Partial<Record<ModuleId, LucideIcon>> = {
   journal: NotebookPen,
@@ -146,12 +169,14 @@ export function ReviewStage({
 }) {
   const step = reviewStep(state, choices);
   if (step.kind === "refreshing") {
+    // Confirm was pressed and the records had moved on: the same words, on the records as they are now.
+    const rebasing = state.save?.phase === "saving";
     return (
       <Stage stageKey="review-refreshing" width="narrow" testId="echo-interpreting">
         <div className={styles.centerWait} role="status">
           <ThreeBody size="large" />
-          <p className={styles.statusLead}>Working it out against your records…</p>
-          <p className={styles.statusLine}>Nothing changes until you confirm.</p>
+          <p className={styles.statusLead}>{rebasing ? "Your records changed meanwhile…" : "Working it out against your records…"}</p>
+          <p className={styles.statusLine}>{rebasing ? "Reading it against them as they are now. Nothing is saved twice." : "Nothing changes until you confirm."}</p>
         </div>
       </Stage>
     );
@@ -181,7 +206,7 @@ export function ReviewStage({
     );
   }
   if (step.kind === "permission") {
-    return <PermissionStep ask={step.ask} pending={step.pending} controller={controller} onDecline={() => onChoices({ declined: [...choices.declined, step.ask.kind] })} onEditWords={onEditWords} />;
+    return <PermissionStep ask={step.ask} pending={step.pending} notice={state.notice} controller={controller} onDecline={() => onChoices({ declined: [...choices.declined, step.ask.kind] })} onEditWords={onEditWords} />;
   }
   if (step.kind === "question") {
     return (
@@ -208,12 +233,27 @@ function questionKeys(c: ConfirmationContract): string[] {
 
 /* ── a permission, when a change needs one ───────────────────── */
 
-function PermissionStep({ ask, pending, controller, onDecline, onEditWords }: { ask: PermissionAsk; pending: number; controller: EchoController; onDecline: () => void; onEditWords: () => void }) {
+function PermissionStep({
+  ask,
+  pending,
+  notice,
+  controller,
+  onDecline,
+  onEditWords,
+}: {
+  ask: PermissionAsk;
+  pending: number;
+  notice: EchoViewState["notice"];
+  controller: EchoController;
+  onDecline: () => void;
+  onEditWords: () => void;
+}) {
   const copy = PERMISSION_COPY[ask.kind];
   const Icon = copy.icon;
   return (
     <Stage stageKey={`permission-${ask.kind}`} width="narrow" testId={`echo-permission-${ask.kind}`}>
       <div className={styles.askScreen}>
+        <SaveNotice notice={notice} />
         <span className={styles.askIcon} aria-hidden>
           <Icon className="h-6 w-6" />
         </span>
@@ -280,6 +320,7 @@ function QuestionStep({
   return (
     <Stage stageKey={`question-${item.changeKey}`} width="narrow" testId="echo-question" data-state={item.state}>
       <div className={styles.askScreen}>
+        <SaveNotice notice={state.notice} />
         <AliasOffer state={state} controller={controller} demo={demo} />
         <StageHeading eyebrow={things(pending)} title={question.heading} lede={question.why ?? undefined} />
         <Panel tone="quiet" className={styles.askContext}>
@@ -369,6 +410,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
           <PenLine className="h-4 w-4" aria-hidden /> Edit my words
         </Button>
       </div>
+      <SaveNotice notice={state.notice} />
       <AliasOffer state={state} controller={controller} demo={demo} />
       {repeat && <RepeatNotice controller={controller} />}
 
@@ -659,6 +701,9 @@ function ExcludedCard({ item, today, controller, onAnswer }: { item: Confirmatio
 /* ── the one yes ─────────────────────────────────────────────── */
 
 function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoViewState; controller: EchoController; contract: ConfirmationContract; demo: boolean }) {
+  // A signed-in account's controls: Echo, or only its saving, paused just now.
+  const { paused: echoPaused, savePaused } = useEchoInternals();
+  const paused = echoPaused || savePaused;
   const ids = withPrerequisites(state.selected, c);
   const n = ids.length;
   const expired = useExpired(c.expiresAt);
@@ -666,7 +711,7 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
   const u = state.voice.utterance;
   const repeat = Boolean(u?.repeatOf && !u.repeatConfirmed);
   const sensitive = ids.filter((id) => c.items.find((i) => i.proposalId === id)?.sensitive).length;
-  const disabled = !n || saving || expired || repeat || state.voice.state !== "proposed";
+  const disabled = !n || saving || expired || repeat || paused || state.voice.state !== "proposed";
   const failed = state.save?.phase === "failed" ? state.save : null;
   const out = excludedCount(c, n);
   return (
@@ -711,6 +756,11 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
         </Button>
       )}
       {repeat && !expired && <p className={styles.confirmWarn}>Say whether it&apos;s a separate change (above) before saving.</p>}
+      {paused && !saving && (
+        <p className={styles.confirmWarn} data-testid="echo-save-paused">
+          Saving with Echo is paused for your account just now. Nothing has been saved.
+        </p>
+      )}
       {failed && (
         <p className={styles.confirmError} role="alert" data-testid="echo-save-refused">
           Nothing was saved. {failed.refusal?.length ? failed.refusal.map(refusalText).join(" ") : (failed.message ?? "")}

@@ -1,5 +1,20 @@
 # Release blockers
 
+> **Superseded for signed-in accounts by the Echo & Focus public release** ([`docs/echo-focus-release/`](../echo-focus-release/README.md)). Echo can now save to a signed-in account through the server (`echo_commit`), and Echo and Focus have runtime controls in the Admin Center that act without a deployment. The owner's steps are in [`OWNER_GUIDE.md`](../echo-focus-release/OWNER_GUIDE.md). What follows describes the build-time switches, which still apply.
+
+## Status after the Echo & Focus release
+
+| Issue | Now |
+|---|---|
+| #11 no run-time kill switch | Cleared: Admin Center → Platform settings → Echo and Focus. Saving to accounts is read by the server on every save |
+| #12 no server-authoritative receipts | Cleared: `echo_receipts`, written by `echo_commit` in the same transaction as the change |
+| #20 concurrent offline additions merge to one | Cleared for Echo: its saves to accounts are online-only, checked against the account's version, and an addition is worked out again on the newer record (180 + 30 + 45 = 255). Ordinary edits merge as before |
+| #17 Tag Manager in documents reached by client navigation | Cleared in code (`src/lib/analytics-isolation.ts`); container settings in `../echo-focus-release/OWNER_GUIDE.md` |
+| #21 Focus history unbounded; each credit check read the whole row | Half cleared: a credit check reads only the days it touched. The history is still unbounded |
+| #9, #10 voice beyond the demo | Unchanged: English voice needs the human test; Hindi and Hinglish voice stay off |
+
+The table below is as Phase 06 left it. The decisions for this release are in `../echo-focus-release/README.md`.
+
 What stands between each capability and its release. Numbers refer to `ISSUE_REGISTER.md`. No P0 is open.
 
 | Capability | Status | Blocked by | What clears it |

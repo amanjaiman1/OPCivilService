@@ -113,10 +113,12 @@ if (focusSet && focusMode !== focusSet) console.warn(`[focus] NEXT_PUBLIC_FOCUS_
 
 /**
  * Project Echo's rollout (src/components/echo/availability.ts), separate from
- * Focus's: "demo" (the interactive demo only, on its in-memory sample) or
- * "off". Set by the owner, or by deployment: off in production, the demo
- * elsewhere (a Vercel Preview, local builds, the tests). Anything else the
- * owner sets, a typo included, means off: it fails closed.
+ * Focus's: "on" (the demo, and signed-in accounts the Admin Center's runtime
+ * controls allow), "demo" (the interactive demo only, on its in-memory
+ * sample) or "off". Set by the owner, or by deployment: off in production,
+ * the demo elsewhere (a Vercel Preview, local builds, the tests); "on" only
+ * when the owner sets it. Anything else the owner sets, a typo included,
+ * means off: it fails closed.
  */
 const { mode: echoMode, warning: echoWarning } = resolveEchoMode(process.env.NEXT_PUBLIC_ECHO_MODE, site.deployment);
 if (echoWarning) console.warn(echoWarning);

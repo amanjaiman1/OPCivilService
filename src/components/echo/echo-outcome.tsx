@@ -19,6 +19,13 @@ import styles from "./echo.module.css";
    every change landed; nothing celebrates a failure. "Review what
    remains" works the same request out again: what was applied shows
    as already applied, and nothing applies twice.
+
+   A signed-in account's save is the server's, whole or not at all:
+   in once the server saved it (read back, or not yet), with a look
+   asked for when a change elsewhere met it; "Nothing was saved" when
+   the server turned it away; and "Not confirmed yet" when its answer
+   never came, with "Check again" reading the account before anything
+   is tried again.
    ════════════════════════════════════════════════════════════════ */
 
 function SuccessMark() {
@@ -32,13 +39,20 @@ function SuccessMark() {
   );
 }
 
-function Rows({ rows, common }: { rows: OutcomeRow[]; common: string | null }) {
+/** `said`: details already given above the rows (the reasons, or one every change shares), not repeated under each. */
+function Rows({ rows, said }: { rows: OutcomeRow[]; said: ReadonlySet<string> }) {
   return (
     <ul className={styles.outcomeRows}>
-      {rows.map(({ proposalId, item, outcome }, i) => (
-        <motion.li key={proposalId} {...cardEnter(i)} className={styles.outcomeRow} data-tone={outcome.tone} data-testid="echo-outcome-row">
+      {rows.map(({ proposalId, item, outcome, state }, i) => (
+        <motion.li key={proposalId} {...cardEnter(i)} className={styles.outcomeRow} data-tone={outcome.tone} data-state={state} data-testid="echo-outcome-row">
           <span className={styles.outcomeIcon} data-tone={outcome.tone} aria-hidden>
-            {outcome.tone === "problem" ? <TriangleAlert className="h-3.5 w-3.5" /> : outcome.tone === "pending" ? <Clock className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+            {outcome.tone === "problem" || outcome.tone === "attention" ? (
+              <TriangleAlert className="h-3.5 w-3.5" />
+            ) : outcome.tone === "pending" ? (
+              <Clock className="h-3.5 w-3.5" />
+            ) : (
+              <Check className="h-3.5 w-3.5" />
+            )}
           </span>
           <div className="min-w-0">
             <p className="text-[0.88rem] font-semibold text-paper">
@@ -54,7 +68,7 @@ function Rows({ rows, common }: { rows: OutcomeRow[]; common: string | null }) {
                 <span className="tabular">{item.after}</span>
               </p>
             )}
-            {outcome.detail && !common && <p className="mt-0.5 text-[0.76rem] text-paper/60">{outcome.detail}</p>}
+            {outcome.detail && !said.has(outcome.detail) && <p className="mt-0.5 text-[0.76rem] text-paper/60">{outcome.detail}</p>}
           </div>
           <span className={styles.badge} data-tone={outcome.tone} data-testid="echo-outcome-label">
             {outcome.label}
@@ -72,6 +86,7 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
   const all = [...view.completed, ...view.remaining];
   // Said once when every change ended the same way, rather than under each.
   const common = all.length > 1 && all.every((x) => x.outcome.label === all[0].outcome.label && x.outcome.detail === all[0].outcome.detail) ? all[0].outcome.detail : null;
+  const said = new Set([...view.reasons, ...(common ? [common] : [])]);
   const footer = (
     <div className={styles.doneActions}>
       {view.step === "partial" ? (
@@ -87,6 +102,16 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
         <>
           <Button size="lg" onClick={() => void controller.retryRemaining()} data-testid="echo-retry-rest">
             <RotateCcw className="h-4 w-4" aria-hidden /> Try again
+          </Button>
+          <Button size="lg" variant="outline" onClick={() => controller.startOver()} data-testid="echo-start-over">
+            Start a new entry
+          </Button>
+        </>
+      ) : view.step === "unconfirmed" ? (
+        <>
+          {/* Reads the account first: a save that went through shows as already recorded, and nothing saves twice. */}
+          <Button size="lg" onClick={() => void controller.retryRemaining()} data-testid="echo-retry-rest">
+            <RotateCcw className="h-4 w-4" aria-hidden /> Check again
           </Button>
           <Button size="lg" variant="outline" onClick={() => controller.startOver()} data-testid="echo-start-over">
             Start a new entry
@@ -111,7 +136,7 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
           <SuccessMark />
         ) : (
           <span className={styles.doneIcon} data-tone={view.tone} aria-hidden>
-            {view.step === "pending" ? <Clock className="h-6 w-6" /> : view.step === "nothing" ? <Check className="h-6 w-6" /> : <TriangleAlert className="h-6 w-6" />}
+            {view.step === "pending" || view.step === "unconfirmed" ? <Clock className="h-6 w-6" /> : view.step === "nothing" ? <Check className="h-6 w-6" /> : <TriangleAlert className="h-6 w-6" />}
           </span>
         )}
         <StageHeading
@@ -120,14 +145,20 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
           lede={
             <>
               <span data-testid="echo-outcome-summary">{view.summary}</span>
-              {common ? <span className="block text-[0.84rem] text-paper/55">{common}</span> : null}
+              {save.notice === "changed_elsewhere" && save.report ? (
+                <span className="block text-[0.84rem] text-paper/55" data-testid="echo-outcome-moved">
+                  Your records had changed on another device, so Echo added this to them as they are now.
+                </span>
+              ) : null}
+              {/* Said once: in the reasons below when there are any, else here. */}
+              {common && !view.reasons.includes(common) ? <span className="block text-[0.84rem] text-paper/55">{common}</span> : null}
               {demo && (view.step === "success" || view.step === "partial") ? <span className="block text-[0.84rem] text-paper/55">Only this tab&apos;s sample records changed.</span> : null}
             </>
           }
         />
 
         {view.reasons.length > 0 && (
-          <Panel tone="danger" className="mt-5 w-full p-4 text-left" role="alert">
+          <Panel tone={view.step === "unconfirmed" ? "attention" : "danger"} className="mt-5 w-full p-4 text-left" role="alert">
             <ul className="space-y-1 text-[0.84rem] text-paper/80">
               {view.reasons.map((r) => (
                 <li key={r}>{r}</li>
@@ -142,19 +173,19 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
               <h4 id="echo-done-saved" className={styles.groupTitle}>
                 Saved
               </h4>
-              <Rows rows={view.completed} common={common} />
+              <Rows rows={view.completed} said={said} />
             </section>
             <section aria-labelledby="echo-done-left">
               <h4 id="echo-done-left" className={styles.groupTitle}>
                 Not saved yet
               </h4>
-              <Rows rows={view.remaining} common={common} />
+              <Rows rows={view.remaining} said={said} />
             </section>
           </div>
         ) : (
           all.length > 0 && (
             <div className="mt-5 w-full text-left">
-              <Rows rows={all} common={common} />
+              <Rows rows={all} said={said} />
             </div>
           )
         )}

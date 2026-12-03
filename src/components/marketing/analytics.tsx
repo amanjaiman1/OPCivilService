@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { GTM_ID, interceptPrivateLinks } from "@/lib/analytics-isolation";
 import { CONSENT_KEY, CookieBanner, CookieSettingsDialog, OPEN_COOKIE_SETTINGS, clearAnalyticsCookies } from "./cookie-consent";
 
 /* ════════════════════════════════════════════════════════════════
@@ -15,7 +16,11 @@ import { CONSENT_KEY, CookieBanner, CookieSettingsDialog, OPEN_COOKIE_SETTINGS, 
 
    It is mounted by the public site's layout and the sign-in screens only.
    While it is unmounted (inside the app itself) Google's opt-out flag is
-   set, so nothing about anyone's preparation is ever sent.
+   set, so nothing about anyone's preparation is ever sent. Tag Manager has
+   no such flag, so it never shares a page with the app: a link from the
+   public site into the app opens it with a full page load while the
+   container is loaded, and the app's layout reloads any page that still
+   has one (lib/analytics-isolation.ts).
 
    Page views are sent from here, so in GA4 turn off Enhanced measurement →
    Page views → "Page changes based on browser history events", or client
@@ -23,7 +28,6 @@ import { CONSENT_KEY, CookieBanner, CookieSettingsDialog, OPEN_COOKIE_SETTINGS, 
    ════════════════════════════════════════════════════════════════ */
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
-const GTM_ID = "GTM-WMRWPLMS";
 
 type Choice = "granted" | "denied";
 
@@ -119,6 +123,12 @@ export function Analytics({ includeTagManager = false }: { includeTagManager?: b
   useEffect(() => {
     if (enabled && choice === "granted") loadGoogleTags(includeTagManager);
   }, [choice, enabled, includeTagManager]);
+
+  // With Tag Manager in the page, a link into the app opens it as a new page, which has none.
+  useEffect(() => {
+    if (!includeTagManager || choice !== "granted") return;
+    return interceptPrivateLinks();
+  }, [choice, includeTagManager]);
 
   // Page views. Direct GA4 gets one for every page, first included. Tag
   // Manager counts the first page itself when it loads (its Initialization
