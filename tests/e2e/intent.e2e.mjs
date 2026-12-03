@@ -7,8 +7,9 @@
  * "how often?" question, keyboard use, phone widths, reduced motion, that
  * the page takes clicks again after each save, and that nothing the demo
  * creates reaches this browser's storage. Goals are created in the Goal
- * Studio (Project ASCEND), which holds the same INTENT form; its own
- * flows are covered by tests/e2e/goals.e2e.mjs.
+ * Studio (Project ASCEND) and habits in the Habit Studio (Project RHYTHM),
+ * which hold the same INTENT forms; their own flows are covered by
+ * tests/e2e/goals.e2e.mjs and tests/e2e/habits.e2e.mjs.
  *
  *     npx playwright install chromium   # once
  *     npm run test:e2e:intent
@@ -65,12 +66,23 @@ async function leaveStudio(page) {
 const goalOn = (page, title) => page.locator("[data-goal-id]").filter({ has: page.getByRole("button", { name: `Open goal: ${title}`, exact: true }) }).first();
 const ASK = "What would you like to achieve?";
 const FINISH = "Finish & create goal";
+/** The Habit Studio (Project RHYTHM), opened the way a link from elsewhere opens it. */
 async function openHabitForm(page) {
   await page.goto(`${APP}/habits?new=1`, { waitUntil: "domcontentloaded" });
-  const dialog = page.getByRole("dialog", { name: "Build a habit" });
-  await dialog.waitFor({ timeout: 120_000 });
-  return dialog;
+  const studio = page.getByTestId("habit-studio");
+  await studio.waitFor({ timeout: 120_000 });
+  return studio;
 }
+/** Leaves the Habit Studio without finishing: Escape, and yes to discarding what was set up. */
+async function leaveHabitStudio(page) {
+  const studio = page.getByTestId("habit-studio");
+  const discard = page.getByRole("button", { name: /^Discard (habit|changes)$/ });
+  await page.keyboard.press("Escape");
+  await Promise.race([discard.waitFor({ timeout: 3000 }), studio.waitFor({ state: "detached", timeout: 3000 })]).catch(() => {});
+  if (await discard.isVisible().catch(() => false)) await discard.click();
+  await studio.waitFor({ state: "detached", timeout: 3000 });
+}
+const BUILD = "Finish & build habit";
 const understood = (dialog) => dialog.getByRole("list", { name: "What DoOrDie understood" });
 
 try {
@@ -226,7 +238,7 @@ try {
     check((await d.getByLabel("Every day").isChecked()), "every day wasn't chosen");
     check((await d.getByText(/Hybrid|Automatic|Manual/).count()) === 0, "technical tracking labels are still shown");
     await d.getByText("Let me also mark it done myself").click();
-    await d.getByRole("button", { name: "Create habit", exact: true }).click();
+    await d.getByRole("button", { name: BUILD, exact: true }).click();
     await d.waitFor({ state: "detached" });
     await page.getByRole("heading", { name: "Study for 6 hours every day" }).waitFor();
     await page.getByText("Updates from Daily Journal · or mark it done yourself").first().waitFor();
@@ -234,12 +246,12 @@ try {
 
   await scenario("after a save the page takes clicks again, habit after habit, typed key by key", async () => {
     await page.goto(`${APP}/habits`, { waitUntil: "domcontentloaded" });
-    const add = page.getByRole("button", { name: "Create a habit" }).first();
+    const add = page.getByRole("button", { name: "New habit" }).first();
     for (const text of ["Read 20 pages every day", "Meditate for 10 minutes every morning"]) {
       await add.click({ timeout: 120_000 });
-      const d = page.getByRole("dialog", { name: "Build a habit" });
+      const d = page.getByTestId("habit-studio");
       await d.getByLabel("What would you like to do consistently?").pressSequentially(text, { delay: 20 });
-      await d.getByRole("button", { name: "Create habit", exact: true }).click();
+      await d.getByRole("button", { name: BUILD, exact: true }).click();
       await d.waitFor({ state: "detached", timeout: 3000 });
       await add.click({ trial: true, timeout: 3000 });
     }
@@ -249,11 +261,11 @@ try {
     const d = await openHabitForm(page);
     await d.getByLabel("What would you like to do consistently?").fill("Exercise for 30 minutes");
     await d.getByText("Choose how often you'd like to do it.").waitFor();
-    await d.getByRole("button", { name: "Create habit", exact: true }).click();
+    await d.getByRole("button", { name: BUILD, exact: true }).click();
     await d.getByText("Choose how often.").waitFor();
     await d.getByLabel("A few days each week").check();
     await d.getByLabel("Days each week", { exact: true }).selectOption("3");
-    await d.getByRole("button", { name: "Create habit", exact: true }).click();
+    await d.getByRole("button", { name: BUILD, exact: true }).click();
     await page.getByRole("heading", { name: "Exercise for 30 minutes" }).waitFor();
   });
 
@@ -262,7 +274,7 @@ try {
     await d.getByLabel("What would you like to do consistently?").fill("Read the newspaper every morning");
     await d.getByText("Simply check it off when you're done").waitFor();
     await d.getByText(/doesn't show the paper was read/).waitFor();
-    await page.keyboard.press("Escape");
+    await leaveHabitStudio(page);
   });
 
   await scenario("a wake-up time reads as a time, in the chosen clock", async () => {
@@ -270,7 +282,7 @@ try {
     await d.getByLabel("What would you like to do consistently?").fill("Wake up before 6:30 AM");
     await understood(d).getByText("6:30 AM").waitFor();
     await d.getByText(/Any time up to 6:30 AM completes it/).waitFor();
-    await page.keyboard.press("Escape");
+    await leaveHabitStudio(page);
   });
 
   console.log("Demo isolation");

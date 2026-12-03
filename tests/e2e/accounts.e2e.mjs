@@ -222,11 +222,12 @@ const storedFor = (userId) => mock(`/__mock/storage?user=${userId}`);
 
 async function addHabit(page, name, { navigate = true } = {}) {
   if (navigate) await page.goto(`${APP}/habits`);
-  await page.getByRole("button", { name: "Create a habit" }).click();
+  // Project RHYTHM: New habit opens the Habit Studio (Build my first habit on an empty page).
+  await page.getByTestId("habit-new").or(page.getByTestId("habit-first")).first().click();
   // Project INTENT: the habit starts from a sentence, and its name comes from it.
   await page.getByLabel("What would you like to do consistently?").fill(name);
   await page.getByLabel("Habit name").waitFor();
-  await page.getByRole("button", { name: "Create habit", exact: true }).click();
+  await page.getByRole("button", { name: "Finish & build habit", exact: true }).click();
   await page.getByRole("heading", { name }).waitFor();
 }
 
@@ -334,12 +335,12 @@ async function phaseOne(page, phone, student) {
   });
 
   await page.goto(`${APP}/habits`);
-  await page.getByRole("button", { name: "Create a habit" }).click();
+  await page.getByTestId("habit-new").or(page.getByTestId("habit-first")).first().click();
   await page.getByLabel("What would you like to do consistently?").fill("Recall each day");
   await page.getByRole("button", { name: /^More options/ }).click();
   await page.getByLabel("Category").selectOption("Revision");
   await page.getByText("One revision completes this habit automatically on a scheduled day.").waitFor();
-  await page.getByRole("button", { name: "Create habit", exact: true }).click();
+  await page.getByRole("button", { name: "Finish & build habit", exact: true }).click();
   await page.getByRole("heading", { name: "Recall each day" }).waitFor();
   await page.goto(`${APP}/revision`);
   await page.getByRole("button", { name: "Edit Federal practice drill" }).click();
