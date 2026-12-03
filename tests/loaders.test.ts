@@ -242,9 +242,11 @@ test("no retired loader survives: ring, dots, bar, Lottie, spinning icons, pulse
   const files = sourceFiles("src");
   for (const file of files) {
     const text = read(file);
-    for (const banned of ["Loader2", "LoaderCircle", "animate-spin", "animate-pulse", "boot-ring", "loading-dots", "route-progress", "BootRing", "Skeleton(", ".lottie"]) {
+    for (const banned of ["Loader2", "LoaderCircle", "animate-spin", "animate-pulse", "boot-ring", "loading-dots", "route-progress", "BootRing", ".lottie"]) {
       assert.ok(!text.includes(banned), `${file} still has ${banned}`);
     }
+    // The skeleton component, as a word: Echo's transliteration has a consonantSkeleton() of its own.
+    assert.ok(!/(?<![A-Za-z0-9_])Skeleton\(/.test(text), `${file} still has Skeleton(`);
   }
   assert.ok(!existsSync(join(root, "public/loading (1).lottie")) && !existsSync(join(root, "public/loading (2).lottie")));
   const pkg = JSON.parse(read("package.json"));
