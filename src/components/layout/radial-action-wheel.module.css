@@ -14,7 +14,7 @@
   z-index: 0;
   inset: 0;
   background: radial-gradient(
-    circle at 50% calc(100% - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--wheel-gap) - var(--wheel-d) / 2),
+    circle at 50% calc(100% - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--dock-rise, 0px) - var(--wheel-gap) - var(--wheel-d) / 2),
     rgb(var(--scrim) / 0.24) 0,
     rgb(var(--scrim) / 0.12) calc(var(--wheel-d) * 0.95),
     rgb(var(--scrim) / 0.06) 100%
@@ -23,11 +23,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Where the wheel stands: centred over the dock, a gap above it. */
+/* Where the wheel stands: centred over the dock, a gap above it, and above
+   the Crown's orb where the dock has one (`--dock-rise`, bottom-nav.module.css). */
 .slot {
   position: absolute;
   z-index: 1;
-  bottom: calc(100% + var(--wheel-gap));
+  bottom: calc(100% + var(--dock-rise, 0px) + var(--wheel-gap));
   left: 50%;
   width: var(--wheel-d);
   height: var(--wheel-d);

@@ -1,27 +1,41 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
-import { CLOSE_LABEL, CLOSE_RING, INVITE, RING, TODAY_LABEL, ringArcs, ringMask, type TodayState } from "@/lib/dock-today";
+import { useMemo, type CSSProperties, type Ref } from "react";
+import { CLOSE_LABEL, CLOSE_RING, INVITE, LOGGED_LABEL, RING, TODAY_LABEL, ringArcs, ringMask, todayLabel, type TodayState } from "@/lib/dock-today";
 import { badgeText } from "@/lib/radial-wheel";
+import { cn } from "@/lib/utils";
 import styles from "./dock-today.module.css";
 
 /* ════════════════════════════════════════════════════════════════
-   THE DOCK'S "LOG TODAY" BUTTON — its face
+   THE DOCK'S CENTRAL CONTROL — THE CROWN (Diamond Crystal)
    What sits inside the dock's main button (bottom-nav.tsx keeps the
-   button itself, its keys and its wheel). A small copy of the command
-   wheel the button opens: a raised centre with a pen, in a ring of four
-   arcs cut by the same X as the wheel's sectors. Beside it, the words.
+   button itself, its keys and its wheel). Two parts of one object:
 
-   Waiting   the ring is faint and a dot of light is parked on it. On
-             arriving at a page a comet of light sweeps the ring twice,
-             the pen writes its line and a ripple goes out: four seconds,
-             then it rests (lib/dock-today.ts has why and how long).
-   Done      the ring is lit and a check sits on it. When today's entry
-             has just been saved, the ring closes arc by arc first.
-   Open      the centre shows a × and the words say Close.
+   The orb      a medallion of dark glass rising out of the capsule,
+                lit from the upper left: a polished rim, a soft
+                highlight, light gathering in its lower curve. On it, a
+                small copy of the command wheel it opens: the pen inside
+                a ring of four arcs cut by the wheel's X. It is about the
+                size of the wheel's own centre, and the wheel rises out
+                of it and falls back into it.
+   The plate    a thin rectangle of cut glass under the orb, covering its
+                lower edge, that says what pressing it does.
 
-   Motion is CSS on transform, opacity and stroke offsets only; with
-   reduced motion each state is drawn still.
+   Waiting   "Log today". The ring is faint and a dot of light is parked
+             on it. On arriving at a page a comet of light sweeps the
+             ring twice, the pen writes its line and a ripple goes out:
+             four seconds, then it rests (lib/dock-today.ts has why).
+   Done      "Logged". The ring is lit and a check sits on the orb's
+             edge. When today's entry has just been saved, the ring
+             closes arc by arc, the check settles, a reflection crosses
+             the plate once and its words become "Logged".
+   Open      "Close". The orb shows a × and the ring steps back.
+   Unknown   (the account still loading) "Log today", the ring faint,
+             nothing parked on it and nothing moving.
+
+   The whole Crown is the one button: the orb and the plate are drawn,
+   not controls. Motion is CSS on transform, opacity and stroke offsets
+   only; with reduced motion each state is drawn still.
    ════════════════════════════════════════════════════════════════ */
 
 const PEN = "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z";
@@ -34,6 +48,7 @@ export function DockTodayFace({
   inviteKey,
   celebrating,
   badge,
+  orbRef,
 }: {
   state: TodayState;
   open: boolean;
@@ -45,6 +60,8 @@ export function DockTodayFace({
   celebrating: boolean;
   /** What the wheel's actions have waiting, while it's closed. */
   badge: number;
+  /** The orb: the wheel rises from its centre (bottom-nav.tsx measures it). */
+  orbRef?: Ref<HTMLSpanElement>;
 }) {
   const arcs = useMemo(() => ringArcs(), []);
   const mask = useMemo(() => ringMask(), []);
@@ -56,41 +73,48 @@ export function DockTodayFace({
     "--close-draw": `${CLOSE_RING.draw}s`,
     "--check-delay": `${CLOSE_RING.check.delay}s`,
     "--check-duration": `${CLOSE_RING.check.duration}s`,
+    "--plate-delay": `${CLOSE_RING.plate.delay}s`,
+    "--plate-duration": `${CLOSE_RING.plate.duration}s`,
+    "--label-delay": `${CLOSE_RING.label.delay}s`,
+    "--label-duration": `${CLOSE_RING.label.duration}s`,
   } as CSSProperties;
+  const words = todayLabel(open, state);
 
   return (
-    <span className={styles.face}>
-      <span
-        className={styles.mini}
-        data-today={state}
-        data-open={open ? "true" : undefined}
-        data-invite={inviting && state === "waiting" && !open ? "playing" : undefined}
-        data-closing={celebrating && state === "done" ? "true" : undefined}
-        style={timing}
-      >
-        <svg aria-hidden focusable="false" className={styles.ring} viewBox={`${-H} ${-H} ${RING.box} ${RING.box}`}>
-          {arcs.map((d) => (
-            <path key={`base-${d}`} d={d} className={styles.arcBase} />
-          ))}
-          {arcs.map((d, i) => (
-            <path key={`lit-${d}`} d={d} pathLength={1} className={styles.arcLit} style={{ "--arc": i } as CSSProperties} />
-          ))}
-        </svg>
+    <span
+      className={styles.crown}
+      data-today={state}
+      data-open={open ? "true" : undefined}
+      data-invite={inviting && state === "waiting" && !open ? "playing" : undefined}
+      data-closing={celebrating && state === "done" ? "true" : undefined}
+      style={timing}
+    >
+      <span ref={orbRef} aria-hidden className={styles.orb} data-dock-part="orb">
+        <span className={styles.dial}>
+          <svg focusable="false" className={styles.ring} viewBox={`${-H} ${-H} ${RING.box} ${RING.box}`}>
+            {arcs.map((d) => (
+              <path key={`base-${d}`} d={d} className={styles.arcBase} />
+            ))}
+            {arcs.map((d, i) => (
+              <path key={`lit-${d}`} d={d} pathLength={1} className={styles.arcLit} style={{ "--arc": i } as CSSProperties} />
+            ))}
+          </svg>
 
-        {/* The invitation, keyed so arriving at another page plays it from the start. */}
-        <span key={inviteKey} aria-hidden className={styles.invite}>
-          <span className={styles.comet} style={{ maskImage: mask, WebkitMaskImage: mask }}>
-            <span className={styles.cometSpin} />
+          {/* The invitation, keyed so arriving at another page plays it from the start. */}
+          <span key={inviteKey} className={styles.invite}>
+            <span className={styles.comet} style={{ maskImage: mask, WebkitMaskImage: mask }}>
+              <span className={styles.cometSpin} />
+            </span>
+            <span className={styles.headSpin}>
+              <span className={styles.head} data-dock-part="dot" />
+            </span>
+            <span className={styles.ripple} />
           </span>
-          <span className={styles.headSpin}>
-            <span className={styles.head} data-dock-part="dot" />
-          </span>
-          <span className={styles.ripple} />
+          <span className={styles.doneRipple} />
         </span>
-        <span aria-hidden className={styles.doneRipple} />
 
-        <span aria-hidden className={styles.hub}>
-          <svg viewBox="0 0 24 24" focusable="false" className={styles.pen} fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+        <span className={styles.hub}>
+          <svg viewBox="0 0 24 24" focusable="false" className={styles.pen} data-dock-part="pen" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             <path className={styles.penLine} pathLength={1} d="M13 21h8" />
             <path className={styles.penBody} d={PEN} />
           </svg>
@@ -99,26 +123,32 @@ export function DockTodayFace({
           </svg>
         </span>
 
-        <span aria-hidden className={styles.check} data-dock-part="check">
+        <span className={styles.check} data-dock-part="check">
           <svg viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5.5 12.5l4.2 4.2 8.8-9.4" />
           </svg>
         </span>
 
         {badge > 0 && (
-          <span aria-hidden className={styles.badge}>
+          <span className={styles.badge} data-dock-part="badge">
             {badgeText(badge)}
           </span>
         )}
       </span>
 
-      {/* Both labels share one place, so the button keeps its width as they swap. */}
-      <span aria-hidden className={styles.labels}>
-        <span className={styles.label} data-dock-part="label" data-shown={!open ? "true" : undefined}>
-          {TODAY_LABEL}
-        </span>
-        <span className={styles.label} data-dock-part="close-label" data-shown={open ? "true" : undefined}>
-          {CLOSE_LABEL}
+      {/* The nameplate. Its three words share one place, so it never changes size as they swap. */}
+      <span aria-hidden className={styles.plate} data-dock-part="plate" data-words={words}>
+        <span className={styles.sheen} data-dock-part="sheen" />
+        <span className={styles.labels}>
+          <span className={cn(styles.label, styles.wordsToday)} data-dock-part="label" data-shown={words === TODAY_LABEL ? "true" : undefined}>
+            {TODAY_LABEL}
+          </span>
+          <span className={cn(styles.label, styles.wordsLogged)} data-dock-part="logged-label" data-shown={words === LOGGED_LABEL ? "true" : undefined}>
+            {LOGGED_LABEL}
+          </span>
+          <span className={styles.label} data-dock-part="close-label" data-shown={words === CLOSE_LABEL ? "true" : undefined}>
+            {CLOSE_LABEL}
+          </span>
         </span>
       </span>
     </span>

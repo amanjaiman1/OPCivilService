@@ -1,29 +1,103 @@
 /* ════════════════════════════════════════════════════════════════
-   THE DOCK'S "LOG TODAY" BUTTON — the look
-   A small copy of the command wheel (radial-action-wheel.module.css):
-   the same raised charcoal centre and white pen, in a ring of four arcs
-   cut by the wheel's X. Black and white like the rest of the dock, in
-   every theme. Timings come from lib/dock-today.ts as custom properties
-   on .mini. Everything that moves is transform, opacity or a stroke
-   offset, and nothing moves with reduced motion.
+   THE DOCK'S CENTRAL CONTROL — THE CROWN (Diamond Crystal), the look
+   An orb of dark glass rising out of the black capsule, and a thin
+   plate of cut glass under it carrying its words. Black, white and
+   light only, the same in every theme: the glass is made of what light
+   does at its edges (a polished rim, a highlight, a brighter edge where
+   the glass curves away, a faint glow low in it), not of colour.
+
+   Sizes come from globals.css (--crown-orb, --crown-plate-*, and
+   --crown-rise, how far the orb stands above the capsule); the button's
+   slot from bottom-nav.module.css. Timings come from lib/dock-today.ts as
+   custom properties on .crown. Everything that moves is transform,
+   opacity or a stroke offset; nothing moves at rest, and nothing moves
+   with reduced motion. No blur: over a black capsule there is nothing
+   behind the plate for a blur to show, so its depth is drawn instead.
    ════════════════════════════════════════════════════════════════ */
 
-.face {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
+/* The whole object: the orb and the plate, lifted and pressed as one. */
+.crown {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.mini {
-  --mini: 2.5rem;
-  position: relative;
-  flex: none;
-  width: var(--mini);
-  height: var(--mini);
+/* ── the orb ──────────────────────────────────────────────────── */
+
+.orb {
+  /* Its outline against the page: dark against a light page, a hairline of light on Dark (below). */
+  --orb-edge: rgb(0 0 0 / 0.36);
+  --orb-lift: 0 0.3125rem 0.625rem -0.1875rem rgb(0 0 0 / 0.5), 0 0.75rem 1.5rem -0.625rem rgb(0 0 0 / 0.45);
+  --orb-depth: inset 0 -0.375rem 0.625rem -0.25rem rgb(0 0 0 / 0.72);
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--crown-rise) * -1);
+  left: 50%;
+  width: var(--crown-orb);
+  height: var(--crown-orb);
+  margin-left: calc(var(--crown-orb) / -2);
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: #fff;
+  background:
+    /* The edge, where the glass curves away from the eye, holds a little more light than the middle. */
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0) 62%, rgb(255 255 255 / 0.035) 82%, rgb(255 255 255 / 0.075) 98%) padding-box,
+    /* The body: deep charcoal, lit from the upper left, darkest low on the right. */
+    radial-gradient(circle at 30% 22%, #3d3d44 0%, #222227 17%, #121215 40%, #08080a 64%, #030304 100%) padding-box,
+    /* The polished rim: a fine arc of light at the upper left, dark on the far side, a faint reflection low on the left. */
+    conic-gradient(
+        from 285deg,
+        rgb(255 255 255 / 0.2) 0%,
+        rgb(255 255 255 / 0.78) 8%,
+        rgb(255 255 255 / 0.42) 16%,
+        rgb(255 255 255 / 0.1) 26%,
+        rgb(255 255 255 / 0.035) 40%,
+        rgb(255 255 255 / 0.025) 55%,
+        rgb(255 255 255 / 0.05) 68%,
+        rgb(255 255 255 / 0.12) 80%,
+        rgb(255 255 255 / 0.15) 92%,
+        rgb(255 255 255 / 0.2) 100%
+      )
+      border-box;
+  box-shadow:
+    var(--orb-depth),
+    0 0 0 1px var(--orb-edge),
+    /* Where it sits in the capsule: a hairline of light, seen only against the black. */
+    0 0 0 2px rgb(255 255 255 / 0.045),
+    var(--orb-lift);
+  transition: box-shadow 260ms ease;
 }
 
-/* ── the ring ─────────────────────────────────────────────────── */
+/* The highlight: the window of light reflected at the upper left, and a fine crescent along the rim. */
+.orb::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 40% 24% at 38% 15%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.11) 56%, rgb(255 255 255 / 0) 80%),
+    radial-gradient(ellipse 72% 54% at 40% 28%, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 70%);
+  box-shadow: inset 0.125rem 0.15625rem 0 -0.09375rem rgb(255 255 255 / 0.24);
+  pointer-events: none;
+  content: "";
+}
+
+/* The light that came through, gathering faintly low on the right. */
+.orb::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 30% at 62% 86%, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0) 72%);
+  pointer-events: none;
+  content: "";
+}
+
+/* The ring and what lights it: a small copy of the wheel, inside the rim. */
+.dial {
+  position: absolute;
+  inset: 8%;
+  pointer-events: none;
+}
 
 .ring {
   position: absolute;
@@ -41,7 +115,7 @@
   stroke-width: 1.8;
 }
 
-.arcBase { stroke-opacity: 0.24; }
+.arcBase { stroke-opacity: 0.22; }
 
 /* Lit once today is logged; drawn whole, or arc by arc as it closes. */
 .arcLit {
@@ -55,7 +129,6 @@
 .invite {
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
 
 /* Only the ring shows the comet: the mask is the ring's own four arcs. */
@@ -114,21 +187,14 @@
   opacity: 0;
 }
 
-/* ── the raised centre ───────────────────────────────────────── */
+/* ── the pen, and the × while the wheel is open ──────────────── */
 
 .hub {
   position: absolute;
-  inset: 15%;
+  inset: 22%;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 24%, #3d3d43 0%, #202024 40%, #0f0f11 76%, #08080a 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    inset 0 -2px 5px rgb(0 0 0 / 0.55),
-    0 0 0 1px rgb(255 255 255 / 0.1),
-    0 3px 7px -2px rgb(0 0 0 / 0.7);
-  color: #fff;
+  pointer-events: none;
 }
 
 .pen,
@@ -140,7 +206,7 @@
   transition: opacity 180ms ease, transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-.pen { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55)); }
+.pen { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); }
 
 .penLine {
   stroke-dasharray: 1;
@@ -158,12 +224,12 @@
   transform: rotate(-90deg) scale(0.5);
 }
 
-/* ── done: a check on the ring ───────────────────────────────── */
+/* ── done: a check on the orb's edge, clear of the plate ─────── */
 
 .check {
   position: absolute;
-  right: -0.1875rem;
-  bottom: -0.125rem;
+  top: 52%;
+  right: -0.25rem;
   display: grid;
   place-items: center;
   width: 0.9375rem;
@@ -175,6 +241,7 @@
   opacity: 0;
   transform: scale(0.4);
   transition: opacity 200ms ease, transform 200ms ease;
+  pointer-events: none;
 }
 
 .check svg {
@@ -182,11 +249,11 @@
   height: 68%;
 }
 
-/* What the wheel's actions have waiting, while it's closed. */
+/* What the wheel's actions have waiting, while it's closed: at the orb's upper right, as on an app's icon. */
 .badge {
   position: absolute;
   top: -0.3125rem;
-  right: -0.375rem;
+  right: -0.4375rem;
   display: grid;
   place-items: center;
   min-width: 1.05rem;
@@ -202,58 +269,187 @@
   pointer-events: none;
 }
 
+/* ── the plate ────────────────────────────────────────────────── */
+
+/* A thin rectangle of cut glass inside the capsule, over the orb's lower edge:
+   clear in the middle, light on its bevels, a polished edge bright along the
+   top, a fainter catch along the bottom, and its shadow on the orb. */
+.plate {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--crown-plate-gap);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--crown-plate-w);
+  height: var(--crown-plate-h);
+  margin-left: calc(var(--crown-plate-w) / -2);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background:
+    /* A glint where the light meets the top-left corner, as on a cut stone. */
+    radial-gradient(circle at 0.4375rem 0, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 0.5rem) padding-box,
+    /* Light travelling inside the glass, gathering at its two short ends. */
+    linear-gradient(90deg, rgb(255 255 255 / 0.08) 0%, rgb(255 255 255 / 0) 15%, rgb(255 255 255 / 0) 85%, rgb(255 255 255 / 0.06) 100%) padding-box,
+    /* The face: barely lighter than what's behind it, clear in the middle. */
+    linear-gradient(180deg, rgb(255 255 255 / 0.055) 0%, rgb(255 255 255 / 0.015) 50%, rgb(255 255 255 / 0.035) 100%) padding-box,
+    /* Smoky glass, just enough under the words. */
+    linear-gradient(rgb(12 12 14 / 0.4), rgb(6 6 8 / 0.4)) padding-box,
+    /* The cut edge: bright where the top catches the light, dim down the sides, a catch again along the bottom. */
+    linear-gradient(180deg, rgb(255 255 255 / 0.58) 0%, rgb(255 255 255 / 0.16) 26%, rgb(255 255 255 / 0.08) 64%, rgb(255 255 255 / 0.26) 100%) border-box;
+  box-shadow:
+    /* The bevels just inside the edge, catching light at the top and, fainter, at the bottom. */
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    0 1px 0 rgb(0 0 0 / 0.75),
+    0 0.125rem 0.375rem rgb(0 0 0 / 0.55);
+  color: #fff;
+}
+
+/* The light along its upper edge, brightest left of centre, where the light comes from. */
+.plate::before {
+  position: absolute;
+  top: 0;
+  right: 9%;
+  left: 9%;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.9) 26%, rgb(255 255 255 / 0.55) 54%, rgb(255 255 255 / 0.14) 82%, rgb(255 255 255 / 0));
+  opacity: 0.8;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+  content: "";
+}
+
+/* A fainter one along the lower edge, light coming back through the glass. */
+.plate::after {
+  position: absolute;
+  right: 18%;
+  bottom: 0;
+  left: 18%;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.3) 50%, rgb(255 255 255 / 0));
+  pointer-events: none;
+  content: "";
+}
+
+/* A narrow reflection that crosses the plate once: under the pointer, and when today is logged. */
+.sheen {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    rgb(255 255 255 / 0) 0%,
+    rgb(255 255 255 / 0.09) 30%,
+    rgb(255 255 255 / 0.44) 50%,
+    rgb(255 255 255 / 0.09) 70%,
+    rgb(255 255 255 / 0) 100%
+  );
+  opacity: 0;
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+@keyframes plate-sheen {
+  0% { opacity: 0; transform: translateX(-120%) skewX(-18deg); }
+  16% { opacity: 1; }
+  84% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(300%) skewX(-18deg); }
+}
+
 /* ── the words ───────────────────────────────────────────────── */
 
-/* Both in one cell, so the button is as wide as the longer one. */
+/* All three in one cell: the plate keeps its size as they swap. */
 .labels {
   display: grid;
-  justify-items: start;
-  min-width: 0;
+  place-items: center;
+  /* Optically centred: the words' x-height sits on the plate's middle. */
+  padding-top: 0.03125rem;
 }
 
 .label {
   grid-area: 1 / 1;
-  color: rgb(255 255 255 / 0.95);
-  font-size: 0.8125rem;
+  color: rgb(255 255 255 / 0.96);
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.015em;
   line-height: 1;
   white-space: nowrap;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.75);
   opacity: 0;
-  transform: translateY(3px);
-  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(2px);
+  /* The word going fades at once... */
+  transition: opacity 110ms ease-in, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .label[data-shown] {
   opacity: 1;
   transform: none;
+  /* ...and the word coming waits for it, so the two never sit on top of each other. */
+  transition: opacity 180ms ease-out 80ms, transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
 }
 
 /* ── states ──────────────────────────────────────────────────── */
 
-.mini[data-today="waiting"] .head { opacity: 1; }
+.crown[data-today="waiting"] .head { opacity: 1; }
 
-.mini[data-today="done"] .arcBase { stroke-opacity: 0.12; }
-.mini[data-today="done"] .arcLit { opacity: 0.92; }
-.mini[data-today="done"] .check { opacity: 1; transform: none; }
+.crown[data-today="done"] .arcBase { stroke-opacity: 0.12; }
+.crown[data-today="done"] .arcLit { opacity: 0.92; }
+.crown[data-today="done"] .check { opacity: 1; transform: none; }
 
-/* Open: the centre is a ×, the ring steps back, and nothing invites. */
-.mini[data-open] .ring { opacity: 0.45; }
-.mini[data-open] .head,
-.mini[data-open] .check { opacity: 0; }
-.mini[data-open] .pen { opacity: 0; transform: rotate(90deg) scale(0.5); }
-.mini[data-open] .cross { opacity: 1; transform: none; }
+/* Open: the orb shows a ×, the ring steps back, and nothing invites. */
+.crown[data-open] .ring { opacity: 0.42; }
+.crown[data-open] .head,
+.crown[data-open] .check { opacity: 0; }
+.crown[data-open] .pen { opacity: 0; transform: rotate(90deg) scale(0.5); }
+.crown[data-open] .cross { opacity: 1; transform: none; }
+
+/* ── under the pointer, and keyboard focus ───────────────────── */
+
+@media (hover: hover) and (pointer: fine) {
+  /* The button's own hover, not the lifted orb's, so the edge never flickers. */
+  :hover > .crown { transform: translateY(-0.09375rem); }
+
+  :hover > .crown .orb {
+    --orb-lift: 0 0.5rem 0.9375rem -0.25rem rgb(0 0 0 / 0.6), 0 1.125rem 2.125rem -0.75rem rgb(0 0 0 / 0.55);
+  }
+
+  :hover > .crown .plate::before { opacity: 1; }
+
+  :hover > .crown:not([data-open]) .sheen { animation: plate-sheen 560ms cubic-bezier(0.45, 0, 0.4, 1) both; }
+}
+
+/* Keyboard focus: a white ring round the orb, set off by a dark gap and a dark hairline, and one round the plate. */
+:focus-visible > .crown .orb {
+  box-shadow:
+    var(--orb-depth),
+    0 0 0 2px #050505,
+    0 0 0 4px #fff,
+    0 0 0 5px rgb(5 5 5 / 0.55),
+    var(--orb-lift);
+}
+
+:focus-visible > .crown .plate {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* On Dark the page is black too: a hairline of light keeps the orb's top apart from it, as the dock's own does. */
+:global(html[data-surface="black"]) .orb { --orb-edge: rgb(255 255 255 / 0.15); }
 
 /* ── the invitation, on arriving at a page ───────────────────── */
 
-.mini[data-invite="playing"] .comet { animation: comet-fade var(--invite-duration) linear var(--invite-delay) both; }
-.mini[data-invite="playing"] .cometSpin,
-.mini[data-invite="playing"] .headSpin { animation: sweep var(--invite-duration) linear var(--invite-delay) both; }
-.mini[data-invite="playing"] .head { animation: head-glow var(--invite-duration) ease-out var(--invite-delay) both; }
-.mini[data-invite="playing"] .ripple { animation: ripple-out var(--invite-duration) linear var(--invite-delay) both; }
-.mini[data-invite="playing"] .penLine { animation: pen-write var(--invite-duration) linear var(--invite-delay) both; }
-.mini[data-invite="playing"] .penBody { animation: pen-turn var(--invite-duration) ease-in-out var(--invite-delay) both; }
-.mini[data-invite="playing"] .hub { animation: hub-lift var(--invite-duration) ease-out var(--invite-delay) both; }
+.crown[data-invite="playing"] .comet { animation: comet-fade var(--invite-duration) linear var(--invite-delay) both; }
+.crown[data-invite="playing"] .cometSpin,
+.crown[data-invite="playing"] .headSpin { animation: sweep var(--invite-duration) linear var(--invite-delay) both; }
+.crown[data-invite="playing"] .head { animation: head-glow var(--invite-duration) ease-out var(--invite-delay) both; }
+.crown[data-invite="playing"] .ripple { animation: ripple-out var(--invite-duration) linear var(--invite-delay) both; }
+.crown[data-invite="playing"] .penLine { animation: pen-write var(--invite-duration) linear var(--invite-delay) both; }
+.crown[data-invite="playing"] .penBody { animation: pen-turn var(--invite-duration) ease-in-out var(--invite-delay) both; }
+.crown[data-invite="playing"] .hub { animation: hub-lift var(--invite-duration) ease-out var(--invite-delay) both; }
 
 /* Twice round, gathering speed and settling at twelve o'clock. */
 @keyframes sweep {
@@ -316,14 +512,19 @@
 
 /* ── the ring closing, once today is logged ──────────────────── */
 
-.mini[data-closing] .arcLit {
+.crown[data-closing] .arcLit {
   animation: arc-draw var(--close-draw) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--close-delay) + var(--arc) * var(--close-stagger)) both;
 }
-.mini[data-closing] .check {
+.crown[data-closing] .check {
   animation: check-pop var(--check-duration) cubic-bezier(0.34, 1.56, 0.64, 1) var(--check-delay) both;
 }
-.mini[data-closing] .doneRipple { animation: ripple-once 0.6s ease-out calc(var(--close-delay) + 0.34s) both; }
-.mini[data-closing] .hub { animation: hub-lift-once 0.5s ease-out calc(var(--close-delay) + 0.3s) both; }
+.crown[data-closing] .doneRipple { animation: ripple-once 0.6s ease-out calc(var(--close-delay) + 0.34s) both; }
+.crown[data-closing] .hub { animation: hub-lift-once 0.5s ease-out calc(var(--close-delay) + 0.3s) both; }
+
+/* As the check lands, the reflection crosses the plate, and halfway across it the words become "Logged". */
+.crown[data-closing] .sheen { animation: plate-sheen var(--plate-duration) cubic-bezier(0.45, 0, 0.4, 1) var(--plate-delay) both; }
+.crown[data-closing]:not([data-open]) .wordsToday { animation: label-out calc(var(--label-duration) * 0.6) ease-in var(--label-delay) both; }
+.crown[data-closing]:not([data-open]) .wordsLogged { animation: label-in var(--label-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--label-delay) both; }
 
 @keyframes arc-draw {
   from { stroke-dashoffset: 1; }
@@ -346,38 +547,97 @@
   100% { transform: scale(1); }
 }
 
+@keyframes label-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-2px); }
+}
+
+@keyframes label-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── sizes from 1024 px ──────────────────────────────────────── */
+
 @media (min-width: 1024px) {
-  .face { gap: 0.5625rem; }
-  .mini { --mini: 2.875rem; }
-  .label { font-size: 0.875rem; }
+  .plate { border-radius: 0.4375rem; }
+  .label { font-size: 0.75rem; }
   .check { width: 1rem; height: 1rem; }
 }
 
+/* ── what the device asks for ────────────────────────────────── */
+
 /* Reduced motion: every state drawn still; the words swap without travel. */
 @media (prefers-reduced-motion: reduce) {
-  .mini,
-  .mini *,
-  .label {
+  .crown,
+  .crown *,
+  .crown *::before,
+  .crown *::after {
     animation: none !important;
     transition: none !important;
   }
+
+  :hover > .crown { transform: none; }
 }
 
-/* Forced colours: the ring and the marks in the system's colours; the light effects go. */
+/* Reduce transparency: solid glass, the same edges. */
+:global(html[data-transparency="reduced"]) .plate {
+  background:
+    linear-gradient(172deg, #2a2a2f 0%, #1b1b1f 40%, #141417 100%) padding-box,
+    linear-gradient(176deg, rgb(255 255 255 / 0.68), rgb(255 255 255 / 0.22) 40%, rgb(255 255 255 / 0.32)) border-box;
+}
+:global(html[data-transparency="reduced"]) .orb::after { display: none; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .plate {
+    background:
+      linear-gradient(172deg, #2a2a2f 0%, #1b1b1f 40%, #141417 100%) padding-box,
+      linear-gradient(176deg, rgb(255 255 255 / 0.68), rgb(255 255 255 / 0.22) 40%, rgb(255 255 255 / 0.32)) border-box;
+  }
+  .orb::after { display: none; }
+}
+
+/* Lite graphics (a device short of memory): fewer layers to paint. */
+:global(html[data-graphics="lite"]) .pen { filter: none; }
+:global(html[data-graphics="lite"]) .orb::after { display: none; }
+
+/* Forced colours: the system's colours, outlines instead of light, no effects. */
 @media (forced-colors: active) {
-  .arcBase,
-  .arcLit { stroke: CanvasText; }
+  .orb {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .plate {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .label {
+    color: CanvasText;
+    text-shadow: none;
+  }
+  .orb::before,
+  .orb::after,
+  .plate::before,
+  .plate::after,
+  .sheen,
   .comet,
   .head,
   .ripple,
   .doneRipple { display: none; }
-  .hub {
-    border: 1px solid CanvasText;
-    background: Canvas;
-    color: CanvasText;
-  }
+  .arcBase,
+  .arcLit { stroke: CanvasText; }
+  .pen,
+  .cross { color: CanvasText; filter: none; }
   .check {
     background: Highlight;
     color: HighlightText;
+  }
+  .badge { border: 1px solid CanvasText; }
+  :focus-visible > .crown .orb,
+  :focus-visible > .crown .plate {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }
