@@ -1,0 +1,716 @@
+import { EchoAccountRuntime, type RuntimeRefusal } from "@/lib/echo/runtime";
+import { buildConfirmation, type ConfirmationContract } from "@/lib/echo/confirmation";
+import type { ExecutionReport } from "@/lib/echo/orchestrator";
+import type { EchoApproval } from "@/lib/echo/actions/protocol";
+import { InstallError, type InstallProgress, type ModelStatus } from "@/lib/echo/models/installer";
+import { SpeechError, type SpeechErrorCode } from "@/lib/echo/speech/contracts";
+import { vocabularyPrompts } from "@/lib/echo/speech/vocabulary";
+import { VoiceSession, type ExecutorPort, type FollowUp, type ProposerPort, type VoiceView } from "@/lib/echo/session/voice-session";
+import { ECHO_RESULT_PROTOCOL, type ActionProposal, type Clarification, type EchoPermissions, type EchoRequest, type EchoResult, type ReasonCode } from "@/lib/echo/types";
+import { REGISTRY_VERSION } from "@/lib/echo/registry";
+import { useChronicle } from "@/lib/store";
+import type { ChronicleData, JournalEntry } from "@/lib/types";
+import { createDemoHost, DEMO_ECHO_ACCOUNT } from "./demo-host";
+import { VoiceEngine, type VoicePlan } from "./voice-engine";
+
+/* ════════════════════════════════════════════════════════════════
+   PROJECT ECHO — the workspace's controller
+   One per account session (the app shell keys Echo by account). It
+   holds the account runtime over the demo host, the voice session that
+   records, transcribes, takes repairs and edits, and what the person
+   has chosen on screen: typed or voice, which proposals to save, what
+   they allowed Echo to read. The workspace only draws its snapshot.
+
+   Every number and state it reports comes from the engine: a proposal
+   is shown as Echo made it, a save as the execution report says, the
+   model as Cache Storage holds it. Nothing is staged for effect.
+
+   It keeps nothing beyond the tab's memory: no transcript, audio,
+   proposal or approval is written anywhere, so a reload starts clean
+   and an approval can never outlive the page that showed it.
+   ════════════════════════════════════════════════════════════════ */
+
+export type InputMode = "voice" | "typed";
+
+export type EngineState =
+  | { phase: "idle" }
+  | { phase: "probing" }
+  | { phase: "unavailable"; plan: VoicePlan }
+  | { phase: "not_installed"; plan: VoicePlan; status: ModelStatus }
+  | { phase: "installing"; plan: VoicePlan; progress: InstallProgress | null }
+  | { phase: "install_failed"; plan: VoicePlan; status: ModelStatus | null; code: string; message: string }
+  | { phase: "loading"; plan: VoicePlan }
+  | { phase: "ready"; plan: VoicePlan; device: "webgpu" | "wasm"; fellBack: boolean; loadMs: number }
+  | { phase: "load_failed"; plan: VoicePlan; code: SpeechErrorCode | string; message: string };
+
+export interface SaveState {
+  phase: "saving" | "done" | "failed";
+  report: ExecutionReport | null;
+  refusal: ReasonCode[] | null;
+  /** The proposals that were selected for this save. */
+  saved: string[];
+  message?: string;
+}
+
+export interface AliasFlow {
+  phrase: string;
+  label: string;
+  phase: "offer" | "proposing" | "confirm" | "saving" | "saved" | "failed";
+  result: EchoResult | null;
+  message?: string;
+}
+
+export interface EchoViewState {
+  voice: VoiceView;
+  mode: InputMode | null;
+  introSeen: boolean;
+  engine: EngineState;
+  permissions: EchoPermissions;
+  result: EchoResult | null;
+  contract: ConfirmationContract | null;
+  /** The proposal ids the person has ticked, in approval order. */
+  selected: string[];
+  save: SaveState | null;
+  alias: AliasFlow | null;
+  /** Why a recording stopped listening other than by the person's own press: the page was hidden. */
+  interruption: "page_hidden" | null;
+  /** Something worth saying to a screen reader, once. */
+  announcement: { id: number; text: string };
+}
+
+const INTRO_KEY = "doordie-echo-intro";
+
+/** "The runtime said no" as a result the confirmation contract reads: refused, with its reasons. */
+function refusedResult(request: EchoRequest, reasons: ReasonCode[]): EchoResult {
+  return {
+    protocol: ECHO_RESULT_PROTOCOL,
+    requestId: request.requestId,
+    batchId: "",
+    scope: { ...request.scope },
+    registryVersion: REGISTRY_VERSION,
+    contextFingerprint: "",
+    reference: { today: request.reference.now.slice(0, 10), timeZone: request.reference.timeZone, now: request.reference.now },
+    interpreter: "",
+    input: { original: request.text, normalized: request.text },
+    status: "refused",
+    clauses: [],
+    proposals: [],
+    notices: [],
+    unresolved: [],
+    buckets: { valid: [], invalid: [], ambiguous: [], needs_info: [], conflicting: [], duplicate: [], noop: [] },
+    reasons,
+    diagnostics: [],
+  };
+}
+
+/** The live measurement of the microphone, while it records. */
+export interface Meter {
+  rmsDb: number;
+  peakDb: number;
+  clipped: boolean;
+  speaking: boolean;
+  recordedMs: number;
+  speechMs: number;
+  /** The microphone is on and audio is arriving: only then does anything move. */
+  live: boolean;
+}
+
+/** Everything in a voice view but the level and the running length: what a re-render is worth. */
+function voiceKey(v: VoiceView): string {
+  const u = v.utterance;
+  return JSON.stringify([
+    v.state,
+    v.error,
+    v.notice,
+    v.partial,
+    v.requestingMicrophone,
+    v.holdingAudio,
+    v.microphoneOn,
+    v.following,
+    // Seconds only, so the duration shown moves once a second, not with every block.
+    Math.floor(v.recordedMs / 1000),
+    u && [u.id, u.revision, u.transcript, u.heard, u.question?.repair ?? null, u.applied, u.repeatOf, u.repeatConfirmed, u.clarifications.length, u.result?.batchId ?? null, u.resultRevision, u.edited],
+  ]);
+}
+
+const isRefusal = (x: unknown): x is RuntimeRefusal => typeof x === "object" && x !== null && (x as RuntimeRefusal).status === "refused" && Array.isArray((x as RuntimeRefusal).reasons);
+
+/** The entry on screen: the session's utterance, unless the session is idle (then whatever it holds was saved and set aside). */
+export function draftOf(state: Pick<EchoViewState, "voice">): VoiceView["utterance"] {
+  return state.voice.state === "idle" ? null : state.voice.utterance;
+}
+
+/** Everything a proposal builds on, then the proposal: what ticking it must tick too. */
+export function withPrerequisites(ids: Iterable<string>, contract: ConfirmationContract): string[] {
+  const byId = new Map(contract.items.map((i) => [i.proposalId, i] as const));
+  const out = new Set<string>();
+  const visit = (id: string) => {
+    if (out.has(id) || !byId.get(id)?.approvable) return;
+    out.add(id);
+    for (const d of byId.get(id)!.dependsOn) visit(d);
+  };
+  for (const id of ids) visit(id);
+  // In the contract's own order, which approves each with what it builds on.
+  return contract.approvable.filter((id) => out.has(id));
+}
+
+/** The selection without `id`, and without whatever builds on it. */
+export function withoutDependents(selected: Iterable<string>, id: string, contract: ConfirmationContract): string[] {
+  const byId = new Map(contract.items.map((i) => [i.proposalId, i] as const));
+  const removed = new Set([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const s of selected) {
+      if (removed.has(s)) continue;
+      if (byId.get(s)?.dependsOn.some((d) => removed.has(d))) {
+        removed.add(s);
+        grew = true;
+      }
+    }
+  }
+  return contract.approvable.filter((x) => [...selected].includes(x) && !removed.has(x));
+}
+
+/**
+ * Study minutes Focus already put into the same day and subject (journal[].focusCredits),
+ * for a proposal adding study time there: the person may be saying the same session twice.
+ * Read from the journal Echo already reads; nothing of Focus's own is touched.
+ */
+export function focusOverlap(p: ActionProposal, journal: readonly JournalEntry[]): number {
+  const params = p.params;
+  if (!params || params.action !== "journal.day.apply" || !params.studyMinutes) return 0;
+  const { subjectId } = params.studyMinutes;
+  const day = journal.find((j) => j.date === params.date);
+  return (day?.focusCredits ?? []).filter((c) => c.subjectId === subjectId).reduce((a, c) => a + c.minutes, 0);
+}
+
+export class EchoController {
+  private readonly listeners = new Set<() => void>();
+  private snapshot: EchoViewState;
+  private readonly runtime: EchoAccountRuntime;
+  readonly session: VoiceSession;
+  private engineInstance: VoiceEngine | null = null;
+  private generationValue = 1;
+  private installHandle: { cancel(): void } | null = null;
+  private announceId = 0;
+  private disposed = false;
+  private readonly executor: ExecutorPort<ExecutionReport | RuntimeRefusal>;
+  private voiceKey = "";
+
+  constructor(private readonly options: { mode: () => string; clock?: { now(): Date } }) {
+    let introSeen = false;
+    try {
+      introSeen = window.sessionStorage.getItem(INTRO_KEY) === "1";
+    } catch {
+      introSeen = false;
+    }
+    const permissions: EchoPermissions = { health: false, diary: false };
+    const host = createDemoHost({ mode: options.mode, permissions: () => this.snapshot.permissions, generation: () => this.generationValue, clock: options.clock });
+    this.runtime = new EchoAccountRuntime(host);
+    const runtime = this.runtime;
+    const proposer: ProposerPort = {
+      async propose(request) {
+        const r = await runtime.propose({ requestId: request.requestId, text: request.text, source: request.source, permissions: request.permissions, ...(request.clarifications ? { clarifications: request.clarifications } : {}) });
+        return isRefusal(r) ? refusedResult(request, r.reasons) : r;
+      },
+      approve(result, ids) {
+        const a = runtime.approve(result, ids);
+        return isRefusal(a) ? { refused: a.reasons[0] ?? "not_approved" } : a;
+      },
+    };
+    this.executor = {
+      async execute(result: EchoResult, approval: EchoApproval) {
+        const report = await runtime.execute(result, approval);
+        if (isRefusal(report)) return { applied: false, report };
+        return { applied: report.actions.some((a) => a.history.includes("applied_locally")), report };
+      },
+    };
+    const clock = options.clock ?? { now: () => new Date() };
+    this.session = new VoiceSession({
+      capture: { start: (h) => this.engine().capture.start(h), stop: () => this.engineInstance?.capture.stop() },
+      recognizer: { transcribe: (j) => this.engine().recognizer.transcribe(j), cancelRecording: (id, c) => this.engineInstance?.recognizer.cancelRecording(id, c), setGeneration: (g) => this.engine().recognizer.setGeneration(g) },
+      echo: proposer,
+      scope: () => (host.session.accountId() ? { accountId: DEMO_ECHO_ACCOUNT, generation: this.generationValue } : null),
+      snapshot: () => host.snapshot(),
+      reference: () => ({ now: clock.now().toISOString(), timeZone: host.preferences().timeZone, ...(host.preferences().weekStart !== undefined ? { weekStart: host.preferences().weekStart } : {}) }),
+      permissions: () => this.snapshot.permissions,
+      // English only in Phase 05; the vocabulary prompt is for English speech.
+      settings: { language: "en", prompt: vocabularyPrompts(), providerId: "echo-app-whisper-base-int8", partialEveryMs: Number.MAX_SAFE_INTEGER },
+      clock: { now: () => clock.now().getTime() },
+      onChange: (voice) => this.onVoice(voice),
+    });
+    this.snapshot = {
+      voice: this.session.view(),
+      mode: null,
+      introSeen,
+      engine: { phase: "idle" },
+      permissions,
+      result: null,
+      contract: null,
+      selected: [],
+      save: null,
+      alias: null,
+      interruption: null,
+      announcement: { id: 0, text: "" },
+    };
+  }
+
+  /* ── the store side ──────────────────────────────────────── */
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  getSnapshot = (): EchoViewState => this.snapshot;
+
+  private update(patch: Partial<EchoViewState>) {
+    this.snapshot = { ...this.snapshot, ...patch };
+    for (const l of [...this.listeners]) l();
+  }
+
+  private announce(text: string) {
+    this.update({ announcement: { id: ++this.announceId, text } });
+  }
+
+  private engine(): VoiceEngine {
+    if (!this.engineInstance) this.engineInstance = new VoiceEngine();
+    return this.engineInstance;
+  }
+
+  /* ── the meter: every block of audio, apart from the rest ── */
+
+  private readonly meterListeners = new Set<(m: Meter) => void>();
+  private meter: Meter = { rmsDb: -120, peakDb: -120, clipped: false, speaking: false, recordedMs: 0, speechMs: 0, live: false };
+
+  /** The live level, about twelve times a second while recording: for the orb and the waveform only, drawn without a re-render. */
+  onMeter = (fn: (m: Meter) => void): (() => void) => {
+    this.meterListeners.add(fn);
+    fn(this.meter);
+    return () => this.meterListeners.delete(fn);
+  };
+
+  get currentMeter(): Meter {
+    return this.meter;
+  }
+
+  private onVoice(voice: VoiceView) {
+    const live = voice.state === "recording" && voice.microphoneOn && !voice.requestingMicrophone;
+    this.meter = { ...voice.level, recordedMs: voice.recordedMs, speechMs: voice.speechMs, live };
+    for (const l of [...this.meterListeners]) l(this.meter);
+    // Only a change of something other than the level re-renders the workspace.
+    const key = voiceKey(voice);
+    if (key === this.voiceKey) return;
+    this.voiceKey = key;
+    const prev = this.snapshot.voice;
+    const u = voice.utterance;
+    const result = u?.result && u.resultRevision === u.revision ? u.result : null;
+    const changed = result !== this.snapshot.result;
+    const contract = changed ? (result ? buildConfirmation(result) : null) : this.snapshot.contract;
+    // A new result starts with every valid change ticked; a result gone takes its ticks (and anything approved) with it.
+    const selected = changed ? (contract ? [...contract.approvable] : []) : this.snapshot.selected;
+    const save = changed && voice.state !== "done" ? null : this.snapshot.save;
+    // Listening again (or anything else the person did since) ends what the page's hiding interrupted.
+    const interruption = voice.state === "paused" ? this.snapshot.interruption : null;
+    this.update({ voice, result, contract, selected, save, interruption });
+    if (prev.state !== voice.state) this.announceState(voice, prev);
+  }
+
+  private announceState(voice: VoiceView, prev: VoiceView) {
+    const words: Partial<Record<VoiceView["state"], string>> = {
+      recording: "Recording. Echo is listening.",
+      paused: "Paused. The microphone is off.",
+      transcribing: "Recording stopped. Transcribing on this device.",
+      proposing: "Reading it against your records.",
+    };
+    if (voice.state === "review" && prev.state === "transcribing") this.announce(voice.error === "no_speech" ? "No speech was heard." : "Transcript ready to review.");
+    else if (voice.state === "proposed" && this.snapshot.contract) {
+      const c = this.snapshot.contract;
+      this.announce(`${c.counts.valid} change${c.counts.valid === 1 ? "" : "s"} ready to review${c.unresolved.length || c.counts.needs_info + c.counts.ambiguous ? ", and some things need you" : ""}.`);
+    } else if (voice.state === "idle" && ["recording", "paused", "transcribing"].includes(prev.state)) this.announce("Recording cancelled. Nothing was kept.");
+    else if (words[voice.state]) this.announce(words[voice.state]!);
+  }
+
+  /* ── first use and input mode ────────────────────────────── */
+
+  choose(mode: InputMode) {
+    try {
+      window.sessionStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      // Storage blocked: the intro shows again next time.
+    }
+    // Typing instead in the middle of a recording: the microphone goes off, and what was said is written out to type over.
+    if (mode === "typed" && (this.session.state === "recording" || this.session.state === "paused")) void this.session.stop();
+    this.update({ mode, introSeen: true });
+    if (mode === "voice") void this.probe();
+  }
+
+  /* ── voice: device, model, recogniser ────────────────────── */
+
+  async probe(): Promise<void> {
+    if (this.snapshot.engine.phase !== "idle" && this.snapshot.engine.phase !== "unavailable") return;
+    this.update({ engine: { phase: "probing" } });
+    try {
+      const plan = await this.engine().probe();
+      if (!plan.available || !plan.capture) return this.update({ engine: { phase: "unavailable", plan } });
+      const status = await this.engine().status();
+      if (!status.installed) return this.update({ engine: { phase: "not_installed", plan, status } });
+      await this.load(plan);
+    } catch (e) {
+      const plan = this.engineInstance?.currentPlan;
+      if (plan) this.update({ engine: { phase: "load_failed", plan, code: (e as SpeechError).code ?? "model_load_failed", message: (e as Error).message } });
+      else this.update({ engine: { phase: "idle" } });
+    }
+  }
+
+  /** Downloads the approved model. Only from the person's press of Download. */
+  install() {
+    const e = this.snapshot.engine;
+    if (e.phase !== "not_installed" && e.phase !== "install_failed") return;
+    const plan = e.plan;
+    this.update({ engine: { phase: "installing", plan, progress: null } });
+    this.announce("Downloading the speech model.");
+    const handle = this.engine().install((progress) => {
+      if (this.snapshot.engine.phase === "installing") this.update({ engine: { phase: "installing", plan, progress } });
+    });
+    this.installHandle = handle;
+    handle.done.then(
+      async (status) => {
+        this.installHandle = null;
+        if (!status.installed) return this.update({ engine: { phase: "install_failed", plan, status, code: "incomplete", message: "Some files are still missing." } });
+        this.announce("Speech model installed and checked.");
+        await this.load(plan);
+      },
+      async (err: unknown) => {
+        this.installHandle = null;
+        const status = await this.engine().status().catch(() => null);
+        const code = err instanceof InstallError ? ((err as InstallError & { workerCode?: string }).workerCode ?? err.code) : "network_error";
+        this.update({ engine: { phase: code === "cancelled" ? "not_installed" : "install_failed", plan, status: status as ModelStatus, code, message: (err as Error)?.message ?? "The download stopped." } as EngineState });
+        this.announce(code === "cancelled" ? "Download cancelled." : "The download stopped.");
+      },
+    );
+  }
+
+  cancelInstall() {
+    this.installHandle?.cancel();
+  }
+
+  private async load(plan: VoicePlan) {
+    this.update({ engine: { phase: "loading", plan } });
+    try {
+      const r = await this.engine().load();
+      this.update({ engine: { phase: "ready", plan: this.engine().currentPlan ?? plan, device: r.device, fellBack: r.fellBack, loadMs: r.loadMs } });
+      this.announce("Voice is ready.");
+    } catch (e) {
+      const code = e instanceof SpeechError ? e.code : "model_load_failed";
+      if (code === "model_corrupt") {
+        // A stored file no longer matches its hash: it was removed; the rest are checked, and the download is offered again.
+        await this.engine().repair().catch(() => undefined);
+        const status = await this.engine().status();
+        return this.update({ engine: { phase: "install_failed", plan, status, code, message: "A stored model file was damaged and has been removed. Download it again." } });
+      }
+      this.update({ engine: { phase: "load_failed", plan, code, message: (e as Error)?.message ?? "The model didn't start." } });
+    }
+  }
+
+  async retryLoad() {
+    const e = this.snapshot.engine;
+    if (e.phase === "load_failed") await this.load(e.plan);
+  }
+
+  /** Re-checks the stored model against its hashes (removing what fails), then reports what's left. */
+  async repairModel() {
+    const e = this.snapshot.engine;
+    if (!("plan" in e)) return;
+    const { removed } = await this.engine().repair();
+    const status = await this.engine().status();
+    this.announce(removed.length ? `${removed.length} damaged file${removed.length === 1 ? " was" : "s were"} removed.` : "Every stored file matches.");
+    if (status.installed) await this.load(e.plan);
+    else this.update({ engine: { phase: "not_installed", plan: e.plan, status } });
+  }
+
+  async removeModel() {
+    const e = this.snapshot.engine;
+    if (!("plan" in e)) return;
+    this.session.cancel();
+    await this.engine().remove();
+    const status = await this.engine().status();
+    this.update({ engine: { phase: "not_installed", plan: e.plan, status } });
+    this.announce("Speech model removed from this browser.");
+  }
+
+  /* ── recording ───────────────────────────────────────────── */
+
+  record(followUp: FollowUp = "fresh") {
+    if (this.snapshot.engine.phase !== "ready") return;
+    void this.session.start({ followUp });
+  }
+
+  pause() {
+    this.session.pause();
+  }
+
+  resume() {
+    void this.session.resume();
+  }
+
+  stop() {
+    void this.session.stop();
+  }
+
+  cancel() {
+    this.session.cancel();
+  }
+
+  /* ── the transcript ──────────────────────────────────────── */
+
+  typed(text: string) {
+    if (!text.trim()) return;
+    this.session.typed(text);
+  }
+
+  /**
+   * The text on screen changed. With no draft (nothing yet, or only a saved entry left
+   * behind), it starts a typed one; otherwise it replaces the draft's words, and every
+   * proposal and answer made from the old words stops counting.
+   */
+  edit(text: string) {
+    const v = this.snapshot.voice;
+    const u = v.utterance;
+    if (!u || u.applied || v.state === "idle") {
+      if (text.trim()) this.session.typed(text);
+      return;
+    }
+    this.session.edit(text);
+  }
+
+  answerRepair(candidate: string) {
+    this.session.answerRepair(candidate);
+  }
+
+  confirmRepeat() {
+    this.session.confirmRepeat();
+  }
+
+  /** Clears the draft: nothing of it is kept. */
+  clear() {
+    this.session.cancel();
+    this.update({ save: null, alias: null });
+  }
+
+  /* ── interpretation, clarification, permissions ──────────── */
+
+  async interpret(): Promise<void> {
+    const u = this.snapshot.voice.utterance;
+    if (!u) return;
+    await this.session.propose(u.clarifications);
+  }
+
+  /** The person's answer to one of Echo's questions: the same request, worked out again with it. */
+  async answer(changeKey: string, choice: Clarification["choice"]): Promise<void> {
+    const u = this.snapshot.voice.utterance;
+    if (!u) return;
+    const same = (a: Clarification["choice"], b: Clarification["choice"]) =>
+      a.kind === b.kind && (a.kind !== "value" || (b.kind === "value" && a.name === b.name)) && (a.kind !== "entity" || (b.kind === "entity" && a.role === b.role));
+    const next = [...u.clarifications.filter((c) => !(c.changeKey === changeKey && same(c.choice, choice))), { changeKey, choice }];
+    await this.session.propose(next);
+    // A record picked for a name that wasn't an exact one: offer to remember the name, for this account only.
+    if (choice.kind === "entity") this.offerAlias(changeKey, choice.id);
+  }
+
+  async setPermission(kind: keyof EchoPermissions, on: boolean): Promise<void> {
+    this.update({ permissions: { ...this.snapshot.permissions, [kind]: on } });
+    // What was proposed with the old permissions no longer stands.
+    if (this.snapshot.result) await this.interpret();
+  }
+
+  /* ── selecting and saving ────────────────────────────────── */
+
+  toggle(proposalId: string) {
+    const c = this.snapshot.contract;
+    if (!c || !c.approvable.includes(proposalId) || this.snapshot.save?.phase === "saving") return;
+    const on = this.snapshot.selected.includes(proposalId);
+    this.update({ selected: on ? withoutDependents(this.snapshot.selected, proposalId, c) : withPrerequisites([...this.snapshot.selected, proposalId], c) });
+  }
+
+  setAll(on: boolean) {
+    const c = this.snapshot.contract;
+    if (!c) return;
+    this.update({ selected: on ? [...c.approvable] : [] });
+  }
+
+  /** The explicit save: from a pointer or a key press on the Save button, never from speech. */
+  save(via: "pointer" | "keyboard"): Promise<void> {
+    const run = this.runSave(via);
+    this.saving = run;
+    run
+      .finally(() => {
+        if (this.saving === run) this.saving = null;
+      })
+      .catch(() => undefined);
+    return run;
+  }
+
+  private saving: Promise<void> | null = null;
+
+  private async runSave(via: "pointer" | "keyboard"): Promise<void> {
+    const c = this.snapshot.contract;
+    if (!c || !this.snapshot.selected.length || this.snapshot.save?.phase === "saving") return;
+    const ids = withPrerequisites(this.snapshot.selected, c);
+    const approval = this.session.approve(ids, via, new Date().toISOString());
+    if ("refused" in approval) {
+      this.update({ save: { phase: "failed", report: null, refusal: [approval.refused as ReasonCode], saved: ids } });
+      this.announce("Nothing was saved.");
+      return;
+    }
+    this.update({ save: { phase: "saving", report: null, refusal: null, saved: ids } });
+    this.announce("Saving.");
+    try {
+      const report = await this.session.execute(approval, this.executor);
+      if (!report) return this.update({ save: { phase: "failed", report: null, refusal: ["not_approved"], saved: ids, message: "The proposals changed before saving." } });
+      if (isRefusal(report)) {
+        this.update({ save: { phase: "failed", report: null, refusal: report.reasons, saved: ids } });
+        this.announce("Nothing was saved.");
+        return;
+      }
+      this.update({ save: { phase: "done", report, refusal: null, saved: ids } });
+      this.announce(saveAnnouncement(report));
+    } catch (e) {
+      this.update({ save: { phase: "failed", report: null, refusal: null, saved: ids, message: (e as Error)?.message } });
+      this.announce("Saving failed. Nothing is known to have changed.");
+    }
+  }
+
+  /** After a partial save: the same request again. What was applied shows as applied; nothing applies twice. */
+  async retryRemaining(): Promise<void> {
+    const u = this.snapshot.voice.utterance;
+    if (!u) return;
+    this.update({ save: null });
+    await this.session.propose(u.clarifications, { retry: true });
+  }
+
+  /** Starts a new entry after a save: the screen clears, the records stay. */
+  startOver() {
+    this.session.cancel();
+    this.update({ save: null, alias: null, selected: [] });
+  }
+
+  /* ── personal words ──────────────────────────────────────── */
+
+  private offerAlias(changeKey: string, recordId: string) {
+    const r = this.snapshot.result;
+    if (!r) return;
+    for (const c of r.clauses) {
+      for (const e of c.entities) {
+        const picked = e.candidates.find((x) => x.id === recordId) ?? (e.selected?.id === recordId ? e.selected : null);
+        if (!picked || picked.tier === "exact" || picked.tier === "alias") continue;
+        const phrase = e.mention.trim();
+        if (!phrase || phrase.toLowerCase() === picked.label.toLowerCase() || phrase.split(/\s+/).length > 5) continue;
+        this.update({ alias: { phrase, label: picked.label, phase: "offer", result: null } });
+        return;
+      }
+    }
+    void changeKey;
+  }
+
+  async rememberAlias(): Promise<void> {
+    const a = this.snapshot.alias;
+    if (!a || a.phase !== "offer") return;
+    this.update({ alias: { ...a, phase: "proposing" } });
+    const r = await this.runtime.propose({ requestId: `alias-${Date.now().toString(36)}`, text: `Remember that "${a.phrase}" means ${a.label}`, permissions: { health: false, diary: false } });
+    if (isRefusal(r) || !r.proposals.some((p) => p.state === "valid" && p.action === "personal.alias.set")) {
+      return this.update({ alias: { ...a, phase: "failed", result: null, message: "Echo couldn't make that a personal word." } });
+    }
+    this.update({ alias: { ...a, phase: "confirm", result: r } });
+  }
+
+  async confirmAlias(): Promise<void> {
+    const a = this.snapshot.alias;
+    if (!a?.result || a.phase !== "confirm") return;
+    const ids = a.result.proposals.filter((p) => p.state === "valid" && p.action === "personal.alias.set").map((p) => p.proposalId);
+    const approval = this.runtime.approve(a.result, ids);
+    if (isRefusal(approval) || "refused" in approval) return this.update({ alias: { ...a, phase: "failed", message: "It wasn't saved." } });
+    this.update({ alias: { ...a, phase: "saving" } });
+    const report = await this.runtime.execute(a.result, approval);
+    const ok = !isRefusal(report) && report.actions.some((x) => x.history.includes("applied_locally"));
+    this.update({ alias: { ...a, phase: ok ? "saved" : "failed", message: ok ? undefined : "It wasn't saved." } });
+    this.announce(ok ? `Echo will read "${a.phrase}" as ${a.label} for this account.` : "The personal word wasn't saved.");
+  }
+
+  dismissAlias() {
+    this.update({ alias: null });
+  }
+
+  /** This account's personal words, as the store keeps them. */
+  aliases(): { id: string; phrase: string; label: string }[] {
+    const s = useChronicle.getState() as unknown as ChronicleData;
+    const labels = new Map<string, string>();
+    for (const b of s.books) labels.set(b.id, b.title);
+    for (const sub of s.subjects) {
+      labels.set(sub.id, sub.name);
+      for (const t of sub.topics) labels.set(t.id, t.name);
+    }
+    for (const g of s.goals) labels.set(g.id, g.title);
+    for (const h of s.habits) labels.set(h.id, h.name);
+    return (s.profile.echo?.aliases ?? []).map((a) => ({ id: a.id, phrase: a.phrase, label: labels.get(a.recordId) ?? "a record no longer here" }));
+  }
+
+  removeAlias(id: string | null) {
+    useChronicle.getState().removeEchoAliases(id);
+    this.announce(id ? "Personal word removed." : "Every personal word removed.");
+    this.update({});
+  }
+
+  /* ── leaving ─────────────────────────────────────────────── */
+
+  /**
+   * The workspace closed: the microphone goes off now, and a download stops; a draft
+   * waits in memory for when it opens again. What the person allowed (health, diary)
+   * was for this sitting: it resets, and proposals made with it are worked out again
+   * without it. A save already running finishes first, with what it was approved with.
+   */
+  closed() {
+    if (["recording", "paused", "transcribing"].includes(this.session.state)) this.session.cancel();
+    this.installHandle?.cancel();
+    const reset = () => {
+      if (this.disposed) return;
+      const had = this.snapshot.permissions.health || this.snapshot.permissions.diary;
+      this.update({ permissions: { health: false, diary: false } });
+      if (had && this.snapshot.result && this.session.state === "proposed") void this.interpret();
+    };
+    if (this.saving) void this.saving.finally(reset).catch(() => undefined);
+    else reset();
+  }
+
+  /** The page is going away or hidden: no listening in the background. */
+  hidden(going: boolean) {
+    const listening = ["recording", "paused", "transcribing"].includes(this.session.state);
+    if (going) {
+      // Gone (or into the back-forward cache): the recording ends; a draft on screen stays in memory.
+      if (listening) this.session.cancel();
+    } else if (this.session.state === "recording") {
+      this.session.pause();
+      this.update({ interruption: "page_hidden" });
+      this.announce("Paused: the page was hidden, so the microphone was turned off.");
+    }
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.generationValue++;
+    this.session.onAccountChanged();
+    this.session.dispose();
+    this.engineInstance?.dispose();
+    this.listeners.clear();
+  }
+}
+
+export function saveAnnouncement(report: ExecutionReport): string {
+  const done = report.actions.filter((a) => a.history.includes("applied_locally")).length;
+  if (report.status === "applied") return `${done} change${done === 1 ? "" : "s"} recorded.`;
+  if (report.status === "partially_applied") return `${done} of ${report.actions.length} changes recorded; the rest weren't.`;
+  if (report.status === "nothing_to_do") return "Nothing needed saving: it was already recorded.";
+  return "Nothing was saved.";
+}

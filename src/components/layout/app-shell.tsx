@@ -10,6 +10,8 @@ import { PageTransition } from "./page-transition";
 import { Topbar } from "./topbar";
 import { QuickActionsDock } from "./bottom-nav";
 import { CaptureProvider } from "@/components/capture/capture-provider";
+import { EchoBusy, EchoProvider } from "@/components/echo/echo-provider";
+import { FocusBusy, FocusProvider } from "@/components/focus/focus-provider";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { FileJanitor } from "@/components/attachments/file-janitor";
 import { NotificationsProvider } from "@/components/notifications/use-notifications";
@@ -177,6 +179,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MotionConfig reducedMotion="user">
         <WalkthroughProvider>
           <CaptureProvider key={accountId ?? mode}>
+          {/* Focus Mode: one per account, above every page, so a session survives any navigation. */}
+          <FocusProvider key={`focus-${accountId ?? mode}`}>
+          {/* Project Echo: one per account too. Independent of Focus: the shell only tells it
+              whether a session is going, so its workspace can say so. */}
+          <FocusBusy>
+          {(focusActive) => (
+          <EchoProvider key={`echo-${accountId ?? mode}`} focusActive={focusActive}>
           <div className="app-root relative flex h-[100dvh] overflow-hidden">
             {/* The page-to-page wait. Driven from the tap rather than from the
                 router; see `route-transition.tsx`. In Suspense because it reads
@@ -299,13 +308,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <QuickActionsDock />
-            {mode === "cloud" && user && <ReviewInvitation key={user.id} userId={user.id}
-              blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen} />}
-            {mode === "cloud" && user && (
-              <Suspense fallback={null}>
-                <PopupHost key={user.id} userId={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen} onOpenAppearance={openAppearance} />
-              </Suspense>
-            )}
+            {/* In-app campaigns and the review invitation wait while a Focus session is
+                going or its workspace is open (docs/focus/ARCHITECTURE.md), and while Echo's
+                workspace is open (a recording or a confirmation in progress). Account and
+                security notices (the team banner, sync and sign-in screens) never wait. */}
+            <FocusBusy>
+              {(focusBusy) => (
+                <EchoBusy>
+                  {(echoBusy) => (
+                    <>
+                      {mode === "cloud" && user && <ReviewInvitation key={user.id} userId={user.id}
+                        blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen || focusBusy || echoBusy} />}
+                      {mode === "cloud" && user && (
+                        <Suspense fallback={null}>
+                          <PopupHost key={user.id} userId={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen || focusBusy || echoBusy} onOpenAppearance={openAppearance} />
+                        </Suspense>
+                      )}
+                    </>
+                  )}
+                </EchoBusy>
+              )}
+            </FocusBusy>
             {demo ? <DemoGuide /> : <FileJanitor />}
 
             {(paletteOpen || paletteUsed) && (
@@ -319,6 +342,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Suspense>
             )}
           </div>
+          </EchoProvider>
+          )}
+          </FocusBusy>
+          </FocusProvider>
           </CaptureProvider>
         </WalkthroughProvider>
       </MotionConfig>

@@ -638,8 +638,78 @@ const PRODUCT_REVIEW: ReplicaSchema = {
   ],
 };
 
+/** Focus Mode (components/focus): a session set up, timed, paused, minimized, then added to the journal. */
+const FOCUS: ReplicaSchema = {
+  title: "Focus Mode",
+  subtitle: "A study session, measured from the clock.",
+  save: { demo: "focus.save", label: "Add 45 min to the journal" },
+  body: [
+    {
+      id: "setup",
+      heading: "Set up",
+      variant: "section",
+      columns: true,
+      fields: [
+        { demo: "focus.subject", kind: "select", label: "Subject", options: SUBJECTS, required: true },
+        { demo: "focus.length", kind: "segmented", label: "Focus for", options: [{ value: "25", label: "25 min" }, { value: "45", label: "45 min" }, { value: "60", label: "60 min" }, { value: "90", label: "90 min" }] },
+        { demo: "focus.mode", kind: "segmented", label: "Session mode", width: "full", options: [{ value: "pomodoro", label: "Pomodoro" }, { value: "deep", label: "Deep Work" }, { value: "countdown", label: "Countdown" }, { value: "stopwatch", label: "Stopwatch" }] },
+      ],
+    },
+    {
+      id: "session",
+      heading: "The session",
+      variant: "hero",
+      fields: [
+        { demo: "focus.timer", kind: "readout", label: "Timer", format: "text" },
+        { demo: "focus.control", kind: "segmented", label: "Controls", options: [{ value: "start", label: "Start focusing" }, { value: "pause", label: "Pause" }, { value: "resume", label: "Resume" }, { value: "finish", label: "Finish" }] },
+        { demo: "focus.minimized", kind: "toggle", label: "Minimize: the session keeps running beside the dock" },
+      ],
+    },
+    {
+      id: "review",
+      heading: "Add it to your Daily Journal",
+      variant: "well",
+      fields: [
+        { demo: "focus.measured", kind: "readout", label: "Measured", format: "text" },
+        { demo: "focus.journal", kind: "readout", label: "Polity in today's journal", format: "text" },
+      ],
+    },
+  ],
+};
+
+/** Project Echo (components/echo): a day put in words, read back as changes record by record, and saved with one press. */
+const ECHO: ReplicaSchema = {
+  title: "Echo",
+  subtitle: "Say or type what you did. Nothing is saved until you press Save.",
+  save: { demo: "echo.save", label: "Save 2 changes" },
+  body: [
+    {
+      id: "entry",
+      heading: "How to tell Echo",
+      variant: "section",
+      fields: [
+        { demo: "echo.mode", kind: "segmented", label: "How to tell Echo", options: [{ value: "voice", label: "Speak" }, { value: "typed", label: "Type" }] },
+        { demo: "echo.text", kind: "textarea", label: "What you did", placeholder: "Type what you did, as you'd say it" },
+        { demo: "echo.read", kind: "segmented", label: "Then", options: [{ value: "idle", label: "Not read yet" }, { value: "read", label: "Read it" }] },
+      ],
+    },
+    {
+      id: "review",
+      heading: "What Echo would change",
+      variant: "well",
+      fields: [
+        { demo: "echo.study", kind: "readout", label: "Daily Journal · Study time · Polity", format: "text" },
+        { demo: "echo.water", kind: "readout", label: "My Health · Water", format: "text" },
+        { demo: "echo.health", kind: "toggle", label: "Allow health readings" },
+      ],
+    },
+  ],
+};
+
 export const REPLICAS: Record<WalkthroughId, ReplicaSchema> = {
   "daily-capture": DAILY_CAPTURE,
+  focus: FOCUS,
+  echo: ECHO,
   journal: JOURNAL,
   goals: GOALS,
   habits: HABITS,

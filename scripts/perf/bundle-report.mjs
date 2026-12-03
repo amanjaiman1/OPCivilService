@@ -11,7 +11,7 @@
  * steps. See docs/performance-bundle-analysis.md.
  */
 
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,7 +21,10 @@ const out = (() => {
   return i >= 0 ? process.argv[i + 1] : null;
 })();
 
-const analyzer = JSON.parse(readFileSync(join(root, ".next/analyze/client.html"), "utf8"));
+// Newer analyzers name the JSON report client.json; older ones wrote JSON to client.html.
+const analyzerFile = [".next/analyze/client.json", ".next/analyze/client.html"].map((p) => join(root, p)).find((p) => existsSync(p));
+if (!analyzerFile) throw new Error("No analyzer report in .next/analyze: run ANALYZE=json next build first.");
+const analyzer = JSON.parse(readFileSync(analyzerFile, "utf8"));
 const app = JSON.parse(readFileSync(join(root, ".next/app-build-manifest.json"), "utf8")).pages;
 const build = JSON.parse(readFileSync(join(root, ".next/build-manifest.json"), "utf8"));
 

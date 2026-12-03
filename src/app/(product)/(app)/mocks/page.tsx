@@ -29,6 +29,7 @@ import { CandleChart } from "@/components/mocks/candle-chart";
 import { MockComposer } from "@/components/mocks/composer";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
+  emptyMock,
   mockPoints,
   movingAverage,
   candles,
@@ -37,7 +38,7 @@ import {
   explainTrend,
   recommendations,
 } from "@/lib/mock-analytics";
-import { formatDate, toISODate, uid, cn } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 
 type Filter = "Prelims GS" | "Prelims CSAT" | "Mains" | "Sectional" | "all";
@@ -48,19 +49,6 @@ const TABS: { label: string; value: Filter }[] = [
   { label: "Sectional", value: "Sectional" },
   { label: "All", value: "all" },
 ];
-
-function emptyMock(): MockTest {
-  return {
-    id: uid("m"),
-    date: toISODate(new Date()),
-    name: "",
-    type: "Prelims GS",
-    provider: "",
-    score: 0,
-    max: 200,
-    sections: [],
-  };
-}
 
 function Delta({ value, suffix = "%" }: { value: number; suffix?: string }) {
   const Icon = value > 0 ? ArrowUp : value < 0 ? ArrowDown : Minus;

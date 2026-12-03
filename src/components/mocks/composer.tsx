@@ -8,8 +8,8 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Select } from "@/components/ui/form";
-import { MOCK_TYPES, isMainsType, mockMarks, normalizeMockSections } from "@/lib/mock-analytics";
-import { cn, round, sum, toISODate } from "@/lib/utils";
+import { MOCK_TYPES, composeMock, isMainsType, mockTotals } from "@/lib/mock-analytics";
+import { cn, toISODate } from "@/lib/utils";
 import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 
 const TYPES: MockType[] = MOCK_TYPES;
@@ -23,10 +23,8 @@ const QUICK: Record<string, string[]> = {
   "Mains Optional": ["Paper I", "Paper II"],
 };
 
-// The marking scheme and section maths are shared with the walkthrough's
-// worked example (lib/mock-analytics.ts).
-const marksFor = mockMarks;
-const normalize = normalizeMockSections;
+// The marking scheme, the section maths and what a save keeps are shared with
+// the walkthrough's worked example and Project Echo (lib/mock-analytics.ts).
 
 /**
  * A single labelled number box used inside a section card. Each box carries an
@@ -86,22 +84,9 @@ export function MockComposer({
   }, [open]);
 
   const mains = isMainsType(draft.type);
-  const { neg } = marksFor(draft.type);
   const sections = draft.sections ?? [];
-  const norm = normalize(sections, draft.type);
-  const hasSections = norm.length > 0;
-
-  const totals = hasSections
-    ? {
-        score: round(sum(norm.map((s) => s.score)), 1),
-        max: sum(norm.map((s) => s.max)),
-        attempted: sum(norm.map((s) => s.attempted)),
-        correct: sum(norm.map((s) => s.correct)),
-        wrong: sum(norm.map((s) => s.wrong)),
-        negative: round(sum(norm.map((s) => s.wrong)) * neg, 1),
-        time: sum(norm.map((s) => s.timeSpent ?? 0)),
-      }
-    : null;
+  const totals = mockTotals(sections, draft.type);
+  const hasSections = totals !== null;
 
   function setSection(i: number, patch: Partial<MockSection>) {
     const next = [...sections];
@@ -119,38 +104,17 @@ export function MockComposer({
   }
 
   function save() {
-    if (!draft.name.trim()) {
-      toast({ title: "Name the mock", description: "e.g. “Prelims Test 4”, so you can tell it apart later.", tone: "error" });
+    const composed = composeMock(draft);
+    if (!composed.ok) {
+      if (composed.error === "missing_name") toast({ title: "Name the mock", description: "e.g. “Prelims Test 4”, so you can tell it apart later.", tone: "error" });
+      else toast({ title: "Enter the maximum marks", description: "The score is read against them.", tone: "error" });
       return;
     }
-    const finalSections = hasSections ? norm : undefined;
-    const score = totals ? totals.score : draft.score;
-    const max = totals ? totals.max : draft.max;
-    if (!max) {
-      toast({ title: "Enter the maximum marks", description: "The score is read against them.", tone: "error" });
-      return;
-    }
+    // One way of building a mock, shared with Echo (lib/mock-analytics composeMock); main's progress feedback around it.
     const before = progressBefore();
-    upsert({
-      ...draft,
-      sections: finalSections,
-      score,
-      max,
-      attempted: totals?.attempted,
-      correct: totals?.correct,
-      wrong: totals?.wrong,
-      negative: totals && !mains ? totals.negative : undefined,
-      unattempted:
-        totals && !mains
-          ? sum(norm.map((s) => (s.questions ?? 0) - s.attempted))
-          : undefined,
-      markPerQ: mains ? undefined : marksFor(draft.type).mark,
-      negPerWrong: mains ? undefined : neg,
-      timeTakenMin: totals ? totals.time : draft.timeTakenMin,
-      category: mains ? "Mains" : draft.type.startsWith("Prelims") ? "Prelims" : "Sectional",
-    });
+    upsert(composed.mock);
     onClose();
-    toast({ title: "Mock saved", description: `${score} of ${max} marks, now in your mock analytics.`, ...progressSince(before, draft.date, toISODate(new Date())) });
+    toast({ title: "Mock saved", description: `${composed.mock.score} of ${composed.mock.max} marks, now in your mock analytics.`, ...progressSince(before, composed.mock.date, toISODate(new Date())) });
   }
 
   return (

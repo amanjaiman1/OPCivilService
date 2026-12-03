@@ -1,3 +1,4 @@
+import type { FocusAccountData, FocusJournalCredit } from "./focus/types";
 /* ════════════════════════════════════════════════════════════════
    THE UPSC CHRONICLE — UNIFIED DOMAIN MODEL
    A single typed graph that connects every feature: a day in the
@@ -226,6 +227,13 @@ export interface JournalEntry {
 
   /** @deprecated Kept only for entries saved before photos were removed. */
   attachments?: Attachment[];
+
+  /**
+   * Focus sessions credited to this day (lib/focus/credit.ts): one marker per
+   * session, in the same record as the minutes it added, so a session is
+   * never credited twice. The minutes themselves are in `blocks`.
+   */
+  focusCredits?: FocusJournalCredit[];
 
   /* legacy / planning */
   tasksPlanned?: number;
@@ -942,6 +950,54 @@ export interface Profile {
    * the account or anything written in the app (lib/report.ts).
    */
   crashReports?: boolean;
+  /**
+   * Project Echo's own data for this account: the words the person confirmed
+   * mean their records, and receipts of the changes Echo applied, so an
+   * approved change is never applied twice on any device. Absent until Echo
+   * writes anything. Kept in the profile because every version of the app
+   * keeps profile fields it doesn't know, so an older device can't drop it.
+   * See docs/echo/DURABLE_IDEMPOTENCY.md.
+   */
+  echo?: EchoAccountData;
+  /**
+   * Project Focus: preferences and finished sessions (lib/focus/records.ts).
+   * Inside the profile, so older versions keep it. See docs/focus/SESSION_PERSISTENCE.md.
+   */
+  focus?: FocusAccountData;
+}
+
+/* ── Project Echo's account data ─────────────────────────────── */
+
+/** A word or phrase this person confirmed means one of their records ("Laxmi" → their Laxmikanth). */
+export interface EchoAlias {
+  /** Unique, so two devices' lists merge. */
+  id: string;
+  /** Normalised words, space-separated. */
+  phrase: string;
+  /** subject, topic, book, habit or goal. */
+  kind: string;
+  recordId: string;
+  /** ISO timestamp of the confirmation. */
+  at: string;
+}
+
+/**
+ * One applied Echo change. `id` is the change's idempotency key; `r` the
+ * record it wrote; `f` that record's fingerprint right after the write, which
+ * ties the receipt to the write it records.
+ */
+export interface EchoReceipt {
+  id: string;
+  /** ISO timestamp it was applied. */
+  at: string;
+  r: string;
+  f?: string;
+}
+
+export interface EchoAccountData {
+  v: 1;
+  aliases?: EchoAlias[];
+  receipts?: EchoReceipt[];
 }
 
 /* ── Root state ──────────────────────────────────────────────── */

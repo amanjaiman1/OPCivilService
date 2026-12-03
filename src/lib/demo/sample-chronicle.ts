@@ -345,10 +345,12 @@ export function buildSampleChronicle(now: Date = new Date()): SampleChronicle {
     const date = daysAgo(i);
     const study = journal.find((e) => e.date === date)?.totalHours ?? 0;
     const sleepHours = Math.round(between(6, 8.1) * 10) / 10;
+    // As the app's own writers save a day (upsertLifeEntry, recordSleep): its canonical id, and where its hours came from.
     lifeLog.push({
-      id: `l-${date}`,
+      id: `life-${date}`,
       date,
       sleepHours,
+      sleepHoursSource: "reported",
       sleepQuality: Math.min(5, Math.max(2, Math.round(sleepHours - 3 + between(-0.6, 0.6)))),
       walkKm: Math.round(between(1, 4.5) * 10) / 10,
       runKm: rand() < 0.35 ? Math.round(between(3, 6) * 10) / 10 : 0,
@@ -381,6 +383,9 @@ export function buildSampleChronicle(now: Date = new Date()): SampleChronicle {
       finishedOn: status === "Completed" ? daysAgo(int(20, 60)) : undefined,
     };
   });
+  // The Modern History book most aspirants call by its publisher's name, part-read.
+  // Added after the seeded books and without randomness, so nothing above changed.
+  books.push({ id: "book-spectrum", title: "Spectrum: A Brief History of Modern India", author: "Rajiv Ahir", subjectId: "modern-history", paper: "GS1", totalPages: 640, isStandard: true, status: "Reading", currentPage: 212, startedOn: daysAgo(34) });
   const reviews: Review[] = [1, 2].map((w) => {
     const end = daysAgo(7 * (w - 1) + 1);
     const start = daysAgo(7 * (w - 1) + 7);
@@ -491,6 +496,8 @@ export function buildSampleChronicle(now: Date = new Date()): SampleChronicle {
         activity("pa-4", "Two Mains answers on federalism", 3, { category: "Answer writing", subjectId: "polity" }),
         activity("pa-5", "Science & Tech: basics of biotechnology", 4, { priority: "Low", subjectId: "sci-tech" }),
         activity("pa-6", "Week's current affairs, linked to the syllabus", 5, { category: "Current affairs" }),
+        // The week's one objective, for the whole week (no day of its own), so it's open whichever day the demo opens.
+        { id: "po-history", kind: "objective", title: "Modern History: the Gandhian Era, with notes", priority: "High", status: "notStarted", subjectId: "modern-history", createdAt: created },
       ],
       createdAt: created,
       updatedAt: stampAgo(0, 8),

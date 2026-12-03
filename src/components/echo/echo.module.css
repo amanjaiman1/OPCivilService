@@ -1,0 +1,534 @@
+/* ════════════════════════════════════════════════════════════════
+   PROJECT ECHO — the workspace's look
+   Every colour is a theme token (card, paper, line, accent, positive,
+   warning, danger), so Echo takes on Lavender, Light, Dark and Crimson
+   Liquid Glass alike, and nothing here touches the dock.
+
+   The orb is glass made of gradients and two shadows, not blur: a
+   body tinted with the theme's accent, a lit rim, a specular highlight
+   and a soft core that brightens with the actual microphone level
+   (--level, 0–1, set from the meter, never invented). Nothing moves
+   unless audio is arriving or work is running, and with reduced
+   motion nothing moves at all; with reduced transparency the glass
+   turns solid.
+   ════════════════════════════════════════════════════════════════ */
+
+.workspace {
+  --echo-accent: var(--accent);
+  container-type: inline-size;
+}
+
+/* ── layout ───────────────────────────────────────────────────── */
+
+.columns {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+}
+@container (min-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(19rem, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+  .sticky {
+    position: sticky;
+    top: 0;
+  }
+}
+
+.surface {
+  border-radius: 1.4rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card) / 0.72);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -32px rgb(var(--shadow, 0 0 0) / 0.45);
+}
+
+/* The header's round controls: 44px, like every touch target in the app. */
+.round {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--paper) / 0.04);
+  color: rgb(var(--paper) / 0.85);
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.round:hover {
+  background: rgb(var(--paper) / 0.08);
+}
+.round:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(var(--echo-accent));
+}
+.round[aria-pressed="true"] {
+  border-color: rgb(var(--echo-accent) / 0.55);
+  color: rgb(var(--echo-accent));
+}
+
+/* The mark beside the name: the dock's own icon, in a small glass disc. */
+.mark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 0.9rem;
+  color: rgb(var(--echo-accent));
+  background: linear-gradient(150deg, rgb(var(--echo-accent) / 0.18), rgb(var(--echo-accent) / 0.05));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(var(--echo-accent) / 0.22);
+}
+
+/* First use: two ways in, side by side from a small tablet up. */
+.choices {
+  display: grid;
+  gap: 0.75rem;
+}
+@container (min-width: 34rem) {
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.choice {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  text-align: left;
+  border-radius: 1.3rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card) / 0.8);
+  padding: 1rem 1.05rem;
+  min-height: 2.75rem;
+  color: rgb(var(--paper));
+  transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+.choice:hover {
+  border-color: rgb(var(--echo-accent) / 0.5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover {
+    transform: translateY(-1px);
+  }
+}
+.choice:focus-visible {
+  outline: 2px solid rgb(var(--echo-accent));
+  outline-offset: 2px;
+}
+
+/* The exact words a diary entry will hold, before it's approved. */
+.quote {
+  margin-top: 0.5rem;
+  border-left: 3px solid rgb(var(--echo-accent) / 0.55);
+  border-radius: 0 0.75rem 0.75rem 0;
+  background: rgb(var(--paper) / 0.035);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: rgb(var(--paper));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(var(--paper) / 0.5);
+}
+
+/* ── the orb ──────────────────────────────────────────────────── */
+
+/* Room above and below for the halo, which grows with the level by up to 14px. */
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1.6rem 0 0.75rem;
+}
+
+.orb,
+.heroOrb {
+  --level: 0;
+  --size: clamp(7.5rem, 30cqi, 9.75rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: rgb(var(--paper));
+  isolation: isolate;
+  background:
+    radial-gradient(120% 120% at 30% 22%, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 42%),
+    radial-gradient(90% 90% at 50% 60%, rgb(var(--echo-accent) / 0.16) 0%, rgb(var(--echo-accent) / 0.06) 55%, rgb(var(--card) / 0.5) 100%),
+    rgb(var(--card) / 0.86);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    inset 0 -10px 22px -12px rgb(var(--echo-accent) / 0.35),
+    inset 0 0 0 1px rgb(var(--paper) / 0.08),
+    0 22px 44px -26px rgb(var(--echo-accent) / 0.55),
+    0 2px 6px -2px rgb(0 0 0 / 0.18);
+  transition: box-shadow 220ms ease, transform 220ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.orb:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgb(var(--card)),
+    0 0 0 5.5px rgb(var(--echo-accent)),
+    0 22px 44px -26px rgb(var(--echo-accent) / 0.55);
+}
+.orb:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+@media (hover: hover) and (pointer: fine) {
+  .orb:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* The core: brightens and grows a little with the real level. */
+.core {
+  position: absolute;
+  inset: 22%;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 45%, rgb(var(--echo-accent) / 0.5) 0%, rgb(var(--echo-accent) / 0.16) 48%, rgb(var(--echo-accent) / 0) 72%);
+  opacity: calc(0.18 + var(--level) * 0.82);
+  transform: scale(calc(0.86 + var(--level) * 0.3));
+  transition: opacity 90ms linear, transform 90ms linear;
+  pointer-events: none;
+  z-index: -1;
+}
+/* The specular highlight and the rim, as two thin layers. */
+.orb::before,
+.heroOrb::before {
+  content: "";
+  position: absolute;
+  inset: 7% 18% 58% 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 40%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 70%);
+  filter: blur(0.5px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.orb::after,
+.heroOrb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.05) 40%, rgb(var(--echo-accent) / 0.35));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* The same glass at rest, as the first screen's mark: a picture, not a control. */
+.heroOrb {
+  --size: 4.5rem;
+  cursor: default;
+  flex: none;
+}
+
+.glyph {
+  position: relative;
+  width: 2.35rem;
+  height: 2.35rem;
+  color: rgb(var(--echo-accent));
+  stroke-width: 1.9;
+}
+
+/* States: only what is really happening. */
+.orb[data-state="listening"] {
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    inset 0 -12px 26px -12px rgb(var(--echo-accent) / 0.5),
+    inset 0 0 0 1px rgb(var(--echo-accent) / 0.35),
+    0 0 0 calc(4px + var(--level) * 10px) rgb(var(--echo-accent) / calc(0.06 + var(--level) * 0.12)),
+    0 24px 50px -24px rgb(var(--echo-accent) / 0.7);
+}
+.orb[data-state="paused"] .glyph,
+.orb[data-state="requesting"] .glyph {
+  color: rgb(var(--paper) / 0.7);
+}
+.orb[data-state="working"]::after {
+  /* An honest indeterminate ring: something is running, its length isn't known. */
+  background: conic-gradient(from 0deg, rgb(var(--echo-accent) / 0) 0deg, rgb(var(--echo-accent) / 0.8) 90deg, rgb(var(--echo-accent) / 0) 160deg);
+  padding: 2px;
+  animation: echo-spin 1.4s linear infinite;
+}
+.orb[data-state="unavailable"] {
+  cursor: default;
+}
+
+@keyframes echo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The waveform: the real level, block by block. */
+.wave {
+  display: block;
+  width: 100%;
+  height: 3rem;
+}
+
+.meterLine {
+  min-height: 1.25rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgb(var(--paper) / 0.62);
+}
+
+.rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: rgb(var(--danger));
+}
+.recDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--danger));
+}
+
+/* ── proposals ────────────────────────────────────────────────── */
+
+.group + .group {
+  margin-top: 1rem;
+}
+
+.card {
+  border-radius: 1.1rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card) / 0.8);
+  padding: 0.8rem 0.9rem;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.card + .card {
+  margin-top: 0.55rem;
+}
+.card[data-tone="ready"][data-selected="true"] {
+  border-color: rgb(var(--echo-accent) / 0.45);
+  background: rgb(var(--echo-accent) / 0.05);
+}
+.card[data-tone="attention"] {
+  border-color: rgb(var(--warning) / 0.45);
+}
+.card[data-tone="blocked"] {
+  border-color: rgb(var(--danger) / 0.35);
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.before {
+  color: rgb(var(--paper) / 0.6);
+}
+.after {
+  font-weight: 650;
+  color: rgb(var(--paper));
+}
+.arrow {
+  color: rgb(var(--paper) / 0.4);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.5;
+  border: 1px solid rgb(var(--line));
+  color: rgb(var(--paper) / 0.75);
+  background: rgb(var(--paper) / 0.035);
+  white-space: nowrap;
+}
+.chip[data-tone="ready"],
+.chip[data-tone="done"] {
+  border-color: rgb(var(--positive) / 0.35);
+  color: rgb(var(--positive));
+  background: rgb(var(--positive) / 0.07);
+}
+.chip[data-tone="attention"],
+.chip[data-tone="pending"] {
+  border-color: rgb(var(--warning) / 0.4);
+  color: rgb(var(--warning));
+  background: rgb(var(--warning) / 0.07);
+}
+.chip[data-tone="blocked"],
+.chip[data-tone="problem"] {
+  border-color: rgb(var(--danger) / 0.35);
+  color: rgb(var(--danger));
+  background: rgb(var(--danger) / 0.06);
+}
+
+.check {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.1rem;
+  accent-color: rgb(var(--echo-accent));
+}
+
+.option {
+  border-radius: 999px;
+  border: 1px solid rgb(var(--line));
+  padding: 0.45rem 0.85rem;
+  min-height: 2.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgb(var(--paper));
+  background: rgb(var(--card));
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.option:hover {
+  border-color: rgb(var(--echo-accent) / 0.5);
+}
+.option:focus-visible {
+  outline: 2px solid rgb(var(--echo-accent));
+  outline-offset: 2px;
+}
+
+.example {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--line));
+  padding: 0.3rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.8);
+  background: rgb(var(--paper) / 0.03);
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.example:hover {
+  border-color: rgb(var(--echo-accent) / 0.5);
+  color: rgb(var(--paper));
+}
+.example:focus-visible {
+  outline: 2px solid rgb(var(--echo-accent));
+  outline-offset: 2px;
+}
+
+/* ── the confirmation bar ─────────────────────────────────────── */
+
+.confirm {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 0.75rem;
+  border-radius: 1.2rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card));
+  box-shadow: 0 -14px 28px -18px rgb(0 0 0 / 0.28);
+  padding: 0.75rem 0.85rem;
+}
+
+/* ── the transcript ───────────────────────────────────────────── */
+
+.transcript {
+  width: 100%;
+  min-height: 6.5rem;
+  max-height: 18rem;
+  field-sizing: content;
+  resize: vertical;
+  border-radius: 1rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--card));
+  padding: 0.75rem 0.85rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: rgb(var(--paper));
+}
+.transcript:focus-visible {
+  outline: none;
+  border-color: rgb(var(--echo-accent) / 0.6);
+  box-shadow: 0 0 0 3px rgb(var(--echo-accent) / 0.18);
+}
+.transcript[data-preliminary="true"] {
+  color: rgb(var(--paper) / 0.6);
+  font-style: italic;
+}
+
+.enter {
+  animation: echo-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes echo-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ── preferences ──────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .orb,
+  .core,
+  .card,
+  .option,
+  .round,
+  .choice,
+  .example {
+    transition: none;
+  }
+  .orb:not(:disabled):hover,
+  .choice:hover {
+    transform: none;
+  }
+  .core {
+    transform: none;
+  }
+  .orb[data-state="working"]::after {
+    animation: none;
+  }
+  .enter {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface,
+  .card,
+  .choice,
+  .confirm {
+    background: rgb(var(--card));
+  }
+  .orb,
+  .heroOrb {
+    background: rgb(var(--card));
+  }
+}
+
+@media (forced-colors: active) {
+  .orb {
+    border: 2px solid ButtonText;
+  }
+  .card {
+    border: 1px solid CanvasText;
+  }
+}

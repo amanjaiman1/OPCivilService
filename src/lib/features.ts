@@ -35,6 +35,10 @@ export const FEATURES = {
   diary: { label: "Personal Diary", routes: ["/diary"] },
   announcements: { label: "Announcements", routes: ["/announcements"] },
   settings: { label: "Settings", routes: ["/settings"] },
+  // Opened from the dock's command wheel, over any page: it has no page of its own.
+  focus: { label: "Focus Mode", routes: [] },
+  // Project Echo's workspace, from the wheel's left sector: no page of its own either.
+  echo: { label: "Echo", routes: [] },
 } as const satisfies Record<string, { label: string; routes: readonly string[] }>;
 
 export type FeatureKey = keyof typeof FEATURES;

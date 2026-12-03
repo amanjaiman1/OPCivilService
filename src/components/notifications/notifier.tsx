@@ -16,7 +16,7 @@ import { readDeviceDeliveries, rememberDelivery } from "./device-deliveries";
  * `new Notification()` is the fallback for `next dev`, where no worker is
  * registered at all.
  */
-async function show(opts: {
+export async function showDeviceNotification(opts: {
   title: string;
   body: string;
   href: string;
@@ -148,7 +148,7 @@ export function Notifier() {
       const tag = digest ? DIGEST_TAG : plan.notices[0].dedupeKey;
 
       try {
-        const sent = await show({ title, body, href, tag });
+        const sent = await showDeviceNotification({ title, body, href, tag });
         /**
          * Only recorded once the OS actually accepted it — recording a delivery
          * that never appeared would burn the day's cap and the per-subject

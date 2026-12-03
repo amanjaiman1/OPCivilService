@@ -34,3 +34,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Project Echo: downloaded models, generated audio and scratch output
+/.echo-cache/
+/.p2tmp/
+
+# Project Echo: the speech runtime the build bundles (scripts/echo-runtime.mjs)
+/public/echo-runtime/
+/.p5/

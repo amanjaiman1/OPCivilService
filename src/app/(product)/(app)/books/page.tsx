@@ -15,21 +15,10 @@ import { Chip, EmptyState } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input, Select } from "@/components/ui/form";
-import { toISODate, uid, sum, cn } from "@/lib/utils";
+import { toISODate, sum, cn } from "@/lib/utils";
+import { BOOK_STATUSES, bookIsComplete, emptyBook } from "@/lib/books";
 
-const STATUSES: BookStatus[] = ["Reading", "To Read", "Completed", "Reference"];
-
-function emptyBook(): Book {
-  return {
-    id: uid("book"),
-    title: "",
-    author: "",
-    totalPages: 300,
-    currentPage: 0,
-    status: "To Read",
-    isStandard: false,
-  };
-}
+const STATUSES: BookStatus[] = BOOK_STATUSES;
 
 function Stars({ value = 0 }: { value?: number }) {
   return (
@@ -214,7 +203,7 @@ export default function BooksPage() {
             </Button>
             <Button
               onClick={() => {
-                if (!draft.title.trim()) {
+                if (!bookIsComplete(draft)) {
                   setAttemptedEntry(true);
                   return;
                 }

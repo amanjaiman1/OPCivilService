@@ -1,0 +1,79 @@
+"use client";
+
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { AccountMode } from "@/lib/account/session";
+import { EchoController, type EchoViewState } from "./controller";
+
+/* ════════════════════════════════════════════════════════════════
+   PROJECT ECHO — the account's runtime in the page
+   Loaded the first time Echo is opened. It holds the controller (the
+   account runtime over the demo host, and the voice session) for as
+   long as the account is signed in here, so closing the workspace and
+   opening it again finds a draft where it was. It keeps the rules that
+   outlive the workspace: the page hiding pauses a recording and the
+   page going cancels it, so nothing ever listens in the background;
+   unmounting (an account change, signing out) disposes everything.
+   ════════════════════════════════════════════════════════════════ */
+
+const loadWorkspace = () => import("./echo-workspace");
+const Workspace = lazy(() => loadWorkspace().then((m) => ({ default: m.EchoWorkspace })));
+
+interface EchoInternals {
+  controller: EchoController;
+  mode: AccountMode;
+  focusActive: boolean;
+  close: () => void;
+}
+
+const InternalContext = createContext<EchoInternals | null>(null);
+
+export function useEchoInternals(): EchoInternals {
+  const ctx = useContext(InternalContext);
+  if (!ctx) throw new Error("The Echo workspace needs the Echo runtime");
+  return ctx;
+}
+
+export function useEchoState(controller: EchoController): EchoViewState {
+  return useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+}
+
+export function EchoRuntime({ mode, opened, onClose, focusActive }: { mode: AccountMode; opened: { opener: HTMLElement | null } | null; onClose: () => void; focusActive: boolean }) {
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const [controller] = useState(() => new EchoController({ mode: () => modeRef.current }));
+  useEffect(() => () => controller.dispose(), [controller]);
+
+  // No listening in the background: a hidden page pauses, a page going away cancels.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") controller.hidden(false);
+    };
+    const onHide = () => controller.hidden(true);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }, [controller]);
+
+  // Closing the workspace turns the microphone off, whatever it was doing.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (opened) wasOpen.current = true;
+    else if (wasOpen.current) {
+      wasOpen.current = false;
+      controller.closed();
+    }
+  }, [opened, controller]);
+
+  return (
+    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose }}>
+      {opened && (
+        <Suspense fallback={<p className="sr-only" role="status">Opening Echo</p>}>
+          <Workspace returnFocus={opened.opener} />
+        </Suspense>
+      )}
+    </InternalContext.Provider>
+  );
+}

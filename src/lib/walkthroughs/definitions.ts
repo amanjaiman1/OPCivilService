@@ -1154,11 +1154,235 @@ function productReview(): Definition {
   };
 }
 
+/* ── Focus Mode ───────────────────────────────────────────────── */
+
+/**
+ * A simulated session: nothing here starts a real timer, writes a record or
+ * touches the journal. The figures are the example's own (Polity at 3 h,
+ * then a 45-minute session), and the connections are what crediting really
+ * does: the journal changes, and everything else reads it.
+ */
+function focus(): Definition {
+  return {
+    initial: {
+      "focus.subject": "",
+      "focus.mode": "pomodoro",
+      "focus.length": "25",
+      "focus.timer": "Not started",
+      "focus.control": "start",
+      "focus.minimized": false,
+      "focus.measured": "—",
+      "focus.journal": "3 h 0 min",
+    },
+    chapters: [
+      {
+        id: "setup",
+        label: "Set up",
+        scenes: [
+          {
+            kind: "form",
+            title: "Choose what you're studying",
+            text: "Your own subjects, a mode and a length. The time goes to your journal only when you confirm it at the end.",
+            tags: ["Required", "Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "focus.subject", value: "demo-polity", say: "The subject you'll study." },
+              { do: "pick", at: "focus.mode", value: "deep", say: "Deep Work: one long block." },
+              { do: "pick", at: "focus.length", value: "45", say: "45 minutes." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "session",
+        label: "Session",
+        scenes: [
+          {
+            kind: "form",
+            title: "Start, pause, resume",
+            text: "The timer counts from the clock, so a sleeping screen or another page can't change it. Paused time never counts.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "45:00 · Focus" }, say: "Start focusing." },
+              { do: "set", patch: { "focus.timer": "31:12 · Focus" } },
+              { do: "wait", ms: 500 },
+              { do: "tap", at: "focus.control", patch: { "focus.control": "resume", "focus.timer": "31:12 · Paused" }, say: "Pause: the clock stops counting focus." },
+              { do: "wait", ms: 500 },
+              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "31:10 · Focus" }, say: "Resume where you left off." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Minimize it, open it again",
+            text: "Close the workspace and the session keeps running in a small pill beside the dock. Focus on the dock's wheel opens the same session.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "focus.minimized", patch: { "focus.minimized": true }, say: "Minimized: still running." },
+              { do: "wait", ms: 600 },
+              { do: "tap", at: "focus.minimized", patch: { "focus.minimized": false }, say: "Back to the same session." },
+              { do: "set", patch: { "focus.timer": "0:00 · Time's up", "focus.control": "finish" } },
+              { do: "tap", at: "focus.control", patch: { "focus.measured": "45 min focused · 0 min paused" }, say: "Finish." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "journal",
+        label: "Journal",
+        scenes: [
+          {
+            kind: "form",
+            title: "Review, then add it to the journal",
+            text: "You see the subject's time before and after. Only what the timer measured is added, and only once.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "focus.measured", say: "What the timer measured." },
+              { do: "set", patch: { "focus.journal": "3 h 0 min → 3 h 45 min" } },
+              { do: "point", at: "focus.journal", say: "Your journal, before and after." },
+              { do: "save", at: "focus.save", say: "Add 45 min to the journal." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "ecosystem",
+            title: "One record, read everywhere",
+            text: "The journal keeps the minutes; the rest of DoOrDie reads the journal, so nothing is counted twice.",
+            source: { title: "Polity · 45 min", icon: "NotebookPen", lines: ["Deep Work session", "Added to today's journal"] },
+            links: [
+              { module: "Daily Journal", icon: "NotebookPen", kind: "automatic", before: "Polity 3 h 0 min", after: "Polity 3 h 45 min", detail: "The session's minutes are added to the subject's study for the day, with a marker so it's never added twice." },
+              { module: "Short Term Goals", icon: "Target", kind: "derived", after: "Study goals count the new minutes", detail: "Goals measured from the journal recalculate from it." },
+              { module: "My Habits", icon: "ListChecks", kind: "derived", after: "A study habit reads the day's total", detail: "Connected habits check the journal; nothing is ticked twice." },
+              { module: "Roadmap", icon: "Route", kind: "explicit", after: "Linked only if you tick it", detail: "A chosen activity is linked or marked done only when you say so." },
+            ],
+          },
+          { kind: "finale", title: "That's Focus Mode", text: "Study with a timer you can trust, and keep the journal right.", recap: ["Choose a subject, a mode and a length.", "Pause, minimize, come back: it keeps measuring.", "Confirm, and the journal gets the minutes once."] },
+        ],
+      },
+    ],
+  };
+}
+
+/* ── Project Echo ─────────────────────────────────────────────── */
+
+/**
+ * A simulated entry: nothing here listens, transcribes, reads the account's
+ * records or writes one. The figures are the example's own (Polity at
+ * 1 h 30 min today, 2.0 L of water), and the outcome is the demo's honest
+ * one: recorded in the demo, never "synced" or "verified in your account".
+ */
+function echo(): Definition {
+  return {
+    initial: {
+      "echo.mode": "voice",
+      "echo.text": "",
+      "echo.read": "idle",
+      "echo.study": "—",
+      "echo.water": "—",
+      "echo.health": false,
+    },
+    chapters: [
+      {
+        id: "say",
+        label: "Say it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Speak, or type",
+            text: "Speech is recognised on this device, in English, after a one-time download you agree to first. Typing works straight away, in English, Hindi or Hinglish.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "echo.mode", value: "typed", say: "Type: nothing to install." },
+              { do: "type", at: "echo.text", text: "Studied two more hours of Polity and drank a litre of water", say: "What you did, in your own words." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Read it",
+            text: "Echo reads the words against your records. They stay yours: change one and Echo reads it again, and nothing prepared from the old words can be saved.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "echo.read", patch: { "echo.read": "read", "echo.study": "1 h 30 min → 3 h 30 min · Add 2 h", "echo.water": "Needs your permission" }, say: "Read it." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "check",
+        label: "Check it",
+        scenes: [
+          {
+            kind: "form",
+            title: "Private readings need your yes",
+            text: "Health readings and the diary are private. Echo reads and writes them only when you allow it, and the permission ends when Echo closes.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "echo.health", patch: { "echo.health": true, "echo.water": "2.0 L → 3.0 L · Add 1 L" }, say: "Allow health readings." },
+              { do: "point", at: "echo.study", say: "What's there now, and what it would be." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "One press saves it",
+            text: "Every change starts ticked; untick anything that's wrong. Nothing is saved until you press Save, and nothing you say can press it.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "echo.save", result: { "echo.study": "Recorded in demo", "echo.water": "Recorded in demo" }, say: "Save 2 changes." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
+        ],
+      },
+      {
+        id: "after",
+        label: "After",
+        scenes: [
+          {
+            kind: "ecosystem",
+            title: "Each change lands where it belongs",
+            text: "Echo writes through the same rules as the pages themselves, so whatever reads those records follows.",
+            source: { title: "Two changes", icon: "Sparkles", lines: ["Polity: 2 h more today", "Water: 1 L more today"] },
+            links: [
+              { module: "Daily Journal", icon: "NotebookPen", kind: "automatic", before: "Polity 1 h 30 min", after: "Polity 3 h 30 min", detail: "The study time goes to today's journal, as the journal form would save it." },
+              { module: "My Health", icon: "HeartPulse", kind: "automatic", before: "Water 2.0 L", after: "Water 3.0 L", detail: "Today's reading changes, because you allowed health readings." },
+              { module: "Short Term Goals", icon: "Target", kind: "derived", after: "Study goals count the new hours", detail: "Goals measured from the journal recalculate from it." },
+              { module: "My Habits", icon: "ListChecks", kind: "derived", after: "Connected habits read the day", detail: "A habit that fills in from the journal or My Health reads the new figures by itself." },
+            ],
+          },
+          { kind: "finale", title: "That's Echo", text: "Say what you did, check it, save it once.", recap: ["Speak on this device, or type.", "Check every change before it happens.", "One Save, and only what you ticked."] },
+        ],
+      },
+    ],
+  };
+}
+
 /* ── the builder ──────────────────────────────────────────────── */
 
 export function buildDefinition(id: WalkthroughId, world: DemoWorld, prefs: DemoPrefs): Definition {
   switch (id) {
     case "daily-capture": return dailyCapture(world, prefs);
+    case "focus": return focus();
+    case "echo": return echo();
     case "journal": return journal(world);
     case "goals": return goals(world);
     case "habits": return habits(world);

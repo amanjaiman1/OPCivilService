@@ -62,9 +62,29 @@ export function HowToFillButton({ className }: { className?: string }) {
 /**
  * The "How to fill" control for a form that opens its own walkthrough
  * (Daily Capture's footer). It names the form it's in rather than the page.
+ * `label` names it otherwise, for a workspace that isn't a form ("How to use
+ * Echo"); the walkthrough it opens is the same kind.
  */
-export function FormWalkthroughButton({ id }: { id: Parameters<ReturnType<typeof useWalkthrough>["open"]>[0] }) {
+export function FormWalkthroughButton({ id, label }: { id: Parameters<ReturnType<typeof useWalkthrough>["open"]>[0]; label?: string }) {
   const { open, prepare, isOpen } = useWalkthrough();
+  if (label) {
+    return (
+      <button
+        type="button"
+        onClick={() => open(id)}
+        onPointerEnter={prepare}
+        onFocus={prepare}
+        data-walkthrough-button=""
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        title="Watch it work on sample records. Nothing is saved."
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-paper/75 hover:bg-paper/[0.05] hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent min-h-11"
+      >
+        <HtfGlyph className="h-5 w-5 lg:h-4 lg:w-4" />
+        <span>{label}</span>
+      </button>
+    );
+  }
   return (
     <button
       type="button"

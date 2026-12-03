@@ -1,5 +1,5 @@
-import type { Mistake, MistakeCategory, Subject } from "./types";
-import { toISODate, daysBetween } from "./utils";
+import type { ISODate, Mistake, MistakeCategory, Subject } from "./types";
+import { toISODate, daysBetween, uid } from "./utils";
 
 /* ════════════════════════════════════════════════════════════════
    Mistake Tracker analytics. Pure functions over Mistake[] powering
@@ -22,6 +22,36 @@ export const MISTAKE_CATEGORIES: MistakeCategory[] = [
  * Three right in a row marks it mastered (store.reviewMistake).
  */
 export const MISTAKE_INTERVALS = [1, 3, 7, 16, 35];
+
+/**
+ * A new mistake as the Mistake Tracker's form starts it: today, Conceptual,
+ * open, due for review today. `at` fixes the id and the date for a caller
+ * that must not read the device clock (Project Echo).
+ */
+export function emptyMistake(subjectId: string, at: { id?: string; date?: ISODate } = {}): Mistake {
+  const date = at.date ?? toISODate(new Date());
+  return {
+    id: at.id ?? uid("mis"),
+    date,
+    subjectId,
+    topic: "",
+    category: "Conceptual",
+    question: "",
+    userAnswer: "",
+    correctAnswer: "",
+    explanation: "",
+    source: "",
+    status: "Open",
+    reviewCount: 0,
+    nextReview: date,
+    intervalDays: 1,
+  };
+}
+
+/** The form saves a mistake once it names a topic or the question. */
+export function mistakeIsComplete(m: Pick<Mistake, "topic" | "question">): boolean {
+  return Boolean(m.topic.trim() || m.question?.trim());
+}
 
 /** Short labels for compact UI (matrix headers, chips). */
 export const CATEGORY_SHORT: Record<MistakeCategory, string> = {

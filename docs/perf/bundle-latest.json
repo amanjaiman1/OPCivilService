@@ -1,0 +1,1067 @@
+{
+  "routes": {
+    "/": {
+      "firstLoadKb": 136.3,
+      "chunks": 11,
+      "top": [
+        {
+          "name": "next",
+          "kb": 143.9
+        },
+        {
+          "name": "app: src/components/marketing",
+          "kb": 13.1
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        },
+        {
+          "name": "app: src/lib/pwa.ts",
+          "kb": 3.4
+        },
+        {
+          "name": "lucide-react",
+          "kb": 2.5
+        },
+        {
+          "name": "app: src/lib/utils.ts",
+          "kb": 0.8
+        },
+        {
+          "name": "@swc/helpers",
+          "kb": 0.7
+        },
+        {
+          "name": "app: src/lib/demo",
+          "kb": 0.5
+        },
+        {
+          "name": "clsx",
+          "kb": 0.2
+        },
+        {
+          "name": "app: src/app/crimson-liquid-glass.css",
+          "kb": 0
+        },
+        {
+          "name": "app: src/app/globals.css",
+          "kb": 0
+        }
+      ]
+    },
+    "/welcome": {
+      "firstLoadKb": 305,
+      "chunks": 20,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.4
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 15.2
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        },
+        {
+          "name": "lucide-react",
+          "kb": 7.7
+        },
+        {
+          "name": "app: src/lib/habit-engine.ts",
+          "kb": 6.9
+        },
+        {
+          "name": "@supabase/storage-js",
+          "kb": 6.7
+        },
+        {
+          "name": "app: src/lib/notifications.ts",
+          "kb": 6.5
+        },
+        {
+          "name": "@supabase/realtime-js",
+          "kb": 5.9
+        },
+        {
+          "name": "app: src/lib/goals.ts",
+          "kb": 4.7
+        }
+      ]
+    },
+    "/login": {
+      "firstLoadKb": 304.9,
+      "chunks": 20,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.4
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 15.2
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        },
+        {
+          "name": "app: src/lib/habit-engine.ts",
+          "kb": 6.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 6.8
+        },
+        {
+          "name": "@supabase/storage-js",
+          "kb": 6.7
+        },
+        {
+          "name": "app: src/lib/notifications.ts",
+          "kb": 6.5
+        },
+        {
+          "name": "@supabase/realtime-js",
+          "kb": 5.9
+        },
+        {
+          "name": "app: src/lib/goals.ts",
+          "kb": 4.7
+        }
+      ]
+    },
+    "/dashboard": {
+      "firstLoadKb": 430.7,
+      "chunks": 34,
+      "top": [
+        {
+          "name": "next",
+          "kb": 143.8
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.7
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 22.5
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 19.6
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 13.8
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 12.8
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 8.4
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/journal": {
+      "firstLoadKb": 451.3,
+      "chunks": 39,
+      "top": [
+        {
+          "name": "next",
+          "kb": 143.8
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.7
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 26.8
+        },
+        {
+          "name": "app: src/components/journal",
+          "kb": 26.8
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 19.4
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 12.8
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.8
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/wellbeing": {
+      "firstLoadKb": 439.8,
+      "chunks": 38,
+      "top": [
+        {
+          "name": "next",
+          "kb": 143.8
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.7
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 25.1
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 19
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/components/sleep",
+          "kb": 10.3
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 8.6
+        }
+      ]
+    },
+    "/goals": {
+      "firstLoadKb": 455.3,
+      "chunks": 39,
+      "top": [
+        {
+          "name": "next",
+          "kb": 143.8
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.9
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 27.8
+        },
+        {
+          "name": "lucide-react",
+          "kb": 26.6
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/lib/intent",
+          "kb": 20.5
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 18.8
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 12.3
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        }
+      ]
+    },
+    "/roadmap": {
+      "firstLoadKb": 433.1,
+      "chunks": 33,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.7
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 27
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 26.6
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 21.8
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/habits": {
+      "firstLoadKb": 448.3,
+      "chunks": 36,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 35.1
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 28.5
+        },
+        {
+          "name": "lucide-react",
+          "kb": 28.4
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/lib/intent",
+          "kb": 19.5
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 14.2
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/components/sleep",
+          "kb": 10.3
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        }
+      ]
+    },
+    "/revision": {
+      "firstLoadKb": 415.8,
+      "chunks": 34,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 35
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 24.4
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 23.7
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        },
+        {
+          "name": "app: src/components/sleep",
+          "kb": 7.5
+        }
+      ]
+    },
+    "/performance-review": {
+      "firstLoadKb": 422.7,
+      "chunks": 34,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 35
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 26
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 25.1
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 9.1
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/diary": {
+      "firstLoadKb": 428,
+      "chunks": 36,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 35
+        },
+        {
+          "name": "lucide-react",
+          "kb": 29.2
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 21.5
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 12.8
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.8
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 8.4
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/coach": {
+      "firstLoadKb": 435.8,
+      "chunks": 35,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 35
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 26.6
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 24.5
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 18
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/settings": {
+      "firstLoadKb": 441,
+      "chunks": 38,
+      "top": [
+        {
+          "name": "next",
+          "kb": 151.4
+        },
+        {
+          "name": "framer-motion",
+          "kb": 35
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 27.4
+        },
+        {
+          "name": "lucide-react",
+          "kb": 27.1
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 27.1
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 14.8
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/knowledge-graph": {
+      "firstLoadKb": 417.9,
+      "chunks": 33,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.7
+        },
+        {
+          "name": "app: src/components/layout",
+          "kb": 26.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 25.2
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 21.8
+        },
+        {
+          "name": "app: src/components/account",
+          "kb": 12.2
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "app: src/lib/sync",
+          "kb": 8.9
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "app: src/app/(product)/(app)",
+          "kb": 8.6
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        }
+      ]
+    },
+    "/admin": {
+      "firstLoadKb": 337.9,
+      "chunks": 26,
+      "top": [
+        {
+          "name": "next",
+          "kb": 144
+        },
+        {
+          "name": "framer-motion",
+          "kb": 34.7
+        },
+        {
+          "name": "@supabase/auth-js",
+          "kb": 24.9
+        },
+        {
+          "name": "app: src/components/ui",
+          "kb": 17.9
+        },
+        {
+          "name": "lucide-react",
+          "kb": 16.5
+        },
+        {
+          "name": "app: src/components/admin",
+          "kb": 13.9
+        },
+        {
+          "name": "app: src/lib/platform",
+          "kb": 11.4
+        },
+        {
+          "name": "app: src/lib/store.ts",
+          "kb": 9.5
+        },
+        {
+          "name": "app: src/lib/roadmap.ts",
+          "kb": 9.3
+        },
+        {
+          "name": "@supabase/postgrest-js",
+          "kb": 8.8
+        },
+        {
+          "name": "tailwind-merge",
+          "kb": 8.1
+        },
+        {
+          "name": "app: src/lib/habit-engine.ts",
+          "kb": 6.9
+        },
+        {
+          "name": "@supabase/storage-js",
+          "kb": 6.7
+        },
+        {
+          "name": "app: src/lib/notifications.ts",
+          "kb": 6.5
+        }
+      ]
+    }
+  },
+  "packages": {
+    "lucide-react": {
+      "kb": 249.3,
+      "chunks": 87
+    },
+    "next": {
+      "kb": 212.4,
+      "chunks": 39
+    },
+    "react-dom": {
+      "kb": 40.3,
+      "chunks": 1
+    },
+    "framer-motion": {
+      "kb": 40.2,
+      "chunks": 23
+    },
+    "@supabase/auth-js": {
+      "kb": 24.9,
+      "chunks": 2
+    },
+    "@supabase/postgrest-js": {
+      "kb": 8.8,
+      "chunks": 1
+    },
+    "tailwind-merge": {
+      "kb": 8.1,
+      "chunks": 1
+    },
+    "@supabase/storage-js": {
+      "kb": 6.7,
+      "chunks": 1
+    },
+    "@supabase/realtime-js": {
+      "kb": 5.9,
+      "chunks": 1
+    },
+    "date-fns": {
+      "kb": 5.5,
+      "chunks": 1
+    },
+    "d3-force": {
+      "kb": 3.8,
+      "chunks": 1
+    },
+    "@supabase/phoenix": {
+      "kb": 3.5,
+      "chunks": 1
+    },
+    "react": {
+      "kb": 2.9,
+      "chunks": 1
+    },
+    "motion-dom": {
+      "kb": 2.8,
+      "chunks": 1
+    },
+    "@supabase/supabase-js": {
+      "kb": 2.3,
+      "chunks": 1
+    },
+    "zustand": {
+      "kb": 1.9,
+      "chunks": 1
+    },
+    "d3-quadtree": {
+      "kb": 1.8,
+      "chunks": 1
+    },
+    "scheduler": {
+      "kb": 1.6,
+      "chunks": 1
+    },
+    "@swc/helpers": {
+      "kb": 1.2,
+      "chunks": 3
+    },
+    "iceberg-js": {
+      "kb": 1.1,
+      "chunks": 1
+    }
+  },
+  "appShell": null
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Sunrise, Moon, ChevronDown, AlertTriangle, Target, Check, GraduationCap, BookOpenCheck, PenLine, Paperclip, RotateCcw, Smile } from "lucide-react";
-import type { Goal, ISODate, JournalEntry, LifeEntry, StudyBlock, Subject, TopicCompletion } from "@/lib/types";
+import type { Goal, ISODate, JournalEntry, StudyBlock, Subject } from "@/lib/types";
 import { useChronicle, type JournalSaveResult } from "@/lib/store";
 import { Field, Input, Textarea, Select, ListEditor } from "@/components/ui/form";
 import { RadialProgress } from "@/components/ui/progress";
@@ -13,6 +13,7 @@ import { TopicPicker } from "./topic-picker";
 import { AttachmentTray, type SessionFile } from "@/components/attachments/attachment-tray";
 import { removeStoredPaths } from "@/lib/file-storage";
 import { toDraft, mergeByKey } from "./constants";
+import { prepareJournalDraft, recordedSleepFor, type PreparedJournalEntry } from "@/lib/journal-draft";
 import { FeelingSliders } from "./feeling-sliders";
 import { useEntryEditOutline } from "@/components/ui/entry-edit-outline";
 import { round, formatHours, cn, toISODate, formatDate } from "@/lib/utils";
@@ -260,19 +261,8 @@ function StudyCard({
   );
 }
 
-/**
- * Wake-up and bedtime come from the morning check-in (kept on the Life
- * Dashboard). The form shows them for whichever day it points at and saves
- * those values, so it can neither change nor drop them.
- */
-export function recordedSleepFor(date: ISODate, journal: JournalEntry[], lifeLog: LifeEntry[]) {
-  const day = journal.find((j) => j.date === date);
-  const life = lifeLog.find((l) => l.date === date);
-  return {
-    wakeTime: life?.wakeTime || day?.wakeTime || undefined,
-    sleepTime: life?.bedtime || day?.sleepTime || undefined,
-  };
-}
+// Wake-up and bedtime come from the morning check-in: see lib/journal-draft.ts.
+export { recordedSleepFor };
 
 export function linkedGoalIds(goals: Goal[], date: ISODate): string[] {
   return goals.filter((g) => g.journalDates?.includes(date)).map((g) => g.id);
@@ -423,33 +413,13 @@ export function useJournalEditor(initial: JournalEntry): JournalEditor {
   );
 }
 
-/** Checks the draft and builds the entry to save, or says what to fix. */
-export function prepareJournalEntry(
-  draft: JournalEntry,
-  today: ISODate,
-): { entry: JournalEntry; error?: undefined } | { entry?: undefined; error: string } {
-  const blocks = draft.blocks
-    .map((b) => ({ ...b, hours: Math.max(0, Number(b.hours) || 0) }))
-    .filter((b) => b.subjectId && b.hours > 0);
-  const totalHours = round(blocks.reduce((a, b) => a + b.hours, 0), 1);
-  if (totalHours > 24) return { error: `That adds up to ${formatHours(totalHours)}. A day can't hold more than 24 hours.` };
-  if (!draft.date || draft.date > today) return { error: "Pick today or an earlier day." };
-  const s = useChronicle.getState();
-  // Read at save time, so a check-in saved a moment ago is the one kept.
-  const sleep = recordedSleepFor(draft.date, s.journal, s.lifeLog);
-  const topics: TopicCompletion[] = (draft.completedTopics ?? []).filter((c) => c.name.trim());
-  return {
-    entry: {
-      ...draft,
-      blocks,
-      totalHours,
-      completedTopics: topics,
-      wakeTime: sleep.wakeTime,
-      sleepTime: sleep.sleepTime,
-      highlights: draft.highlights?.trim() || undefined,
-      reflection: draft.reflection?.trim() || undefined,
-    },
-  };
+/**
+ * Checks the draft and builds the entry to save, or says what to fix. The
+ * rules are `prepareJournalDraft` (lib/journal-draft.ts); this reads the
+ * records they need from the store at save time.
+ */
+export function prepareJournalEntry(draft: JournalEntry, today: ISODate): PreparedJournalEntry {
+  return prepareJournalDraft(draft, today, useChronicle.getState());
 }
 
 export interface JournalCelebration {
