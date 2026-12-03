@@ -575,6 +575,7 @@ async function scenarios(browser) {
 
       // A cold hash link still works when hydration happens after navigation.
       await p.goto(`${APP}/settings#data`);
+      await p.reload();
       await p.getByTestId("recovery-panel").waitFor();
       check(await p.locator('[data-settings-deferred="data"]').getAttribute("data-opened") === "true", "cold data deep link failed");
       check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile Settings spills sideways");
