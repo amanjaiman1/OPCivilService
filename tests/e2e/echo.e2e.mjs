@@ -547,7 +547,9 @@ async function demoScenarios(browser) {
         await waitFor(`${label} answered`, async () => (await proposals(page))[0]?.state === "valid");
         [p] = await proposals(page);
       }
-      check(p.state === "valid" && minutesOf(p.after) > 0, `${label}: ${JSON.stringify(p)}`);
+      // Read either way: a change to make, or, on a day whose sample (plus the save above) already holds
+      // exactly two hours, "2 h, already recorded". The sample is built for today's date, so both happen.
+      check((p.state === "valid" && minutesOf(p.after) > 0) || (p.state === "noop" && minutesOf(p.after) === 120), `${label}: ${JSON.stringify(p)}`);
     };
     await typeAndRead(page, "aaj maine do ghante polity padhi");
     await settle("Hinglish");
