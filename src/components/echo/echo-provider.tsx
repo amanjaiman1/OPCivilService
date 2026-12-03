@@ -115,7 +115,16 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
       {children}
       {built && wanted && (
         <Suspense fallback={opened ? <p className="sr-only" role="status">Opening Echo</p> : null}>
-          <Runtime mode={mode} opened={opened} onClose={close} focusActive={focusActive} account={account} paused={!allowed} inputs={inputs} />
+          <Runtime
+            mode={mode}
+            opened={opened}
+            onClose={close}
+            focusActive={focusActive}
+            account={account}
+            paused={!allowed}
+            savePaused={mode === "cloud" && !runtime.features.echo.execution}
+            inputs={inputs}
+          />
         </Suspense>
       )}
     </EchoContext.Provider>

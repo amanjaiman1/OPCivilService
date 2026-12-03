@@ -26,6 +26,8 @@ interface EchoInternals {
   close: () => void;
   /** A signed-in account's runtime controls have Echo off just now: the draft stays, nothing can be saved. */
   paused: boolean;
+  /** Echo is on but saving isn't (a signed-in account): it shows what it would change, and Save waits. */
+  savePaused: boolean;
   /** The inputs offered now: the build's voice, and for a signed-in account the runtime controls. */
   inputs: { typed: boolean; voice: boolean };
 }
@@ -49,6 +51,7 @@ export function EchoRuntime({
   focusActive,
   account,
   paused = false,
+  savePaused = false,
   inputs = { typed: true, voice: true },
 }: {
   mode: AccountMode;
@@ -57,6 +60,7 @@ export function EchoRuntime({
   focusActive: boolean;
   account?: Omit<AccountHostOptions, "mode" | "permissions" | "generation" | "clock">;
   paused?: boolean;
+  savePaused?: boolean;
   inputs?: { typed: boolean; voice: boolean };
 }) {
   const modeRef = useRef(mode);
@@ -90,7 +94,7 @@ export function EchoRuntime({
   }, [opened, controller]);
 
   return (
-    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose, paused, inputs }}>
+    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose, paused, savePaused, inputs }}>
       {opened && (
         <Suspense fallback={<p className="sr-only" role="status">Opening Echo</p>}>
           <Workspace returnFocus={opened.opener} />

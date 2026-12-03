@@ -408,7 +408,8 @@ export function Review({ state, controller, demo }: { state: EchoViewState; cont
 /* ── the one yes ─────────────────────────────────────────────── */
 
 function ConfirmBar({ state, controller, contract: c, demo }: { state: EchoViewState; controller: EchoController; contract: ConfirmationContract; demo: boolean }) {
-  const { paused } = useEchoInternals();
+  const { paused: echoPaused, savePaused } = useEchoInternals();
+  const paused = echoPaused || savePaused;
   const ids = withPrerequisites(state.selected, c);
   const n = ids.length;
   const expired = useExpired(c.expiresAt);

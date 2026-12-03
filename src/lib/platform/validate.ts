@@ -416,7 +416,7 @@ export const SETTINGS = {
   echo_audience: {
     kind: "choice",
     label: "Who sees Echo",
-    help: "Signed-in accounts offered the Echo workspace. Staff means accounts with an Admin Center role. The deployment must offer Echo too (NEXT_PUBLIC_ECHO_MODE=on).",
+    help: "Signed-in accounts offered the Echo workspace. Staff means accounts with an Admin Center role: Admins and Moderators use the app (a Super Admin account opens the Admin Center instead). The deployment must offer Echo too (NEXT_PUBLIC_ECHO_MODE=on).",
     options: [
       { id: "off", label: "Nobody" },
       { id: "staff", label: "Staff only" },
