@@ -47,6 +47,7 @@ export type WheelCloseReason =
   | "key"
   | "outside"
   | "home"
+  | "note"
   | "action"
   | "route"
   | "overlay"
