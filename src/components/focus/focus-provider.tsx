@@ -3,6 +3,7 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/components/account/account-session";
 import { useFeatureAccess } from "@/components/features/feature-access";
+import { useRuntimeFeatures } from "@/components/features/runtime-features";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { readKey } from "@/lib/account/scope";
@@ -22,6 +23,12 @@ import { useHasHydrated } from "@/lib/store";
 
    Nothing here or in the runtime starts Project Echo or touches its
    models: Focus works with Echo off, without a microphone and offline.
+
+   For a signed-in account the build offering Focus isn't enough: its
+   runtime control (Admin Center → Platform settings → Focus Mode) must
+   be on too (lib/runtime-features.ts). Off, the dock stops offering a
+   new session; a session already going on this device carries on to
+   its end and is kept, since the time studied is the student's.
    ════════════════════════════════════════════════════════════════ */
 
 const loadRuntime = () => import("./focus-runtime");
@@ -58,7 +65,11 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const access = useFeatureAccess();
   const hydrated = useHasHydrated();
   const { isOpen: walkthroughOpen } = useWalkthrough();
+  const runtimeFeatures = useRuntimeFeatures();
+  // What the build offers this account. A session already on this device runs under this alone.
   const available = hydrated && Boolean(accountId) && focusAvailable(mode) && canAccessFeature(access, "focus");
+  // A new session also needs a signed-in account's runtime control; the demo and a local-only account follow the build.
+  const allowed = mode !== "cloud" || (runtimeFeatures.known && runtimeFeatures.features.focus);
   const key = `${FOCUS_KEY}:${accountId}`;
 
   // What this device holds for the account, before anything else loads. The demo keeps nothing.
@@ -81,20 +92,23 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   // The runtime loads for a session going (or ended unseen) on this device, or once Focus is opened.
   const runtime = available && (wanted || glance !== null);
 
+  const shown = runtime ? status : statusOf(glance?.state);
+  // Offered: a new session may start, or the one going on this device reopens.
+  const offered = available && (allowed || shown !== null);
+
   const prepare = useCallback(() => void loadRuntime().then((m) => m.prepareWorkspace()).catch(() => undefined), []);
   const open = useCallback(() => {
-    if (!available || openedRef.current || walkthroughOpen || hasOpenOverlay()) return;
+    if (!offered || openedRef.current || walkthroughOpen || hasOpenOverlay()) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setWanted(true);
     setOpened({ opener });
-  }, [available, walkthroughOpen]);
+  }, [offered, walkthroughOpen]);
   const close = useCallback(() => setOpened(null), []);
   useEffect(() => {
-    if (!available) setOpened(null);
-  }, [available]);
+    if (!offered) setOpened(null);
+  }, [offered]);
 
-  const shown = runtime ? status : statusOf(glance?.state);
-  const value = useMemo<FocusContextValue>(() => ({ available, status: shown, busy: available && (opened !== null || shown !== null), open, prepare }), [available, shown, opened, open, prepare]);
+  const value = useMemo<FocusContextValue>(() => ({ available: offered, status: shown, busy: available && (opened !== null || shown !== null), open, prepare }), [offered, available, shown, opened, open, prepare]);
 
   return (
     <FocusContext.Provider value={value}>

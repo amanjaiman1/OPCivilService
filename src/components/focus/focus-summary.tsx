@@ -16,6 +16,7 @@ import { useToday } from "@/lib/hooks";
 import { STORE_VERSION, useChronicle } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { deviceLabel } from "@/lib/sync/device";
+import { chronicleRecords } from "@/lib/sync/records";
 import { createSupabaseTransport } from "@/lib/sync/supabase-transport";
 import type { JournalEntry } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
@@ -53,8 +54,16 @@ function creditWords(r: FocusRecord, mode: string): string {
   }
 }
 
-async function readCloudJournal(accountId: string): Promise<JournalEntry[] | null> {
+/**
+ * The cloud's copy of the journal days a credit touched: just those days
+ * (chronicle_records), or, on a project whose database hasn't had the
+ * release's migration, the whole copy as before.
+ */
+async function readCloudJournal(accountId: string, dates: readonly string[]): Promise<JournalEntry[] | null> {
   if (!supabase) return null;
+  const answer = await chronicleRecords(supabase, accountId, dates.map((d) => `journal:${d}`));
+  if (answer.ok) return Object.values(answer.records).filter((e): e is JournalEntry => Boolean(e) && typeof e === "object");
+  if (answer.reason !== "missing") return null;
   const doc = await createSupabaseTransport(supabase, accountId, { schema: STORE_VERSION, device: deviceLabel }).fetch();
   const journal = (doc?.data as { journal?: unknown } | undefined)?.journal;
   return Array.isArray(journal) ? (journal as JournalEntry[]) : null;
@@ -112,12 +121,12 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
   const verify = async (r: FocusRecord) => {
     setBusy("checking");
     try {
-      const remote = await readCloudJournal(accountId);
+      const latest = readFocusData(useChronicle.getState().profile.focus).sessions.find((x) => x.id === r.id) ?? r;
+      const remote = await readCloudJournal(accountId, (latest.credit.entries ?? []).map((e) => e.date));
       if (!remote) {
         setMessage({ tone: "info", text: "Synced, but the cloud copy couldn't be read just now. Check again later." });
         return;
       }
-      const latest = readFocusData(useChronicle.getState().profile.focus).sessions.find((x) => x.id === r.id) ?? r;
       const check = checkCredit(latest, remote);
       setFocusCredit(r.id, { ...latest.credit, status: check.status, checkedAt: new Date().toISOString(), ...(check.status === "conflicted" ? { problem: check.problem } : {}) });
       setMessage(check.status === "verified" ? { tone: "info", text: "Confirmed: the cloud copy of your journal holds this session's minutes." } : { tone: "error", text: `${check.problem} Nothing was added again. Open the Daily Journal for that day to check it.` });
