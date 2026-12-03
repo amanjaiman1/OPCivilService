@@ -356,29 +356,55 @@ const HABITS: ReplicaSchema = {
   ],
 };
 
+/** The Roadmap (Project HORIZON): the next step, the Planning Studio's four steps, Finish, then the plan worked through and reviewed. */
 const ROADMAP: ReplicaSchema = {
-  title: "New weekly plan",
-  subtitle: "Only the period is needed. Everything else can wait.",
-  save: { demo: "roadmap.save", label: "Create plan" },
+  title: "Roadmap",
+  subtitle: "Every destination begins with a direction. Nothing here is saved.",
+  save: { demo: "roadmap.finish", label: "Finish planning" },
   body: [
     {
-      id: "when",
-      heading: "When",
-      variant: "section",
+      id: "journey",
+      heading: "Your next step",
+      hint: "A new Roadmap starts empty. Nothing is planned for you.",
+      variant: "well",
       fields: [
-        { demo: "plan.start", kind: "date", label: "First day of the week" },
-        { demo: "plan.window", kind: "readout", label: "Runs", format: "text" },
+        { demo: "roadmap.journey", kind: "readout", label: "Where you are now", format: "text" },
+        { demo: "roadmap.start", kind: "segmented", label: "Start", options: [{ value: "first", label: "Create my first plan" }, { value: "explore", label: "Explore how it works" }] },
       ],
     },
     {
-      id: "the-plan",
-      heading: "The plan",
+      id: "direction",
+      heading: "How far ahead would you like to plan?",
       variant: "section",
       fields: [
-        { demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish Sociology Unit 1" },
-        { demo: "plan.focus", kind: "textarea", label: "Focus", placeholder: "What this week is mainly about" },
-        { demo: "plan.objectives", kind: "chips", label: "Objectives" },
-        { demo: "plan.milestones", kind: "chips", label: "Milestones" },
+        { demo: "plan.level", kind: "segmented", options: [{ value: "week", label: "The next 7 days" }, { value: "month", label: "A month" }, { value: "year", label: "A year" }] },
+        { demo: "plan.window", kind: "readout", label: "Which week?", format: "text" },
+      ],
+    },
+    {
+      id: "intention",
+      heading: "What would you like to achieve?",
+      variant: "section",
+      fields: [{ demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish five chapters of Modern History" }],
+    },
+    {
+      id: "actions",
+      heading: "Make it actionable",
+      hint: "Activity: the work you will actually do.",
+      variant: "section",
+      fields: [
+        { demo: "plan.activities", kind: "chips", label: "Activities" },
+        { demo: "plan.status", kind: "readout", label: "Saving", format: "text" },
+      ],
+    },
+    {
+      id: "work",
+      heading: "My plans",
+      variant: "well",
+      fields: [
+        { demo: "plan.saved", kind: "readout", label: "Find a plan…", format: "text" },
+        { demo: "plan.progress", kind: "readout", label: "Planned work done", format: "percent" },
+        { demo: "plan.review", kind: "segmented", label: "Review this week", options: [{ value: "planned", label: "What you planned" }, { value: "completed", label: "What you completed" }, { value: "finish", label: "Finish review" }] },
       ],
     },
   ],

@@ -587,16 +587,22 @@ function habits(w: DemoWorld): Definition {
 /* ── Roadmap ──────────────────────────────────────────────────── */
 
 function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
+  // A made-up week, in the walkthrough's own sandbox: nothing here reaches the real Roadmap.
   const start = weekStartOf(w.today, prefs.weekStart);
   const span = formatSpan(start, addDays(start, 6));
+  const name = "Finish five chapters of Modern History";
   return {
     initial: {
-      "plan.start": start,
-      "plan.window": `Runs ${span}`,
+      "roadmap.journey": "Nothing planned yet: this week, this month and this year are open.",
+      "roadmap.start": "",
+      "plan.level": "",
+      "plan.window": "",
       "plan.title": "",
-      "plan.focus": "",
-      "plan.objectives": [],
-      "plan.milestones": [],
+      "plan.activities": [],
+      "plan.status": "Not saved yet",
+      "plan.saved": "No plans yet",
+      "plan.progress": 0,
+      "plan.review": "",
     },
     chapters: [
       {
@@ -605,20 +611,104 @@ function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
         scenes: [
           {
             kind: "form",
-            title: "Plan a week",
-            text: "Only the week is needed. Add a focus, the objectives for the week, and a milestone with a date.",
-            tags: ["Required", "Optional"],
+            title: "Start with one small plan",
+            text: "The Roadmap opens on your journey: this week, this month, this year. With nothing planned yet, it offers one thing to do.",
+            tags: ["Your choice"],
             camera: "focus",
             actions: [
-              { do: "point", at: "plan.start", say: "Choose the week." },
-              { do: "type", at: "plan.title", text: "Finish Ancient History Unit 2" },
-              { do: "tap", at: "plan.objectives", patch: { "plan.objectives": ["Complete the Mauryan Empire"] }, say: "An objective." },
-              { do: "tap", at: "plan.milestones", patch: { "plan.milestones": ["Unit 2 test"] }, say: "A milestone." },
+              { do: "point", at: "roadmap.journey", say: "Where you are now." },
+              { do: "pick", at: "roadmap.start", value: "first", say: "Create my first plan." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Choose how far ahead",
+            text: "The next 7 days, a month or a year. A week is a good place to start; the exact dates are always shown.",
+            tags: ["Required"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "plan.level", value: "week", say: "The next 7 days." },
+              { do: "set", patch: { "plan.window": `This week · ${span}` } },
+              { do: "point", at: "plan.window", say: "Exactly which week." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Say what you'd like to achieve",
+            text: "In your own words. A name is optional: without one the plan is called by its dates.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "plan.title", text: name },
+              { do: "wait", ms: 300 },
+            ],
+            hold: 1.2,
+          },
+          {
+            kind: "form",
+            title: "Add the work",
+            text: "An activity is the work you'll actually do. Type one and press Enter for the next. Dates and priorities can wait.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "plan.activities", patch: { "plan.activities": ["Read chapter 1"] }, say: "Read chapter 1." },
+              { do: "tap", at: "plan.activities", patch: { "plan.activities": ["Read chapter 1", "Make revision notes"] }, say: "Make revision notes." },
+              { do: "point", at: "plan.status", say: "Nothing is saved yet." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Finish planning",
+            text: "Finish saves the plan, checks it was kept, and takes you back with it marked. You'll see whether it's on this device or synced.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "roadmap.finish", result: { "plan.status": "Saved on this device, then Synced", "plan.saved": `This week · ${name}` }, say: "Finish planning." },
+              { do: "point", at: "plan.saved", say: "There it is, in My plans." },
               { do: "wait", ms: 500 },
             ],
-            hold: 2,
+            hold: 1.8,
           },
-          { kind: "form", title: "Create the plan", text: "Add activities once it exists. Nothing is saved here.", tags: ["Simulated"], actions: [{ do: "save", at: "roadmap.save", say: "Create plan." }, { do: "wait", ms: 600 }], hold: 1.5 },
+        ],
+      },
+      {
+        id: "work",
+        label: "Work and review",
+        scenes: [
+          {
+            kind: "form",
+            title: "Tick it off as you go",
+            text: "Open the plan and mark an activity complete. Progress counts only what you've ticked off: planned work done, never a guess.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "plan.activities", patch: { "plan.activities": ["Read chapter 1 ✓", "Make revision notes"] }, say: "Mark complete." },
+              { do: "set", patch: { "plan.progress": 50 } },
+              { do: "point", at: "plan.progress", say: "1 of 2 done." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
+          {
+            kind: "form",
+            title: "Review the week",
+            text: "At the end, see what you planned, what you completed and what your journal recorded, kept apart. Three short questions, all optional, then Finish review.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "plan.review", value: "planned", say: "What you planned." },
+              { do: "pick", at: "plan.review", value: "completed", say: "What you completed." },
+              { do: "pick", at: "plan.review", value: "finish", say: "Finish review." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
         ],
       },
       {
@@ -628,11 +718,11 @@ function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
           {
             kind: "ecosystem",
             title: "From plan to daily targets",
-            text: "This week's open items appear in Daily Capture as targets; ticking one completes it here. A separate goal isn't required.",
-            source: { title: "This week's plan", icon: "Route", lines: ["Objective: the Mauryan Empire", "Milestone: Unit 2 test"] },
+            text: "This week's open items appear in Daily Capture as targets; ticking one completes it here. A week's objectives and milestones are shared with Short Term Goals, as one record.",
+            source: { title: "This week's plan", icon: "Route", lines: [name, "Read chapter 1 · Make revision notes"] },
             links: weeklyTargetOutcomes(w),
           },
-          { kind: "finale", title: "That's the Roadmap", text: "Plan your week, then tick the work off as you do it.", recap: ["A week holds activities and milestones.", "Targets appear in Daily Capture.", "Reviews gather what you finished."] },
+          { kind: "finale", title: "That's the Roadmap", text: "Choose how far ahead, add the work, Finish. Then tick it off and look back.", recap: ["Only the period is needed.", "Finish planning saves it, and says where.", "Progress counts only what you tick off.", "Plans can change as you do."] },
         ],
       },
     ],

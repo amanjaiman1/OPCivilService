@@ -160,9 +160,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "roadmap",
-    version: 1,
+    version: 2,
     title: "Roadmap",
-    purpose: "Plan a week, add the work, tick it off, and review the period.",
+    purpose: "Choose how far ahead, add the work and Finish; then tick it off and review the week.",
     icon: Route,
     feature: "roadmap",
     routes: [{ path: "/roadmap", auto: true }],
