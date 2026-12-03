@@ -311,6 +311,27 @@ begin
   if exists (select 1 from public.echo_receipts where operation_id = 'old') then raise exception 'FAIL: a week-old receipt was kept'; end if;
 end $$;
 
+-- The day's cap: 600, however they are spread over the hours.
+reset role;
+do $$
+begin
+  update public.echo_receipts set committed_at = now() - interval '3 hours' where user_id = 'e5000000-0000-4000-8000-0000000000a1';
+  insert into public.echo_receipts (user_id, operation_id, batch_id, record_key, fingerprint, source, state_version, committed_at)
+  select 'e5000000-0000-4000-8000-0000000000a1', 'day-' || i, 'eb_day', 'habit:h1', 'fp', 'typed', 1, now() - interval '20 hours'
+    from generate_series(1, 600 - (select count(*) from public.echo_receipts where user_id = 'e5000000-0000-4000-8000-0000000000a1')) i;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"e5000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+do $$
+declare r record;
+begin
+  select * into r from public.echo_commit((select data from public.chronicle_state), (select version from public.chronicle_state),
+    jsonb_build_array(pg_temp.op('day-over')), 'typed', 20, 'x', 3);
+  if r.status <> 'limited' or (r.detail ->> 'perDay')::int <> 600 then
+    raise exception 'FAIL: the 601st operation of the day should be limited, got % %', r.status, r.detail;
+  end if;
+end $$;
+
 -- ── Chosen records ──────────────────────────────────────────────
 do $$
 declare x jsonb;

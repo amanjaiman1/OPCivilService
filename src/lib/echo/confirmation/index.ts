@@ -149,7 +149,7 @@ export const REASON_TEXT: Readonly<Record<ReasonCode, string>> = {
   account_recovered: "Your records were restored from a backup since this was prepared, so nothing was saved. Check the changes again.",
   commit_refused: "Saving this would have removed records, which Echo never does, so nothing was saved.",
   commit_outdated: "A newer version of the app saved your account. Reload the page, then save again.",
-  commit_limited: "Echo saved a lot in the past hour. Wait a few minutes, then save again.",
+  commit_limited: "Echo has saved a lot for your account recently, so it's pausing saves for a while. Try again later; nothing was saved.",
   commit_unconfirmed: "The connection dropped before the cloud answered, so it isn't known whether this saved. Echo checks before trying again; it never saves twice.",
   sync_pending: "Changes on this device are still on their way to the cloud. Wait a moment, then save again.",
   another_tab_syncs: "Your account is open in another DoOrDie tab, and Echo saves from that tab. Save there, or close it and save here.",

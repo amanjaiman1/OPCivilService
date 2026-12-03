@@ -24,8 +24,8 @@
 --
 -- Nothing here changes chronicle_state's shape or any existing write
 -- path. Data Guardian backs up chronicle_state only; see
--- docs/echo/RELEASE_DATA_GUARDIAN.md for what that means for the new
--- tables.
+-- docs/echo-focus-release/DATA_GUARDIAN.md for what that means for the
+-- new tables.
 -- ════════════════════════════════════════════════════════════════
 
 -- ── 1. The runtime controls ─────────────────────────────────────
@@ -287,7 +287,9 @@ grant select on table public.echo_receipts to authenticated;
 --   disabled   Echo saving is off for this account, or this input is
 --   recovered  the account's data was put back since the approval
 --              (p_recovery is lower than the account's count)
---   limited    more than 240 operations in the past hour
+--   limited    more than 240 operations in the past hour, or 600 in the
+--              past day: what keeps an account's receipts under about a
+--              megabyte, whatever a client sends
 --   conflict   another save came first (chronicle_save's answer)
 --   outdated   a newer app version wrote the account (chronicle_save's)
 --   refused    it would remove much of the account; nothing is held, as
@@ -318,6 +320,7 @@ declare
   marked bigint;
   done jsonb;
   recent integer;
+  recent_day integer;
   res record;
   held jsonb;
 begin
@@ -383,11 +386,13 @@ begin
     return;
   end if;
 
-  select count(*) into recent from public.echo_receipts r
-   where r.user_id = caller and r.committed_at > now() - interval '1 hour';
-  if recent + jsonb_array_length(p_operations) > 240 then
+  select count(*) filter (where r.committed_at > now() - interval '1 hour'), count(*)
+    into recent, recent_day
+    from public.echo_receipts r
+   where r.user_id = caller and r.committed_at > now() - interval '1 day';
+  if recent + jsonb_array_length(p_operations) > 240 or recent_day + jsonb_array_length(p_operations) > 600 then
     return query select 'limited'::text, cur.version, cur.updated_at, cur.schema_version,
-      jsonb_build_object('perHour', 240);
+      jsonb_build_object('perHour', 240, 'perDay', 600);
     return;
   end if;
 
