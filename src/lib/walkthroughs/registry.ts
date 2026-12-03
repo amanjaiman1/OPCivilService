@@ -133,9 +133,10 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "goals",
-    version: 2,
+    // 3: Project ASCEND (the Goal Studio, Finish, focus, progress, achievements, shared Roadmap targets).
+    version: 3,
     title: "Short Term Goals",
-    purpose: "Say what you want to achieve, and watch the goal update on its own.",
+    purpose: "Say what you want in one sentence, Finish, and see it move, by itself or in two presses, until you mark it complete.",
     icon: Target,
     feature: "goals",
     routes: [{ path: "/goals", auto: true }],

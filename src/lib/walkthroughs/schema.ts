@@ -248,14 +248,26 @@ const JOURNAL: ReplicaSchema = {
   ],
 };
 
+/**
+ * Short Term Goals (Project ASCEND): New goal, one sentence, how it will be
+ * tracked, Finish, the goal in focus, progress (by itself, or two presses
+ * for a goal you update), Mark complete, achievements, and the targets
+ * shared from the weekly Roadmap. The groups follow the page top to bottom.
+ */
 const GOALS: ReplicaSchema = {
-  title: "Create a goal",
-  subtitle: "Say what you want to achieve. DoOrDie handles the tracking.",
-  save: { demo: "goals.save", label: "Create goal" },
+  title: "Short Term Goals",
+  subtitle: "Decide. Begin. Progress. Achieve. Nothing in this example is saved.",
+  save: { demo: "goals.save", label: "Finish & create goal" },
   body: [
     {
+      id: "space",
+      heading: "Small victories. Extraordinary destinations.",
+      variant: "well",
+      fields: [{ demo: "goal.start", kind: "segmented", label: "Start", options: [{ value: "new", label: "New goal" }, { value: "example", label: "Start from an example" }] }],
+    },
+    {
       id: "intent",
-      heading: "What do you want to achieve?",
+      heading: "What would you like to achieve?",
       variant: "section",
       fields: [
         { demo: "goal.intent", kind: "text", placeholder: "e.g. Study 40 hours this week", required: true },
@@ -265,7 +277,7 @@ const GOALS: ReplicaSchema = {
     },
     {
       id: "suggested",
-      heading: "Suggested goal",
+      heading: "Here's how we'll track it",
       variant: "section",
       columns: true,
       fields: [
@@ -275,6 +287,35 @@ const GOALS: ReplicaSchema = {
     },
     { id: "tracking", heading: "Updates automatically", variant: "well", fields: [{ demo: "goal.tracking", kind: "readout", format: "text" }] },
     { id: "reading", heading: "Your current progress", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", format: "text" }] },
+    {
+      id: "focus",
+      heading: "Your focus right now",
+      variant: "well",
+      fields: [
+        { demo: "goal.focus", kind: "readout", label: "In focus", format: "text" },
+        { demo: "goal.progress", kind: "readout", label: "Updates from Daily Journal", format: "percent" },
+      ],
+    },
+    {
+      id: "own",
+      heading: "Update progress",
+      hint: "For a goal you update yourself: a new total, or the plus button to add to it.",
+      variant: "well",
+      fields: [
+        { demo: "goal.own", kind: "stepper", label: "Your new total", unit: "chapters" },
+        { demo: "goal.reached", kind: "readout", label: "Then", format: "text" },
+      ],
+    },
+    {
+      id: "achieve",
+      heading: "Look how far you've come.",
+      variant: "well",
+      fields: [
+        { demo: "goal.complete", kind: "segmented", label: "When it's done", options: [{ value: "done", label: "Mark complete" }] },
+        { demo: "goal.achievements", kind: "chips", label: "Your achievements" },
+      ],
+    },
+    { id: "shared", heading: "From your weekly Roadmap", variant: "well", fields: [{ demo: "goal.shared", kind: "readout", label: "Shared, not copied", format: "text" }] },
   ],
 };
 

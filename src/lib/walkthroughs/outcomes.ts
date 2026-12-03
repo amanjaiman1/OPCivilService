@@ -7,7 +7,8 @@ import { describeSchedule, describeTarget, habitContext, progressText, todayHabi
 import { creditFinishedTopics, journalRevisionChanges, queueFinishedTopics } from "../journal-effects";
 import { mockMarks, normalizeMockSections } from "../mock-analytics";
 import { applyRevision } from "../revision";
-import { applyWeeklyTargets, weeklyTargets } from "../roadmap";
+import { STATUS_LABEL, applyWeeklyTargets, weeklyTargets } from "../roadmap";
+import { weeklyGoalItems } from "../weekly-goal-items";
 import { creditTopics } from "../topic-credit";
 import { subjectMastery } from "../selectors";
 import { fromISODate, round } from "../utils";
@@ -285,6 +286,29 @@ export function revisionOutcomes(w: DemoWorld): Connection[] {
       detail: "Habits that count revision count the pass, once a day, whether marked here or in the journal.",
     },
   ];
+}
+
+/**
+ * Project ASCEND: the example goal's figures after Finish, a goal you track
+ * yourself moving with two updates to its target, and the target shared from
+ * the example week's Roadmap plan. Each is the Goals Engine's own reading
+ * (computeGoalProgress) or the Roadmap's own row (weeklyGoalItems) on the
+ * example world, so the walkthrough shows what the page would.
+ */
+export function ascendExample(w: DemoWorld) {
+  const auto = computeGoalProgress(intentGoal(w).goal, goalData(w), w.today);
+  const own = w.goals.find((g) => g.id === "demo-g-chapters")!;
+  const unit = own.unit ?? "";
+  const at = (value: number) => computeGoalProgress({ ...own, current: value }, goalData(w), w.today);
+  const start = own.current ?? 0;
+  const reached = at(own.target ?? start);
+  const shared = weeklyGoalItems(w.plans, w.today).find((r) => r.item.kind === "objective");
+  return {
+    focus: `${intentGoal(w).goal.title} · ${auto.current ?? 0} of ${auto.target} hours`,
+    autoPct: auto.pct ?? 0,
+    own: { title: own.title, start: String(start), target: own.target ?? start, unit, reached: `${reached.current} of ${reached.target} ${unit} · Target reached` },
+    shared: shared ? `${shared.item.title} · ${shared.item.kind === "milestone" ? "Milestone" : "Objective"} · ${shared.planTitle} · ${STATUS_LABEL[shared.item.status]}` : "",
+  };
 }
 
 /** Saving a goal: how it measures itself, where it shows, how to update it. */

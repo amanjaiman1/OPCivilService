@@ -4,6 +4,7 @@ import type { DemoWorld } from "./fixtures";
 import {
   GOAL_INTENT,
   HABIT_INTENT,
+  ascendExample,
   goalReading,
   goalsOutcomes,
   habitReading,
@@ -24,6 +25,7 @@ import { addDays } from "../roadmap";
 import { formatClock } from "../sleep";
 import { formatDate } from "../utils";
 import { goalCapability, habitCapability, habitCompletesText } from "../intent/capabilities";
+import { goalWindow } from "../goals";
 import { recognizeIntent } from "../intent/recognize";
 import { goalTemplates } from "../intent/templates";
 import { habitTemplates } from "../intent/habit-adapter";
@@ -340,13 +342,23 @@ function journal(w: DemoWorld): Definition {
 
 /* ── Goals ────────────────────────────────────────────────────── */
 
+/**
+ * Short Term Goals, as Project ASCEND shapes it: Decide (one sentence, and
+ * how it will be tracked), Begin (Finish, and the goal in focus), Progress
+ * (by itself from records, or two presses for a goal you update), Achieve
+ * (Mark complete, and the achievements), and the targets shared with the
+ * weekly Roadmap. Every figure is the Goals Engine's on the example world.
+ */
 function goals(w: DemoWorld): Definition {
-  const { result } = intentGoal(w);
+  const { result, goal } = intentGoal(w);
   const understood = result.understood.map((u) => `${u.label} ✓`);
   const templates = goalTemplates().slice(0, 6).map((t) => t.label);
   const tracking = goalCapability("studyHours").updates;
+  const ex = ascendExample(w);
+  const end = formatDate(goalWindowEnd(goal, w.today));
   return {
     initial: {
+      "goal.start": "",
       "goal.intent": "",
       "goal.understood": [],
       "goal.templates": templates,
@@ -354,19 +366,27 @@ function goals(w: DemoWorld): Definition {
       "goal.period": "thisWeek",
       "goal.tracking": "Choose what you want to achieve, and this says how it's tracked.",
       "goal.preview": "",
+      "goal.focus": "Nothing in focus yet",
+      "goal.progress": 0,
+      "goal.own": ex.own.start,
+      "goal.reached": `${ex.own.start} of ${ex.own.target} ${ex.own.unit}`,
+      "goal.complete": "",
+      "goal.achievements": [],
+      "goal.shared": "",
     },
     chapters: [
       {
-        id: "create",
-        label: "Create",
+        id: "decide",
+        label: "Decide",
         scenes: [
           {
             kind: "form",
-            title: "Say what you want to achieve",
-            text: "Type it the way you'd say it. DoOrDie works out what to count, how much and for how long. No metrics to choose.",
+            title: "One sentence is enough",
+            text: "On Short Term Goals, New goal opens the Goal Studio with one question. Type it the way you'd say it; DoOrDie works out what to count, how much and for how long.",
             tags: ["Required", "Automatic"],
             camera: "focus",
             actions: [
+              { do: "pick", at: "goal.start", value: "new", say: "New goal." },
               { do: "point", at: "goal.templates", say: "Start from a suggestion…" },
               { do: "type", at: "goal.intent", text: GOAL_INTENT, say: "…or type it in your own words." },
               { do: "set", patch: { "goal.understood": understood, "goal.target": "40", "goal.period": "thisWeek" } },
@@ -377,42 +397,113 @@ function goals(w: DemoWorld): Definition {
           },
           {
             kind: "form",
-            title: "It updates automatically",
-            text: "Record study hours in Daily Journal and the goal moves on its own. Everything stays editable.",
+            title: "Here's how we'll track it",
+            text: "One card says what it counts, how much, over what time, and how progress moves. Each part can be changed right there; the rest waits under More options.",
             tags: ["Automatic", "Your choice"],
             actions: [
               { do: "set", patch: { "goal.tracking": tracking } },
-              { do: "point", at: "goal.tracking", say: "One sentence says how progress moves." },
+              { do: "point", at: "goal.tracking", say: "It reads the hours you already record." },
               { do: "set", patch: { "goal.preview": goalReading(w) } },
               { do: "point", at: "goal.preview", say: "Already counting this week's hours." },
               { do: "wait", ms: 500 },
             ],
             hold: 2,
           },
-          { kind: "form", title: "Create the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Create goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
         ],
       },
       {
-        id: "connected",
-        label: "Connected",
+        id: "begin",
+        label: "Begin",
         scenes: [
+          {
+            kind: "form",
+            title: "Finish, and there it is",
+            text: "Finish & create goal checks the goal, saves it once and takes you back to your goals with it marked. Nothing is saved in this example.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "goals.save", result: { "goal.focus": ex.focus, "goal.progress": ex.autoPct }, say: "Finish & create goal." },
+              { do: "point", at: "goal.focus", say: "Your focus right now." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.6,
+          },
+        ],
+      },
+      {
+        id: "progress",
+        label: "Progress",
+        scenes: [
+          {
+            kind: "form",
+            title: "It moves by itself, or in two presses",
+            text: `Record study hours in Daily Journal and this goal moves on its own, until ${end}. A goal you track yourself takes a new total: Update progress, then Save progress.`,
+            tags: ["Automatic", "Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "goal.progress", say: "Hours you record move it." },
+              { do: "tap", at: "goal.own", patch: { "goal.own": String(Number(ex.own.start) + 1) }, say: "Plus adds to your total…" },
+              { do: "tap", at: "goal.own", patch: { "goal.own": String(ex.own.target), "goal.reached": ex.own.reached }, say: "…and the target is reached." },
+              { do: "point", at: "goal.reached", say: "Reached, but still yours to close." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.8,
+          },
+        ],
+      },
+      {
+        id: "achieve",
+        label: "Achieve",
+        scenes: [
+          {
+            kind: "form",
+            title: "Mark it complete when it's done",
+            text: "Reaching a target never closes a goal for you. Mark complete, and it joins your achievements, with everything that went into it.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "goal.complete", value: "done", say: "Mark complete." },
+              { do: "set", patch: { "goal.achievements": [`${ex.own.title} ✓`] } },
+              { do: "point", at: "goal.achievements", say: "You did it." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
+          {
+            kind: "form",
+            title: "Shared with your weekly Roadmap",
+            text: "Objectives and milestones from your weekly plans appear here too, read from the Roadmap and ticked off there, so each is counted once.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "set", patch: { "goal.shared": ex.shared } },
+              { do: "point", at: "goal.shared", say: "One record, in two places." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
           {
             kind: "ecosystem",
             title: "One record, every goal it serves",
             text: "Hours you record once in Daily Journal move this goal and any study habit. Nothing is copied, and creating a goal never creates a habit.",
-            source: { title: GOAL_INTENT, icon: "Target", lines: ["Updates from Daily Journal", "40 hours by Sunday"] },
+            source: { title: GOAL_INTENT, icon: "Target", lines: ["Updates from Daily Journal", `40 hours by ${end}`] },
             links: goalsOutcomes(w),
           },
           {
             kind: "finale",
-            title: "That's goals",
-            text: "Say what you want to achieve; DoOrDie handles the tracking.",
-            recap: ["Type your goal or tap a suggestion.", "Recorded hours move it on their own.", "Change anything under More options."],
+            title: "That's Short Term Goals",
+            text: "Decide. Begin. Progress. Achieve.",
+            recap: ["Say it in one sentence, then Finish.", "Records move it, or you update it in two presses.", "Mark it complete: it joins your achievements."],
           },
         ],
       },
     ],
   };
+}
+
+/** The last day the example goal counts, as the Goals Engine works it out. */
+function goalWindowEnd(goal: Parameters<typeof goalWindow>[0], today: string): string {
+  return goalWindow(goal, today).end;
 }
 
 /* ── Habits ───────────────────────────────────────────────────── */
