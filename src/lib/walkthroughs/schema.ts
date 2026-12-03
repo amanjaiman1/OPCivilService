@@ -248,14 +248,26 @@ const JOURNAL: ReplicaSchema = {
   ],
 };
 
+/**
+ * Short Term Goals (Project ASCEND): New goal, one sentence, how it will be
+ * tracked, Finish, the goal in focus, progress (by itself, or two presses
+ * for a goal you update), Mark complete, achievements, and the targets
+ * shared from the weekly Roadmap. The groups follow the page top to bottom.
+ */
 const GOALS: ReplicaSchema = {
-  title: "Create a goal",
-  subtitle: "Say what you want to achieve. DoOrDie handles the tracking.",
-  save: { demo: "goals.save", label: "Create goal" },
+  title: "Short Term Goals",
+  subtitle: "Decide. Begin. Progress. Achieve. Nothing in this example is saved.",
+  save: { demo: "goals.save", label: "Finish & create goal" },
   body: [
     {
+      id: "space",
+      heading: "Small victories. Extraordinary destinations.",
+      variant: "well",
+      fields: [{ demo: "goal.start", kind: "segmented", label: "Start", options: [{ value: "new", label: "New goal" }, { value: "example", label: "Start from an example" }] }],
+    },
+    {
       id: "intent",
-      heading: "What do you want to achieve?",
+      heading: "What would you like to achieve?",
       variant: "section",
       fields: [
         { demo: "goal.intent", kind: "text", placeholder: "e.g. Study 40 hours this week", required: true },
@@ -265,7 +277,7 @@ const GOALS: ReplicaSchema = {
     },
     {
       id: "suggested",
-      heading: "Suggested goal",
+      heading: "Here's how we'll track it",
       variant: "section",
       columns: true,
       fields: [
@@ -275,14 +287,50 @@ const GOALS: ReplicaSchema = {
     },
     { id: "tracking", heading: "Updates automatically", variant: "well", fields: [{ demo: "goal.tracking", kind: "readout", format: "text" }] },
     { id: "reading", heading: "Your current progress", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", format: "text" }] },
+    {
+      id: "focus",
+      heading: "Your focus right now",
+      variant: "well",
+      fields: [
+        { demo: "goal.focus", kind: "readout", label: "In focus", format: "text" },
+        { demo: "goal.progress", kind: "readout", label: "Updates from Daily Journal", format: "percent" },
+      ],
+    },
+    {
+      id: "own",
+      heading: "Update progress",
+      hint: "For a goal you update yourself: a new total, or the plus button to add to it.",
+      variant: "well",
+      fields: [
+        { demo: "goal.own", kind: "stepper", label: "Your new total", unit: "chapters" },
+        { demo: "goal.reached", kind: "readout", label: "Then", format: "text" },
+      ],
+    },
+    {
+      id: "achieve",
+      heading: "Look how far you've come.",
+      variant: "well",
+      fields: [
+        { demo: "goal.complete", kind: "segmented", label: "When it's done", options: [{ value: "done", label: "Mark complete" }] },
+        { demo: "goal.achievements", kind: "chips", label: "Your achievements" },
+      ],
+    },
+    { id: "shared", heading: "From your weekly Roadmap", variant: "well", fields: [{ demo: "goal.shared", kind: "readout", label: "Shared, not copied", format: "text" }] },
   ],
 };
 
 const HABITS: ReplicaSchema = {
-  title: "Build a habit",
+  title: "Habit Studio",
   subtitle: "Say what you'd like to do consistently. DoOrDie checks it for you where it can.",
-  save: { demo: "habit.save", label: "Create habit" },
+  save: { demo: "habit.save", label: "Finish & build habit" },
   body: [
+    {
+      id: "start",
+      heading: "My Habits",
+      hint: "Find your rhythm. Small actions. Repeated with purpose.",
+      variant: "well",
+      fields: [{ demo: "habit.start", kind: "segmented", label: "Begin", options: [{ value: "new", label: "New habit" }] }],
+    },
     {
       id: "intent",
       heading: "What would you like to do consistently?",
@@ -294,10 +342,13 @@ const HABITS: ReplicaSchema = {
       ],
     },
     {
-      id: "habit",
-      heading: "Your habit",
+      id: "yours",
+      heading: "Here's your habit",
       variant: "section",
       fields: [
+        { demo: "habit.what", kind: "readout", label: "Your habit", format: "text" },
+        { demo: "habit.when", kind: "readout", label: "When", format: "text" },
+        { demo: "habit.progress", kind: "readout", label: "Progress", format: "text" },
         { demo: "habit.target", kind: "number", label: "Study at least", unit: "hours" },
         { demo: "habit.schedule", kind: "segmented", label: "How often?", options: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Selected days" }, { value: "weekly", label: "A few days each week" }] },
       ],
@@ -312,32 +363,77 @@ const HABITS: ReplicaSchema = {
       ],
     },
     { id: "preview", heading: "How it would look today", variant: "well", fields: [{ demo: "habit.preview", kind: "readout", format: "text" }] },
-  ],
-};
-
-const ROADMAP: ReplicaSchema = {
-  title: "New weekly plan",
-  subtitle: "Only the period is needed. Everything else can wait.",
-  save: { demo: "roadmap.save", label: "Create plan" },
-  body: [
     {
-      id: "when",
-      heading: "When",
-      variant: "section",
+      id: "today",
+      heading: "Today's Rhythm",
+      variant: "well",
       fields: [
-        { demo: "plan.start", kind: "date", label: "First day of the week" },
-        { demo: "plan.window", kind: "readout", label: "Runs", format: "text" },
+        { demo: "habit.today", kind: "readout", label: "The Rhythm Ring", format: "text" },
+        { demo: "habit.check", kind: "checkbox", label: "Read the newspaper: done today" },
+        { demo: "habit.auto", kind: "readout", label: "Updates from Daily Journal", format: "text" },
       ],
     },
     {
-      id: "the-plan",
-      heading: "The plan",
+      id: "recover",
+      heading: "Your rhythm over time",
+      variant: "well",
+      fields: [
+        { demo: "habit.calendar", kind: "readout", label: "The Rhythm Calendar", format: "text" },
+        { demo: "habit.rest", kind: "readout", label: "Rest days and pauses", format: "text" },
+      ],
+    },
+  ],
+};
+
+/** The Roadmap (Project HORIZON): the next step, the Planning Studio's four steps, Finish, then the plan worked through and reviewed. */
+const ROADMAP: ReplicaSchema = {
+  title: "Roadmap",
+  subtitle: "Every destination begins with a direction. Nothing here is saved.",
+  save: { demo: "roadmap.finish", label: "Finish planning" },
+  body: [
+    {
+      id: "journey",
+      heading: "Your next step",
+      hint: "A new Roadmap starts empty. Nothing is planned for you.",
+      variant: "well",
+      fields: [
+        { demo: "roadmap.journey", kind: "readout", label: "Where you are now", format: "text" },
+        { demo: "roadmap.start", kind: "segmented", label: "Start", options: [{ value: "first", label: "Create my first plan" }, { value: "explore", label: "Explore how it works" }] },
+      ],
+    },
+    {
+      id: "direction",
+      heading: "How far ahead would you like to plan?",
       variant: "section",
       fields: [
-        { demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish Sociology Unit 1" },
-        { demo: "plan.focus", kind: "textarea", label: "Focus", placeholder: "What this week is mainly about" },
-        { demo: "plan.objectives", kind: "chips", label: "Objectives" },
-        { demo: "plan.milestones", kind: "chips", label: "Milestones" },
+        { demo: "plan.level", kind: "segmented", options: [{ value: "week", label: "The next 7 days" }, { value: "month", label: "A month" }, { value: "year", label: "A year" }] },
+        { demo: "plan.window", kind: "readout", label: "Which week?", format: "text" },
+      ],
+    },
+    {
+      id: "intention",
+      heading: "What would you like to achieve?",
+      variant: "section",
+      fields: [{ demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish five chapters of Modern History" }],
+    },
+    {
+      id: "actions",
+      heading: "Make it actionable",
+      hint: "Activity: the work you will actually do.",
+      variant: "section",
+      fields: [
+        { demo: "plan.activities", kind: "chips", label: "Activities" },
+        { demo: "plan.status", kind: "readout", label: "Saving", format: "text" },
+      ],
+    },
+    {
+      id: "work",
+      heading: "My plans",
+      variant: "well",
+      fields: [
+        { demo: "plan.saved", kind: "readout", label: "Find a plan…", format: "text" },
+        { demo: "plan.progress", kind: "readout", label: "Planned work done", format: "percent" },
+        { demo: "plan.review", kind: "segmented", label: "Review this week", options: [{ value: "planned", label: "What you planned" }, { value: "completed", label: "What you completed" }, { value: "finish", label: "Finish review" }] },
       ],
     },
   ],
@@ -532,19 +628,37 @@ const MISTAKES: ReplicaSchema = {
   ],
 };
 
+/** The Personal Diary (Project SOLACE): open it, write, see it save itself, Finish, find it again. */
 const DIARY: ReplicaSchema = {
   title: "Personal Diary",
-  subtitle: "It saves as you type, and nothing here is read by anything else.",
-  save: { demo: "diary.status", label: "Saved" },
+  subtitle: "Open. Write. Finish. Revisit. Only you can read it.",
+  save: { demo: "diary.finish", label: "Finish" },
   body: [
     {
-      id: "entry",
-      heading: "Your entry",
+      id: "open",
+      heading: "A little space for yourself.",
+      hint: "Nothing to set up first: no title, category, tags or prompt is needed.",
+      variant: "well",
+      fields: [{ demo: "diary.start", kind: "segmented", label: "Start", options: [{ value: "new", label: "Write a new entry" }, { value: "prompt", label: "Write with this prompt" }] }],
+    },
+    {
+      id: "write",
+      heading: "Write",
       variant: "bare",
       fields: [
-        { demo: "diary.title", kind: "text", placeholder: "Title (optional)" },
-        { demo: "diary.body", kind: "textarea", placeholder: "Write whatever is on your mind. Only you can read this." },
-        { demo: "diary.tags", kind: "chips", label: "Tags" },
+        { demo: "diary.status", kind: "readout", label: "Saves automatically", format: "text" },
+        { demo: "diary.title", kind: "text", placeholder: "Give this moment a title..." },
+        { demo: "diary.body", kind: "textarea", placeholder: "Whatever is on your mind, this space is yours." },
+        { demo: "diary.optional", kind: "chips", label: "Optional, if you want them" },
+      ],
+    },
+    {
+      id: "entries",
+      heading: "Your entries",
+      variant: "well",
+      fields: [
+        { demo: "diary.entries", kind: "readout", label: "In your diary", format: "text" },
+        { demo: "diary.reopen", kind: "segmented", label: "Open it again", options: [{ value: "read", label: "Read" }, { value: "edit", label: "Edit entry" }] },
       ],
     },
   ],
@@ -638,26 +752,28 @@ const PRODUCT_REVIEW: ReplicaSchema = {
   ],
 };
 
-/** Focus Mode (components/focus): a session set up, timed, paused, minimized, then added to the journal. */
+/** Focus Mode (components/focus), Project FLOW: choose a way to study, focus, then decide about the journal. */
 const FOCUS: ReplicaSchema = {
   title: "Focus Mode",
-  subtitle: "A study session, measured from the clock.",
-  save: { demo: "focus.save", label: "Add 45 min to the journal" },
+  subtitle: "Choose · Focus · Accomplish. Measured from the clock.",
+  save: { demo: "focus.save", label: "Add 45 minutes to Journal" },
   body: [
     {
-      id: "setup",
-      heading: "Set up",
+      id: "choose",
+      heading: "Make this moment count.",
+      hint: "How would you like to study?",
       variant: "section",
       columns: true,
       fields: [
-        { demo: "focus.subject", kind: "select", label: "Subject", options: SUBJECTS, required: true },
+        { demo: "focus.mode", kind: "segmented", label: "How would you like to study?", width: "full", options: [{ value: "pomodoro", label: "Quick focus" }, { value: "deep", label: "Deep concentration" }, { value: "countdown", label: "Set my own time" }, { value: "stopwatch", label: "Study freely" }] },
         { demo: "focus.length", kind: "segmented", label: "Focus for", options: [{ value: "25", label: "25 min" }, { value: "45", label: "45 min" }, { value: "60", label: "60 min" }, { value: "90", label: "90 min" }] },
-        { demo: "focus.mode", kind: "segmented", label: "Session mode", width: "full", options: [{ value: "pomodoro", label: "Pomodoro" }, { value: "deep", label: "Deep Work" }, { value: "countdown", label: "Countdown" }, { value: "stopwatch", label: "Stopwatch" }] },
+        { demo: "focus.subject", kind: "select", label: "What are you studying?", options: SUBJECTS },
       ],
     },
     {
       id: "session",
-      heading: "The session",
+      heading: "Focus",
+      hint: "One clock, the action that matters now, and nothing else competing.",
       variant: "hero",
       fields: [
         { demo: "focus.timer", kind: "readout", label: "Timer", format: "text" },
@@ -667,41 +783,56 @@ const FOCUS: ReplicaSchema = {
     },
     {
       id: "review",
-      heading: "Add it to your Daily Journal",
+      heading: "Add this study time to your Daily Journal?",
       variant: "well",
       fields: [
-        { demo: "focus.measured", kind: "readout", label: "Measured", format: "text" },
+        { demo: "focus.measured", kind: "readout", label: "Another step forward.", format: "text" },
         { demo: "focus.journal", kind: "readout", label: "Polity in today's journal", format: "text" },
       ],
     },
   ],
 };
 
-/** Project Echo (components/echo): a day put in words, read back as changes record by record, and saved with one press. */
+/** Project Echo (components/echo), Project FLOW: tell it, check it, answer it, review it, confirm it. */
 const ECHO: ReplicaSchema = {
   title: "Echo",
-  subtitle: "Say or type what you did. Nothing is saved until you press Save.",
-  save: { demo: "echo.save", label: "Save 2 changes" },
+  subtitle: "Tell · Review · Done. Nothing is saved until you confirm.",
+  save: { demo: "echo.save", label: "Confirm and save 3 changes" },
   body: [
     {
-      id: "entry",
-      heading: "How to tell Echo",
+      id: "tell",
+      heading: "How was your study day?",
+      hint: "Tell Echo what you accomplished. Review the changes before saving them.",
       variant: "section",
       fields: [
-        { demo: "echo.mode", kind: "segmented", label: "How to tell Echo", options: [{ value: "voice", label: "Speak" }, { value: "typed", label: "Type" }] },
-        { demo: "echo.text", kind: "textarea", label: "What you did", placeholder: "Type what you did, as you'd say it" },
-        { demo: "echo.read", kind: "segmented", label: "Then", options: [{ value: "idle", label: "Not read yet" }, { value: "read", label: "Read it" }] },
+        { demo: "echo.mode", kind: "segmented", label: "Speak or type", options: [{ value: "voice", label: "Start speaking" }, { value: "typed", label: "I'd rather type" }] },
+        { demo: "echo.text", kind: "textarea", label: "What did you accomplish?", placeholder: "For example: I studied Polity for two hours and revised Parliament." },
+        { demo: "echo.read", kind: "segmented", label: "Then", options: [{ value: "idle", label: "Not reviewed yet" }, { value: "read", label: "Review changes" }] },
       ],
     },
     {
+      id: "clarify",
+      heading: "Which topic did you mean?",
+      hint: "One question at a time, with the choices your own records offer.",
+      variant: "well",
+      fields: [{ demo: "echo.answer", kind: "segmented", label: "You said “Fedralism”", options: [{ value: "", label: "Not answered" }, { value: "federalism", label: "Federalism" }, { value: "rights", label: "Fundamental Rights" }] }],
+    },
+    {
       id: "review",
-      heading: "What Echo would change",
+      heading: "Here's what I'll update",
       variant: "well",
       fields: [
-        { demo: "echo.study", kind: "readout", label: "Daily Journal · Study time · Polity", format: "text" },
-        { demo: "echo.water", kind: "readout", label: "My Health · Water", format: "text" },
+        { demo: "echo.study", kind: "readout", label: "Study time · Polity · Today", format: "text" },
+        { demo: "echo.revision", kind: "readout", label: "Revision · Federalism · Today", format: "text" },
+        { demo: "echo.water", kind: "readout", label: "My Health · Water · Today", format: "text" },
         { demo: "echo.health", kind: "toggle", label: "Allow health readings" },
       ],
+    },
+    {
+      id: "done",
+      heading: "Done",
+      variant: "plain",
+      fields: [{ demo: "echo.outcome", kind: "readout", label: "What became of it", format: "text" }],
     },
   ],
 };

@@ -1,42 +1,51 @@
 /* ════════════════════════════════════════════════════════════════
    THE DOCK
-   A black capsule with two controls: Home, and "Log today", the button
-   that opens the radial command wheel (radial-action-wheel.tsx; its face
-   is dock-today.tsx). The same deep black in every theme, lifted off the
-   page by a soft shadow; on Dark, where the page is black too, a hairline
-   rim keeps it apart.
+   A black capsule with three controls: Home; the Crown, the button that
+   opens the radial command wheel (radial-action-wheel.tsx; its face is
+   dock-today.tsx), in the middle, so the wheel rises from the dock's
+   centre; and Personal note, the Personal Diary. Home's and Personal
+   note's faces are dock-glyphs.tsx. The same deep black in every theme,
+   lifted off the page by a soft shadow; on Dark, where the page is black
+   too, a hairline rim keeps it apart.
 
-   Sizes: 192 × 50 px on a phone, 216 × 58 from 1024 px (156 × 50 and
-   180 × 58 with the plain Plus, for an account without Daily Capture).
-   The wheel above it is 250 px, then 290 px, and shrinks to fit a short
-   or narrow screen, so it never runs off it.
+   Each control has a slot; the dock is as wide as its slots. With all
+   three: 220 × 50 px on a phone (192 below 360 px wide), 248 × 58 from
+   1024 px. The Crown's orb stands --crown-rise above the capsule (27 px,
+   then 30 px; globals.css has its parts), and the wheel opens a gap above
+   the orb. With the plain Plus (an account without Daily Capture) each
+   slot is 78 px, then 90 px, as before. The dock publishes the width it
+   has (`--quick-actions-w`, bottom-nav.tsx), and Focus's minimized capsule
+   sits beside it (focus.module.css). The wheel is 250 px, then 290 px,
+   and shrinks to fit a short or narrow screen, so it never runs off it.
    ════════════════════════════════════════════════════════════════ */
 
 .wrap {
-  --dock-w: 9.75rem;
   --dock-ink: #050505;
   --wheel-gap: 0.875rem;
   --wheel-d: min(
     15.625rem,
     calc(100vw - 2rem),
-    calc(100dvh - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--wheel-gap) - max(1rem, env(safe-area-inset-top)))
+    calc(100dvh - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--dock-rise, 0px) - var(--wheel-gap) - max(1rem, env(safe-area-inset-top)))
   );
   z-index: 30;
   bottom: var(--quick-actions-bottom);
   height: var(--quick-actions-height);
 }
 
+/* With the Crown, the orb stands above the capsule: the wheel opens above the orb. */
+.wrap[data-crown] { --dock-rise: var(--crown-rise); }
+
 /* While the wheel is out, the dock and the wheel stand over the page's
    floating cards (the demo guide), and still under every dialog. */
 .wrap[data-wheel] { z-index: 45; }
 
 .dock {
+  /* Each control's slot, beside the plain Plus. */
+  --slot: 4.875rem;
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(var(--dock-slots, 2), minmax(0, 1fr));
+  display: flex;
   align-items: center;
-  width: var(--dock-w);
   height: 100%;
   border-radius: 999px;
   background: var(--dock-ink);
@@ -48,45 +57,34 @@
   pointer-events: auto;
 }
 
-/* One control (no actions for the wheel, or no Home): a round button. */
-.single {
-  --dock-w: var(--quick-actions-height);
-  --dock-slots: 1;
+.dock > .action {
+  flex: none;
+  width: var(--slot);
 }
 
-/* With "Log today" (dock-today.tsx): Home in its own slot, then the
-   button, wide enough for its words. 192 × 50 px on a phone, 216 × 58
-   from 1024 px. */
-.withToday {
-  --home-slot: 3.375rem;
-  --today-dock-w: 12rem;
-  --dock-w: var(--today-dock-w);
-  grid-template-columns: var(--home-slot) minmax(0, 1fr);
+/* One control: a round button. */
+.dock.single { --slot: var(--quick-actions-height); }
+
+/* With the Crown (dock-today.tsx): Home and Personal note in slots of their
+   own either side of it, and the Crown's slot between them, as wide as its
+   nameplate and a margin. Its orb is narrower than the slot, so it never
+   reaches over a neighbour's ground. */
+.withCrown {
+  --slot: 3.375rem;
+  --crown-w: 7rem;
 }
 
-.withToday.single {
-  --dock-w: calc(var(--today-dock-w) - var(--home-slot) + 0.375rem);
-  grid-template-columns: minmax(0, 1fr);
+.withCrown > .action.crown { width: var(--crown-w); }
+
+/* The Crown draws its own surfaces and focus ring (dock-today.module.css):
+   no disc behind it. Pressed, it gives about the middle of the orb and the
+   nameplate together, as one object. Two classes, so these win over the
+   plain .action rules further down. */
+.action.crown {
+  transform-origin: 50% 20%;
 }
 
-/* Two classes, so they win over the plain .action rules further down. */
-.action.today {
-  justify-items: start;
-  min-width: 0;
-  padding: 0 1.125rem 0 0.3125rem;
-}
-
-/* Its lit surface is a pill round the ring and the words, not a disc. */
-.action.today::before {
-  top: 0.25rem;
-  right: 0.25rem;
-  bottom: 0.25rem;
-  left: 0.1875rem;
-  width: auto;
-  height: auto;
-  border-radius: 999px;
-  transform: none;
-}
+.action.crown::before { content: none; }
 
 :global(html[data-surface="black"]) .dock {
   box-shadow:
@@ -128,8 +126,10 @@
 
 .action:active::before { background: rgb(255 255 255 / 0.13); }
 
-/* Home's disc gives under the finger; the Plus presses in as a whole (bottom-nav.tsx). */
-.home:active::before { transform: translate(-50%, -50%) scale(0.9); }
+/* Home's and Personal note's discs give under the finger, and their faces with them
+   (dock-glyphs.module.css); the Plus presses in as a whole (bottom-nav.tsx). */
+.home:active::before,
+.note:active::before { transform: translate(-50%, -50%) scale(0.9); }
 
 .action:focus-visible::before { box-shadow: 0 0 0 2px #fff; }
 
@@ -157,8 +157,9 @@
   height: 100%;
 }
 
-/* Home's page is showing: a dot under it, as an OS dock marks what's open. */
-.home[aria-current="page"]::after {
+/* Its page is showing (Home's, or the diary's): a dot under it, as an OS dock marks
+   what's open. It pops in as the page opens. */
+.action[aria-current="page"]::after {
   position: absolute;
   bottom: 0.4rem;
   left: 50%;
@@ -167,7 +168,13 @@
   border-radius: 50%;
   background: rgb(255 255 255 / 0.85);
   transform: translateX(-50%);
+  animation: dock-dot-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
   content: "";
+}
+
+@keyframes dock-dot-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
 /* What the wheel's actions have waiting, on the Plus while the wheel is closed. */
@@ -190,32 +197,41 @@
   pointer-events: none;
 }
 
+/* The narrowest phones: slimmer slots, so the dock and Focus's capsule beside it both fit. */
+@media (max-width: 359px) {
+  .withCrown {
+    --slot: 2.75rem;
+    --crown-w: 6.5rem;
+  }
+
+  .action::before {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
 @media (min-width: 1024px) {
+  .dock { --slot: 5.625rem; }
+
+  .dock.single { --slot: var(--quick-actions-height); }
+
+  .withCrown {
+    --slot: 3.875rem;
+    --crown-w: 7.75rem;
+  }
+
   .wrap {
-    --dock-w: 11.25rem;
     --wheel-gap: 1.125rem;
     --wheel-d: min(
       18.125rem,
       calc(100vw - 2rem),
-      calc(100dvh - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--wheel-gap) - max(1rem, env(safe-area-inset-top)))
+      calc(100dvh - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--dock-rise, 0px) - var(--wheel-gap) - max(1rem, env(safe-area-inset-top)))
     );
   }
-
-  .withToday {
-    --home-slot: 3.875rem;
-    --today-dock-w: 13.5rem;
-  }
-
-  .action.today { padding: 0 1.25rem 0 0.375rem; }
 
   .action::before {
     width: 2.875rem;
     height: 2.875rem;
-  }
-
-  .action.today::before {
-    width: auto;
-    height: auto;
   }
 
   .icon {
@@ -223,11 +239,12 @@
     height: 1.5rem;
   }
 
-  .home[aria-current="page"]::after { bottom: 0.45rem; }
+  .action[aria-current="page"]::after { bottom: 0.45rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .action::before { transition: none; }
+  .action[aria-current="page"]::after { animation: none; }
 }
 
 /* Forced colours drop shadows, and with them the drawn focus ring: use an outline. */

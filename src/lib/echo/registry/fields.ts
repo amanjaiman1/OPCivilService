@@ -155,7 +155,7 @@ function moduleFields(module: ModuleId, collection: SnapshotKey, defaults: Parti
         interpretation: supported,
         adapter: supported ? (actions[0] ?? null) : null,
         actions: supported ? actions : [],
-        production: false,
+        production: supported,
         operations: echo?.operations ?? [],
         status,
         ...(echo?.partial ? { partial: echo.partial } : {}),

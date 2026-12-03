@@ -103,6 +103,9 @@ export function IntentInput({
   onAnswer,
   helper,
   autoFocus,
+  heading,
+  labelClassName,
+  inputClassName,
 }: {
   id: string;
   label: string;
@@ -113,6 +116,12 @@ export function IntentInput({
   onAnswer: (clarifyId: string, answer: IntentAnswer, label: string) => void;
   helper?: string;
   autoFocus?: boolean;
+  /** The question is the page's heading (the Goal Studio): the label sits inside an <h1>. */
+  heading?: boolean;
+  /** In place of the label's own type, for a page that sets it larger. */
+  labelClassName?: string;
+  /** Added to the input's classes. */
+  inputClassName?: string;
 }) {
   const reduce = useReducedMotion();
   const understood = result?.understood ?? [];
@@ -120,11 +129,14 @@ export function IntentInput({
     result?.clarify ? result.clarify.question : understood.length ? `Understood: ${understood.map((u) => u.label).join(", ")}` : "",
   );
   const describedBy = `${id}-understood`;
+  const labelEl = (
+    <label htmlFor={id} className={labelClassName ?? "mb-2 block text-[0.95rem] font-semibold tracking-snugg text-paper"}>
+      {label}
+    </label>
+  );
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-[0.95rem] font-semibold tracking-snugg text-paper">
-        {label}
-      </label>
+      {heading ? <h1 className="m-0">{labelEl}</h1> : labelEl}
       <div className="relative">
         {/* Above the field: some themes paint fields solid. */}
         <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-accent" aria-hidden />
@@ -138,7 +150,10 @@ export function IntentInput({
           autoFocus={autoFocus}
           enterKeyHint="done"
           aria-describedby={describedBy}
-          className="field min-h-12 w-full rounded-2xl border border-line bg-paper/[0.03] py-3 pl-10 pr-4 text-[0.95rem] text-paper placeholder:text-paper/40 transition-all focus:border-accent/60 focus:bg-card focus:outline-none focus:ring-4 focus:ring-accent/10"
+          className={cn(
+            "field min-h-12 w-full rounded-2xl border border-line bg-paper/[0.03] py-3 pl-10 pr-4 text-[0.95rem] text-paper placeholder:text-paper/40 transition-all focus:border-accent/60 focus:bg-card focus:outline-none focus:ring-4 focus:ring-accent/10",
+            inputClassName,
+          )}
         />
       </div>
       <div id={describedBy} className="min-h-[1.75rem] pt-2">

@@ -65,7 +65,9 @@ begin
     end if;
     if exists (select 1 from jsonb_array_elements_text(m.payload -> 'areas') a
                 where a not in ('announcements', 'notice', 'reviews', 'feedback', 'changelog', 'users',
-                                'settings', 'access', 'audit', 'chronicle', 'role', 'session', 'activity')) then
+                                'settings', 'access', 'audit', 'chronicle', 'role', 'session', 'activity',
+                                -- Echo & Focus release: a settings change asks open apps to re-read their controls.
+                                'features')) then
       raise exception 'FAIL: a message names an unknown area: %', m.payload;
     end if;
     out := out || m.topic || ': ' || (select string_agg(a, ',' order by a) from jsonb_array_elements_text(m.payload -> 'areas') a)
@@ -265,7 +267,8 @@ insert into public.platform_settings (key, value) values ('review_min_days', '7'
 on conflict (key) do update set value = excluded.value;
 select public.test_live_expect('two settings saved together', array[
   'platform-admin-updates: access,settings',
-  'platform-updates: notice,reviews']);
+  -- features: open apps re-read Echo's and Focus's controls (20261227120000_echo_focus_release.sql).
+  'platform-updates: features,notice,reviews']);
 
 -- Roles: Admin access, Users and the audit log, and the account itself.
 insert into public.platform_admin_memberships (user_id, role) values ('1e000000-0000-4000-8000-000000000005', 'moderator');

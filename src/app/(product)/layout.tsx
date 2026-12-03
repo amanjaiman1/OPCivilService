@@ -6,6 +6,7 @@ import { PwaLayer } from "@/components/pwa/pwa-layer";
 import { CrashReporter } from "@/components/feedback/crash-reporter";
 import { PresenceReporter } from "@/components/platform/presence";
 import { OpticsFilter } from "@/components/layout/optics";
+import { PrivateDocument } from "@/components/analytics/private-document";
 
 /**
  * The private side: the app (`(app)`) and its sign-in screens (`(auth)`).
@@ -27,6 +28,8 @@ export const metadata: Metadata = {
 
 export default function ProductLayout({ children }: { children: React.ReactNode }) {
   return (
+    // Never in a page that has the public site's Tag Manager in it (lib/analytics-isolation.ts).
+    <PrivateDocument>
     <AuthProvider>
       <ConfirmProvider>
         <ToastProvider>
@@ -39,5 +42,6 @@ export default function ProductLayout({ children }: { children: React.ReactNode 
         </ToastProvider>
       </ConfirmProvider>
     </AuthProvider>
+    </PrivateDocument>
   );
 }

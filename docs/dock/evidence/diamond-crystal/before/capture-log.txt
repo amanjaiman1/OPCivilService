@@ -1,0 +1,34 @@
+before — 2026-12-03T10:54:17Z (two runs: close-ups, then the rest)
+logged 320×640: {"viewport":[320,640],"capsule":{"x":50,"y":582,"w":220,"h":50},"home":{"x":50,"y":582,"w":44,"h":50},"note":{"x":226,"y":582,"w":44,"h":50},"button":{"x":94,"y":582,"w":132,"h":50},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 360×780: {"viewport":[360,780],"capsule":{"x":57,"y":722,"w":246,"h":50},"home":{"x":57,"y":722,"w":54,"h":50},"note":{"x":249,"y":722,"w":54,"h":50},"button":{"x":111,"y":722,"w":138,"h":50},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 390×844: {"viewport":[390,844],"capsule":{"x":72,"y":786,"w":246,"h":50},"home":{"x":72,"y":786,"w":54,"h":50},"note":{"x":264,"y":786,"w":54,"h":50},"button":{"x":126,"y":786,"w":138,"h":50},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 430×932: {"viewport":[430,932],"capsule":{"x":92,"y":874,"w":246,"h":50},"home":{"x":92,"y":874,"w":54,"h":50},"note":{"x":284,"y":874,"w":54,"h":50},"button":{"x":146,"y":874,"w":138,"h":50},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 768×1024: {"viewport":[768,1024],"capsule":{"x":261,"y":966,"w":246,"h":50},"home":{"x":261,"y":966,"w":54,"h":50},"note":{"x":453,"y":966,"w":54,"h":50},"button":{"x":315,"y":966,"w":138,"h":50},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 1024×768: {"viewport":[1024,768],"capsule":{"x":373,"y":694,"w":278,"h":58},"home":{"x":373,"y":694,"w":62,"h":58},"note":{"x":589,"y":694,"w":62,"h":58},"button":{"x":435,"y":694,"w":154,"h":58},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 1440×900: {"viewport":[1440,900],"capsule":{"x":581,"y":826,"w":278,"h":58},"home":{"x":581,"y":826,"w":62,"h":58},"note":{"x":797,"y":826,"w":62,"h":58},"button":{"x":643,"y":826,"w":154,"h":58},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+logged 1920×1080: {"viewport":[1920,1080],"capsule":{"x":821,"y":1006,"w":278,"h":58},"home":{"x":821,"y":1006,"w":62,"h":58},"note":{"x":1037,"y":1006,"w":62,"h":58},"button":{"x":883,"y":1006,"w":154,"h":58},"orb":null,"plate":null,"label":"Log today, already logged","overflow":0}
+- waiting for getByRole('button', { name: 'Appearance' }).first()
+  at pickTheme (/projects/sandbox/OPCivilService/scripts/flow/lib.mjs:128:66)
+  at themes (/projects/sandbox/OPCivilService/scripts/dock/diamond-crystal-evidence.mjs:174:13)
+  at async main (/projects/sandbox/OPCivilService/scripts/dock/diamond-crystal-evidence.mjs:371:7) {
+log: [
+  "  - waiting for getByRole('button', { name: 'Appearance' }).first()"
+],
+name: 'TimeoutError'
+wheel open 390: wheel {"x":70,"y":522,"width":250,"height":250} capsule {"x":72,"y":786,"width":246,"height":50} {"viewport":[390,844],"capsule":{"x":72,"y":786,"w":246,"h":50},"home":{"x":72,"y":786,"w":54,"h":50},"note":{"x":264,"y":786,"w":54,"h":50},"button":{"x":126,"y":786,"w":138,"h":50},"orb":null,"plate":null,"label":"Close quick actions","overflow":0}
+wheel open 1440: wheel {"x":575,"y":518,"width":290,"height":290} capsule {"x":581,"y":826,"width":278,"height":58} {"viewport":[1440,900],"capsule":{"x":581,"y":826,"w":278,"h":58},"home":{"x":581,"y":826,"w":62,"h":58},"note":{"x":797,"y":826,"w":62,"h":58},"button":{"x":643,"y":826,"w":154,"h":58},"orb":null,"plate":null,"label":"Close quick actions","overflow":0}
+wheel open 320: wheel {"x":35,"y":318,"width":250,"height":250} capsule {"x":50,"y":582,"width":220,"height":50} {"viewport":[320,640],"capsule":{"x":50,"y":582,"w":220,"h":50},"home":{"x":50,"y":582,"w":44,"h":50},"note":{"x":226,"y":582,"w":44,"h":50},"button":{"x":94,"y":582,"w":132,"h":50},"orb":null,"plate":null,"label":"Close quick actions","overflow":0}
+waiting 1440: {"viewport":[1440,900],"capsule":{"x":581,"y":826,"w":278,"h":58},"home":{"x":581,"y":826,"w":62,"h":58},"note":{"x":797,"y":826,"w":62,"h":58},"button":{"x":643,"y":826,"w":154,"h":58},"orb":null,"plate":null,"label":"Log today, nothing logged yet","overflow":0}
+waiting 390: {"viewport":[390,844],"capsule":{"x":72,"y":786,"w":246,"h":50},"home":{"x":72,"y":786,"w":54,"h":50},"note":{"x":264,"y":786,"w":54,"h":50},"button":{"x":126,"y":786,"w":138,"h":50},"orb":null,"plate":null,"label":"Log today, nothing logged yet","overflow":0}
+unread 390: {"viewport":[390,844],"capsule":{"x":72,"y":786,"w":246,"h":50},"home":{"x":72,"y":786,"w":54,"h":50},"note":{"x":264,"y":786,"w":54,"h":50},"button":{"x":126,"y":786,"w":138,"h":50},"orb":null,"plate":null,"label":"Log today, nothing logged yet. Help & feedback: the team answered a message","overflow":0}
+unread 1440: {"viewport":[1440,900],"capsule":{"x":581,"y":826,"w":278,"h":58},"home":{"x":581,"y":826,"w":62,"h":58},"note":{"x":797,"y":826,"w":62,"h":58},"button":{"x":643,"y":826,"w":154,"h":58},"orb":null,"plate":null,"label":"Log today, nothing logged yet. Help & feedback: the team answered a message","overflow":0}
+focus pill 320: dock 50–270, pill 276–316 of 320
+focus pill 360: dock 57–303, pill 311–355 of 360
+focus pill 390: dock 72–318, pill 326–370 of 390
+focus pill 430: dock 92–338, pill 346–390 of 430
+focus pill 768: dock 261–507, pill 515–637 of 768
+focus pill 1440: dock 581–859, pill 871–993 of 1440
+reduced motion 390: 0 animations running in the button
+reduced motion 1440: 0 animations running in the button
+
+themes redone 2026-12-03T12:15:47Z on the Settings page, where the demo keeps the chosen theme (the first capture reloaded the page and lost it)

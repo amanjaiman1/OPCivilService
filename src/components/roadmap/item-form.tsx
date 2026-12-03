@@ -30,7 +30,7 @@ import { cn, formatHours, toISODate } from "@/lib/utils";
 import { formatClock, timeFormatOf } from "@/lib/sleep";
 import { GoalPicker } from "./goal-picker";
 import { relatedGoalFor } from "@/lib/intent/related";
-import { useRoadmapNav } from "./shared";
+import { useHorizon } from "./horizon-bits";
 
 export interface ItemFormRequest {
   planId: string;
@@ -62,7 +62,8 @@ export function ItemForm({ request, onClose }: { request: ItemFormRequest | null
   const deletePlanItem = useChronicle((s) => s.deletePlanItem);
   const undoCarryForward = useChronicle((s) => s.undoCarryForward);
   const confirm = useConfirm();
-  const nav = useRoadmapNav();
+  const horizon = useHorizon();
+  const nav = (loc: { plan: string; item?: string }) => horizon.go({ kind: "plan", planId: loc.plan, ...(loc.item ? { item: loc.item } : {}) });
   const plan = request ? plans.find((p) => p.id === request.planId) : undefined;
   const isNew = !request?.item;
   // An archived plan is kept as history: its items open to be read, not changed.

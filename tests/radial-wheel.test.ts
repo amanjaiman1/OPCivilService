@@ -24,6 +24,7 @@ import {
   settleTime,
   wheelBadges,
   wheelFocusTarget,
+  wheelOrigin,
   type OuterPosition,
   type SectorLayout,
   type WheelPosition,
@@ -319,4 +320,20 @@ test("closing lands in the Plus without bouncing, quicker than it opened; reduce
   assert.ok(settleTime(CLOSE.fall) < OPEN.phone.total);
   assert.ok(CLOSE.content.duration < CLOSE.fade.delay + CLOSE.fade.duration, "icons and labels go before the wheel does");
   assert.ok(REDUCED_FADE > 0 && REDUCED_FADE <= 0.2);
+});
+
+test("the wheel rises from the centre of what was pressed, the Crown's orb, not the centre of the whole button", () => {
+  // As at 390 × 844: the wheel's place is 250 px square above the dock; the
+  // orb (56 px) stands 27 px above the capsule; the button's box, which also
+  // holds the nameplate, is the capsule's height.
+  const slot = { left: 70, top: 495, width: 250, height: 250 };
+  const orb = { left: 167, top: 759, width: 56, height: 56 };
+  const button = { left: 139, top: 786, width: 112, height: 50 };
+  assert.deepEqual(wheelOrigin(orb, slot), { x: 0, y: 167 });
+  // The button's own centre is 24 px lower: the wheel would come out of the nameplate.
+  assert.deepEqual(wheelOrigin(button, slot), { x: 0, y: 191 });
+  // Off the middle (a dock with Home but no Personal note), and in whole pixels.
+  assert.deepEqual(wheelOrigin({ left: 194.4, top: 759.2, width: 56, height: 56 }, slot), { x: 27, y: 167 });
+  // A wheel shrunk to fit a short screen still measures from its own centre.
+  assert.deepEqual(wheelOrigin(orb, { left: 92.5, top: 600, width: 205, height: 205 }), { x: 0, y: 85 });
 });

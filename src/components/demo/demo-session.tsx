@@ -44,6 +44,9 @@ export function DemoSession({ exitTo, children }: { exitTo: string; children: Re
       syncNow: () => undefined,
       act: () => undefined,
       flush: async () => true,
+      syncAndWait: async () => true,
+      // The demo has no cloud: nothing is ever saved outside this tab.
+      exclusive: async () => ({ ok: false as const, reason: "local" as const }),
       signOut: async () => exitDemo(exitTo),
       endAfterDeletion: async () => exitDemo(exitTo),
       dismissConflicts: () => undefined,

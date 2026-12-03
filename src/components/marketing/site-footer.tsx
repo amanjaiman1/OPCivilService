@@ -3,6 +3,7 @@ import { Logo } from "@/components/layout/logo";
 import { FEATURE_PAGES, PAGES, RESOURCE_PAGES } from "@/lib/seo/pages";
 import { SITE } from "@/lib/seo/config";
 import { POSTS, postPath } from "@/content/blog";
+import { CookieSettingsLink } from "./cookie-consent";
 import { Container } from "./ui";
 
 interface FooterLink {
@@ -79,6 +80,8 @@ export function SiteFooter() {
             © {year} {SITE.name}. An independent preparation tool, not affiliated with or endorsed by UPSC or the
             Government of India.
           </p>
+          {/* Change or withdraw the cookie choice from any page, as easily as it was given. */}
+          <CookieSettingsLink className="self-start whitespace-nowrap font-semibold text-paper/60 underline-offset-4 transition-colors hover:text-paper hover:underline sm:self-auto" />
         </Container>
       </div>
     </footer>

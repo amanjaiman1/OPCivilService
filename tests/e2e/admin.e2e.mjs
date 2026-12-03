@@ -1254,11 +1254,21 @@ async function helpScenarios(browser, people) {
     await visitor.waitForURL(`${APP}/dashboard`);
     await visitor.getByRole("button", { name: "Account: Meera. Demo." }).waitFor();
     await visitor.waitForTimeout(1_500);
-    // The demo's command wheel has Daily Capture at its centre, and no Help & feedback.
+    // The demo's command wheel has Daily Capture at its centre and, at the bottom, the demo's own help:
+    // how it works, the walkthroughs and an invitation, with no feedback form, no messages and no request.
+    const sentFromDemo = [];
+    visitor.on("request", (r) => {
+      if (/\/api\/feedback|\/rest\/v1\//.test(r.url())) sentFromDemo.push(r.url());
+    });
     await visitor.getByTestId("quick-actions-plus").click();
     await visitor.getByRole("menuitem", { name: "Log entry", exact: true }).waitFor();
-    check(!(await visitor.getByTestId("help-feedback-button").count()), "the demo has the button");
+    check((await visitor.getByTestId("help-feedback-button").getAttribute("aria-label")) === "Help & feedback", "the demo's help counts something");
+    await visitor.getByTestId("help-feedback-button").click();
+    await visitor.getByTestId("demo-help").waitFor();
+    check(!(await visitor.getByTestId("demo-help").getByRole("textbox").count()), "the demo's help has a message box");
+    check(!(await visitor.getByText("Your messages").count()), "the demo's help shows messages");
     await visitor.keyboard.press("Escape");
+    check(sentFromDemo.length === 0, `the demo's help sent: ${sentFromDemo.join(", ")}`);
     await visitor.close();
 
     // A signed-in student reaches Home from the mobile dock, and Daily Capture
@@ -1277,10 +1287,12 @@ async function helpScenarios(browser, people) {
       await button.click();
     };
     await plus.waitFor();
-    const [left, right, capsule] = await Promise.all([home.boundingBox(), plus.boundingBox(), dock.locator("> div").last().boundingBox()]);
-    check(left && right && capsule && left.x >= 0 && right.x + right.width <= 390 && left.x + left.width <= right.x + 1 &&
-      Math.abs(capsule.x + capsule.width / 2 - 195) <= 1 && (await dock.locator("a, button").count()) === 2,
-      `dock layout: ${JSON.stringify({ left, right, capsule })}`);
+    // Home, the Crown and Personal note (since the dock gained Personal note: three controls, not two).
+    const note = dock.getByRole("link", { name: "Personal note", exact: true });
+    const [left, right, capsule, third] = await Promise.all([home.boundingBox(), plus.boundingBox(), dock.locator("> div").last().boundingBox(), note.boundingBox()]);
+    check(left && right && capsule && third && left.x >= 0 && third.x + third.width <= 390 && left.x + left.width <= right.x + 1 && right.x + right.width <= third.x + 1 &&
+      Math.abs(capsule.x + capsule.width / 2 - 195) <= 1 && (await dock.locator("a, button").count()) === 3,
+      `dock layout: ${JSON.stringify({ left, right, third, capsule })}`);
     await plus.click();
     // Measured once it has risen into place.
     await page.locator('[role="menu"][data-rest="open"]').waitFor();
@@ -1328,8 +1340,8 @@ async function helpScenarios(browser, people) {
     // Plus while the wheel is closed, then on Help once it's open, and the
     // panel opens on the answer.
     check((await api(owner.token, "PUT", `/api/admin/feedback/${mine.id}/response`, { response: HELP_REPLY })).status === 200, "answering");
-    // The button is "Log today"; what's waiting comes after how today stands.
-    const waiting = page.getByRole("button", { name: /^Log today[^.]*\. Help & feedback: the team answered/ });
+    // The button is the Crown ("Log today", or "Logged"); what's waiting comes after how today stands.
+    const waiting = page.getByRole("button", { name: /^(Log today[^.]*|Logged, today's entry is saved\. Open quick actions)\. Help & feedback: the team answered/ });
     await waiting.waitFor({ timeout: 15_000 });
     const count = async () => (await plus.innerText()).match(/\d+/)?.[0] ?? "";
     check((await count()) === "1", `the Plus shows "${await plus.innerText()}"`);
@@ -1342,7 +1354,7 @@ async function helpScenarios(browser, people) {
     await waitFor("the answer marked as read", async () => (await rpcAs(s4.token, "platform_my_announcements")).body.unseenResponses === 0);
     await page.keyboard.press("Escape");
     await help.waitFor({ state: "detached" });
-    await waitFor("the count gone from the Plus", async () => /^Log today(, (nothing logged yet|already logged))?$/.test(await plus.getAttribute("aria-label")) && !(await count()));
+    await waitFor("the count gone from the Plus", async () => /^(Log today(, nothing logged yet)?|Logged, today's entry is saved\. Open quick actions)$/.test(await plus.getAttribute("aria-label")) && !(await count()));
     await ctx.close();
 
     // A laptop: the wider dock sits at the bottom centre, and its wheel opens the same feedback panel.

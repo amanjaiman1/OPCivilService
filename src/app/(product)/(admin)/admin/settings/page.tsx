@@ -23,6 +23,11 @@ const GROUPS: { title: string; description: string; keys: SettingKey[] }[] = [
   { title: "Contact", description: "How the public site tells people to reach the team.", keys: ["support_email"] },
   { title: "Announcements", description: "What a new announcement starts with.", keys: ["announcement_default_days", "announcement_default_category"] },
   { title: "Notice in the app", description: "A single line at the top of every page of the app, for everyone, while it's on.", keys: ["app_notice"] },
+  {
+    title: "Echo and Focus",
+    description: "Switches for the two study tools, changed here without a deployment. Open apps hear of a change at once. Saving with Echo is checked by the server on every save; the rest decide what the app offers.",
+    keys: ["echo_audience", "echo_typed", "echo_voice", "echo_execution", "focus_enabled"],
+  },
 ];
 
 type Notice = { enabled: boolean; message: string; tone: "info" | "warning" };

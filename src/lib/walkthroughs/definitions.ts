@@ -4,11 +4,13 @@ import type { DemoWorld } from "./fixtures";
 import {
   GOAL_INTENT,
   HABIT_INTENT,
+  ascendExample,
   goalReading,
   goalsOutcomes,
   habitReading,
   intentGoal,
   habitsOutcomes,
+  rhythmExample,
   hoursGoalShift,
   lifeOutcomes,
   mockScoreExample,
@@ -24,6 +26,7 @@ import { addDays } from "../roadmap";
 import { formatClock } from "../sleep";
 import { formatDate } from "../utils";
 import { goalCapability, habitCapability, habitCompletesText } from "../intent/capabilities";
+import { goalWindow } from "../goals";
 import { recognizeIntent } from "../intent/recognize";
 import { goalTemplates } from "../intent/templates";
 import { habitTemplates } from "../intent/habit-adapter";
@@ -340,13 +343,23 @@ function journal(w: DemoWorld): Definition {
 
 /* ── Goals ────────────────────────────────────────────────────── */
 
+/**
+ * Short Term Goals, as Project ASCEND shapes it: Decide (one sentence, and
+ * how it will be tracked), Begin (Finish, and the goal in focus), Progress
+ * (by itself from records, or two presses for a goal you update), Achieve
+ * (Mark complete, and the achievements), and the targets shared with the
+ * weekly Roadmap. Every figure is the Goals Engine's on the example world.
+ */
 function goals(w: DemoWorld): Definition {
-  const { result } = intentGoal(w);
+  const { result, goal } = intentGoal(w);
   const understood = result.understood.map((u) => `${u.label} ✓`);
   const templates = goalTemplates().slice(0, 6).map((t) => t.label);
   const tracking = goalCapability("studyHours").updates;
+  const ex = ascendExample(w);
+  const end = formatDate(goalWindowEnd(goal, w.today));
   return {
     initial: {
+      "goal.start": "",
       "goal.intent": "",
       "goal.understood": [],
       "goal.templates": templates,
@@ -354,19 +367,27 @@ function goals(w: DemoWorld): Definition {
       "goal.period": "thisWeek",
       "goal.tracking": "Choose what you want to achieve, and this says how it's tracked.",
       "goal.preview": "",
+      "goal.focus": "Nothing in focus yet",
+      "goal.progress": 0,
+      "goal.own": ex.own.start,
+      "goal.reached": `${ex.own.start} of ${ex.own.target} ${ex.own.unit}`,
+      "goal.complete": "",
+      "goal.achievements": [],
+      "goal.shared": "",
     },
     chapters: [
       {
-        id: "create",
-        label: "Create",
+        id: "decide",
+        label: "Decide",
         scenes: [
           {
             kind: "form",
-            title: "Say what you want to achieve",
-            text: "Type it the way you'd say it. DoOrDie works out what to count, how much and for how long. No metrics to choose.",
+            title: "One sentence is enough",
+            text: "On Short Term Goals, New goal opens the Goal Studio with one question. Type it the way you'd say it; DoOrDie works out what to count, how much and for how long.",
             tags: ["Required", "Automatic"],
             camera: "focus",
             actions: [
+              { do: "pick", at: "goal.start", value: "new", say: "New goal." },
               { do: "point", at: "goal.templates", say: "Start from a suggestion…" },
               { do: "type", at: "goal.intent", text: GOAL_INTENT, say: "…or type it in your own words." },
               { do: "set", patch: { "goal.understood": understood, "goal.target": "40", "goal.period": "thisWeek" } },
@@ -377,42 +398,113 @@ function goals(w: DemoWorld): Definition {
           },
           {
             kind: "form",
-            title: "It updates automatically",
-            text: "Record study hours in Daily Journal and the goal moves on its own. Everything stays editable.",
+            title: "Here's how we'll track it",
+            text: "One card says what it counts, how much, over what time, and how progress moves. Each part can be changed right there; the rest waits under More options.",
             tags: ["Automatic", "Your choice"],
             actions: [
               { do: "set", patch: { "goal.tracking": tracking } },
-              { do: "point", at: "goal.tracking", say: "One sentence says how progress moves." },
+              { do: "point", at: "goal.tracking", say: "It reads the hours you already record." },
               { do: "set", patch: { "goal.preview": goalReading(w) } },
               { do: "point", at: "goal.preview", say: "Already counting this week's hours." },
               { do: "wait", ms: 500 },
             ],
             hold: 2,
           },
-          { kind: "form", title: "Create the goal", text: "Nothing is saved in this example.", tags: ["Simulated"], actions: [{ do: "save", at: "goals.save", say: "Create goal." }, { do: "wait", ms: 600 }], hold: 1.5 },
         ],
       },
       {
-        id: "connected",
-        label: "Connected",
+        id: "begin",
+        label: "Begin",
         scenes: [
+          {
+            kind: "form",
+            title: "Finish, and there it is",
+            text: "Finish & create goal checks the goal, saves it once and takes you back to your goals with it marked. Nothing is saved in this example.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "goals.save", result: { "goal.focus": ex.focus, "goal.progress": ex.autoPct }, say: "Finish & create goal." },
+              { do: "point", at: "goal.focus", say: "Your focus right now." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.6,
+          },
+        ],
+      },
+      {
+        id: "progress",
+        label: "Progress",
+        scenes: [
+          {
+            kind: "form",
+            title: "It moves by itself, or in two presses",
+            text: `Record study hours in Daily Journal and this goal moves on its own, until ${end}. A goal you track yourself takes a new total: Update progress, then Save progress.`,
+            tags: ["Automatic", "Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "goal.progress", say: "Hours you record move it." },
+              { do: "tap", at: "goal.own", patch: { "goal.own": String(Number(ex.own.start) + 1) }, say: "Plus adds to your total…" },
+              { do: "tap", at: "goal.own", patch: { "goal.own": String(ex.own.target), "goal.reached": ex.own.reached }, say: "…and the target is reached." },
+              { do: "point", at: "goal.reached", say: "Reached, but still yours to close." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.8,
+          },
+        ],
+      },
+      {
+        id: "achieve",
+        label: "Achieve",
+        scenes: [
+          {
+            kind: "form",
+            title: "Mark it complete when it's done",
+            text: "Reaching a target never closes a goal for you. Mark complete, and it joins your achievements, with everything that went into it.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "goal.complete", value: "done", say: "Mark complete." },
+              { do: "set", patch: { "goal.achievements": [`${ex.own.title} ✓`] } },
+              { do: "point", at: "goal.achievements", say: "You did it." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
+          {
+            kind: "form",
+            title: "Shared with your weekly Roadmap",
+            text: "Objectives and milestones from your weekly plans appear here too, read from the Roadmap and ticked off there, so each is counted once.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "set", patch: { "goal.shared": ex.shared } },
+              { do: "point", at: "goal.shared", say: "One record, in two places." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
           {
             kind: "ecosystem",
             title: "One record, every goal it serves",
             text: "Hours you record once in Daily Journal move this goal and any study habit. Nothing is copied, and creating a goal never creates a habit.",
-            source: { title: GOAL_INTENT, icon: "Target", lines: ["Updates from Daily Journal", "40 hours by Sunday"] },
+            source: { title: GOAL_INTENT, icon: "Target", lines: ["Updates from Daily Journal", `40 hours by ${end}`] },
             links: goalsOutcomes(w),
           },
           {
             kind: "finale",
-            title: "That's goals",
-            text: "Say what you want to achieve; DoOrDie handles the tracking.",
-            recap: ["Type your goal or tap a suggestion.", "Recorded hours move it on their own.", "Change anything under More options."],
+            title: "That's Short Term Goals",
+            text: "Decide. Begin. Progress. Achieve.",
+            recap: ["Say it in one sentence, then Finish.", "Records move it, or you update it in two presses.", "Mark it complete: it joins your achievements."],
           },
         ],
       },
     ],
   };
+}
+
+/** The last day the example goal counts, as the Goals Engine works it out. */
+function goalWindowEnd(goal: Parameters<typeof goalWindow>[0], today: string): string {
+  return goalWindow(goal, today).end;
 }
 
 /* ── Habits ───────────────────────────────────────────────────── */
@@ -421,58 +513,142 @@ function habits(w: DemoWorld): Definition {
   const r = recognizeIntent(HABIT_INTENT, { entity: "habit", today: w.today, subjects: w.subjects.map((s) => ({ id: s.id, name: s.name })), dailyHourTarget: 6 });
   const understood = r.understood.map((u) => `${u.label} ✓`);
   const templates = habitTemplates({ dailyHourTarget: 6 }).slice(0, 6).map((t) => t.label);
+  const ex = rhythmExample(w);
   return {
     initial: {
+      "habit.start": "",
       "habit.intent": "",
       "habit.understood": [],
       "habit.templates": templates,
+      "habit.what": "",
+      "habit.when": "",
+      "habit.progress": "",
       "habit.target": "",
       "habit.schedule": "daily",
-      "habit.tracking": "Choose what you'd like to do, and this says how it's checked.",
+      "habit.tracking": "Say what you'd like to do, and this says how it's checked.",
       "habit.manual": false,
       "habit.preview": "",
+      "habit.today": "Nothing built yet",
+      "habit.check": false,
+      "habit.auto": "",
+      "habit.calendar": "",
+      "habit.rest": "",
     },
     chapters: [
       {
-        id: "create",
-        label: "Create",
+        id: "begin",
+        label: "Begin",
         scenes: [
           {
             kind: "form",
-            title: "Say what you'd like to do",
-            text: "Type it the way you'd say it, or tap a suggestion. The target and how often are filled in for you, ready to change.",
+            title: "Say it in a simple sentence",
+            text: "On My Habits, New habit opens the Habit Studio with one question. Type it the way you'd say it, or tap a suggestion; DoOrDie works out what it is, when it's due and where its progress comes from.",
             tags: ["Required", "Automatic"],
             camera: "focus",
             actions: [
+              { do: "pick", at: "habit.start", value: "new", say: "New habit." },
               { do: "point", at: "habit.templates", say: "Start from a suggestion…" },
               { do: "type", at: "habit.intent", text: HABIT_INTENT, say: "…or say it in your own words." },
-              { do: "set", patch: { "habit.understood": understood, "habit.target": "6", "habit.schedule": "daily" } },
-              { do: "point", at: "habit.understood", say: "Study, 6 hours, every day." },
+              { do: "set", patch: { "habit.understood": understood, "habit.what": "Study at least 6 hours.", "habit.when": "Every day.", "habit.progress": "Updates from Daily Journal.", "habit.target": "6", "habit.schedule": "daily" } },
+              { do: "point", at: "habit.what", say: "Your habit, in plain words." },
               { do: "wait", ms: 400 },
             ],
             hold: 1.5,
           },
           {
             kind: "form",
-            title: "Checked automatically",
-            text: "The hours you record in Daily Journal complete it. If you study without recording it, you can choose to mark it done yourself.",
+            title: "Here's how it's tracked",
+            text: "The hours you record in Daily Journal complete it, so there's nothing to tick. If you study without recording it, you can choose to mark it done yourself; a check-off never adds hours.",
             tags: ["Automatic", "Optional"],
             actions: [
               { do: "set", patch: { "habit.tracking": habitCompletesText(habitCapability("studyHours"), "6 hours") } },
-              { do: "point", at: "habit.tracking", say: "One sentence says how it completes." },
+              { do: "point", at: "habit.tracking", say: "One sentence says how a day completes." },
               { do: "tap", at: "habit.manual", patch: { "habit.manual": true }, say: "Optional: mark it done yourself." },
               { do: "set", patch: { "habit.preview": habitReading(w) } },
-              { do: "point", at: "habit.preview" },
+              { do: "point", at: "habit.preview", say: "Run on your real records, before anything is saved." },
               { do: "wait", ms: 500 },
             ],
             hold: 2,
           },
-          { kind: "form", title: "Create the habit", text: "This example saves nothing.", tags: ["Simulated"], actions: [{ do: "save", at: "habit.save", say: "Create habit." }, { do: "wait", ms: 600 }], hold: 1.5 },
+          {
+            kind: "form",
+            title: "Finish & build habit",
+            text: "Finish checks the habit, saves it once and takes you back to Today's Rhythm with it marked. Building a habit never checks it off for today. Nothing is saved in this example.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [{ do: "save", at: "habit.save", result: { "habit.today": ex.before, "habit.auto": ex.built }, say: "Finish & build habit." }, { do: "point", at: "habit.today", say: "There it is, in Today's Rhythm." }, { do: "wait", ms: 500 }],
+            hold: 1.6,
+          },
         ],
       },
       {
-        id: "connected",
-        label: "Connected",
+        id: "repeat",
+        label: "Repeat",
+        scenes: [
+          {
+            kind: "form",
+            title: "Check off a habit you keep yourself",
+            text: `${ex.news} has no record to read, so it has a check. Press it once it's done: a check draws itself, and the habit joins Done today, where you can untick it.`,
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "habit.check", patch: { "habit.check": true, "habit.today": ex.after }, say: `${ex.news}: done.` },
+              { do: "point", at: "habit.today", say: "The Rhythm Ring counts it." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
+          {
+            kind: "form",
+            title: "An automatic habit fills itself in",
+            text: "There's no check for a habit that reads your records: it points to where they're kept instead. Record the hours in Daily Journal once, and the habit updates by itself. Nothing is entered twice.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "habit.auto", say: "From Daily Journal." },
+              { do: "set", patch: { "habit.auto": ex.builtDone } },
+              { do: "point", at: "habit.auto", say: "Recorded once, counted here." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.8,
+          },
+        ],
+      },
+      {
+        id: "recover",
+        label: "Recover",
+        scenes: [
+          {
+            kind: "form",
+            title: "Your consistency, as it really was",
+            text: "Each habit's Rhythm Calendar marks every day the Habit Engine's way: kept, partly, not kept, a rest day or a pause, each with its own mark as well as its colour. Open a habit for its month, its streaks and the records behind any day.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "set", patch: { "habit.calendar": `${ex.calendar} ${ex.streak}.` } },
+              { do: "point", at: "habit.calendar", say: "The last five weeks." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.8,
+          },
+          {
+            kind: "form",
+            title: "Rest days and pauses never count against you",
+            text: "A day a habit isn't due is a rest day, and a pause (for an illness or a mock week) holds it: neither keeps nor breaks a streak. A missed day is said plainly, and the next day is another chance.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "set", patch: { "habit.rest": "Rest day ( – ) and Paused ( ‖ ): neither kept nor missed. A new day is another opportunity." } },
+              { do: "point", at: "habit.rest", say: "Continue at your own pace." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.8,
+          },
+        ],
+      },
+      {
+        id: "continue",
+        label: "Continue",
         scenes: [
           {
             kind: "ecosystem",
@@ -483,9 +659,9 @@ function habits(w: DemoWorld): Definition {
           },
           {
             kind: "finale",
-            title: "That's habits",
-            text: "Say what you'd like to do; DoOrDie checks it off where it can.",
-            recap: ["Type it or tap a suggestion.", "Recorded activity checks it off.", "Mark it done yourself only if you choose to."],
+            title: "That's My Habits",
+            text: "Begin. Repeat. Recover. Continue.",
+            recap: ["Say it in a sentence, then Finish.", "Check off what you keep yourself; the rest fills in.", "Rest days and pauses never break a streak."],
           },
         ],
       },
@@ -496,16 +672,22 @@ function habits(w: DemoWorld): Definition {
 /* ── Roadmap ──────────────────────────────────────────────────── */
 
 function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
+  // A made-up week, in the walkthrough's own sandbox: nothing here reaches the real Roadmap.
   const start = weekStartOf(w.today, prefs.weekStart);
   const span = formatSpan(start, addDays(start, 6));
+  const name = "Finish five chapters of Modern History";
   return {
     initial: {
-      "plan.start": start,
-      "plan.window": `Runs ${span}`,
+      "roadmap.journey": "Nothing planned yet: this week, this month and this year are open.",
+      "roadmap.start": "",
+      "plan.level": "",
+      "plan.window": "",
       "plan.title": "",
-      "plan.focus": "",
-      "plan.objectives": [],
-      "plan.milestones": [],
+      "plan.activities": [],
+      "plan.status": "Not saved yet",
+      "plan.saved": "No plans yet",
+      "plan.progress": 0,
+      "plan.review": "",
     },
     chapters: [
       {
@@ -514,20 +696,104 @@ function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
         scenes: [
           {
             kind: "form",
-            title: "Plan a week",
-            text: "Only the week is needed. Add a focus, the objectives for the week, and a milestone with a date.",
-            tags: ["Required", "Optional"],
+            title: "Start with one small plan",
+            text: "The Roadmap opens on your journey: this week, this month, this year. With nothing planned yet, it offers one thing to do.",
+            tags: ["Your choice"],
             camera: "focus",
             actions: [
-              { do: "point", at: "plan.start", say: "Choose the week." },
-              { do: "type", at: "plan.title", text: "Finish Ancient History Unit 2" },
-              { do: "tap", at: "plan.objectives", patch: { "plan.objectives": ["Complete the Mauryan Empire"] }, say: "An objective." },
-              { do: "tap", at: "plan.milestones", patch: { "plan.milestones": ["Unit 2 test"] }, say: "A milestone." },
+              { do: "point", at: "roadmap.journey", say: "Where you are now." },
+              { do: "pick", at: "roadmap.start", value: "first", say: "Create my first plan." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Choose how far ahead",
+            text: "The next 7 days, a month or a year. A week is a good place to start; the exact dates are always shown.",
+            tags: ["Required"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "plan.level", value: "week", say: "The next 7 days." },
+              { do: "set", patch: { "plan.window": `This week · ${span}` } },
+              { do: "point", at: "plan.window", say: "Exactly which week." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Say what you'd like to achieve",
+            text: "In your own words. A name is optional: without one the plan is called by its dates.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "type", at: "plan.title", text: name },
+              { do: "wait", ms: 300 },
+            ],
+            hold: 1.2,
+          },
+          {
+            kind: "form",
+            title: "Add the work",
+            text: "An activity is the work you'll actually do. Type one and press Enter for the next. Dates and priorities can wait.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "plan.activities", patch: { "plan.activities": ["Read chapter 1"] }, say: "Read chapter 1." },
+              { do: "tap", at: "plan.activities", patch: { "plan.activities": ["Read chapter 1", "Make revision notes"] }, say: "Make revision notes." },
+              { do: "point", at: "plan.status", say: "Nothing is saved yet." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Finish planning",
+            text: "Finish saves the plan, checks it was kept, and takes you back with it marked. You'll see whether it's on this device or synced.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "roadmap.finish", result: { "plan.status": "Saved on this device, then Synced", "plan.saved": `This week · ${name}` }, say: "Finish planning." },
+              { do: "point", at: "plan.saved", say: "There it is, in My plans." },
               { do: "wait", ms: 500 },
             ],
-            hold: 2,
+            hold: 1.8,
           },
-          { kind: "form", title: "Create the plan", text: "Add activities once it exists. Nothing is saved here.", tags: ["Simulated"], actions: [{ do: "save", at: "roadmap.save", say: "Create plan." }, { do: "wait", ms: 600 }], hold: 1.5 },
+        ],
+      },
+      {
+        id: "work",
+        label: "Work and review",
+        scenes: [
+          {
+            kind: "form",
+            title: "Tick it off as you go",
+            text: "Open the plan and mark an activity complete. Progress counts only what you've ticked off: planned work done, never a guess.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "plan.activities", patch: { "plan.activities": ["Read chapter 1 ✓", "Make revision notes"] }, say: "Mark complete." },
+              { do: "set", patch: { "plan.progress": 50 } },
+              { do: "point", at: "plan.progress", say: "1 of 2 done." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
+          {
+            kind: "form",
+            title: "Review the week",
+            text: "At the end, see what you planned, what you completed and what your journal recorded, kept apart. Three short questions, all optional, then Finish review.",
+            tags: ["Optional"],
+            camera: "focus",
+            actions: [
+              { do: "pick", at: "plan.review", value: "planned", say: "What you planned." },
+              { do: "pick", at: "plan.review", value: "completed", say: "What you completed." },
+              { do: "pick", at: "plan.review", value: "finish", say: "Finish review." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.6,
+          },
         ],
       },
       {
@@ -537,11 +803,11 @@ function roadmap(w: DemoWorld, prefs: DemoPrefs): Definition {
           {
             kind: "ecosystem",
             title: "From plan to daily targets",
-            text: "This week's open items appear in Daily Capture as targets; ticking one completes it here. A separate goal isn't required.",
-            source: { title: "This week's plan", icon: "Route", lines: ["Objective: the Mauryan Empire", "Milestone: Unit 2 test"] },
+            text: "This week's open items appear in Daily Capture as targets; ticking one completes it here. A week's objectives and milestones are shared with Short Term Goals, as one record.",
+            source: { title: "This week's plan", icon: "Route", lines: [name, "Read chapter 1 · Make revision notes"] },
             links: weeklyTargetOutcomes(w),
           },
-          { kind: "finale", title: "That's the Roadmap", text: "Plan your week, then tick the work off as you do it.", recap: ["A week holds activities and milestones.", "Targets appear in Daily Capture.", "Reviews gather what you finished."] },
+          { kind: "finale", title: "That's the Roadmap", text: "Choose how far ahead, add the work, Finish. Then tick it off and look back.", recap: ["Only the period is needed.", "Finish planning saves it, and says where.", "Progress counts only what you tick off.", "Plans can change as you do."] },
         ],
       },
     ],
@@ -924,7 +1190,16 @@ function mistakes(): Definition {
 
 function diary(): Definition {
   return {
-    initial: { "diary.title": "", "diary.body": "", "diary.tags": [], "diary.status": "Starts saving once you write" },
+    // A made-up entry, in the walkthrough's own sandbox: nothing here reaches the real diary.
+    initial: {
+      "diary.start": "",
+      "diary.title": "",
+      "diary.body": "",
+      "diary.status": "Saves automatically",
+      "diary.optional": ["Attach a file", "Add tags", "Need inspiration?", "Entry details"],
+      "diary.entries": "No entries yet",
+      "diary.reopen": "",
+    },
     chapters: [
       {
         id: "write",
@@ -932,18 +1207,46 @@ function diary(): Definition {
         scenes: [
           {
             kind: "form",
-            title: "Write privately",
-            text: "A title if you like, then whatever is on your mind. It saves as you type.",
-            tags: ["Optional", "Automatic"],
+            title: "Open it and start writing",
+            text: "Write a new entry opens a page dated today. Start typing straight away: a title, tags, a prompt and files are all optional.",
+            tags: ["Optional"],
             camera: "focus",
             actions: [
-              { do: "type", at: "diary.title", text: "Second thoughts about the optional" },
-              { do: "type", at: "diary.body", text: "Whatever you want to remember, in your own words." },
-              { do: "set", patch: { "diary.status": "Saved 9:14 AM" } },
+              { do: "pick", at: "diary.start", value: "new", say: "Write a new entry." },
+              { do: "type", at: "diary.body", text: "Mock went better than I feared. Writing it down helps." },
+              { do: "point", at: "diary.optional", say: "All optional." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "It saves by itself",
+            text: "A moment after you pause, it's saved: on this device first, then to your account. The bar says which.",
+            tags: ["Automatic"],
+            camera: "focus",
+            actions: [
+              { do: "set", patch: { "diary.status": "Saving…" } },
+              { do: "wait", ms: 500 },
+              { do: "set", patch: { "diary.status": "Synced" } },
               { do: "point", at: "diary.status", say: "Saved as you go." },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Finish, and find it again",
+            text: "Finish saves anything left and takes you back to your entries, with this one marked. Open it to read; Edit entry to carry on.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "save", at: "diary.finish", result: { "diary.entries": "Today · Mock went better than I feared." }, say: "Finish." },
+              { do: "point", at: "diary.entries", say: "There it is." },
+              { do: "pick", at: "diary.reopen", value: "edit", say: "Edit entry, any time." },
               { do: "wait", ms: 500 },
             ],
-            hold: 2.5,
+            hold: 2,
           },
           {
             kind: "ecosystem",
@@ -955,7 +1258,7 @@ function diary(): Definition {
               { module: "Short Term Goals", icon: "Target", kind: "conditional", condition: "only if you set a goal to count entries", after: "Just the count, never the words", detail: "A diary-entries goal counts the number of entries, as a number." },
             ]),
           },
-          { kind: "finale", title: "That's the diary", text: "Start writing — it's private and saves itself.", recap: ["Write freely, with tags.", "It saves as you type.", "Nothing else can read it."] },
+          { kind: "finale", title: "That's the diary", text: "Open a page and write. It saves itself, and Finish takes you back to your entries.", recap: ["Nothing to set up before writing.", "It saves as you write.", "Finish, then open it again any time.", "Nothing else can read it."] },
         ],
       },
     ],
@@ -1157,10 +1460,11 @@ function productReview(): Definition {
 /* ── Focus Mode ───────────────────────────────────────────────── */
 
 /**
- * A simulated session: nothing here starts a real timer, writes a record or
- * touches the journal. The figures are the example's own (Polity at 3 h,
- * then a 45-minute session), and the connections are what crediting really
- * does: the journal changes, and everything else reads it.
+ * A simulated session (Project FLOW: Choose → Focus → Accomplish): nothing
+ * here starts a real timer, writes a record or touches the journal. The
+ * figures are the example's own (Polity at 3 h, then a 45-minute session),
+ * and the connections are what crediting really does: the journal changes,
+ * and everything else reads it.
  */
 function focus(): Definition {
   return {
@@ -1176,19 +1480,19 @@ function focus(): Definition {
     },
     chapters: [
       {
-        id: "setup",
-        label: "Set up",
+        id: "choose",
+        label: "Choose",
         scenes: [
           {
             kind: "form",
-            title: "Choose what you're studying",
-            text: "Your own subjects, a mode and a length. The time goes to your journal only when you confirm it at the end.",
-            tags: ["Required", "Your choice"],
+            title: "Choose how you'd like to study",
+            text: "Four ways, named for what they're for: quick intervals with breaks, one long block, your own length, or simply counting up. A subject is optional now; the journal needs one at the end.",
+            tags: ["Your choice"],
             camera: "focus",
             actions: [
-              { do: "pick", at: "focus.subject", value: "demo-polity", say: "The subject you'll study." },
-              { do: "pick", at: "focus.mode", value: "deep", say: "Deep Work: one long block." },
+              { do: "pick", at: "focus.mode", value: "deep", say: "Deep concentration: one long block." },
               { do: "pick", at: "focus.length", value: "45", say: "45 minutes." },
+              { do: "pick", at: "focus.subject", value: "demo-polity", say: "What you're studying." },
               { do: "wait", ms: 400 },
             ],
             hold: 1.5,
@@ -1196,30 +1500,30 @@ function focus(): Definition {
         ],
       },
       {
-        id: "session",
-        label: "Session",
+        id: "focus",
+        label: "Focus",
         scenes: [
           {
             kind: "form",
             title: "Start, pause, resume",
-            text: "The timer counts from the clock, so a sleeping screen or another page can't change it. Paused time never counts.",
+            text: "The timer counts from the clock, so a sleeping screen or another page can't change it. Paused time never counts, and the one action that matters is always the big one.",
             tags: ["Simulated"],
             camera: "focus",
             actions: [
-              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "45:00 · Focus" }, say: "Start focusing." },
-              { do: "set", patch: { "focus.timer": "31:12 · Focus" } },
+              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "45:00 · Focusing" }, say: "Start focusing." },
+              { do: "set", patch: { "focus.timer": "31:12 · Focusing" } },
               { do: "wait", ms: 500 },
               { do: "tap", at: "focus.control", patch: { "focus.control": "resume", "focus.timer": "31:12 · Paused" }, say: "Pause: the clock stops counting focus." },
               { do: "wait", ms: 500 },
-              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "31:10 · Focus" }, say: "Resume where you left off." },
+              { do: "tap", at: "focus.control", patch: { "focus.control": "pause", "focus.timer": "31:10 · Focusing" }, say: "Resume where you left off." },
               { do: "wait", ms: 400 },
             ],
             hold: 1.5,
           },
           {
             kind: "form",
-            title: "Minimize it, open it again",
-            text: "Close the workspace and the session keeps running in a small pill beside the dock. Focus on the dock's wheel opens the same session.",
+            title: "Minimize it, finish it",
+            text: "Close the workspace and the session keeps running in a capsule beside the dock; it opens as the same session. When the time is up, finish it.",
             tags: ["Simulated"],
             camera: "focus",
             actions: [
@@ -1227,7 +1531,7 @@ function focus(): Definition {
               { do: "wait", ms: 600 },
               { do: "tap", at: "focus.minimized", patch: { "focus.minimized": false }, say: "Back to the same session." },
               { do: "set", patch: { "focus.timer": "0:00 · Time's up", "focus.control": "finish" } },
-              { do: "tap", at: "focus.control", patch: { "focus.measured": "45 min focused · 0 min paused" }, say: "Finish." },
+              { do: "tap", at: "focus.control", patch: { "focus.measured": "45 minutes focused · 0 min paused" }, say: "Finish." },
               { do: "wait", ms: 400 },
             ],
             hold: 1.5,
@@ -1235,20 +1539,20 @@ function focus(): Definition {
         ],
       },
       {
-        id: "journal",
-        label: "Journal",
+        id: "accomplish",
+        label: "Accomplish",
         scenes: [
           {
             kind: "form",
-            title: "Review, then add it to the journal",
-            text: "You see the subject's time before and after. Only what the timer measured is added, and only once.",
+            title: "Decide about the journal",
+            text: "You see the subject's time before and after. Only what the timer measured is added, only when you confirm, and only once. Or keep it in Focus history only.",
             tags: ["Simulated"],
             camera: "focus",
             actions: [
               { do: "point", at: "focus.measured", say: "What the timer measured." },
               { do: "set", patch: { "focus.journal": "3 h 0 min → 3 h 45 min" } },
               { do: "point", at: "focus.journal", say: "Your journal, before and after." },
-              { do: "save", at: "focus.save", say: "Add 45 min to the journal." },
+              { do: "save", at: "focus.save", say: "Add 45 minutes to Journal." },
               { do: "wait", ms: 500 },
             ],
             hold: 1.5,
@@ -1257,15 +1561,15 @@ function focus(): Definition {
             kind: "ecosystem",
             title: "One record, read everywhere",
             text: "The journal keeps the minutes; the rest of DoOrDie reads the journal, so nothing is counted twice.",
-            source: { title: "Polity · 45 min", icon: "NotebookPen", lines: ["Deep Work session", "Added to today's journal"] },
+            source: { title: "Polity · 45 min", icon: "NotebookPen", lines: ["Deep concentration session", "Added to today's journal"] },
             links: [
               { module: "Daily Journal", icon: "NotebookPen", kind: "automatic", before: "Polity 3 h 0 min", after: "Polity 3 h 45 min", detail: "The session's minutes are added to the subject's study for the day, with a marker so it's never added twice." },
               { module: "Short Term Goals", icon: "Target", kind: "derived", after: "Study goals count the new minutes", detail: "Goals measured from the journal recalculate from it." },
               { module: "My Habits", icon: "ListChecks", kind: "derived", after: "A study habit reads the day's total", detail: "Connected habits check the journal; nothing is ticked twice." },
-              { module: "Roadmap", icon: "Route", kind: "explicit", after: "Linked only if you tick it", detail: "A chosen activity is linked or marked done only when you say so." },
+              { module: "Roadmap", icon: "Route", kind: "explicit", after: "Linked only if you tick it", detail: "A chosen activity is linked or marked complete only when you say so." },
             ],
           },
-          { kind: "finale", title: "That's Focus Mode", text: "Study with a timer you can trust, and keep the journal right.", recap: ["Choose a subject, a mode and a length.", "Pause, minimize, come back: it keeps measuring.", "Confirm, and the journal gets the minutes once."] },
+          { kind: "finale", title: "That's Focus Mode", text: "Choose. Focus. Accomplish.", recap: ["Choose how to study; a subject can wait.", "Pause, minimize, come back: it keeps measuring.", "Confirm, and the journal gets the minutes once."] },
         ],
       },
     ],
@@ -1275,10 +1579,11 @@ function focus(): Definition {
 /* ── Project Echo ─────────────────────────────────────────────── */
 
 /**
- * A simulated entry: nothing here listens, transcribes, reads the account's
- * records or writes one. The figures are the example's own (Polity at
- * 1 h 30 min today, 2.0 L of water), and the outcome is the demo's honest
- * one: recorded in the demo, never "synced" or "verified in your account".
+ * A simulated entry (Project FLOW: Tell → Review → Done): nothing here
+ * listens, transcribes, reads the account's records or writes one. The
+ * figures are the example's own (Polity at 1 h 30 min today, 2.0 L of
+ * water), and the outcome is the demo's honest one: recorded in the demo,
+ * never "synced" or "verified in your account".
  */
 function echo(): Definition {
   return {
@@ -1286,54 +1591,71 @@ function echo(): Definition {
       "echo.mode": "voice",
       "echo.text": "",
       "echo.read": "idle",
+      "echo.answer": "",
       "echo.study": "—",
+      "echo.revision": "—",
       "echo.water": "—",
       "echo.health": false,
+      "echo.outcome": "Nothing saved yet",
     },
     chapters: [
       {
-        id: "say",
-        label: "Say it",
+        id: "tell",
+        label: "Tell",
         scenes: [
           {
             kind: "form",
-            title: "Speak, or type",
-            text: "Speech is recognised on this device, in English, after a one-time download you agree to first. Typing works straight away, in English, Hindi or Hinglish.",
+            title: "How was your study day?",
+            text: "Speak or type. Voice is recognised on this device, in English, after a one-time download you agree to first. Typing works straight away, in English, Hindi or Hinglish.",
             tags: ["Your choice"],
             camera: "focus",
             actions: [
-              { do: "pick", at: "echo.mode", value: "typed", say: "Type: nothing to install." },
-              { do: "type", at: "echo.text", text: "Studied two more hours of Polity and drank a litre of water", say: "What you did, in your own words." },
+              { do: "pick", at: "echo.mode", value: "typed", say: "I'd rather type: nothing to install." },
+              { do: "type", at: "echo.text", text: "Studied two more hours of Polity, revised Fedralism and drank a litre of water", say: "What you accomplished, in your own words." },
               { do: "wait", ms: 400 },
             ],
             hold: 1.5,
           },
           {
             kind: "form",
-            title: "Read it",
-            text: "Echo reads the words against your records. They stay yours: change one and Echo reads it again, and nothing prepared from the old words can be saved.",
+            title: "Check the words, then review",
+            text: "The words stay yours: change one and anything prepared from the old words is set aside. Review changes reads them against your records; nothing is saved yet.",
             tags: ["Simulated"],
             camera: "focus",
             actions: [
-              { do: "tap", at: "echo.read", patch: { "echo.read": "read", "echo.study": "1 h 30 min → 3 h 30 min · Add 2 h", "echo.water": "Needs your permission" }, say: "Read it." },
-              { do: "wait", ms: 500 },
+              { do: "point", at: "echo.text", say: "Check the words." },
+              { do: "tap", at: "echo.read", patch: { "echo.read": "read", "echo.study": "1 h 30 min → 3 h 30 min · Adding 2 h", "echo.water": "Needs your permission" }, say: "Review changes." },
+              { do: "wait", ms: 400 },
             ],
             hold: 1.5,
           },
         ],
       },
       {
-        id: "check",
-        label: "Check it",
+        id: "review",
+        label: "Review",
         scenes: [
           {
             kind: "form",
-            title: "Private readings need your yes",
-            text: "Health readings and the diary are private. Echo reads and writes them only when you allow it, and the permission ends when Echo closes.",
+            title: "One question at a time",
+            text: "When a name could be more than one of your records, Echo asks, offering only what your records hold. It never guesses a record for you, and you can leave a change out.",
             tags: ["Your choice"],
             camera: "focus",
             actions: [
-              { do: "tap", at: "echo.health", patch: { "echo.health": true, "echo.water": "2.0 L → 3.0 L · Add 1 L" }, say: "Allow health readings." },
+              { do: "pick", at: "echo.answer", value: "federalism", say: "Federalism, the topic you meant." },
+              { do: "set", patch: { "echo.revision": "Adding: Federalism" } },
+              { do: "wait", ms: 400 },
+            ],
+            hold: 1.5,
+          },
+          {
+            kind: "form",
+            title: "Private readings, asked when needed",
+            text: "Health readings and the diary are private. Echo asks only when a change needs them, says why and for how long, and the permission ends when Echo closes.",
+            tags: ["Your choice"],
+            camera: "focus",
+            actions: [
+              { do: "tap", at: "echo.health", patch: { "echo.health": true, "echo.water": "2.0 L → 3.0 L · Adding 1 L" }, say: "Allow health readings." },
               { do: "point", at: "echo.study", say: "What's there now, and what it would be." },
               { do: "wait", ms: 400 },
             ],
@@ -1341,12 +1663,12 @@ function echo(): Definition {
           },
           {
             kind: "form",
-            title: "One press saves it",
-            text: "Every change starts ticked; untick anything that's wrong. Nothing is saved until you press Save, and nothing you say can press it.",
+            title: "Confirm once",
+            text: "Every change starts selected; untick anything that's wrong. Nothing is saved until you press Confirm, and nothing you say can press it.",
             tags: ["Simulated"],
             camera: "focus",
             actions: [
-              { do: "save", at: "echo.save", result: { "echo.study": "Recorded in demo", "echo.water": "Recorded in demo" }, say: "Save 2 changes." },
+              { do: "save", at: "echo.save", result: { "echo.study": "Recorded in demo", "echo.revision": "Recorded in demo", "echo.water": "Recorded in demo", "echo.outcome": "Your progress is recorded. 3 changes recorded in the demo." }, say: "Confirm and save 3 changes." },
               { do: "wait", ms: 500 },
             ],
             hold: 1.5,
@@ -1354,14 +1676,26 @@ function echo(): Definition {
         ],
       },
       {
-        id: "after",
-        label: "After",
+        id: "done",
+        label: "Done",
         scenes: [
+          {
+            kind: "form",
+            title: "Understand the outcome",
+            text: "Echo says exactly how far each change went: recorded in the demo here; on a real account, saved on this device, synced, or verified. A partial save lists what's left, and nothing applies twice.",
+            tags: ["Simulated"],
+            camera: "focus",
+            actions: [
+              { do: "point", at: "echo.outcome", say: "Recorded in the demo, and only the sample records." },
+              { do: "wait", ms: 500 },
+            ],
+            hold: 1.5,
+          },
           {
             kind: "ecosystem",
             title: "Each change lands where it belongs",
             text: "Echo writes through the same rules as the pages themselves, so whatever reads those records follows.",
-            source: { title: "Two changes", icon: "Sparkles", lines: ["Polity: 2 h more today", "Water: 1 L more today"] },
+            source: { title: "Three changes", icon: "Sparkles", lines: ["Polity: 2 h more today", "Federalism revised", "Water: 1 L more today"] },
             links: [
               { module: "Daily Journal", icon: "NotebookPen", kind: "automatic", before: "Polity 1 h 30 min", after: "Polity 3 h 30 min", detail: "The study time goes to today's journal, as the journal form would save it." },
               { module: "My Health", icon: "HeartPulse", kind: "automatic", before: "Water 2.0 L", after: "Water 3.0 L", detail: "Today's reading changes, because you allowed health readings." },
@@ -1369,7 +1703,7 @@ function echo(): Definition {
               { module: "My Habits", icon: "ListChecks", kind: "derived", after: "Connected habits read the day", detail: "A habit that fills in from the journal or My Health reads the new figures by itself." },
             ],
           },
-          { kind: "finale", title: "That's Echo", text: "Say what you did, check it, save it once.", recap: ["Speak on this device, or type.", "Check every change before it happens.", "One Save, and only what you ticked."] },
+          { kind: "finale", title: "That's Echo", text: "Tell. Review. Done.", recap: ["Speak on this device, or type.", "Answer what it asks, and check every change.", "One Confirm, and only what you selected."] },
         ],
       },
     ],

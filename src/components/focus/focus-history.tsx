@@ -1,18 +1,31 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { Reveal, Stage, StageHeading } from "@/components/flow/stage";
 import { Select } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/misc";
 import { filterHistory, type HistoryFilter } from "@/lib/focus/analytics";
-import { readFocusData } from "@/lib/focus/records";
+import { readFocusData, recordDay } from "@/lib/focus/records";
 import type { FocusMode, FocusRecord } from "@/lib/focus/types";
+import { FOCUS_MODES } from "@/lib/focus/types";
 import { useToday } from "@/lib/hooks";
 import { useChronicle } from "@/lib/store";
-import { cn, formatDate } from "@/lib/utils";
-import { MODE_META } from "./focus-session";
+import { cn } from "@/lib/utils";
+import { MODE_ICON } from "./focus-meta";
+import { useFocusInternals } from "./focus-runtime";
 import { msText, timeOfDay } from "./focus-time";
+import { dayHeading, historyStatus, MODE_CARDS } from "./presentation";
 import styles from "./focus.module.css";
+
+/* ════════════════════════════════════════════════════════════════
+   PROJECT FLOW — Focus history, by day
+   Every finished session, newest first, grouped under its day with
+   that day's focused total: subject, minutes, time, mode and where
+   its minutes stand in the journal. The filters are the analytics'
+   own (filterHistory). Deleting happens in a session's details, with
+   a confirmation that says the journal keeps any minutes it added.
+   ════════════════════════════════════════════════════════════════ */
 
 const PERIODS: { label: string; value: HistoryFilter["period"] }[] = [
   { label: "Today", value: "today" },
@@ -31,91 +44,110 @@ const STATUS: { label: string; value: HistoryFilter["status"] }[] = [
   { label: "Discarded", value: "cancelled" },
 ];
 
-function chip(r: FocusRecord): { text: string; tone: string } {
-  if (r.outcome === "cancelled") return { text: "Discarded", tone: "text-paper/55" };
-  switch (r.credit.status) {
-    case "verified":
-      return { text: "In journal · confirmed", tone: "text-success" };
-    case "synced":
-    case "applied":
-      return { text: "In journal", tone: "text-paper/80" };
-    case "conflicted":
-      return { text: "Needs a look", tone: "text-warning" };
-    case "kept":
-      return { text: "Kept out", tone: "text-paper/55" };
-    default:
-      return { text: r.focusMs >= 60_000 ? "Not in journal" : "Under a minute", tone: "text-accent" };
-  }
-}
-
 export function FocusHistory({ onOpen }: { onOpen: (id: string) => void }) {
+  const { mode } = useFocusInternals();
   const focusData = useChronicle((s) => s.profile.focus);
   const subjects = useChronicle((s) => s.subjects);
   const timeFormat = useChronicle((s) => s.profile.timeFormat) ?? "24h";
   const today = useToday();
   const records = useMemo(() => readFocusData(focusData).sessions, [focusData]);
   const [filter, setFilter] = useState<HistoryFilter>({ period: "week", subjectId: "all", mode: "all", status: "all" });
+  const [filters, setFilters] = useState(false);
   const shown = useMemo(() => filterHistory(records, filter, today), [records, filter, today]);
   const names = new Map(subjects.map((s) => [s.id, s.name]));
+  const days = useMemo(() => {
+    const by = new Map<string, FocusRecord[]>();
+    for (const r of shown) {
+      const d = recordDay(r);
+      by.set(d, [...(by.get(d) ?? []), r]);
+    }
+    return [...by.entries()].map(([date, list]) => ({ date, list, focusMs: list.filter((r) => r.outcome === "completed").reduce((a, r) => a + r.focusMs, 0) }));
+  }, [shown]);
+  const narrowed = filter.subjectId !== "all" || filter.mode !== "all" || filter.status !== "all";
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-3 pb-2" data-testid="focus-history">
-      <div className="flex flex-wrap items-center gap-2">
+    <Stage stageKey="focus-history" width="regular" testId="focus-history">
+      <StageHeading align="start" title="Your focus history" lede="Every finished session, and whether its time is in your Daily Journal." />
+      <div className={styles.filterBar}>
         <Segmented label="Period" compact options={PERIODS} value={filter.period} onChange={(period) => setFilter((f) => ({ ...f, period }))} />
-        <Select aria-label="Subject" className="h-10 w-auto min-w-[9rem]" value={filter.subjectId} onChange={(e) => setFilter((f) => ({ ...f, subjectId: e.target.value }))}>
-          <option value="all">Every subject</option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
-        <Select aria-label="Mode" className="h-10 w-auto" value={filter.mode} onChange={(e) => setFilter((f) => ({ ...f, mode: e.target.value as FocusMode | "all" }))}>
-          <option value="all">Every mode</option>
-          {(Object.keys(MODE_META) as FocusMode[]).map((m) => (
-            <option key={m} value={m}>
-              {MODE_META[m].name}
-            </option>
-          ))}
-        </Select>
-        <Select aria-label="Status" className="h-10 w-auto" value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value as HistoryFilter["status"] }))}>
-          {STATUS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </Select>
+        <button type="button" className={cn(styles.chip, narrowed && styles.chipOn)} aria-expanded={filters} aria-controls="focus-history-filters" onClick={() => setFilters((v) => !v)} data-testid="focus-history-filters">
+          <SlidersHorizontal aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+          Filter{narrowed ? " · on" : ""}
+        </button>
       </div>
-      {shown.length === 0 ? (
-        <p className="py-12 text-center text-[0.88rem] text-paper/60">{records.length ? "No sessions match these filters." : "Finished sessions appear here, with whether they're in your journal."}</p>
+      <Reveal open={filters} id="focus-history-filters">
+        <div className={styles.filterGrid}>
+          <Select aria-label="Subject" value={filter.subjectId} onChange={(e) => setFilter((f) => ({ ...f, subjectId: e.target.value }))}>
+            <option value="all">Every subject</option>
+            {subjects.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label="Mode" value={filter.mode} onChange={(e) => setFilter((f) => ({ ...f, mode: e.target.value as FocusMode | "all" }))}>
+            <option value="all">Every way of studying</option>
+            {FOCUS_MODES.map((m) => (
+              <option key={m} value={m}>
+                {MODE_CARDS[m].title} ({MODE_CARDS[m].technical})
+              </option>
+            ))}
+          </Select>
+          <Select aria-label="Status" value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value as HistoryFilter["status"] }))}>
+            {STATUS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Reveal>
+
+      {days.length === 0 ? (
+        <p className={styles.empty}>{records.length ? "No sessions match these filters." : "Finished sessions appear here, with whether they're in your journal."}</p>
       ) : (
-        <ul className={styles.panel} aria-label="Focus sessions">
-          {shown.map((r) => {
-            const c = chip(r);
-            const Icon = MODE_META[r.mode].icon;
-            return (
-              <li key={r.id} className={styles.row}>
-                <button type="button" onClick={() => onOpen(r.id)} className="flex w-full min-w-0 items-center gap-3 text-left" data-testid="focus-history-item" data-id={r.id}>
-                  <Icon aria-hidden className="h-4 w-4 shrink-0 text-accent" />
-                  <span className="grid min-w-0 flex-1">
-                    <span className="truncate text-[0.88rem] font-semibold text-paper">
-                      {r.subjectId ? (names.get(r.subjectId) ?? "A deleted subject") : "No subject"} · {msText(r.focusMs)}
-                    </span>
-                    <span className="truncate text-[0.74rem] text-paper/55">
-                      {formatDate(r.startedAt.slice(0, 10))} · {timeOfDay(Date.parse(r.startedAt), timeFormat)} · {MODE_META[r.mode].name}
-                      {r.breakMs >= 60_000 ? ` · ${msText(r.breakMs)} break` : ""}
-                      {r.interrupted ? " · interrupted" : ""}
-                    </span>
-                  </span>
-                  <span className={cn("shrink-0 text-[0.72rem] font-semibold", c.tone)}>{c.text}</span>
-                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-paper/40" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className={styles.historyDays}>
+          {days.map((day) => (
+            <section key={day.date} aria-labelledby={`focus-day-${day.date}`}>
+              <h4 id={`focus-day-${day.date}`} className={styles.dayHead}>
+                <span>{dayHeading(day.date, today)}</span>
+                <span className={styles.dayTotal}>{msText(day.focusMs)} focused</span>
+              </h4>
+              <ul className={styles.historyList} aria-label={`Sessions on ${dayHeading(day.date, today)}`}>
+                {day.list.map((r) => {
+                  const c = historyStatus(r, mode);
+                  const Icon = MODE_ICON[r.mode];
+                  return (
+                    <li key={r.id}>
+                      <button type="button" onClick={() => onOpen(r.id)} className={styles.historyItem} data-testid="focus-history-item" data-id={r.id}>
+                        <span className={styles.historyIcon} aria-hidden>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="grid min-w-0 flex-1">
+                          <span className={styles.historyTitle}>
+                            <span className="truncate">{r.subjectId ? (names.get(r.subjectId) ?? "A deleted subject") : "No subject"}</span>
+                            <span className={styles.historyMinutes}>{msText(r.focusMs)}</span>
+                          </span>
+                          <span className={styles.historyMeta}>
+                            {timeOfDay(Date.parse(r.startedAt), timeFormat)} · {MODE_CARDS[r.mode].title}
+                            {r.breakMs >= 60_000 ? ` · ${msText(r.breakMs)} break` : ""}
+                            {r.interrupted ? " · interrupted" : ""}
+                          </span>
+                        </span>
+                        <span className={styles.statusChip} data-tone={c.tone}>
+                          {c.label}
+                        </span>
+                        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-paper/40" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
-      <p className="text-[0.72rem] text-paper/45">Deleting a session from here removes only its Focus details. Time it added to the journal stays there.</p>
-    </div>
+      <p className={styles.historyNote}>Deleting a session from your Focus history removes only its Focus details. Time it added to the journal stays there.</p>
+    </Stage>
   );
 }

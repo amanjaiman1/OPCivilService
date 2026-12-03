@@ -1,5 +1,7 @@
 # Echo: where the workspace is offered (Phase 05)
 
+> **Superseded for signed-in accounts by the Echo & Focus public release** ([`docs/echo-focus-release/`](../echo-focus-release/README.md)). Echo can now save to a signed-in account through the server (`echo_commit`), and Echo and Focus have runtime controls in the Admin Center that act without a deployment. The owner's steps are in [`OWNER_GUIDE.md`](../echo-focus-release/OWNER_GUIDE.md). What follows describes the build-time switches, which still apply.
+
 ## The switch
 
 `NEXT_PUBLIC_ECHO_MODE` is resolved once per build by `resolveEchoMode()` in `scripts/echo-runtime.mjs` (called from `next.config.mjs`) and read by `src/components/echo/availability.ts`.

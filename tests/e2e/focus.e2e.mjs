@@ -78,6 +78,16 @@ async function waitFor(what, test, timeout = 15_000) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** As the owner does in the Admin Center: Focus Mode on (supabase/migrations/20261227120000_echo_focus_release.sql). */
+async function enableFocusControl() {
+  const res = await fetch(`${MOCK}/__mock/sql`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sql: "insert into public.platform_settings (key, value) values ('focus_enabled', 'true'::jsonb) on conflict (key) do update set value = excluded.value" }),
+  });
+  check(res.ok, `couldn't switch Focus on: ${await res.text()}`);
+}
+
 async function signUpApi(name, email) {
   const res = await fetch(`${MOCK}/auth/v1/signup`, {
     method: "POST",
@@ -246,6 +256,12 @@ async function scenarios(browser, { student, other }) {
     await waitFor("the wheel closed", async () => (await wheelState(page)).state === "closed");
     check((await page.getByRole("dialog").count()) === 1, "more than one dialog is open");
     await page.getByTestId("focus-setup").waitFor();
+    // Choose first: four ways to study, named for what they're for, and Start in reach without scrolling.
+    check((await page.getByRole("radiogroup", { name: "Session mode" }).getByRole("radio").count()) === 4, "not four ways to study");
+    for (const name of ["Quick focus", "Deep concentration", "Set my own time", "Study freely"]) check((await page.getByTestId("focus-setup").innerText()).includes(name), `${name} isn't offered`);
+    const startBox = await page.getByTestId("focus-start").boundingBox();
+    check(startBox && startBox.y + startBox.height <= 900, `Start needs scrolling to: ${JSON.stringify(startBox)}`);
+    check(!(await page.getByTestId("focus-objective").count()), "the advanced settings are open on the first screen");
     await shot(page, "focus-setup-desktop.png");
     // The walkthrough plays over it on synthetic data: no session starts, nothing is written.
     await workspace(page).getByRole("button", { name: /^How to fill/ }).click();
@@ -271,6 +287,8 @@ async function scenarios(browser, { student, other }) {
     const select = page.getByTestId("focus-subject");
     await select.selectOption({ index: 1 });
     subjectName = (await select.locator("option:checked").innerText()).trim();
+    // The objective is under Customise session.
+    await page.getByTestId("focus-customise").click();
     await page.getByTestId("focus-objective").fill("Revise Fundamental Rights");
     await page.getByTestId("focus-start").click();
     await digits(page).waitFor();
@@ -326,13 +344,25 @@ async function scenarios(browser, { student, other }) {
     const summary = page.getByTestId("focus-summary");
     await summary.waitFor();
     const focused = await page.getByTestId("focus-summary-focused").innerText();
-    check(/^1[0-9] min focused$/.test(focused), `focused: ${focused}`);
+    check(/^1[0-9] minutes focused$/.test(focused), `focused: ${focused}`);
+    check((await summary.innerText()).includes("Another step forward."), "a finished session isn't marked as a step forward");
+    check((await summary.innerText()).includes("Add this study time to your Daily Journal?"), "the journal decision isn't asked");
     const days = await page.getByTestId("focus-credit-days").innerText();
-    check(days.includes(subjectName) && /^0 min\s*1\d min \(\+1\d min\)$/m.test(days), `the credit preview: ${days}`);
+    // (The labels are set in small capitals by the stylesheet, which innerText reflects.)
+    check(days.includes(subjectName) && /Previous\s*0 min\s*After adding\s*1\d min\s*\+1\d min/i.test(days), `the credit preview: ${days}`);
+    // Nothing was added by the timer finishing.
+    check((await summary.getAttribute("data-credit")) === "none", "the session was credited before the person said so");
     await shot(page, "focus-summary-desktop.png");
+    // The read-back asks for the days the credit touched (chronicle_records), not the whole account.
+    const reads = [];
+    const onRequest = (r) => reads.push(`${r.method()} ${r.url()}`);
+    page.on("request", onRequest);
     await page.getByTestId("focus-credit-confirm").click();
     await waitFor("the credit confirmed in the cloud", async () => (await summary.getAttribute("data-credit")) === "verified", 30_000);
-    check((await page.getByTestId("focus-credit-status").innerText()).includes("confirmed in the cloud"), "the status doesn't say confirmed");
+    page.off("request", onRequest);
+    check(reads.some((r) => r.includes("/rest/v1/rpc/chronicle_records")), `the credit wasn't read back by its days: ${reads.filter((r) => r.includes("/rest/v1/")).join(", ")}`);
+    check(!reads.some((r) => r.startsWith("GET ") && r.includes("/rest/v1/chronicle_state?") && /select=[^&]*data/.test(decodeURIComponent(r))), "the read-back downloaded the whole account");
+    check((await page.getByTestId("focus-credit-status").innerText()).includes("verified in the cloud"), "the status doesn't say verified");
     check(!(await page.getByTestId("focus-credit-confirm").count()), "it can still be credited again");
     check(await page.evaluate(() => { const b = document.querySelector('[role="dialog"] [data-modal-scroll]'); return b && b.scrollLeft === 0 && b.scrollWidth <= b.clientWidth + 1; }), "the workspace scrolls sideways");
     await shot(page, "focus-credited-desktop.png");
@@ -342,7 +372,7 @@ async function scenarios(browser, { student, other }) {
     await workspace(page).getByRole("button", { name: "History", exact: true }).click();
     const item = page.getByTestId("focus-history-item").first();
     await item.waitFor();
-    check((await item.innerText()).includes("In journal · confirmed"), `history: ${await item.innerText()}`);
+    check((await item.innerText()).includes("In journal · verified"), `history: ${await item.innerText()}`);
     await shot(page, "focus-history-desktop.png");
     await item.click();
     await page.getByTestId("focus-summary").waitFor();
@@ -366,11 +396,16 @@ async function scenarios(browser, { student, other }) {
     // wall clock has jumped without a single timer firing in between.
     await advance(page, 31);
     await page.getByTestId("focus-interrupted").waitFor({ timeout: 10_000 });
+    // The recovery says what was measured and what couldn't be, and keeping the time is offered (a stopwatch left unattended).
+    const recovery = await page.getByTestId("focus-interrupted").innerText();
+    check(/Measured/i.test(recovery) && /Not measured/i.test(recovery), `the recovery doesn't say what was measured: ${recovery}`);
+    check((await page.getByTestId("focus-interrupted-keep").count()) === 1, "keeping the unattended time isn't offered");
+    check(!(await page.getByTestId("focus-pause").count()) && !(await page.getByTestId("focus-finish").count()), "ordinary controls are offered while interrupted");
     await shot(page, "focus-interrupted-desktop.png");
     await page.getByTestId("focus-interrupted-finish").click();
     await page.getByTestId("focus-summary").waitFor();
     const focused = await page.getByTestId("focus-summary-focused").innerText();
-    check(/^[0-3] min focused$/.test(focused), `the unattended time was counted: ${focused}`);
+    check(/^[0-3] minutes? focused$/.test(focused), `the unattended time was counted: ${focused}`);
     await page.getByTestId("focus-credit-keep").click();
     await page.getByTestId("focus-minimize").click();
   });
@@ -551,6 +586,8 @@ async function main() {
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
   try {
+    // Focus for signed-in accounts needs its runtime control as well as the build (Admin Center → Platform settings).
+    if (!PREVIEW) await enableFocusControl();
     const student = await signUpApi("Meera Nair", `focus-student-${RUN}@example.com`);
     const other = await signUpApi("Rahul Sen", `focus-other-${RUN}@example.com`);
     if (PREVIEW) await previewScenarios(browser, { student });

@@ -12,7 +12,7 @@
  * every tab sync, which is still correct, only chattier.
  */
 
-import type { SyncEngine, SyncState } from "./engine";
+import type { ExclusiveResult, ExclusiveWork, SyncEngine, SyncState } from "./engine";
 
 export type SyncRole = "leader" | "follower";
 
@@ -35,12 +35,24 @@ export interface Coordinator {
   role(): SyncRole;
   flush(timeoutMs?: number): Promise<boolean>;
   /**
+   * A full sync now, waited for (up to `timeoutMs`): pushes what's pending and
+   * pulls what another device saved. True when in step with the cloud. In a
+   * tab that follows another it asks that tab to push, as `flush` does.
+   */
+  syncAndWait(timeoutMs?: number): Promise<boolean>;
+  /**
    * Whether this device holds changes the cloud hasn't confirmed. Only the
    * syncing tab can say: null in a tab that follows another.
    */
   hasUnsyncedChanges(): boolean | null;
   /** Looks for another device's changes. `version`: what a live update says the cloud is at. */
   checkRemote(hint?: { version?: number | null }): void;
+  /**
+   * A save made outside the ordinary push (Echo's echo_commit), run between
+   * sync cycles by the engine (SyncEngine.exclusive). Only the syncing tab
+   * holds the engine: a tab that follows another says so, and runs nothing.
+   */
+  exclusive<T>(work: ExclusiveWork<T>): Promise<ExclusiveResult<T> | { ok: false; reason: "follower" }>;
   syncNow(): void;
   act(action: SyncAction): void;
   stop(): void;
@@ -154,6 +166,27 @@ export function startCoordinator(o: CoordinatorOptions): Coordinator {
     checkRemote(hint) {
       if (role === "leader") void engine?.checkRemote(hint);
       else post({ type: "check", version: hint?.version ?? null });
+    },
+    syncAndWait(timeoutMs = 8_000) {
+      if (role !== "leader" || !engine) return this.flush(timeoutMs);
+      const running = engine.sync();
+      return new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(false), timeoutMs);
+        running.then(
+          (ok) => {
+            clearTimeout(timer);
+            resolve(ok && !engine?.getState().pending);
+          },
+          () => {
+            clearTimeout(timer);
+            resolve(false);
+          },
+        );
+      });
+    },
+    exclusive(work) {
+      if (role === "leader" && engine) return engine.exclusive(work);
+      return Promise.resolve(stopped ? { ok: false as const, reason: "stopped" as const } : { ok: false as const, reason: "follower" as const });
     },
     syncNow() {
       if (role === "leader") void engine?.sync();

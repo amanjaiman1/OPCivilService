@@ -47,6 +47,7 @@ export const LIVE_AREAS = [
   "activity",
   "popups",
   "popup_activity",
+  "features",
 ] as const;
 
 /**
@@ -68,6 +69,8 @@ export const LIVE_AREAS = [
  *   students may be shown changing state, or the pause (every open app); the account's own popup
  *   receipts, answers and tests (its other devices)
  * - `popup_activity`: students seeing and answering campaigns, for Popup Studio's figures
+ * - `features`: a Platform setting changed, which may be one of Echo's or Focus's runtime
+ *   controls (lib/runtime-features.ts): every open app asks for its account's controls again
  */
 export type LiveArea = (typeof LIVE_AREAS)[number];
 

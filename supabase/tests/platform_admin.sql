@@ -105,7 +105,9 @@ begin
       'platform_mark_announcements_read', 'platform_review_invite', 'platform_mark_active', 'platform_mark_presence', 'platform_claim_review_invitation', 'platform_record_sync_usage',
       -- Popup Studio (supabase/migrations/20261226120000_popup_studio.sql)
       'platform_my_popups', 'platform_popup_claim', 'platform_popup_present', 'platform_popup_release', 'platform_popup_act',
-      'platform_popup_respond', 'platform_popup_test_seen');
+      'platform_popup_respond', 'platform_popup_test_seen',
+      -- Echo & Focus release (supabase/migrations/20261227120000_echo_focus_release.sql)
+      'platform_my_features');
     if has_function_privilege('anon', f.oid, 'execute') <> public_fn then
       raise exception 'FAIL: anon execute on % is wrong', f.proname;
     end if;

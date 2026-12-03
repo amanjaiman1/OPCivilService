@@ -1,0 +1,136 @@
+{
+  "generated": "2026-12-03T14:52:53.087Z",
+  "fit": [
+    {
+      "label": "empty desktop",
+      "ok": true
+    },
+    {
+      "label": "saved desktop",
+      "ok": true
+    },
+    {
+      "label": "achievements desktop",
+      "ok": true
+    },
+    {
+      "label": "space desktop",
+      "ok": true
+    },
+    {
+      "label": "filters desktop",
+      "ok": true
+    },
+    {
+      "label": "studio default desktop",
+      "ok": true
+    },
+    {
+      "label": "studio filled desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace desktop",
+      "ok": true
+    },
+    {
+      "label": "empty phone",
+      "ok": true
+    },
+    {
+      "label": "saved phone",
+      "ok": true
+    },
+    {
+      "label": "achievements phone",
+      "ok": true
+    },
+    {
+      "label": "space phone",
+      "ok": true
+    },
+    {
+      "label": "filters phone",
+      "ok": true
+    },
+    {
+      "label": "studio default phone",
+      "ok": true
+    },
+    {
+      "label": "studio filled phone",
+      "ok": true
+    },
+    {
+      "label": "workspace phone",
+      "ok": true
+    },
+    {
+      "label": "space Lavender desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Lavender desktop",
+      "ok": true
+    },
+    {
+      "label": "space Light desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Light desktop",
+      "ok": true
+    },
+    {
+      "label": "space Dark desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Dark desktop",
+      "ok": true
+    },
+    {
+      "label": "space Crimson Liquid Glass desktop",
+      "ok": true
+    },
+    {
+      "label": "workspace Crimson Liquid Glass desktop",
+      "ok": true
+    }
+  ],
+  "reach": [
+    {
+      "label": "Set my first goal in view (desktop)",
+      "ok": true
+    },
+    {
+      "label": "New goal in view (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, the Studio scrolled to its card (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view at the end of the Studio (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Set my first goal in view (phone)",
+      "ok": true
+    },
+    {
+      "label": "New goal in view (phone)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, the Studio scrolled to its card (phone)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view at the end of the Studio (phone)",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

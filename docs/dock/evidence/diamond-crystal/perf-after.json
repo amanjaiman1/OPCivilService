@@ -1,0 +1,526 @@
+{
+  "label": "after",
+  "at": "2026-12-03T12:19:05.391Z",
+  "browser": "159.0.8154.6",
+  "cpuThrottle": 4,
+  "runs": 3,
+  "dockElements": 143,
+  "median": {
+    "idle": {
+      "wallMs": 3026,
+      "frames": 181,
+      "meanMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "over33ms": 0,
+      "trace": {
+        "style": 87.2,
+        "layout": 30.4,
+        "paint": 403.1,
+        "raster": 0,
+        "composite": 167.1,
+        "script": 98.5
+      },
+      "traceEvents": {
+        "style": 182,
+        "layout": 182,
+        "paint": 228,
+        "raster": 0,
+        "composite": 364,
+        "script": 379
+      },
+      "animationsInButton": 0,
+      "metrics": {
+        "taskMs": 1006,
+        "layouts": 0,
+        "styleRecalcs": 225
+      }
+    },
+    "scroll": {
+      "wallMs": 2514,
+      "frames": 150,
+      "meanMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "over33ms": 0,
+      "trace": {
+        "style": 85.6,
+        "layout": 80.6,
+        "paint": 491,
+        "raster": 4,
+        "composite": 176.3,
+        "script": 518
+      },
+      "traceEvents": {
+        "style": 151,
+        "layout": 298,
+        "paint": 215,
+        "raster": 48,
+        "composite": 302,
+        "script": 1505
+      }
+    },
+    "wheel": {
+      "wallMs": 4763,
+      "frames": 272,
+      "meanMs": 17.7,
+      "p95Ms": 33.2,
+      "maxMs": 50.1,
+      "over33ms": 5,
+      "trace": {
+        "style": 524.5,
+        "layout": 220.3,
+        "paint": 839.9,
+        "raster": 528.2,
+        "composite": 693.2,
+        "script": 1090
+      },
+      "traceEvents": {
+        "style": 309,
+        "layout": 654,
+        "paint": 745,
+        "raster": 518,
+        "composite": 546,
+        "script": 3201
+      }
+    },
+    "invitation": {
+      "wallMs": 3830,
+      "frames": 228,
+      "meanMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 33.4,
+      "over33ms": 1,
+      "trace": {
+        "style": 239.7,
+        "layout": 160.6,
+        "paint": 151,
+        "raster": 15.8,
+        "composite": 192.4,
+        "script": 219.2
+      },
+      "traceEvents": {
+        "style": 230,
+        "layout": 284,
+        "paint": 349,
+        "raster": 187,
+        "composite": 461,
+        "script": 882
+      }
+    },
+    "hover": {
+      "wallMs": 6521,
+      "frames": 250,
+      "meanMs": 25.9,
+      "p95Ms": 49.9,
+      "maxMs": 50.1,
+      "over33ms": 35,
+      "trace": {
+        "style": 300.3,
+        "layout": 351.4,
+        "paint": 1587.8,
+        "raster": 462.9,
+        "composite": 773.9,
+        "script": 371.5
+      },
+      "traceEvents": {
+        "style": 262,
+        "layout": 361,
+        "paint": 960,
+        "raster": 683,
+        "composite": 502,
+        "script": 3734
+      }
+    }
+  },
+  "raw": {
+    "idle": [
+      {
+        "wallMs": 3065,
+        "frames": 182,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 16.8,
+        "over33ms": 0,
+        "trace": {
+          "style": 136.8,
+          "layout": 292.6,
+          "paint": 403.1,
+          "raster": 10.6,
+          "composite": 178.1,
+          "script": 140.2
+        },
+        "traceEvents": {
+          "style": 184,
+          "layout": 183,
+          "paint": 228,
+          "raster": 116,
+          "composite": 367,
+          "script": 418
+        },
+        "animationsInButton": 0,
+        "metrics": {
+          "taskMs": 1503,
+          "layouts": 0,
+          "styleRecalcs": 243
+        }
+      },
+      {
+        "wallMs": 3019,
+        "frames": 180,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 16.8,
+        "over33ms": 0,
+        "trace": {
+          "style": 85.5,
+          "layout": 30.4,
+          "paint": 448.6,
+          "raster": 0,
+          "composite": 167.1,
+          "script": 98.5
+        },
+        "traceEvents": {
+          "style": 181,
+          "layout": 181,
+          "paint": 228,
+          "raster": 0,
+          "composite": 362,
+          "script": 377
+        },
+        "animationsInButton": 0,
+        "metrics": {
+          "taskMs": 1006,
+          "layouts": 0,
+          "styleRecalcs": 225
+        }
+      },
+      {
+        "wallMs": 3026,
+        "frames": 181,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 16.8,
+        "over33ms": 0,
+        "trace": {
+          "style": 87.2,
+          "layout": 24.3,
+          "paint": 381.5,
+          "raster": 0,
+          "composite": 149.5,
+          "script": 77.2
+        },
+        "traceEvents": {
+          "style": 182,
+          "layout": 182,
+          "paint": 198,
+          "raster": 0,
+          "composite": 364,
+          "script": 379
+        },
+        "animationsInButton": 0,
+        "metrics": {
+          "taskMs": 942,
+          "layouts": 0,
+          "styleRecalcs": 224
+        }
+      }
+    ],
+    "scroll": [
+      {
+        "wallMs": 2507,
+        "frames": 150,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 16.8,
+        "over33ms": 0,
+        "trace": {
+          "style": 85.6,
+          "layout": 80.6,
+          "paint": 502.1,
+          "raster": 16.7,
+          "composite": 186.5,
+          "script": 518
+        },
+        "traceEvents": {
+          "style": 151,
+          "layout": 151,
+          "paint": 215,
+          "raster": 63,
+          "composite": 302,
+          "script": 1504
+        }
+      },
+      {
+        "wallMs": 2514,
+        "frames": 150,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 16.8,
+        "over33ms": 0,
+        "trace": {
+          "style": 88.1,
+          "layout": 87.1,
+          "paint": 491,
+          "raster": 4,
+          "composite": 176.3,
+          "script": 523.8
+        },
+        "traceEvents": {
+          "style": 152,
+          "layout": 302,
+          "paint": 232,
+          "raster": 48,
+          "composite": 302,
+          "script": 1525
+        }
+      },
+      {
+        "wallMs": 2514,
+        "frames": 148,
+        "meanMs": 16.9,
+        "p95Ms": 16.8,
+        "maxMs": 50.1,
+        "over33ms": 1,
+        "trace": {
+          "style": 75.5,
+          "layout": 69.6,
+          "paint": 325.9,
+          "raster": 0.7,
+          "composite": 141.1,
+          "script": 437.7
+        },
+        "traceEvents": {
+          "style": 149,
+          "layout": 298,
+          "paint": 176,
+          "raster": 6,
+          "composite": 298,
+          "script": 1505
+        }
+      }
+    ],
+    "wheel": [
+      {
+        "wallMs": 5145,
+        "frames": 272,
+        "meanMs": 18.9,
+        "p95Ms": 33.3,
+        "maxMs": 133.3,
+        "over33ms": 9,
+        "trace": {
+          "style": 524.6,
+          "layout": 220.3,
+          "paint": 869.7,
+          "raster": 520,
+          "composite": 691.1,
+          "script": 1556.6
+        },
+        "traceEvents": {
+          "style": 313,
+          "layout": 647,
+          "paint": 746,
+          "raster": 492,
+          "composite": 546,
+          "script": 3292
+        }
+      },
+      {
+        "wallMs": 4752,
+        "frames": 269,
+        "meanMs": 17.7,
+        "p95Ms": 33.2,
+        "maxMs": 50.1,
+        "over33ms": 3,
+        "trace": {
+          "style": 524.5,
+          "layout": 225.5,
+          "paint": 839.9,
+          "raster": 528.3,
+          "composite": 711.8,
+          "script": 1090
+        },
+        "traceEvents": {
+          "style": 307,
+          "layout": 654,
+          "paint": 745,
+          "raster": 518,
+          "composite": 540,
+          "script": 3188
+        }
+      },
+      {
+        "wallMs": 4763,
+        "frames": 272,
+        "meanMs": 17.5,
+        "p95Ms": 16.8,
+        "maxMs": 50,
+        "over33ms": 5,
+        "trace": {
+          "style": 506.1,
+          "layout": 211.9,
+          "paint": 671.2,
+          "raster": 528.2,
+          "composite": 693.2,
+          "script": 1060.3
+        },
+        "traceEvents": {
+          "style": 309,
+          "layout": 661,
+          "paint": 698,
+          "raster": 527,
+          "composite": 546,
+          "script": 3201
+        }
+      }
+    ],
+    "invitation": [
+      {
+        "wallMs": 3830,
+        "frames": 228,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 33.4,
+        "over33ms": 1,
+        "trace": {
+          "style": 239.7,
+          "layout": 145.6,
+          "paint": 96.3,
+          "raster": 13.5,
+          "composite": 161.8,
+          "script": 252.1
+        },
+        "traceEvents": {
+          "style": 230,
+          "layout": 284,
+          "paint": 349,
+          "raster": 187,
+          "composite": 461,
+          "script": 811
+        }
+      },
+      {
+        "wallMs": 3860,
+        "frames": 230,
+        "meanMs": 16.7,
+        "p95Ms": 16.7,
+        "maxMs": 33.4,
+        "over33ms": 1,
+        "trace": {
+          "style": 238.7,
+          "layout": 160.6,
+          "paint": 151,
+          "raster": 15.8,
+          "composite": 192.4,
+          "script": 219.2
+        },
+        "traceEvents": {
+          "style": 233,
+          "layout": 287,
+          "paint": 356,
+          "raster": 190,
+          "composite": 465,
+          "script": 888
+        }
+      },
+      {
+        "wallMs": 3788,
+        "frames": 225,
+        "meanMs": 16.8,
+        "p95Ms": 16.8,
+        "maxMs": 50.1,
+        "over33ms": 1,
+        "trace": {
+          "style": 251.8,
+          "layout": 291,
+          "paint": 566.2,
+          "raster": 16.5,
+          "composite": 367.8,
+          "script": 206
+        },
+        "traceEvents": {
+          "style": 228,
+          "layout": 283,
+          "paint": 340,
+          "raster": 186,
+          "composite": 455,
+          "script": 882
+        }
+      }
+    ],
+    "hover": [
+      {
+        "wallMs": 6570,
+        "frames": 246,
+        "meanMs": 26.6,
+        "p95Ms": 50,
+        "maxMs": 116.7,
+        "over33ms": 35,
+        "trace": {
+          "style": 340.8,
+          "layout": 435.8,
+          "paint": 1675.1,
+          "raster": 462.9,
+          "composite": 801.1,
+          "script": 674.3
+        },
+        "traceEvents": {
+          "style": 262,
+          "layout": 359,
+          "paint": 972,
+          "raster": 685,
+          "composite": 499,
+          "script": 3833
+        }
+      },
+      {
+        "wallMs": 6521,
+        "frames": 261,
+        "meanMs": 25,
+        "p95Ms": 33.4,
+        "maxMs": 50.1,
+        "over33ms": 26,
+        "trace": {
+          "style": 299.1,
+          "layout": 334,
+          "paint": 1542.1,
+          "raster": 441.3,
+          "composite": 773.9,
+          "script": 365.4
+        },
+        "traceEvents": {
+          "style": 274,
+          "layout": 373,
+          "paint": 958,
+          "raster": 677,
+          "composite": 526,
+          "script": 3734
+        }
+      },
+      {
+        "wallMs": 6491,
+        "frames": 250,
+        "meanMs": 25.9,
+        "p95Ms": 49.9,
+        "maxMs": 50.1,
+        "over33ms": 41,
+        "trace": {
+          "style": 300.3,
+          "layout": 351.4,
+          "paint": 1587.8,
+          "raster": 463.2,
+          "composite": 761.6,
+          "script": 371.5
+        },
+        "traceEvents": {
+          "style": 261,
+          "layout": 361,
+          "paint": 960,
+          "raster": 683,
+          "composite": 502,
+          "script": 3712
+        }
+      }
+    ]
+  }
+}

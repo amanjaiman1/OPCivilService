@@ -1,5 +1,7 @@
 # Feature activation guide
 
+> **Superseded for signed-in accounts by the Echo & Focus public release** ([`docs/echo-focus-release/`](../echo-focus-release/README.md)). Echo can now save to a signed-in account through the server (`echo_commit`), and Echo and Focus have runtime controls in the Admin Center that act without a deployment. The owner's steps are in [`OWNER_GUIDE.md`](../echo-focus-release/OWNER_GUIDE.md). What follows describes the build-time switches, which still apply.
+
 Every control is set when the app is built. Changing one means a new deployment; open tabs keep the old build until they reload. There is no switch that acts at run time (`EMERGENCY_DISABLEMENT.md`).
 
 ## The controls

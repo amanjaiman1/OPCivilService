@@ -226,7 +226,8 @@ export const PAGES = {
     description:
       "What DoOrDie collects, why, where it is stored, who processes it, and how to export or delete your data.",
     kind: "legal",
-    updated: "2026-12-01",
+    // Cookie settings: how analytics consent is given, changed and withdrawn.
+    updated: "2026-12-02",
   },
   terms: {
     path: "/terms",

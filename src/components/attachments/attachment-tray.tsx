@@ -61,6 +61,7 @@ export function AttachmentTray({
   onSessionFile,
   onReplace,
   onBusyChange,
+  onPendingChange,
 }: {
   entryDate: ISODate;
   /** Dates this draft does *not* own, when deciding whether a file is shared. */
@@ -71,6 +72,8 @@ export function AttachmentTray({
   onSessionFile: (f: SessionFile) => void;
   onReplace: (oldId: string, newId: string) => void;
   onBusyChange: (busy: boolean) => void;
+  /** Uploads under way and uploads that failed (and wait to be retried or dismissed), and the first failed file's name. */
+  onPendingChange?: (pending: { running: number; failed: number; failedName: string | null }) => void;
 }) {
   const { mode, accountId } = useAccount();
   const stored = useChronicle((s) => s.files);
@@ -103,6 +106,10 @@ export function AttachmentTray({
 
   const busy = pending.some((p) => p.status !== "error");
   useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+  const running = pending.filter((p) => p.status !== "error").length;
+  const failed = pending.filter((p) => p.status === "error");
+  const failedName = failed[0]?.name ?? null;
+  useEffect(() => onPendingChange?.({ running, failed: failed.length, failedName }), [running, failed.length, failedName, onPendingChange]);
 
   // Cancel uploads still running when the composer unmounts.
   const pendingRef = useRef(pending);

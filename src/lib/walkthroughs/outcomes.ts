@@ -3,11 +3,13 @@ import type { DemoWorld } from "./fixtures";
 import { computeGoalProgress, emptyGoal, type GoalData } from "../goals";
 import { recognizeIntent } from "../intent/recognize";
 import { blankPlan, goalFromPlan, planFromIntent, progressSentence } from "../intent/goal-adapter";
-import { describeSchedule, describeTarget, habitContext, progressText, todayHabits } from "../habit-engine";
+import { describeSchedule, describeTarget, habitContext, habitStreaks, progressText, todayHabits } from "../habit-engine";
+import { calendarSummary, rhythmWeeks, todayRhythm } from "../rhythm";
 import { creditFinishedTopics, journalRevisionChanges, queueFinishedTopics } from "../journal-effects";
 import { mockMarks, normalizeMockSections } from "../mock-analytics";
 import { applyRevision } from "../revision";
-import { applyWeeklyTargets, weeklyTargets } from "../roadmap";
+import { STATUS_LABEL, applyWeeklyTargets, weeklyTargets } from "../roadmap";
+import { weeklyGoalItems } from "../weekly-goal-items";
 import { creditTopics } from "../topic-credit";
 import { subjectMastery } from "../selectors";
 import { fromISODate, round } from "../utils";
@@ -287,6 +289,29 @@ export function revisionOutcomes(w: DemoWorld): Connection[] {
   ];
 }
 
+/**
+ * Project ASCEND: the example goal's figures after Finish, a goal you track
+ * yourself moving with two updates to its target, and the target shared from
+ * the example week's Roadmap plan. Each is the Goals Engine's own reading
+ * (computeGoalProgress) or the Roadmap's own row (weeklyGoalItems) on the
+ * example world, so the walkthrough shows what the page would.
+ */
+export function ascendExample(w: DemoWorld) {
+  const auto = computeGoalProgress(intentGoal(w).goal, goalData(w), w.today);
+  const own = w.goals.find((g) => g.id === "demo-g-chapters")!;
+  const unit = own.unit ?? "";
+  const at = (value: number) => computeGoalProgress({ ...own, current: value }, goalData(w), w.today);
+  const start = own.current ?? 0;
+  const reached = at(own.target ?? start);
+  const shared = weeklyGoalItems(w.plans, w.today).find((r) => r.item.kind === "objective");
+  return {
+    focus: `${intentGoal(w).goal.title} · ${auto.current ?? 0} of ${auto.target} hours`,
+    autoPct: auto.pct ?? 0,
+    own: { title: own.title, start: String(start), target: own.target ?? start, unit, reached: `${reached.current} of ${reached.target} ${unit} · Target reached` },
+    shared: shared ? `${shared.item.title} · ${shared.item.kind === "milestone" ? "Milestone" : "Objective"} · ${shared.planTitle} · ${STATUS_LABEL[shared.item.status]}` : "",
+  };
+}
+
 /** Saving a goal: how it measures itself, where it shows, how to update it. */
 export function goalsOutcomes(w: DemoWorld): Connection[] {
   const p = computeGoalProgress(intentGoal(w).goal, goalData(w), w.today);
@@ -347,6 +372,44 @@ export function habitReading(w: DemoWorld): string {
   const ctx = habitContext({ journal: w.journal, lifeLog: w.lifeLog, revisions: w.revisions, plans: w.plans, subjects: w.subjects, profile: { weekStart: w.weekStart } }, w.today);
   const item = todayHabits([h], ctx)[0];
   return `${describeTarget(h)} · ${describeSchedule(h)} · Today: ${item ? progressText(item) : "not due"}`;
+}
+
+/**
+ * What the My Habits walkthrough shows after Finish (Project RHYTHM), read
+ * from the example world by the Habit Engine: today's count, a habit you
+ * check off before and after its check-in, an automatic one as it stands,
+ * and the last five weeks of the newspaper habit on the Rhythm Calendar.
+ */
+export function rhythmExample(w: DemoWorld) {
+  const ctx = habitContext({ journal: w.journal, lifeLog: w.lifeLog, revisions: w.revisions, plans: w.plans, subjects: w.subjects, profile: { weekStart: w.weekStart } }, w.today);
+  const built: Habit = {
+    id: "demo-h-new",
+    name: HABIT_INTENT,
+    createdOn: w.today,
+    cadence: "daily",
+    log: {},
+    source: "journal",
+    metric: "studyHours",
+    target: 6,
+    schedule: { kind: "daily" },
+    countFrom: w.today,
+  };
+  const habits = [...w.habits, built];
+  const before = todayRhythm(habits, ctx).summary;
+  const news = w.habits.find((h) => h.id === "demo-h-news") ?? w.habits[0];
+  const newsDone: Habit = { ...news, log: { ...news.log, [w.today]: true } };
+  const after = todayRhythm(habits.map((h) => (h.id === news.id ? newsDone : h)), ctx).summary;
+  const study = todayHabits([built], ctx)[0];
+  const streak = habitStreaks(newsDone, ctx);
+  return {
+    before: `${before.done} of ${before.due} done today`,
+    after: `${after.done} of ${after.due} done today`,
+    news: news.name,
+    built: study ? `${HABIT_INTENT} · ${progressText(study)} · Updates from Daily Journal` : `${HABIT_INTENT} · Updates from Daily Journal`,
+    builtDone: `${HABIT_INTENT} · Done automatically, once 6 hours are recorded`,
+    calendar: calendarSummary(newsDone, rhythmWeeks(newsDone, ctx)),
+    streak: `${news.name}: ${streak.current} ${streak.current === 1 ? "day" : "days"} in a row`,
+  };
 }
 
 export function habitsOutcomes(_w: DemoWorld): Connection[] {

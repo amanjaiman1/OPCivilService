@@ -1,4 +1,4 @@
-import { EchoAccountRuntime, type RuntimeRefusal } from "@/lib/echo/runtime";
+import { carryOver, EchoAccountRuntime, type AccountAuthority, type RuntimeRefusal } from "@/lib/echo/runtime";
 import { buildConfirmation, type ConfirmationContract } from "@/lib/echo/confirmation";
 import type { ExecutionReport } from "@/lib/echo/orchestrator";
 import type { EchoApproval } from "@/lib/echo/actions/protocol";
@@ -10,16 +10,27 @@ import { ECHO_RESULT_PROTOCOL, type ActionProposal, type Clarification, type Ech
 import { REGISTRY_VERSION } from "@/lib/echo/registry";
 import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
-import { createDemoHost, DEMO_ECHO_ACCOUNT } from "./demo-host";
+import { createAccountHost, type AccountHostOptions } from "./account-host";
+import { createDemoHost } from "./demo-host";
+import { unconfirmedSave } from "./labels";
 import { VoiceEngine, type VoicePlan } from "./voice-engine";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the workspace's controller
    One per account session (the app shell keys Echo by account). It
-   holds the account runtime over the demo host, the voice session that
+   holds the account runtime over its host (the demo's, or a signed-in
+   account's: components/echo/account-host.ts), the voice session that
    records, transcribes, takes repairs and edits, and what the person
    has chosen on screen: typed or voice, which proposals to save, what
    they allowed Echo to read. The workspace only draws its snapshot.
+
+   For a signed-in account, a save the server turned away because the
+   records moved on (another device saved first, or a record no longer
+   looks as it did) is worked out again on the records as they are now,
+   with the same request: the earlier yes carries over only when every
+   change is the same addition to the same record (lib/echo/runtime/
+   rebase.ts), at most three times; otherwise the new proposals are
+   shown and the person confirms again.
 
    Every number and state it reports comes from the engine: a proposal
    is shown as Echo made it, a save as the execution report says, the
@@ -50,6 +61,8 @@ export interface SaveState {
   /** The proposals that were selected for this save. */
   saved: string[];
   message?: string;
+  /** The records had moved on and the save was worked out again on them: what the outcome should say. */
+  notice?: "changed_elsewhere";
 }
 
 export interface AliasFlow {
@@ -74,11 +87,19 @@ export interface EchoViewState {
   alias: AliasFlow | null;
   /** Why a recording stopped listening other than by the person's own press: the page was hidden. */
   interruption: "page_hidden" | null;
+  /**
+   * Why the review on screen is a new one after Save was pressed (a signed-in account): the
+   * records changed on another device, the account was restored from a backup, or an earlier
+   * try had already saved everything. The person confirms again; nothing more was saved.
+   */
+  notice: "changed_elsewhere" | "restored" | "already_saved" | null;
   /** Something worth saying to a screen reader, once. */
   announcement: { id: number; text: string };
 }
 
 const INTRO_KEY = "doordie-echo-intro";
+/** How many times one press of Save works the same words out again on records that moved on. */
+const REBASE_ROUNDS = 3;
 
 /** "The runtime said no" as a result the confirmation contract reads: refused, with its reasons. */
 function refusedResult(request: EchoRequest, reasons: ReasonCode[]): EchoResult {
@@ -134,6 +155,19 @@ function voiceKey(v: VoiceView): string {
 }
 
 const isRefusal = (x: unknown): x is RuntimeRefusal => typeof x === "object" && x !== null && (x as RuntimeRefusal).status === "refused" && Array.isArray((x as RuntimeRefusal).reasons);
+
+/** States in which a change is in the account itself: for a signed-in account, only once the server saved it. */
+const IN_ACCOUNT = new Set(["cloud_synchronized", "content_verified", "conflicted", "already_applied"]);
+
+/** Whether a save put anything in the account. The demo's writes are its sample's; a signed-in account's, the server's. */
+export function reachedAccount(report: ExecutionReport, account: boolean): boolean {
+  return account ? report.actions.some((a) => IN_ACCOUNT.has(a.state)) : report.actions.some((a) => a.history.includes("applied_locally"));
+}
+
+/** A save the server turned away because the records moved on: worth working out again on them. */
+export function movedOn(report: ExecutionReport): boolean {
+  return report.actions.some((a) => a.reasons.includes("commit_conflict") || a.reasons.includes("stale_precondition"));
+}
 
 /** The entry on screen: the session's utterance, unless the session is idle (then whatever it holds was saved and set aside). */
 export function draftOf(state: Pick<EchoViewState, "voice">): VoiceView["utterance"] {
@@ -197,8 +231,10 @@ export class EchoController {
   private disposed = false;
   private readonly executor: ExecutorPort<ExecutionReport | RuntimeRefusal>;
   private voiceKey = "";
+  /** A signed-in account's server, when this controller serves one. */
+  private readonly account: AccountAuthority | null;
 
-  constructor(private readonly options: { mode: () => string; clock?: { now(): Date } }) {
+  constructor(private readonly options: { mode: () => string; clock?: { now(): Date }; account?: Omit<AccountHostOptions, "mode" | "permissions" | "generation" | "clock"> }) {
     let introSeen = false;
     try {
       introSeen = window.sessionStorage.getItem(INTRO_KEY) === "1";
@@ -206,7 +242,10 @@ export class EchoController {
       introSeen = false;
     }
     const permissions: EchoPermissions = { health: false, diary: false };
-    const host = createDemoHost({ mode: options.mode, permissions: () => this.snapshot.permissions, generation: () => this.generationValue, clock: options.clock });
+    const shared = { mode: options.mode, permissions: () => this.snapshot.permissions, generation: () => this.generationValue, clock: options.clock };
+    // A signed-in account gets its own host; the demo (and anything else) the demo's, which acts only on the sample.
+    const host = options.mode() === "cloud" && options.account ? createAccountHost({ ...options.account, ...shared }) : createDemoHost(shared);
+    this.account = host.account ?? null;
     this.runtime = new EchoAccountRuntime(host);
     const runtime = this.runtime;
     const proposer: ProposerPort = {
@@ -219,11 +258,12 @@ export class EchoController {
         return isRefusal(a) ? { refused: a.reasons[0] ?? "not_approved" } : a;
       },
     };
+    const account = Boolean(this.account);
     this.executor = {
       async execute(result: EchoResult, approval: EchoApproval) {
         const report = await runtime.execute(result, approval);
         if (isRefusal(report)) return { applied: false, report };
-        return { applied: report.actions.some((a) => a.history.includes("applied_locally")), report };
+        return { applied: reachedAccount(report, account), report };
       },
     };
     const clock = options.clock ?? { now: () => new Date() };
@@ -231,7 +271,10 @@ export class EchoController {
       capture: { start: (h) => this.engine().capture.start(h), stop: () => this.engineInstance?.capture.stop() },
       recognizer: { transcribe: (j) => this.engine().recognizer.transcribe(j), cancelRecording: (id, c) => this.engineInstance?.recognizer.cancelRecording(id, c), setGeneration: (g) => this.engine().recognizer.setGeneration(g) },
       echo: proposer,
-      scope: () => (host.session.accountId() ? { accountId: DEMO_ECHO_ACCOUNT, generation: this.generationValue } : null),
+      scope: () => {
+        const id = host.session.accountId();
+        return id ? { accountId: id, generation: this.generationValue } : null;
+      },
       snapshot: () => host.snapshot(),
       reference: () => ({ now: clock.now().toISOString(), timeZone: host.preferences().timeZone, ...(host.preferences().weekStart !== undefined ? { weekStart: host.preferences().weekStart } : {}) }),
       permissions: () => this.snapshot.permissions,
@@ -252,6 +295,7 @@ export class EchoController {
       save: null,
       alias: null,
       interruption: null,
+      notice: null,
       announcement: { id: 0, text: "" },
     };
   }
@@ -310,10 +354,12 @@ export class EchoController {
     const contract = changed ? (result ? buildConfirmation(result) : null) : this.snapshot.contract;
     // A new result starts with every valid change ticked; a result gone takes its ticks (and anything approved) with it.
     const selected = changed ? (contract ? [...contract.approvable] : []) : this.snapshot.selected;
-    const save = changed && voice.state !== "done" ? null : this.snapshot.save;
+    // A save being worked out again on moved records keeps saying so while the new proposals arrive.
+    const save = this.holdSave ?? (changed && voice.state !== "done" ? null : this.snapshot.save);
     // Listening again (or anything else the person did since) ends what the page's hiding interrupted.
     const interruption = voice.state === "paused" ? this.snapshot.interruption : null;
-    this.update({ voice, result, contract, selected, save, interruption });
+    const notice = this.holdSave || !changed ? this.snapshot.notice : null;
+    this.update({ voice, result, contract, selected, save, interruption, notice });
     if (prev.state !== voice.state) this.announceState(voice, prev);
   }
 
@@ -553,30 +599,78 @@ export class EchoController {
   }
 
   private saving: Promise<void> | null = null;
+  /** While a save is worked out again on moved records: the "saving" the screen keeps showing. */
+  private holdSave: SaveState | null = null;
 
   private async runSave(via: "pointer" | "keyboard"): Promise<void> {
     const c = this.snapshot.contract;
     if (!c || !this.snapshot.selected.length || this.snapshot.save?.phase === "saving") return;
-    const ids = withPrerequisites(this.snapshot.selected, c);
-    const approval = this.session.approve(ids, via, new Date().toISOString());
+    let ids = withPrerequisites(this.snapshot.selected, c);
+    let approval = this.session.approve(ids, via, new Date().toISOString());
     if ("refused" in approval) {
       this.update({ save: { phase: "failed", report: null, refusal: [approval.refused as ReasonCode], saved: ids } });
       this.announce("Nothing was saved.");
       return;
     }
-    this.update({ save: { phase: "saving", report: null, refusal: null, saved: ids } });
+    this.update({ save: { phase: "saving", report: null, refusal: null, saved: ids }, notice: null });
     this.announce("Saving.");
     try {
-      const report = await this.session.execute(approval, this.executor);
+      let report = await this.session.execute(approval, this.executor);
+      let rebased = false;
+      // A signed-in account whose records moved on meanwhile: the same words, on the records as they are now.
+      for (let round = 0; this.account && report && round < REBASE_ROUNDS; round++) {
+        const recovered = isRefusal(report) ? report.reasons.includes("account_recovered") : report.actions.some((a) => a.reasons.includes("account_recovered"));
+        if (!recovered && (isRefusal(report) || !movedOn(report))) break;
+        const before = this.snapshot.result;
+        const u = this.snapshot.voice.utterance;
+        if (!before || !u) break;
+        const metaBefore = this.runtime.proposalMeta(before);
+        this.holdSave = { phase: "saving", report: null, refusal: null, saved: ids };
+        let next: EchoResult | null;
+        try {
+          await this.account.catchUp();
+          next = await this.session.propose(u.clarifications, { retry: true });
+        } finally {
+          this.holdSave = null;
+        }
+        if (!next) break;
+        const metaNext = this.runtime.proposalMeta(next);
+        const decision = carryOver(before, ids, next, recovered || (metaNext?.recovery ?? 0) > (metaBefore?.recovery ?? 0));
+        if (decision.kind === "carry") {
+          ids = decision.ids;
+          this.update({ selected: ids });
+          approval = this.session.approve(ids, via, new Date().toISOString());
+          if (!("refused" in approval)) {
+            rebased = true;
+            report = await this.session.execute(approval, this.executor);
+            continue;
+          }
+        }
+        // The person confirms again: the new proposals are on screen, with what they had ticked still ticked.
+        const keys = new Set(before.proposals.filter((p) => ids.includes(p.proposalId)).map((p) => p.idempotencyKey));
+        const contract = this.snapshot.contract;
+        const ticked = contract ? contract.approvable.filter((id) => keys.has(next!.proposals.find((p) => p.proposalId === id)?.idempotencyKey ?? "")) : [];
+        const notice = decision.kind === "done" ? "already_saved" : decision.kind === "confirm" && decision.why === "recovered" ? "restored" : "changed_elsewhere";
+        this.update({ save: null, notice, selected: contract ? withPrerequisites(ticked.length ? ticked : contract.approvable, contract) : [] });
+        this.announce(
+          notice === "already_saved"
+            ? "It was already saved: nothing more to do."
+            : notice === "restored"
+              ? "Your records were restored from a backup since this was prepared. Check the changes again, then save."
+              : "Your records changed on another device. Check the changes again, then save.",
+        );
+        return;
+      }
       if (!report) return this.update({ save: { phase: "failed", report: null, refusal: ["not_approved"], saved: ids, message: "The proposals changed before saving." } });
       if (isRefusal(report)) {
         this.update({ save: { phase: "failed", report: null, refusal: report.reasons, saved: ids } });
         this.announce("Nothing was saved.");
         return;
       }
-      this.update({ save: { phase: "done", report, refusal: null, saved: ids } });
+      this.update({ save: { phase: "done", report, refusal: null, saved: ids, ...(rebased ? { notice: "changed_elsewhere" as const } : {}) } });
       this.announce(saveAnnouncement(report));
     } catch (e) {
+      this.holdSave = null;
       this.update({ save: { phase: "failed", report: null, refusal: null, saved: ids, message: (e as Error)?.message } });
       this.announce("Saving failed. Nothing is known to have changed.");
     }
@@ -586,14 +680,16 @@ export class EchoController {
   async retryRemaining(): Promise<void> {
     const u = this.snapshot.voice.utterance;
     if (!u) return;
-    this.update({ save: null });
+    this.update({ save: null, notice: null });
+    // A signed-in account: first what the cloud has now, so a try whose answer was lost shows as saved.
+    if (this.account) await this.account.catchUp();
     await this.session.propose(u.clarifications, { retry: true });
   }
 
   /** Starts a new entry after a save: the screen clears, the records stay. */
   startOver() {
     this.session.cancel();
-    this.update({ save: null, alias: null, selected: [] });
+    this.update({ save: null, alias: null, selected: [], notice: null });
   }
 
   /* ── personal words ──────────────────────────────────────── */
@@ -633,7 +729,7 @@ export class EchoController {
     if (isRefusal(approval) || "refused" in approval) return this.update({ alias: { ...a, phase: "failed", message: "It wasn't saved." } });
     this.update({ alias: { ...a, phase: "saving" } });
     const report = await this.runtime.execute(a.result, approval);
-    const ok = !isRefusal(report) && report.actions.some((x) => x.history.includes("applied_locally"));
+    const ok = !isRefusal(report) && reachedAccount(report, Boolean(this.account));
     this.update({ alias: { ...a, phase: ok ? "saved" : "failed", message: ok ? undefined : "It wasn't saved." } });
     this.announce(ok ? `Echo will read "${a.phrase}" as ${a.label} for this account.` : "The personal word wasn't saved.");
   }
@@ -708,9 +804,29 @@ export class EchoController {
 }
 
 export function saveAnnouncement(report: ExecutionReport): string {
-  const done = report.actions.filter((a) => a.history.includes("applied_locally")).length;
+  if (report.atomic) return accountAnnouncement(report);
+  // Applied, and not undone by a save that didn't happen (a signed-in account's working copy).
+  const done = report.actions.filter((a) => a.history.includes("applied_locally") && a.state !== "failed" && a.state !== "verification_failed").length;
   if (report.status === "applied") return `${done} change${done === 1 ? "" : "s"} recorded.`;
   if (report.status === "partially_applied") return `${done} of ${report.actions.length} changes recorded; the rest weren't.`;
   if (report.status === "nothing_to_do") return "Nothing needed saving: it was already recorded.";
   return "Nothing was saved.";
+}
+
+/** A signed-in account's save, said as the server left it: saved together, turned away, or not known yet. */
+function accountAnnouncement(report: ExecutionReport): string {
+  if (unconfirmedSave(report)) return "It isn't known yet whether this saved: your account didn't answer. Check again before saving anything else.";
+  const n = report.actions.length;
+  const count = (state: string) => report.actions.filter((a) => a.state === state).length;
+  const conflicted = count("conflicted");
+  const unread = count("cloud_synchronized");
+  const saved = count("content_verified") + unread + conflicted;
+  const already = count("already_applied");
+  const changes = (k: number) => `${k} change${k === 1 ? "" : "s"}`;
+  if (!saved && !already) return "Nothing was saved.";
+  if (!saved) return "It was already saved: nothing more to do.";
+  if (saved + already < n) return `${saved + already} of ${n} changes are in your account; the rest weren't saved.`;
+  if (conflicted) return `${changes(saved)} saved to your account, but a record changed elsewhere at the same time. Have a look at it.`;
+  if (unread) return `${changes(saved)} saved to your account. It hasn't been read back yet.`;
+  return `${changes(saved)} recorded in your account.`;
 }

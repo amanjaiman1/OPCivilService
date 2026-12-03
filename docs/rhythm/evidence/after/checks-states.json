@@ -1,0 +1,87 @@
+{
+  "fit": [
+    {
+      "what": "empty desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "today desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "compare desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "journey desktop",
+      "ok": true,
+      "doc": 1440,
+      "vw": 1440,
+      "sideways": []
+    },
+    {
+      "what": "empty phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "today phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "compare phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    },
+    {
+      "what": "journey phone",
+      "ok": true,
+      "doc": 390,
+      "vw": 390,
+      "sideways": []
+    }
+  ],
+  "reach": [
+    {
+      "what": "Finish desktop",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "New habit desktop",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "Finish phone",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    },
+    {
+      "what": "New habit phone",
+      "ok": true,
+      "onScreen": true,
+      "uncovered": true
+    }
+  ],
+  "errors": []
+}

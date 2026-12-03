@@ -1,0 +1,694 @@
+{
+  "generated": "2026-12-03T05:46:25.729Z",
+  "reach": [
+    {
+      "label": "echo: Review changes in view with the words typed (desktop)",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view on the review (desktop)",
+      "ok": true
+    },
+    {
+      "label": "echo: Review changes in view with the words typed (phone)",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view on the review (phone)",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view on opening (desktop)",
+      "ok": true
+    },
+    {
+      "label": "focus: the journal decision in view on the summary (desktop)",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view on opening (phone)",
+      "ok": true
+    },
+    {
+      "label": "focus: the journal decision in view on the summary (phone)",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 320×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 375×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 390×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 430×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "echo: Start typing in view at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 320×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 375×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 390×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 430×844",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "echo: Confirm and save in view at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 320×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 375×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 390×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 430×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 375×667",
+      "ok": true
+    },
+    {
+      "label": "focus: Start focusing in view at 1280×720",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 320×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 375×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 390×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 430×844",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "focus: Pause in view at 1920×1080",
+      "ok": true
+    }
+  ],
+  "fit": [
+    {
+      "label": "echo landing desktop",
+      "ok": true
+    },
+    {
+      "label": "echo typing desktop",
+      "ok": true
+    },
+    {
+      "label": "echo permission desktop",
+      "ok": true
+    },
+    {
+      "label": "echo review desktop",
+      "ok": true
+    },
+    {
+      "label": "echo success desktop",
+      "ok": true
+    },
+    {
+      "label": "echo clarification desktop",
+      "ok": true
+    },
+    {
+      "label": "echo settings desktop",
+      "ok": true
+    },
+    {
+      "label": "echo voice setup desktop",
+      "ok": true
+    },
+    {
+      "label": "echo landing phone",
+      "ok": true
+    },
+    {
+      "label": "echo typing phone",
+      "ok": true
+    },
+    {
+      "label": "echo permission phone",
+      "ok": true
+    },
+    {
+      "label": "echo review phone",
+      "ok": true
+    },
+    {
+      "label": "echo success phone",
+      "ok": true
+    },
+    {
+      "label": "echo clarification phone",
+      "ok": true
+    },
+    {
+      "label": "echo settings phone",
+      "ok": true
+    },
+    {
+      "label": "echo voice setup phone",
+      "ok": true
+    },
+    {
+      "label": "echo partial desktop",
+      "ok": true
+    },
+    {
+      "label": "echo failed desktop",
+      "ok": true
+    },
+    {
+      "label": "echo partial phone",
+      "ok": true
+    },
+    {
+      "label": "echo failed phone",
+      "ok": true
+    },
+    {
+      "label": "voice downloading desktop",
+      "ok": true
+    },
+    {
+      "label": "voice ready desktop",
+      "ok": true
+    },
+    {
+      "label": "voice recording desktop",
+      "ok": true
+    },
+    {
+      "label": "voice transcript desktop",
+      "ok": true
+    },
+    {
+      "label": "voice downloading phone",
+      "ok": true
+    },
+    {
+      "label": "voice ready phone",
+      "ok": true
+    },
+    {
+      "label": "voice recording phone",
+      "ok": true
+    },
+    {
+      "label": "voice transcript phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: echo landing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: echo review desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: focus choose desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: focus running desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: focus summary desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: echo landing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: echo review desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: focus choose desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: focus running desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: focus summary desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: echo landing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: echo review desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: focus choose desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: focus running desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: focus summary desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: echo landing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: echo review desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: focus choose desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: focus running desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: focus summary desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: echo landing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: echo review phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: focus choose phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: focus running phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: focus summary phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: echo landing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: echo review phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: focus choose phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: focus running phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: focus summary phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: echo landing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: echo review phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: focus choose phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: focus running phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: focus summary phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: echo landing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: echo review phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: focus choose phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: focus running phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: focus summary phone",
+      "ok": true
+    },
+    {
+      "label": "focus choose desktop",
+      "ok": true
+    },
+    {
+      "label": "focus customise desktop",
+      "ok": true
+    },
+    {
+      "label": "focus pomodoro desktop",
+      "ok": true
+    },
+    {
+      "label": "focus interval complete desktop",
+      "ok": true
+    },
+    {
+      "label": "focus summary desktop",
+      "ok": true
+    },
+    {
+      "label": "focus history desktop",
+      "ok": true
+    },
+    {
+      "label": "focus insights desktop",
+      "ok": true
+    },
+    {
+      "label": "focus settings desktop",
+      "ok": true
+    },
+    {
+      "label": "focus interrupted desktop",
+      "ok": true
+    },
+    {
+      "label": "focus choose phone",
+      "ok": true
+    },
+    {
+      "label": "focus customise phone",
+      "ok": true
+    },
+    {
+      "label": "focus pomodoro phone",
+      "ok": true
+    },
+    {
+      "label": "focus interval complete phone",
+      "ok": true
+    },
+    {
+      "label": "focus summary phone",
+      "ok": true
+    },
+    {
+      "label": "focus history phone",
+      "ok": true
+    },
+    {
+      "label": "focus insights phone",
+      "ok": true
+    },
+    {
+      "label": "focus settings phone",
+      "ok": true
+    },
+    {
+      "label": "focus interrupted phone",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 320",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 375",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 390",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 430",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 768",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 1024",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 1280",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 1440",
+      "ok": true
+    },
+    {
+      "label": "echo-landing at 1920",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 320",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 375",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 390",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 430",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 768",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 1024",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 1280",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 1440",
+      "ok": true
+    },
+    {
+      "label": "echo-review at 1920",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 320",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 375",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 390",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 430",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 768",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 1024",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 1280",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 1440",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 1920",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 375×667",
+      "ok": true
+    },
+    {
+      "label": "focus-choose at 1280×720",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 320",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 375",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 390",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 430",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 768",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 1024",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 1280",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 1440",
+      "ok": true
+    },
+    {
+      "label": "focus-running at 1920",
+      "ok": true
+    }
+  ],
+  "outcomes": {
+    "saved across midnight (desktop)": "partially_applied",
+    "save lock held elsewhere (desktop)": "refused",
+    "saved across midnight (phone)": "partially_applied",
+    "save lock held elsewhere (phone)": "refused"
+  },
+  "errors": []
+}

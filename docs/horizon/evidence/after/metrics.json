@@ -1,0 +1,113 @@
+{
+  "generated": "2026-12-03T15:52:30.206Z",
+  "views": {
+    "empty-desktop": {
+      "controls": 3,
+      "scrollHeight": 802,
+      "viewport": 900,
+      "screens": 0.9
+    },
+    "studio-direction-desktop": {
+      "controls": 10,
+      "scrollHeight": 802,
+      "viewport": 900,
+      "screens": 0.9
+    },
+    "week-created-desktop": {
+      "controls": 29,
+      "scrollHeight": 1981,
+      "viewport": 900,
+      "screens": 2.2
+    },
+    "year-view-desktop": {
+      "controls": 24,
+      "scrollHeight": 1685,
+      "viewport": 900,
+      "screens": 1.9
+    },
+    "review-desktop": {
+      "controls": 8,
+      "scrollHeight": 1127,
+      "viewport": 900,
+      "screens": 1.3
+    },
+    "find-desktop": {
+      "controls": 23,
+      "scrollHeight": 985,
+      "viewport": 900,
+      "screens": 1.1
+    },
+    "overview-demo-desktop": {
+      "controls": 19,
+      "scrollHeight": 1589,
+      "viewport": 900,
+      "screens": 1.8
+    },
+    "week-view-desktop": {
+      "controls": 55,
+      "scrollHeight": 2351,
+      "viewport": 900,
+      "screens": 2.6
+    },
+    "month-view-desktop": {
+      "controls": 38,
+      "scrollHeight": 2478,
+      "viewport": 900,
+      "screens": 2.8
+    },
+    "empty-phone": {
+      "controls": 3,
+      "scrollHeight": 1144,
+      "viewport": 844,
+      "screens": 1.4
+    },
+    "studio-direction-phone": {
+      "controls": 6,
+      "scrollHeight": 814,
+      "viewport": 844,
+      "screens": 1
+    },
+    "week-created-phone": {
+      "controls": 29,
+      "scrollHeight": 3427,
+      "viewport": 844,
+      "screens": 4.1
+    },
+    "year-view-phone": {
+      "controls": 24,
+      "scrollHeight": 2787,
+      "viewport": 844,
+      "screens": 3.3
+    },
+    "review-phone": {
+      "controls": 8,
+      "scrollHeight": 1705,
+      "viewport": 844,
+      "screens": 2
+    },
+    "find-phone": {
+      "controls": 23,
+      "scrollHeight": 1236,
+      "viewport": 844,
+      "screens": 1.5
+    },
+    "overview-demo-phone": {
+      "controls": 19,
+      "scrollHeight": 2265,
+      "viewport": 844,
+      "screens": 2.7
+    },
+    "week-view-phone": {
+      "controls": 55,
+      "scrollHeight": 4139,
+      "viewport": 844,
+      "screens": 4.9
+    },
+    "month-view-phone": {
+      "controls": 38,
+      "scrollHeight": 4373,
+      "viewport": 844,
+      "screens": 5.2
+    }
+  }
+}

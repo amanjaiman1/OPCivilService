@@ -140,6 +140,22 @@ export const REASON_TEXT: Readonly<Record<ReasonCode, string>> = {
   content_mismatch: "The record doesn't hold what was approved.",
   cloud_not_confirmed: "Saved on this device; the cloud hasn't confirmed it yet.",
   cancelled: "Cancelled.",
+  server_authority_missing: "Echo can save to an account only through its cloud copy, and none was available.",
+  echo_paused: "Saving with Echo is paused for your account just now. Your words are still here; nothing was saved.",
+  typed_paused: "Typed entry in Echo is paused for your account just now. Nothing was saved.",
+  voice_paused: "Speaking to Echo is paused for your account just now. Type the words instead; nothing was saved.",
+  not_saved: "It wasn't saved: a change in the same save couldn't be made, and Echo saves them together or not at all.",
+  commit_conflict: "Your records changed on another device while this was prepared, so nothing was saved. Check the changes again.",
+  account_recovered: "Your records were restored from a backup since this was prepared, so nothing was saved. Check the changes again.",
+  commit_refused: "Saving this would have removed records, which Echo never does, so nothing was saved.",
+  commit_outdated: "A newer version of the app saved your account. Reload the page, then save again.",
+  commit_limited: "Echo has saved a lot for your account recently, so it's pausing saves for a while. Try again later; nothing was saved.",
+  commit_unconfirmed: "The connection dropped before the cloud answered, so it isn't known whether this saved. Echo checks before trying again; it never saves twice.",
+  commit_expired: "This was approved too long ago for your account to accept it, or this device's date and time are wrong, so nothing was saved. Check the changes again, then save.",
+  commit_out_of_scope: "Your account refused this save because it would have changed more than Echo was asked to, so nothing was saved. Reload the page, then try again.",
+  sync_pending: "Changes on this device are still on their way to the cloud. Wait a moment, then save again.",
+  another_tab_syncs: "Your account is open in another DoOrDie tab, and Echo saves from that tab. Save there, or close it and save here.",
+  offline: "You're offline. Echo saves straight to your account's cloud copy, so it needs a connection. Your words are still here.",
 };
 
 export const WARNING_TEXT: Readonly<Record<WarningCode, string>> = {
