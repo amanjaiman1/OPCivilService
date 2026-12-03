@@ -150,6 +150,6 @@ It also noted Three-Body's own Reduce-motion rule was outranked by each particle
 
 - **Branch:** `feat/fluid-unified-loading-experience`, from `main` at `2760d95`.
 - **Commits:** unified loading architecture (with the attributions and notices) → Liquid Ripple start-up → page-change loader in the top bar → Admin Center → component and inline loaders → retired styles removed → coordination and accessibility fixes → regression tests → measurement tooling → documentation and evidence → code-review fixes.
-- **Pull request:** added once it is open.
-- **CI:** the "SEO quality" workflow runs on pull requests that touch the public site; result added with the pull request.
+- **Pull request:** https://github.com/amanjaiman1/OPCivilService/pull/103 (ready for review; not merged).
+- **CI:** the "SEO quality" workflow's `local-build` job (type check, lint, `npm test`, production build and the local SEO audit) passed on `d2dc8bb`; its preview and production jobs don't run on pull requests. No workflow runs the end-to-end suites; those results are from this environment.
 - **Recommended owner review:** the Study Coach change; Dark keeping five live blurs; the sign-in page's 200ms hold; the top bar as the page-change loader's home on phones; `Button busy` and its disabled look; the new `test:e2e:loaders` suite.
