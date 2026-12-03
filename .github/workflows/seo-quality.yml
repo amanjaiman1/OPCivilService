@@ -2,8 +2,11 @@ name: SEO quality
 
 # Three read-only checks of what search engines see:
 #
-#   local-build  Every pull request (and push to main) that touches the public
-#                site: type check, lint, unit tests, then a production build
+#   local-build  Every pull request (and push to main) that touches the app,
+#                its database, scripts or tests: type check, lint, unit tests,
+#                the database checks (migrations applied twice to an in-memory
+#                Postgres, then supabase/tests/*.sql: RLS, sync safety, Echo's
+#                saves and receipts, Data Guardian…), then a production build
 #                with a placeholder domain and the mock Supabase, audited page
 #                by page (scripts/seo-audit.mjs --mode local). A failure here
 #                is a regression to fix before merging.
@@ -23,46 +26,40 @@ name: SEO quality
 on:
   pull_request:
     paths:
-      - "src/app/**"
-      - "src/components/marketing/**"
-      - "src/components/seo/**"
-      - "src/components/auth/**"
-      - "src/lib/seo/**"
-      - "src/lib/negative-marking.ts"
-      - "src/lib/platform/public-content.ts"
-      - "src/content/**"
+      # The whole app, not only the public site: Echo, Focus, the domain and
+      # sync code, shared UI, migrations and tests all change what is built.
+      - "src/**"
+      - "workers/**"
       - "public/**"
+      - "supabase/**"
+      - "tests/**"
+      - "scripts/**"
       - "next.config.mjs"
       - "vercel.json"
+      - "tsconfig.json"
+      - "eslint.config.*"
+      - ".eslintrc*"
       - "package.json"
       - "package-lock.json"
-      - "scripts/seo-audit.mjs"
-      - "scripts/seo/**"
-      - "scripts/seo-lighthouse.mjs"
-      - "scripts/mock-supabase.mjs"
-      - "tests/seo-*.test.ts"
       - ".github/workflows/seo-quality.yml"
   push:
     branches: [main]
     paths:
-      - "src/app/**"
-      - "src/components/marketing/**"
-      - "src/components/seo/**"
-      - "src/components/auth/**"
-      - "src/lib/seo/**"
-      - "src/lib/negative-marking.ts"
-      - "src/lib/platform/public-content.ts"
-      - "src/content/**"
+      # The whole app, not only the public site: Echo, Focus, the domain and
+      # sync code, shared UI, migrations and tests all change what is built.
+      - "src/**"
+      - "workers/**"
       - "public/**"
+      - "supabase/**"
+      - "tests/**"
+      - "scripts/**"
       - "next.config.mjs"
       - "vercel.json"
+      - "tsconfig.json"
+      - "eslint.config.*"
+      - ".eslintrc*"
       - "package.json"
       - "package-lock.json"
-      - "scripts/seo-audit.mjs"
-      - "scripts/seo/**"
-      - "scripts/seo-lighthouse.mjs"
-      - "scripts/mock-supabase.mjs"
-      - "tests/seo-*.test.ts"
       - ".github/workflows/seo-quality.yml"
   deployment_status:
   schedule:
@@ -100,6 +97,8 @@ jobs:
         run: npm run lint
       - name: Unit tests (sitemap, canonical origin, social cards, analytics and the rest)
         run: npm test
+      - name: Database checks (in-memory Postgres; no secrets, nothing remote)
+        run: npm run test:db
       - name: SEO audit of a production build
         run: npm run seo:audit:local -- --out seo-report/local.md --json seo-report/local.json --links seo-report/links.md
       - name: Add the report to the run summary
