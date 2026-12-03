@@ -24,7 +24,7 @@ Checked 3 December 2026. Content was rephrased for compliance with licensing res
 | A credited Focus session in the snapshot (record 792 bytes, journal marker 152 bytes) | 946 bytes |
 | Echo's speech runtime, served from Vercel, per browser that chooses voice | one WebAssembly file of 14.8 MB (or 28.7 MB on the WebGPU path) and about 250 KB of scripts; cached by content hash; not built at all with `NEXT_PUBLIC_ECHO_VOICE=off` |
 | The speech model (whisper-base-int8), per browser, only on Download | 79.4 MB, from the model host (Hugging Face), not from Supabase or Vercel |
-| Client JavaScript | First-load JS per route unchanged at the build table's 1 kB resolution; 43.8 KB more across all chunks, mostly in Echo's lazily loaded runtime |
+| Client JavaScript | Against `main` with FLOW (`cbfe822`), built the same way: first-load JS shared by all unchanged at 104 kB, and no route's first-load JS larger at the build table's 1 kB resolution; 49.7 KB more (18.3 KB gzipped) across all chunks, in Echo's lazily loaded account path and the Admin Center |
 
 ## Estimates
 
