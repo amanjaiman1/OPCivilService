@@ -2,13 +2,12 @@
 
 import { FlaskConical, Play, X } from "lucide-react";
 import { Component, lazy, Suspense, useRef, type ComponentType, type ReactNode } from "react";
-import { useAccount } from "@/components/account/account-session";
-import { useEchoOffer } from "@/components/layout/use-radial-actions";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loaders";
 import { demonstration, demonstrationRunnable, type DemonstrationDefinition } from "@/lib/discover/demonstrations";
 import { cn } from "@/lib/utils";
 import styles from "./discover.module.css";
+import { useDiscoverEnv } from "./env";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — "Experience it"
@@ -93,10 +92,9 @@ class DemoBoundary extends Component<{ children: ReactNode; onRetry: () => void 
 }
 
 function DemoCard({ def, open, onOpen, onClose }: { def: DemonstrationDefinition; open: boolean; onOpen: () => void; onClose: () => void }) {
-  const { accountId } = useAccount();
-  const offer = useEchoOffer();
+  const { accountId, echoDemoHost } = useDiscoverEnv();
   const opener = useRef<HTMLButtonElement>(null);
-  const runnable = demonstrationRunnable(def, { echoDemoHost: offer.demo });
+  const runnable = demonstrationRunnable(def, { echoDemoHost });
   const Demo = runnable ? lazyDemo(def.id) : null;
   const titleId = `demo-${def.id}-title`;
   const end = () => {

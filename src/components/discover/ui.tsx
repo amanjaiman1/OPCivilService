@@ -1,10 +1,37 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { forwardRef, type ComponentProps, type ReactNode } from "react";
 import { AppLink } from "@/components/layout/app-link";
 import { describeAvailability, type Availability } from "@/lib/discover/availability";
 import { cn } from "@/lib/utils";
 import styles from "./discover.module.css";
+import { useDiscoverEnv } from "./env";
+
+/**
+ * A link of the workspace: the app's own link in the app; in Release
+ * Studio's preview, a link that moves between the preview's pages (or says
+ * where it would go), so nothing leaves the preview.
+ */
+export const WorkspaceLink = forwardRef<HTMLAnchorElement, ComponentProps<typeof AppLink>>(function WorkspaceLink({ href, onClick, ...rest }, ref) {
+  const env = useDiscoverEnv();
+  if (env.preview) {
+    const to = typeof href === "string" ? href : String(href.pathname ?? "/");
+    return (
+      <a
+        ref={ref}
+        href={to}
+        {...rest}
+        onClick={(e) => {
+          onClick?.(e);
+          if (e.defaultPrevented) return;
+          e.preventDefault();
+          env.navigate(to);
+        }}
+      />
+    );
+  }
+  return <AppLink ref={ref} href={href} onClick={onClick} {...rest} />;
+});
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — the small parts every view shares
@@ -26,7 +53,7 @@ export function linkButtonClass(variant: keyof typeof VARIANT = "primary", class
 }
 
 export function ButtonLink({ variant = "primary", className, ...props }: ComponentProps<typeof AppLink> & { variant?: keyof typeof VARIANT }) {
-  return <AppLink {...props} className={linkButtonClass(variant, className)} />;
+  return <WorkspaceLink {...props} className={linkButtonClass(variant, className)} />;
 }
 
 /** The dot's tone for each availability state: on, try in the demo, waiting, or not for this viewer. */

@@ -2,6 +2,7 @@
 
 import { supabase } from "./supabase";
 import { isDemo } from "./demo/mode";
+import { beginUpload } from "./work-in-progress";
 import {
   FILE_BUCKET,
   MAX_FILE_BYTES,
@@ -185,7 +186,15 @@ export async function uploadFile(
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     throw new FileError("You're offline. Attach the file again once you're connected.", "offline");
   }
-  const token = await accessToken();
+  // While it runs, nothing that waits for a calm moment (a release's announcement) interrupts.
+  const settled = beginUpload();
+  let token: string;
+  try {
+    token = await accessToken();
+  } catch (e) {
+    settled();
+    throw e;
+  }
   const path = storagePath(userId, prepared.sha256);
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
@@ -238,7 +247,7 @@ export async function uploadFile(
       signal.addEventListener("abort", () => xhr.abort(), { once: true });
     }
     xhr.send(prepared.blob);
-  });
+  }).finally(settled);
 }
 
 /* ── reading ───────────────────────────────────────────────────── */

@@ -22,6 +22,7 @@ import { HABIT_ICONS } from "./habit-ui";
 import { useHabitDraft, type HabitDraft } from "./use-habit-draft";
 import { useHabitSaver, type HabitFinish } from "./use-habit-saver";
 import styles from "./rhythm.module.css";
+import { useUnsavedWork } from "@/lib/work-in-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT RHYTHM — the Habit Studio
@@ -88,6 +89,8 @@ export function RhythmStudio({
   doneRef.current = onDone;
 
   dirtyRef.current = d.dirty && !leaving.current;
+  // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
+  useUnsavedWork("rhythm-studio", d.dirty);
 
   useEffect(() => {
     if (opened.current !== accountId) setAccountGone(true);

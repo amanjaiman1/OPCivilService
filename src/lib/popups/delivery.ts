@@ -117,7 +117,8 @@ export function holdReason(s: SafetySignals, now: number, opts: { critical?: boo
 export function sectionMatches(sections: readonly string[] | null | undefined, pathname: string): boolean {
   if (!sections?.length) return false;
   return sections.some((s) => {
-    const routes = (FEATURES as Record<string, { routes: readonly string[] }>)[s]?.routes ?? [];
+    // Discover isn't a product feature of its own (lib/popups/actions.ts NAV_TARGETS).
+    const routes = s === "discover" ? ["/discover"] : ((FEATURES as Record<string, { routes: readonly string[] }>)[s]?.routes ?? []);
     return routes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
   });
 }

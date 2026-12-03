@@ -1,9 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, ExternalLink } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppLink } from "@/components/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { resolveAvailability, type AvailabilityContext } from "@/lib/discover/availability";
@@ -13,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { BeforeAfter } from "./before-after";
 import { DemoShelf } from "./demo-stage";
 import styles from "./discover.module.css";
-import { AvailabilityTag, ButtonLink, StepHead } from "./ui";
+import { useDiscoverEnv } from "./env";
+import { AvailabilityTag, ButtonLink, StepHead, WorkspaceLink } from "./ui";
 import { useDiscoverActions, type DiscoverProgress } from "./use-discover";
 
 /* ════════════════════════════════════════════════════════════════
@@ -39,7 +38,7 @@ function Rail({ release, chapters, current, done }: { release: ReleaseSummary; c
       <ol className={styles.rail}>
         {chapters.map((c, i) => (
           <li key={c.id}>
-            <AppLink
+            <WorkspaceLink
               href={discoverHref({ kind: "chapter", release: release.id, chapter: c.id })}
               className={cn(styles.railItem, done.has(c.id) && styles.railDone)}
               aria-current={c.id === current ? "step" : undefined}
@@ -49,7 +48,7 @@ function Rail({ release, chapters, current, done }: { release: ReleaseSummary; c
               <span className={styles.railNumber}>{String(i + 1).padStart(2, "0")}</span>
               <span className={styles.railTitle}>{c.title}</span>
               {done.has(c.id) && <span className="sr-only">, explored</span>}
-            </AppLink>
+            </WorkspaceLink>
           </li>
         ))}
       </ol>
@@ -217,16 +216,16 @@ function UseIt({ release, chapter, ctx, onDemonstration }: { release: ReleaseSum
 }
 
 function Foot({ release, chapters, chapter, progress }: { release: ReleaseSummary; chapters: ChapterSummary[]; chapter: ChapterView; progress: DiscoverProgress }) {
-  const router = useRouter();
+  const { navigate } = useDiscoverEnv();
   const prev = chapters[chapter.index - 1];
   const next = chapters[chapter.index + 1];
   const done = progress.done.has(chapter.id);
   const forward = () => {
     progress.apply({ type: "chapter-done", chapter: chapter.id });
-    if (next) router.push(discoverHref({ kind: "chapter", release: release.id, chapter: next.id }));
+    if (next) navigate(discoverHref({ kind: "chapter", release: release.id, chapter: next.id }));
     else {
       progress.apply({ type: "complete" });
-      router.push(discoverHref({ kind: "complete", release: release.id }));
+      navigate(discoverHref({ kind: "complete", release: release.id }));
     }
   };
   return (
@@ -257,7 +256,7 @@ const editable = (el: EventTarget | null) => el instanceof HTMLElement && (el.is
 
 export function ChapterPage({ view, progress, ctx }: { view: Extract<DiscoverView, { kind: "chapter" }>; progress: DiscoverProgress; ctx: AvailabilityContext }) {
   const { release, chapters, chapter } = view;
-  const router = useRouter();
+  const { navigate } = useDiscoverEnv();
   const heading = useRef<HTMLHeadingElement>(null);
   const target = useTarget(chapter);
   const [demo, setDemo] = useState<string | null>(null);
@@ -282,7 +281,7 @@ export function ChapterPage({ view, progress, ctx }: { view: Extract<DiscoverVie
     return () => window.cancelAnimationFrame(id);
   }, [target, chapter.id]);
 
-  const go = useCallback((c: ChapterSummary | undefined) => c && router.push(discoverHref({ kind: "chapter", release: release.id, chapter: c.id })), [router, release.id]);
+  const go = useCallback((c: ChapterSummary | undefined) => c && navigate(discoverHref({ kind: "chapter", release: release.id, chapter: c.id })), [navigate, release.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || hasOpenOverlay() || editable(e.target)) return;

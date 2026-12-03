@@ -23,6 +23,19 @@ import {
 } from "@/components/dashboard/widgets";
 import { RoadmapWeekCard } from "@/components/roadmap/dashboard-card";
 import { HabitsPanel } from "@/components/habits/habits-panel";
+import { HomeCard } from "@/components/discover/entry/gate";
+import { useDiscoverSummary } from "@/components/discover/entry/summary-context";
+
+/**
+ * What's new (Project DISCOVER): the latest release this account may open, drawn with the
+ * page from the layout's list. Nothing where Discover is off, and no code of it in that
+ * build (components/discover/entry/gate.ts).
+ */
+function WhatsNewCard() {
+  const summary = useDiscoverSummary();
+  if (!summary) return null;
+  return <HomeCard summary={summary} className="md:order-2 md:col-span-12" quietClassName="md:order-[13] md:col-span-12" />;
+}
 
 function FirstStudyEntry() {
   const { mode } = useAccount();
@@ -65,6 +78,7 @@ export default function HomePage() {
       <WelcomePanel className="h-full md:order-1 md:col-span-12 wide:col-span-5" />
       <MetricGrid className="md:order-2 md:col-span-12 wide:col-span-7" />
       <FirstStudyEntry />
+      <WhatsNewCard />
       <TodayPanel className="h-full md:order-4 md:col-span-6 wide:col-span-4" />
       <RevisionPanel className="h-full md:order-5 md:col-span-6 wide:order-7 wide:col-span-4" />
       <ActivityPanel className="h-full md:order-3 md:col-span-12 wide:col-span-8" />

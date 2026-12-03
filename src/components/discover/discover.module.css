@@ -1025,6 +1025,9 @@
   .root *, .root *::before, .root *::after, .root::before { animation: none !important; transition: none !important; }
   .welcome::before { opacity: 0; }
 }
+/* Release Studio's preview can still everything whatever the device prefers. */
+:global([data-motion="reduced"]) .root *, :global([data-motion="reduced"]) .root *::before, :global([data-motion="reduced"]) .root *::after, :global([data-motion="reduced"]) .root::before { animation: none !important; transition: none !important; }
+:global([data-motion="reduced"]) .welcome::before { opacity: 0; }
 :global([data-transparency="reduced"]) .topbar,
 :global([data-transparency="reduced"]) .crimsonCard,
 :global([data-graphics="lite"]) .topbar,

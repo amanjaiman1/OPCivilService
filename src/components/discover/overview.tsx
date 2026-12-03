@@ -2,10 +2,7 @@
 
 import { ArrowRight, Check } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAccount } from "@/components/account/account-session";
-import { AppLink } from "@/components/layout/app-link";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { resolveAvailability, type AvailabilityContext } from "@/lib/discover/availability";
@@ -14,7 +11,8 @@ import type { ChapterSummary, DiscoverView, ExhibitView, ReleaseSummary } from "
 import { cn } from "@/lib/utils";
 import { Constellation, ExhibitArtView } from "./art";
 import styles from "./discover.module.css";
-import { AvailabilityTag, ButtonLink, linkButtonClass } from "./ui";
+import { useDiscoverEnv } from "./env";
+import { AvailabilityTag, ButtonLink, linkButtonClass, WorkspaceLink } from "./ui";
 import type { DiscoverProgress } from "./use-discover";
 
 /* ════════════════════════════════════════════════════════════════
@@ -38,9 +36,8 @@ const played = new Set<string>();
 const INTRO_MS = 2900;
 
 function Welcome({ release, progress, chapters }: { release: ReleaseSummary; progress: DiscoverProgress; chapters: ChapterSummary[] }) {
-  const { accountId, mode } = useAccount();
-  const router = useRouter();
-  const reduce = useReducedMotion();
+  const { accountId, mode, navigate, forceReducedMotion } = useDiscoverEnv();
+  const reduce = useReducedMotion() || forceReducedMotion;
   const key = `${mode}:${accountId}:${release.id}`;
   const [settled, setSettled] = useState(() => Boolean(reduce) || progress.status !== "new" || played.has(key));
   const heading = useRef<HTMLHeadingElement>(null);
@@ -122,7 +119,7 @@ function Welcome({ release, progress, chapters }: { release: ReleaseSummary; pro
               size="lg"
               onClick={() => {
                 progress.apply({ type: "replay-release" });
-                router.push(discoverHref({ kind: "chapter", release: release.id, chapter: chapters[0].id }));
+                navigate(discoverHref({ kind: "chapter", release: release.id, chapter: chapters[0].id }));
               }}
               id="discover-explore"
               data-testid="discover-explore"
@@ -172,9 +169,9 @@ function Gallery({ release, exhibits, chapters, ctx }: { release: ReleaseSummary
               <div className={styles.exhibitCaption}>
                 <p className={styles.exhibitLabel}>{x.label}</p>
                 <h3 className={styles.exhibitHeadline}>
-                  <AppLink href={href} className={styles.exhibitLink} data-testid={`discover-exhibit-${x.id}`}>
+                  <WorkspaceLink href={href} className={styles.exhibitLink} data-testid={`discover-exhibit-${x.id}`}>
                     {x.headline}
-                  </AppLink>
+                  </WorkspaceLink>
                 </h3>
                 <p className={styles.exhibitStatement}>{x.statement}</p>
                 <p className={styles.exhibitMeta}>
@@ -187,9 +184,9 @@ function Gallery({ release, exhibits, chapters, ctx }: { release: ReleaseSummary
         })}
       </ul>
       <p className="mt-6">
-        <AppLink href={discoverHref({ kind: "all-changes", release: release.id })} className={styles.textLink} data-testid="discover-all-changes-link">
+        <WorkspaceLink href={discoverHref({ kind: "all-changes", release: release.id })} className={styles.textLink} data-testid="discover-all-changes-link">
           Every change in this release, in detail <ArrowRight className="inline h-4 w-4" aria-hidden />
-        </AppLink>
+        </WorkspaceLink>
       </p>
     </section>
   );
@@ -213,7 +210,7 @@ function ChapterList({ release, chapters, progress }: { release: ReleaseSummary;
           const next = !done && progress.status !== "new" && progress.resume === c.id;
           return (
             <li key={c.id}>
-              <AppLink href={discoverHref({ kind: "chapter", release: release.id, chapter: c.id })} className={cn(styles.chapterCard, done && styles.chapterCardDone)} data-testid={`discover-chapter-link-${c.id}`}>
+              <WorkspaceLink href={discoverHref({ kind: "chapter", release: release.id, chapter: c.id })} className={cn(styles.chapterCard, done && styles.chapterCardDone)} data-testid={`discover-chapter-link-${c.id}`}>
                 <span className={styles.eyebrow}>{c.eyebrow}</span>
                 <span className={styles.chapterCardTitle}>{c.title}</span>
                 <span className={styles.body}>{c.headline}</span>
@@ -228,7 +225,7 @@ function ChapterList({ release, chapters, progress }: { release: ReleaseSummary;
                     <span className="sr-only">Not explored yet</span>
                   )}
                 </span>
-              </AppLink>
+              </WorkspaceLink>
             </li>
           );
         })}

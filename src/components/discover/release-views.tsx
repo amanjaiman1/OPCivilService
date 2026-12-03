@@ -1,16 +1,15 @@
 "use client";
 
 import { ArrowRight, Check, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { AppLink } from "@/components/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { resolveAvailability, type AvailabilityContext } from "@/lib/discover/availability";
 import { discoverHref } from "@/lib/discover/integration";
 import type { ChangeItem, DiscoverView, HistoryItem } from "@/lib/discover/view";
 import { cn } from "@/lib/utils";
 import styles from "./discover.module.css";
-import { AvailabilityTag, ButtonLink } from "./ui";
+import { useDiscoverEnv } from "./env";
+import { AvailabilityTag, ButtonLink, WorkspaceLink } from "./ui";
 import type { DiscoverProgress } from "./use-discover";
 
 /* ════════════════════════════════════════════════════════════════
@@ -18,9 +17,9 @@ import type { DiscoverProgress } from "./use-discover";
    All changes is the complete list: every chapter's features, the
    features with no chapter of their own, and the smaller fixes, each
    with its pull requests under "Technical details". The closing has
-   no badge and no score: what was explored, and where to go next.
-   History lists every release; until Phase 03 publishes one, each is
-   marked "Not published yet (preview)".
+   no badge and no score: the release's own closing words, what was
+   explored, and where to go next. History lists every release; in the
+   owner's preview a draft is marked "Not published yet (preview)".
    ════════════════════════════════════════════════════════════════ */
 
 /** Focus the page's heading when it opens, unless something else already has focus. */
@@ -99,10 +98,10 @@ export function AllChangesPage({ view, ctx }: { view: Extract<DiscoverView, { ki
         {groups.map((g) => (
           <section key={g.chapter.id} className={styles.group} aria-labelledby={`group-${g.chapter.id}`}>
             <h2 id={`group-${g.chapter.id}`} className={styles.groupTitle}>
-              <AppLink href={discoverHref({ kind: "chapter", release: release.id, chapter: g.chapter.id })} className={styles.textLink}>
+              <WorkspaceLink href={discoverHref({ kind: "chapter", release: release.id, chapter: g.chapter.id })} className={styles.textLink}>
                 {g.chapter.eyebrow ? `${g.chapter.eyebrow} · ` : ""}
                 {g.chapter.title}
-              </AppLink>
+              </WorkspaceLink>
             </h2>
             <ul className={styles.changeList}>
               {g.items.map((f) => (
@@ -151,7 +150,7 @@ export function AllChangesPage({ view, ctx }: { view: Extract<DiscoverView, { ki
 
 export function CompletePage({ view, progress }: { view: Extract<DiscoverView, { kind: "complete" }>; progress: DiscoverProgress }) {
   const { release, chapters } = view;
-  const router = useRouter();
+  const { navigate } = useDiscoverEnv();
   const heading = useHeadingFocus();
   const completed = progress.status === "completed";
   const resume = progress.resume;
@@ -159,9 +158,9 @@ export function CompletePage({ view, progress }: { view: Extract<DiscoverView, {
     <section className={styles.closing} aria-labelledby="closing-title" data-testid="discover-complete" data-status={progress.status}>
       <p className={styles.eyebrow}>{release.title}</p>
       <h1 id="closing-title" ref={heading} tabIndex={-1} className={cn(styles.display, styles.focusTarget)}>
-        Everything we build begins with your journey.
+        {view.completion.headline}
       </h1>
-      <p className={styles.lede}>Now make it yours.</p>
+      <p className={styles.lede}>{view.completion.message}</p>
       <div className="grid gap-3">
         <h2 className={styles.groupTitle}>{completed ? "What you explored" : `You've explored ${progress.done.size} of ${chapters.length} chapters`}</h2>
         <ul className={styles.explored}>
@@ -169,11 +168,11 @@ export function CompletePage({ view, progress }: { view: Extract<DiscoverView, {
             const done = progress.done.has(c.id);
             return (
               <li key={c.id}>
-                <AppLink href={discoverHref({ kind: "chapter", release: release.id, chapter: c.id })} className={cn(styles.exploredItem, done && styles.exploredDone)}>
+                <WorkspaceLink href={discoverHref({ kind: "chapter", release: release.id, chapter: c.id })} className={cn(styles.exploredItem, done && styles.exploredDone)}>
                   {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span className={styles.railDot} aria-hidden />}
                   {c.title}
                   <span className="sr-only">{done ? ", explored" : ", not explored yet"}</span>
-                </AppLink>
+                </WorkspaceLink>
               </li>
             );
           })}
@@ -196,7 +195,7 @@ export function CompletePage({ view, progress }: { view: Extract<DiscoverView, {
             variant="subtle"
             onClick={() => {
               progress.apply({ type: "replay-release" });
-              router.push(discoverHref({ kind: "chapter", release: release.id, chapter: chapters[0].id }));
+              navigate(discoverHref({ kind: "chapter", release: release.id, chapter: chapters[0].id }));
             }}
             data-testid="discover-replay"
           >
@@ -237,9 +236,9 @@ export function HistoryPage({ view }: { view: Extract<DiscoverView, { kind: "his
               Pull requests #{r.firstPr} to #{r.lastPr} · {r.chapters} chapters
             </p>
             <p>
-              <AppLink href={discoverHref({ kind: "release", release: r.id })} className={styles.textLink}>
+              <WorkspaceLink href={discoverHref({ kind: "release", release: r.id })} className={styles.textLink}>
                 Open {r.title} <ArrowRight className="inline h-4 w-4" aria-hidden />
-              </AppLink>
+              </WorkspaceLink>
             </p>
           </li>
         ))}
