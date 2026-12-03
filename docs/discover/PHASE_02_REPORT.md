@@ -86,9 +86,14 @@ From `FREE_TIER_AND_PERFORMANCE.md` (gzipped): shared JS 104 kB before and after
 
 `docs/discover/evidence/phase02/`: `desktop/` (41 at 1440 × 900) and `phone/` (41 at 390 × 844) of every view and sample; `themes/` (the welcome, the gallery and a chapter in Lavender, Light, Dark and Crimson Liquid Glass, on a computer and a phone: 24); `widths/` (the overview and a chapter at 320, 360, 390, 430, 768, 1024, 1440 and 1920 px, 740 × 360 and 1280 × 600: 20) with `checks.json` (40 of 40 fit); `motion/` (the welcome at 150, 700, 1300, 1900 and 3200 ms, and with reduced motion); `source/` (the two phone captures the walkthrough sample shows).
 
-### On GitHub and Vercel
+### On GitHub and Vercel (commit `a681406`)
 
-Filled in after the push (below).
+| Check | Result |
+| --- | --- |
+| Vercel Preview | deployed (status "Deployment has completed"). The preview is behind Vercel's deployment protection: anonymous requests are redirected to sign-in, so `/discover` there is opened by someone signed in to Vercel |
+| SEO quality › preview (`deployment_status`) | success: 0 failures, 0 warnings; the preview isn't indexable |
+| SEO quality › local-build (`pull_request`) | **not run**: GitHub doesn't run `pull_request` workflows while a pull request conflicts with its base, and #113 conflicts with `main` since #112 merged (`package.json`). The same steps ran locally and pass (the build, the tests, `seo:audit:local`) |
+| Mergeable | no: the one `package.json` conflict (§ Remaining limitations) |
 
 ### Checked by inspection, not by a test
 
