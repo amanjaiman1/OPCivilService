@@ -78,6 +78,16 @@ async function waitFor(what, test, timeout = 15_000) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** As the owner does in the Admin Center: Focus Mode on (supabase/migrations/20261227120000_echo_focus_release.sql). */
+async function enableFocusControl() {
+  const res = await fetch(`${MOCK}/__mock/sql`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sql: "insert into public.platform_settings (key, value) values ('focus_enabled', 'true'::jsonb) on conflict (key) do update set value = excluded.value" }),
+  });
+  check(res.ok, `couldn't switch Focus on: ${await res.text()}`);
+}
+
 async function signUpApi(name, email) {
   const res = await fetch(`${MOCK}/auth/v1/signup`, {
     method: "POST",
@@ -330,8 +340,15 @@ async function scenarios(browser, { student, other }) {
     const days = await page.getByTestId("focus-credit-days").innerText();
     check(days.includes(subjectName) && /^0 min\s*1\d min \(\+1\d min\)$/m.test(days), `the credit preview: ${days}`);
     await shot(page, "focus-summary-desktop.png");
+    // The read-back asks for the days the credit touched (chronicle_records), not the whole account.
+    const reads = [];
+    const onRequest = (r) => reads.push(`${r.method()} ${r.url()}`);
+    page.on("request", onRequest);
     await page.getByTestId("focus-credit-confirm").click();
     await waitFor("the credit confirmed in the cloud", async () => (await summary.getAttribute("data-credit")) === "verified", 30_000);
+    page.off("request", onRequest);
+    check(reads.some((r) => r.includes("/rest/v1/rpc/chronicle_records")), `the credit wasn't read back by its days: ${reads.filter((r) => r.includes("/rest/v1/")).join(", ")}`);
+    check(!reads.some((r) => r.startsWith("GET ") && r.includes("/rest/v1/chronicle_state?") && /select=[^&]*data/.test(decodeURIComponent(r))), "the read-back downloaded the whole account");
     check((await page.getByTestId("focus-credit-status").innerText()).includes("confirmed in the cloud"), "the status doesn't say confirmed");
     check(!(await page.getByTestId("focus-credit-confirm").count()), "it can still be credited again");
     check(await page.evaluate(() => { const b = document.querySelector('[role="dialog"] [data-modal-scroll]'); return b && b.scrollLeft === 0 && b.scrollWidth <= b.clientWidth + 1; }), "the workspace scrolls sideways");
@@ -551,6 +568,8 @@ async function main() {
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
   try {
+    // Focus for signed-in accounts needs its runtime control as well as the build (Admin Center → Platform settings).
+    if (!PREVIEW) await enableFocusControl();
     const student = await signUpApi("Meera Nair", `focus-student-${RUN}@example.com`);
     const other = await signUpApi("Rahul Sen", `focus-other-${RUN}@example.com`);
     if (PREVIEW) await previewScenarios(browser, { student });
