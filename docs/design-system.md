@@ -303,57 +303,69 @@ stored on a device is deleted when an account loads
 
 ## Loading states
 
-There are two waits, they are different events, and they get different
-animations. Both are drawn by CSS, so each is on screen the moment its wait
-begins, with nothing to download or start first. The two designs come from the
-dotLottie files kept in `public/` as the reference (`loading (1).lottie` and
-`loading (2).lottie`).
+DoOrDie has two loaders and no others (Project FLUID, `docs/fluid/`). Both are
+plain CSS in `components/ui/loaders/loaders.css`, loaded by the root layout, so
+they are in the server-rendered HTML and the first paint, moving before any
+JavaScript has run. Both are adapted from Uiverse.io under the MIT License
+(attribution at the top of `loaders.css`, full texts in `THIRD_PARTY_NOTICES.md`).
 
-| Wait | What you see | Where it lives |
+| Wait | Loader | Where it lives |
 | --- | --- | --- |
-| Browser refresh / cold start | A cyan→blue→magenta gradient ring (white on Dark) | `SleepGate`, via `.boot-ring` |
-| Signing in, loading an account, first cloud pull | The gradient ring | `BootScreen` in `components/account/boot-screen.tsx`, via `.boot-ring` |
-| Page to page | A thin accent line along the top of the window | `RouteTransition`, via `.route-progress` |
-| A page that isn't ready yet (**desktop only**) | Three pulsing dots | `PageLoading` (`app/(product)/(app)/loading.tsx`), via `.loading-dots` |
+| No workspace yet: cold start, account check, account loading, this device's records, the sleep gate, the Admin Center's first check, the demo opening, signing out | **Liquid Ripple**: five glass layers around the DoOrDie mark, the wordmark, MAKE EVERY DAY COUNT, and what's happening | `BootScreen` (`components/account/boot-screen.tsx`) |
+| Page to page, before the next page commits | **Three-Body**, small (24px), in the top bar's free space | `RoutePending`, driven by `RouteTransition` (`components/layout/route-transition.tsx`) |
+| A page standing in: its code or data on the way, or this device's records | Three-Body, 35px, in the content area, on phones too | `PageLoading` / `Loading` (`components/ui/loading.tsx`) |
+| Part of a page: a list, a panel | Three-Body in the space the content will take | `LoadingState scope="section"`, `LoadingRows` (admin) |
+| An action: saving, signing in, sending, refreshing | Three-Body, 16px, in the button, in the button's colours | `Button busy`, `ThreeBody size="inline"` |
 
-**One wait, one animation, and never a JavaScript player.** The page-to-page
-wait used to be a Lottie animation. It had to fetch its player (about 50 KB) and
-its data before it could appear, so on a slow connection it showed up late or
-not at all, and spent the wait it was covering on itself. The cold-start ring has
-always been CSS for the same reason: that wait *ends* at hydration, so a player
-could not start until it was over.
+**One wait, one loader.** A stand-in page renders `RouteProgressHold`, and the
+top bar's loader gives way to the stand-in's own in the same frame. A save shows
+its loader on the button that started it, not again in a status line. An admin
+refresh shows it on the Refresh button, and the Admin Center's "Loading admin
+data…" chip gives way to a section showing its own (`:has()` in `loaders.css`).
+
+**Only when it's longer than a glance.** Page and section loaders appear after
+120ms, the page-change loader after 120ms of a change, the sign-in page's session
+check after 200ms; a quicker wait shows nothing. The delays are CSS animation
+delays, so there is no timer to manage. A stand-in that follows the top bar's
+loader shows at once (`html[data-route-pending]`). Nothing waits for an animation
+to finish: every loader is gone the moment its work is.
+
+**A measurable task keeps its measure.** Goal and syllabus bars, upload
+percentages and Data Guardian's stages are real progress and stay as they are.
+Three-Body is only for waits with no measure.
+
+**The page-change loader is driven from the tap, not from the router.**
+`app/loading.tsx` alone is not enough: Next only falls back to that boundary when
+a segment suspends, and because the router prefetches the pages people open,
+navigation normally resolves *inside* the transition, with the old page sitting
+there. `RouteTransition` therefore starts on a capture-phase click, on `popstate`,
+and on `beginRouteTransition()` for `router.push` callers (the command palette,
+the journal's entry cards, walkthroughs). It ends when the address has changed
+and nothing stands in for the page. It never gives up while the next page's data
+or code is downloading or a new document is loading; it stops after five seconds
+with nothing loading and the address unchanged (the tap led nowhere). It never
+covers the page or takes a tap. Until FLUID its look was a 3px bar along the top;
+the lifecycle is unchanged.
 
 **A signed-in device opens without waiting for the auth server.** Confirming a
-session means asking for a fresh access token whenever the last one has expired,
-which it does an hour after the app was last used. The app used to keep the boot
-ring up until that answer came: a round trip on every morning's first open, and,
-with no connection, close to a minute, because the request is retried for that
-long. `RequireAccount` now opens the account straight away from the session saved
-on this device and the data already here, and the answer arrives in the
-background; sync waits for it on its own. If the server says the session ended,
-the app leaves for the sign-in screen with "your session ended", as it does when a
-session ends mid-use. The boot ring therefore only covers loading the page and the
-account's data, which takes a fraction of a second.
+session means asking for a fresh access token whenever the last one has expired.
+`RequireAccount` opens the account straight away from the session saved on this
+device and the data already here, and the answer arrives in the background; sync
+waits for it on its own. If the server says the session ended, the app leaves for
+the sign-in screen with "your session ended". The start-up screen therefore only
+covers loading the page and the account's data.
 
-**The page-to-page bar is driven from the tap, not from the router.**
-`app/loading.tsx` looks like the right tool and is not: Next only falls back to
-that boundary when a segment suspends, and because the router prefetches every
-link in the viewport, navigation normally resolves *inside* the transition, with
-the old page sitting there. `RouteTransition` therefore starts on a capture-phase
-click, on `popstate`, and on an explicit `beginRouteTransition()` for
-`router.push` callers like the command palette and the journal's entry cards; it
-ends when `usePathname` / `useSearchParams` change.
+**One continuous start-up.** A cold start crosses several screens that each show
+the ripple (the account check, the account, this device's records). Each new one
+takes up the first one's timing (`useContinuousTimeline`) and its last message, so
+the ripple never restarts and the words never blank.
 
-It appears only after 120ms, so an ordinary page change shows nothing; finishes
-the moment the next page is there, with a short sweep and fade; and gives up after
-8s, because a stalled indicator is worse than none. It never covers the page and
-lets every tap through (`pointer-events: none`). It used to be a full-screen
-overlay that dimmed the page, desktop only, and stayed up for at least 0.45s once
-shown, so a page that was ready a moment later still waited behind it. A 3px line
-doesn't read as a hang, so it shows on phones too.
-
-`PageLoading` stays desktop only: on a phone a loader in the middle of the screen
-read as a hang on a slow connection, and the bar says "on its way" there instead.
+**Themes, transparency, motion.** The ripple's glass, rims, shadows and lit mark
+come from each theme's tokens; Three-Body is the theme's accent (white on Dark).
+Reduce transparency and devices reporting under 4 GB of memory
+(`data-graphics="lite"`, set before first paint) draw the ripple without blur.
+Reduce motion stills both: the same five layers and mark, the same three
+particles, with the words saying what's happening.
 
 ## Opening animations
 

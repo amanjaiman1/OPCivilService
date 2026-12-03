@@ -1,0 +1,309 @@
+{
+  "environment": "Headless Chromium 159.0.8154.6, software rendering, 2026-12-02",
+  "loaderCost": [
+    {
+      "variant": "retired ring (main)",
+      "cpuThrottle": 1,
+      "fps": 60,
+      "p95FrameMs": 16.7,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 2.5,
+        "viz": 47.3,
+        "compositor": 22.4
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Liquid Ripple (shipped)",
+      "cpuThrottle": 1,
+      "fps": 60,
+      "p95FrameMs": 16.8,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 2.4,
+        "viz": 459.6,
+        "compositor": 33.7
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Liquid Ripple with 5 live blurs",
+      "cpuThrottle": 1,
+      "fps": 60,
+      "p95FrameMs": 16.7,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 2.6,
+        "viz": 722.9,
+        "compositor": 36.7,
+        "gpu": 0.1
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Uiverse source technique (5 live blurs, animated shadows)",
+      "cpuThrottle": 1,
+      "fps": 60,
+      "p95FrameMs": 16.8,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 141.9,
+        "viz": 616.2,
+        "compositor": 65.8,
+        "gpu": 0.2
+      },
+      "mainThreadPaintsPerSecond": 361.2,
+      "mainThreadPaintMsPerSecond": 18.2
+    },
+    {
+      "variant": "retired ring (main)",
+      "cpuThrottle": 4,
+      "fps": 60,
+      "p95FrameMs": 16.8,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 3.8,
+        "viz": 48.8,
+        "compositor": 23.7
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Liquid Ripple (shipped)",
+      "cpuThrottle": 4,
+      "fps": 60,
+      "p95FrameMs": 16.7,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 4.7,
+        "viz": 406.2,
+        "compositor": 35.1
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Liquid Ripple with 5 live blurs",
+      "cpuThrottle": 4,
+      "fps": 60,
+      "p95FrameMs": 16.7,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 4.7,
+        "viz": 798.2,
+        "compositor": 38.2,
+        "gpu": 0.3
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Uiverse source technique (5 live blurs, animated shadows)",
+      "cpuThrottle": 4,
+      "fps": 60,
+      "p95FrameMs": 16.7,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 531.4,
+        "viz": 650.7,
+        "compositor": 69,
+        "gpu": 0.5
+      },
+      "mainThreadPaintsPerSecond": 360,
+      "mainThreadPaintMsPerSecond": 77.8
+    },
+    {
+      "variant": "retired ring (main)",
+      "cpuThrottle": 6,
+      "fps": 60,
+      "p95FrameMs": 16.8,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 6.1,
+        "viz": 48.9,
+        "compositor": 23.2,
+        "gpu": 0.1
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Liquid Ripple (shipped)",
+      "cpuThrottle": 6,
+      "fps": 60,
+      "p95FrameMs": 16.8,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 5.7,
+        "viz": 418.5,
+        "compositor": 34.7,
+        "gpu": 0.3
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Liquid Ripple with 5 live blurs",
+      "cpuThrottle": 6,
+      "fps": 60,
+      "p95FrameMs": 16.8,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 5.5,
+        "viz": 801.8,
+        "compositor": 39.5,
+        "gpu": 0.2
+      },
+      "mainThreadPaintsPerSecond": 0,
+      "mainThreadPaintMsPerSecond": 0
+    },
+    {
+      "variant": "Uiverse source technique (5 live blurs, animated shadows)",
+      "cpuThrottle": 6,
+      "fps": 60,
+      "p95FrameMs": 16.7,
+      "over34ms": 0,
+      "busyMsPerSecond": {
+        "main": 871.2,
+        "viz": 657.9,
+        "compositor": 79.3,
+        "gpu": 0.7
+      },
+      "mainThreadPaintsPerSecond": 360,
+      "mainThreadPaintMsPerSecond": 119
+    }
+  ],
+  "lookAlike": [
+    {
+      "theme": "lavender",
+      "compared": "shipped vs source technique",
+      "maxChannelDiff": 54,
+      "meanChannelDiff": 1,
+      "worstPixelsOver16Pct": 0.29,
+      "worstPixelsOver8Pct": 3.76
+    },
+    {
+      "theme": "lavender",
+      "compared": "one live blur vs five",
+      "maxChannelDiff": 35,
+      "meanChannelDiff": 0.5,
+      "worstPixelsOver16Pct": 0.09,
+      "worstPixelsOver8Pct": 0.34
+    },
+    {
+      "theme": "lavender",
+      "compared": "shadow cross-fade vs animated shadow",
+      "maxChannelDiff": 57,
+      "meanChannelDiff": 0.9,
+      "worstPixelsOver16Pct": 0.29,
+      "worstPixelsOver8Pct": 3.47
+    },
+    {
+      "theme": "light",
+      "compared": "shipped vs source technique",
+      "maxChannelDiff": 87,
+      "meanChannelDiff": 1.1,
+      "worstPixelsOver16Pct": 0.38,
+      "worstPixelsOver8Pct": 4.35
+    },
+    {
+      "theme": "light",
+      "compared": "one live blur vs five",
+      "maxChannelDiff": 54,
+      "meanChannelDiff": 0.6,
+      "worstPixelsOver16Pct": 0.17,
+      "worstPixelsOver8Pct": 0.57
+    },
+    {
+      "theme": "light",
+      "compared": "shadow cross-fade vs animated shadow",
+      "maxChannelDiff": 89,
+      "meanChannelDiff": 1,
+      "worstPixelsOver16Pct": 0.37,
+      "worstPixelsOver8Pct": 3.96
+    },
+    {
+      "theme": "dark",
+      "compared": "shipped vs source technique",
+      "maxChannelDiff": 96,
+      "meanChannelDiff": 0.4,
+      "worstPixelsOver16Pct": 0.6,
+      "worstPixelsOver8Pct": 1.31
+    },
+    {
+      "theme": "dark",
+      "compared": "one live blur vs five",
+      "maxChannelDiff": 0,
+      "meanChannelDiff": 0,
+      "worstPixelsOver16Pct": 0,
+      "worstPixelsOver8Pct": 0
+    },
+    {
+      "theme": "dark",
+      "compared": "shadow cross-fade vs animated shadow",
+      "maxChannelDiff": 96,
+      "meanChannelDiff": 0.4,
+      "worstPixelsOver16Pct": 0.6,
+      "worstPixelsOver8Pct": 1.31
+    },
+    {
+      "theme": "crimson-liquid-glass",
+      "compared": "shipped vs source technique",
+      "maxChannelDiff": 79,
+      "meanChannelDiff": 1.1,
+      "worstPixelsOver16Pct": 0.37,
+      "worstPixelsOver8Pct": 4.71
+    },
+    {
+      "theme": "crimson-liquid-glass",
+      "compared": "one live blur vs five",
+      "maxChannelDiff": 50,
+      "meanChannelDiff": 0.5,
+      "worstPixelsOver16Pct": 0.12,
+      "worstPixelsOver8Pct": 0.47
+    },
+    {
+      "theme": "crimson-liquid-glass",
+      "compared": "shadow cross-fade vs animated shadow",
+      "maxChannelDiff": 82,
+      "meanChannelDiff": 1,
+      "worstPixelsOver16Pct": 0.37,
+      "worstPixelsOver8Pct": 4.12
+    }
+  ],
+  "coldStart": {
+    "main": {
+      "runs": 5,
+      "medianFcpMs": 228,
+      "medianWorkspaceMs": 362,
+      "loaderShownInRuns": 5,
+      "medianLoaderShownMs": 120,
+      "maxCls": 0
+    },
+    "fluid": {
+      "runs": 5,
+      "medianFcpMs": 144,
+      "medianWorkspaceMs": 355,
+      "loaderShownInRuns": 5,
+      "medianLoaderShownMs": 121,
+      "maxCls": 0
+    }
+  },
+  "slowPageChange": {
+    "main": {
+      "loaderAfterTapMs": 123,
+      "pageAfterTapMs": 1047,
+      "cls": 0
+    },
+    "fluid": {
+      "loaderAfterTapMs": 121,
+      "pageAfterTapMs": 1047,
+      "cls": 0
+    }
+  }
+}
