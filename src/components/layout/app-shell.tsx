@@ -24,7 +24,7 @@ import { PlatformInbox } from "@/components/platform/inbox";
 import { TeamBanner } from "@/components/platform/team-notices";
 import { DemoBar, DemoChrome, DemoGuide, DemoGuideSpace } from "@/components/demo/demo-chrome";
 import { HelpFeedback } from "@/components/help/help-feedback";
-import { useDocumentTitle, useMatchMedia } from "@/lib/hooks";
+import { useDocumentTitle, useMatchMedia, usePageTitleOverride } from "@/lib/hooks";
 import { allNavItems, appPageTitle, essentialNavItems } from "@/lib/nav";
 import { mostVisited, rememberVisit, useIdlePrefetch } from "./app-link";
 import { loadAppearance, loadPalette } from "./overlays";
@@ -88,7 +88,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (NAV_PAGES.includes(pathname)) rememberVisit(pathname);
   }, [pathname]);
   // Each page names its tab (WCAG 2.4.2): the server sends one title for all of them.
-  useDocumentTitle(appPageTitle(pathname));
+  // A page whose title depends on what it shows hands it over (usePageTitle).
+  const pageTitle = usePageTitleOverride();
+  useDocumentTitle(pageTitle ?? appPageTitle(pathname));
   // Read once, as the app opens: the list is the same for the whole visit.
   const [warmPages] = useState(() => [...WARM_PAGES, ...mostVisited(LEARNED_PAGES, NAV_PAGES, WARM_PAGES)]);
   useIdlePrefetch(warmPages);

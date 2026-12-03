@@ -114,6 +114,43 @@ export function useDocumentTitle(title: string): void {
   }, [title]);
 }
 
+/* A page's own title, for a page whose title depends on what it shows (one
+   address for many views). The app shell holds the tab's title with
+   useDocumentTitle, and two holders would each put theirs back for ever; so
+   such a page hands its title to the shell instead, and the shell holds it
+   while the page is mounted. */
+let pageTitle: string | null = null;
+const pageTitleListeners = new Set<() => void>();
+const emitPageTitle = () => {
+  for (const l of [...pageTitleListeners]) l();
+};
+
+/** Names the tab while mounted (the app shell shows it): "Intelligent Preparation · Discover · DoOrDie". */
+export function usePageTitle(title: string): void {
+  useEffect(() => {
+    pageTitle = title;
+    emitPageTitle();
+    return () => {
+      if (pageTitle === title) {
+        pageTitle = null;
+        emitPageTitle();
+      }
+    };
+  }, [title]);
+}
+
+/** The title a mounted page asked for, or null: the shell's own then applies. */
+export function usePageTitleOverride(): string | null {
+  return useSyncExternalStore(
+    (onChange) => {
+      pageTitleListeners.add(onChange);
+      return () => pageTitleListeners.delete(onChange);
+    },
+    () => pageTitle,
+    () => null,
+  );
+}
+
 /** Today in the device's calendar (yyyy-mm-dd), updated when the day changes. */
 export function useToday(): ISODate {
   return useSyncExternalStore(
