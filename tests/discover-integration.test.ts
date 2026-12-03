@@ -208,11 +208,24 @@ test("the public page shows only public-safe features and public links, with no 
   assert.equal(publicReleaseView(resolveRelease(published({ availability: { students: true, demo: true, public: false } }))), null);
 });
 
-test("Phase 01 changes nothing a student can reach: no route, menu entry or dock change", () => {
+test("Phase 02 adds one gated route and nothing a student can reach: no menu entry, no dock change, no public page", () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? [join(d, n), ...walk(join(d, n))] : []));
-  const dirs = walk(join(root, "src/app")).map((d) => d.slice(root.length + 1));
-  assert.ok(!dirs.some((d) => /(^|\/)(discover|whats-new)(\/|$)/.test(d)), "no Discover route yet");
+  const dirs = walk(join(root, "src/app")).map((d) => d.slice(root.length + 1).split("\\").join("/"));
+  // The workspace, only: no /whats-new yet (Phase 03), and no second way to the workspace.
+  assert.deepEqual(
+    dirs.filter((d) => /(^|\/)(discover|whats-new)(\/|$)/.test(d)),
+    ["src/app/(product)/(app)/discover", "src/app/(product)/(app)/discover/[[...path]]"],
+  );
+  const route = readFileSync(join(root, "src/app/(product)/(app)/discover/[[...path]]/page.tsx"), "utf8");
+  // Every address is built ahead, none beyond them; and none at all unless Discover is a preview.
+  assert.match(route, /export const dynamicParams = false;/);
+  assert.match(route, /if \(discoverMode\(\) !== "preview"\) return \[\];/);
+  assert.match(route, /if \(discoverMode\(\) !== "preview"\) notFound\(\);/);
   assert.ok(!/discover|what'?s new/i.test(readFileSync(join(root, "src/lib/nav.ts"), "utf8")), "no menu entry");
+  // No entry point links to it yet: Home's card, Help and Settings come with Phase 03's publication.
+  for (const f of ["src/app/(product)/(app)/dashboard/page.tsx", "src/app/(product)/(app)/settings/page.tsx", "src/components/help/help-feedback.tsx", "src/components/layout/sidebar.tsx", "src/components/layout/topbar.tsx"]) {
+    if (existsSync(join(root, f))) assert.ok(!/["'`]\/discover/.test(readFileSync(join(root, f), "utf8")), `${f} links to Discover`);
+  }
   for (const f of ["src/components/layout/bottom-nav.tsx", "src/components/layout/radial-action-wheel.tsx", "src/lib/radial-actions.ts"]) {
     assert.ok(existsSync(join(root, f)));
     assert.ok(!/discover/i.test(readFileSync(join(root, f), "utf8")), `${f} is untouched by Discover`);

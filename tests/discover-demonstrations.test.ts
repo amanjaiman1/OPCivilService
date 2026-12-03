@@ -123,11 +123,56 @@ test("by source: no file in lib/discover names a browser door", () => {
   }
 });
 
-test("by source: nothing outside lib/discover imports it yet, so no page loads any of it", () => {
+/*
+ * Phase 02 opens one way in: the Discover workspace, its route and its
+ * components. Everything else in the app still imports nothing of
+ * lib/discover, so no other page loads any of it.
+ */
+const relPath = (f: string) => relative(root, f).split("\\").join("/");
+const WORKSPACE = [/^src\/components\/discover\//, /^src\/app\/\(product\)\/\(app\)\/discover\//];
+const COMPONENTS = files(join(src, "components", "discover"));
+
+test("by source: only the Discover workspace imports lib/discover, so no other page loads any of it", () => {
   const others = [...files(join(src, "app")), ...files(join(src, "components")), ...files(join(src, "lib")).filter((f) => !f.includes(join("lib", "discover")))];
   for (const f of others) {
-    for (const spec of valueImports(readFileSync(f, "utf8"))) assert.ok(!/lib\/discover/.test(spec), `${relative(root, f)} imports ${spec}`);
+    if (WORKSPACE.some((w) => w.test(relPath(f)))) continue;
+    for (const spec of valueImports(readFileSync(f, "utf8"))) assert.ok(!/lib\/discover/.test(spec), `${relPath(f)} imports ${spec}`);
   }
+  assert.ok(COMPONENTS.length > 0, "the workspace exists");
+});
+
+/** What only the server reads: the route builds each page from these, and a browser gets the page's words alone. */
+const SERVER_ONLY = /^src\/lib\/discover\/(catalog|inventory|validate|release-notes|pr-ledger|studio|view|boundary|fingerprint|eligibility)\.ts$|^src\/lib\/discover\/releases\//;
+
+test("by source: the catalog, the inventory and the validator never reach a browser", () => {
+  for (const f of COMPONENTS) {
+    for (const r of closure([f]).files) assert.ok(!SERVER_ONLY.test(relPath(r)), `${relPath(f)} reaches ${relPath(r)}`);
+  }
+  // The route does read them, on the server.
+  const route = readFileSync(join(src, "app/(product)/(app)/discover/[[...path]]/page.tsx"), "utf8");
+  assert.doesNotMatch(route, /^["']use client["']/m, "the route is a server component");
+  assert.match(route, /lib\/discover\/view/);
+});
+
+/** The samples: each reaches its own engine and the app's presentational parts, never anything that stores, syncs or sends. */
+const SAMPLE_FORBIDDEN = FORBIDDEN_FILES.filter((p) => !/components|app/.test(p.source));
+const SAMPLES = files(join(src, "components", "discover", "demos")).filter((f) => !f.endsWith("echo-demo.tsx"));
+
+test("by source: no sample reaches the account store, sync, the network or Echo", () => {
+  assert.ok(SAMPLES.length >= 8);
+  for (const f of SAMPLES) {
+    const reach = [...closure([f]).files].map(relPath);
+    for (const r of reach) for (const bad of SAMPLE_FORBIDDEN) assert.ok(!bad.test(r), `${relPath(f)} reaches ${r}`);
+    // Each carries only the engine it runs: never the table of all of them.
+    assert.ok(!reach.includes("src/lib/discover/demos/index.ts"), `${relPath(f)} loads every engine`);
+    const code = stripStrings(stripComments(readFileSync(f, "utf8")));
+    assert.doesNotMatch(code, /\b(fetch|XMLHttpRequest|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|sendBeacon|getUserMedia)\b/, `${relPath(f)} opens a door`);
+  }
+  // Echo's sample is the exception, by design: the real workspace over its own host, proven by
+  // tests/discover-echo-sample.test.ts and held to one dynamic import by tests/echo-isolation.test.ts.
+  const echo = readFileSync(join(src, "components", "discover", "demos", "echo-demo.tsx"), "utf8");
+  assert.match(echo, /import\(\s*["']@\/components\/echo\/echo-sample["']\s*\)/);
+  assert.doesNotMatch(echo, /from\s*["']@\/(lib\/echo|lib\/store|components\/echo\/(?!echo-sample))/);
 });
 
 test("the registry: unique ids, one shared isolation, features and walkthroughs that exist", () => {
@@ -139,8 +184,11 @@ test("the registry: unique ids, one shared isolation, features and walkthroughs 
   for (const d of DEMONSTRATIONS) {
     assert.equal(d.isolation, DEMO_ISOLATION, `${d.id} has its own isolation object`);
     for (const f of d.features) assert.ok(featureEntry(f), `${d.id} shows unknown ${f}`);
-    if (d.engine === "walkthrough-player") assert.ok(d.walkthrough && walkthroughs.has(d.walkthrough), d.id);
+    if (d.walkthrough) assert.ok(walkthroughs.has(d.walkthrough), `${d.id} names a walkthrough that doesn't exist`);
     assert.equal(d.readiness === "engine-ready", PURE_ENGINES.includes(d.engine), `${d.id}: engine-ready means a pure engine`);
+    // The two kinds that run no pure engine are each tied to one engine: Echo's sample host, or evidence.
+    if (d.readiness === "host") assert.equal(d.engine, "echo-sample", d.id);
+    if (d.readiness === "evidence") assert.equal(d.engine, "evidence", d.id);
   }
   for (const f of FEATURE_INVENTORY.filter((x) => x.demonstration)) {
     assert.ok(demonstration(f.demonstration!)?.features.includes(f.id), `${f.id} names ${f.demonstration}, which doesn't show it`);
@@ -152,8 +200,8 @@ test("the registry: unique ids, one shared isolation, features and walkthroughs 
 test("only registered, engine-ready demonstrations start", () => {
   assert.throws(() => startDemonstration("run-anything"), DemonstrationUnavailableError);
   assert.throws(() => startDemonstration("../../store"), DemonstrationUnavailableError);
-  assert.throws(() => startDemonstration("echo-instruction-to-proposal"), DemonstrationUnavailableError, "contract-only until Phase 02");
-  assert.throws(() => startDemonstration("solace-diary-writing"), DemonstrationUnavailableError);
+  assert.throws(() => startDemonstration("echo-instruction-to-proposal"), DemonstrationUnavailableError, "Echo's sample runs inside Echo's own host, never here");
+  assert.throws(() => startDemonstration("responsive-walkthrough"), DemonstrationUnavailableError, "evidence runs nothing");
   for (const d of DEMONSTRATIONS.filter((x) => x.readiness === "engine-ready")) assert.equal(startDemonstration(d.id).id, d.id);
 });
 
@@ -178,14 +226,60 @@ const SCRIPTS: Script[] = [
   {
     id: "focus-session-preview",
     steps: [
+      (s) => s.dispatch({ type: "customise", focusMin: 20, breakMin: 5 }),
       (s) => s.dispatch({ type: "start" }),
       (s) => s.advance(10 * MIN),
+      (s) => s.dispatch({ type: "minimise", on: true }),
       (s) => s.dispatch({ type: "pause" }),
       (s) => s.advance(5 * MIN),
       (s) => s.dispatch({ type: "resume" }),
       (s) => s.advance(15 * MIN),
+      (s) => s.dispatch({ type: "break" }),
+      (s) => s.advance(2 * MIN),
+      (s) => s.dispatch({ type: "skip-break" }),
+      (s) => s.dispatch({ type: "finish" }),
+      (s) => s.dispatch({ type: "credit", add: true }),
+      (s) => s.dispatch({ type: "choose", mode: "stopwatch" }),
+      (s) => s.dispatch({ type: "start" }),
+      (s) => s.advance(7 * MIN),
       (s) => s.dispatch({ type: "finish" }),
     ],
+  },
+  {
+    id: "solace-diary-writing",
+    steps: [
+      (s) => s.dispatch({ type: "search", query: "mock" }),
+      (s) => s.dispatch({ type: "filter", flag: "pinned" }),
+      (s) => s.dispatch({ type: "filter", flag: "all" }),
+      (s) => s.dispatch({ type: "open", id: "sample-d2" }),
+      (s) => s.dispatch({ type: "edit" }),
+      (s) => s.dispatch({ type: "write", text: "Scored better in CSAT, and wrote it down." }),
+      (s) => s.advance(1_300),
+      (s) => s.dispatch({ type: "finish" }),
+      (s) => s.dispatch({ type: "new" }),
+      (s) => s.dispatch({ type: "quiet", on: true }),
+      (s) => s.dispatch({ type: "title", text: "A sample page" }),
+      (s) => s.dispatch({ type: "write", text: "Words that go nowhere." }),
+      (s) => s.dispatch({ type: "finish" }),
+    ],
+  },
+  {
+    id: "dock-interaction",
+    steps: [
+      (s) => s.dispatch({ type: "wheel", open: true }),
+      (s) => s.dispatch({ type: "choose", action: "help" }),
+      (s) => s.dispatch({ type: "wheel", open: true }),
+      (s) => s.dispatch({ type: "choose", action: "capture" }),
+      (s) => s.dispatch({ type: "settle" }),
+    ],
+  },
+  {
+    id: "personal-note-navigation",
+    steps: [(s) => s.dispatch({ type: "go", to: "diary" }), (s) => s.dispatch({ type: "go", to: "home" }), (s) => s.dispatch({ type: "reset" })],
+  },
+  {
+    id: "daily-capture-connected",
+    steps: [(s) => s.dispatch({ type: "record" }), (s) => s.dispatch({ type: "reset" })],
   },
   {
     id: "appearance-preview",
@@ -290,14 +384,65 @@ test("Focus preview: a real engine on virtual time; nothing credited, nothing st
   const atEnd = s.get();
   assert.equal(atEnd.session.state, "awaiting_break", "the Pomodoro interval ended on the virtual clock alone");
   assert.equal(atEnd.focusMinutes, 25);
+  assert.equal(atEnd.phase, "waiting", "Focus waits for the student to choose a break");
   s.dispatch({ type: "finish" });
   const done = s.get();
   assert.equal(done.phase, "completed");
-  assert.deepEqual(done.credit, { before: 2.5, after: 2.9 });
+  assert.deepEqual(done.summary, { focusMinutes: 25, credit: { before: 2.5, after: 2.9 }, decided: null });
   assert.equal(done.session.accountId, SYNTHETIC_ACCOUNT_ID);
   assert.ok(!/^[0-9a-f-]{36}$/.test(done.session.accountId), "a synthetic id can never be a real account's");
   assert.equal(done.simulated, true);
+  assert.equal(done.history[0].minutes, 25, "the sample's history shows the finished session first");
+  assert.equal(done.insights.sessions, 4);
   assert.throws(() => s.dispatch({ type: "pause" }), DemoActionError);
+  // Adding the time is the sample's choice only, and can be made once.
+  s.dispatch({ type: "credit", add: true });
+  assert.equal(s.get().summary.decided, "added");
+  assert.throws(() => s.dispatch({ type: "credit", add: true }), DemoActionError);
+  // Every mode runs on the same engine; a customised length outside Focus's limits is clamped to them.
+  for (const mode of ["deep", "countdown", "stopwatch", "pomodoro"] as const) {
+    s.dispatch({ type: "choose", mode });
+    assert.equal(s.get().mode, mode);
+  }
+  s.dispatch({ type: "customise", focusMin: 999 });
+  assert.equal(s.get().plan.focusMin, 120, "Pomodoro's own maximum");
+});
+
+test("SOLACE, the dock and the connected entry: real rules on made-up records", () => {
+  const diary = startDemonstration("solace-diary-writing");
+  const first = diary.get();
+  assert.equal(first.sections[0].label.length > 0, true);
+  assert.ok(first.sections[0].ids.every((id: string) => first.entries.find((e: { id: string; pinned?: boolean }) => e.id === id)?.pinned), "pinned entries come first, as in the real library");
+  diary.dispatch({ type: "search", query: "lake" });
+  assert.deepEqual(diary.get().sections.flatMap((x: { ids: string[] }) => x.ids), ["sample-d1"], "Find a memory searches the words");
+  diary.dispatch({ type: "new" });
+  diary.dispatch({ type: "write", text: "A thought" });
+  assert.equal(diary.get().save, "saving");
+  diary.advance(1_199);
+  assert.equal(diary.get().save, "saving", "not before the 1.2 s pause");
+  diary.advance(1);
+  assert.equal(diary.get().save, "saved");
+  diary.dispatch({ type: "finish" });
+  assert.equal(diary.get().view, "library");
+  assert.equal(diary.get().entries.length, 5);
+  diary.dispatch({ type: "new" });
+  diary.dispatch({ type: "finish" });
+  assert.equal(diary.get().entries.length, 5, "a blank new page keeps nothing");
+
+  const dock = startDemonstration("dock-interaction");
+  assert.equal(dock.get().label, "Log today");
+  assert.throws(() => dock.dispatch({ type: "choose", action: "capture" }), DemoActionError, "the wheel opens first");
+  dock.dispatch({ type: "wheel", open: true });
+  assert.equal(dock.get().label, "Close");
+  dock.dispatch({ type: "choose", action: "capture" });
+  assert.equal(dock.get().label, "Logged");
+  assert.equal(dock.get().celebrating, true);
+
+  const connected = startDemonstration("daily-capture-connected");
+  assert.ok(connected.get().links.length >= 3, "the walkthrough's outcome reaches several modules");
+  assert.ok(connected.get().links.every((l: { after: string }) => l.after.length > 0));
+  connected.dispatch({ type: "record" });
+  assert.equal(connected.get().recorded, true);
 });
 
 test("INTENT demonstrations: the real recogniser, a simulated save, and no navigation", () => {

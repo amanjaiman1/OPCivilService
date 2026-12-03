@@ -82,13 +82,28 @@ test("only Echo's own components import Echo; no page, other component or librar
 /** The only files outside Echo's components that may name it, and the one module they may name. */
 const ECHO_ENTRY = "@/components/echo/echo-provider";
 const ECHO_ENTRY_USERS = [join("src", "components", "layout", "app-shell.tsx"), join("src", "components", "layout", "use-radial-actions.ts")];
+/**
+ * Project DISCOVER's sample (echo-sample.tsx, over sample-host.ts): the
+ * real workspace on a copy of the made-up sample account. One more way
+ * in, as strict as the provider's: from one file, and only with
+ * import(), when a student opens the sample.
+ */
+const ECHO_SAMPLE_ENTRY = "@/components/echo/echo-sample";
+const ECHO_SAMPLE_USERS = [join("src", "components", "discover", "demos", "echo-demo.tsx")];
 
 test("the app reaches Echo only through its provider, which loads the engine and the workspace only when Echo is opened", () => {
   for (const file of [...APP, ...OTHER_LIB]) {
     const f = rel(file);
     if (f.startsWith(ECHO_UI_DIR)) continue;
-    for (const { spec } of imports(readFileSync(file, "utf8"))) {
+    const source = readFileSync(file, "utf8");
+    for (const { spec } of imports(source)) {
       if (!spec.startsWith("@/components/echo")) continue;
+      if (spec === ECHO_SAMPLE_ENTRY) {
+        assert.ok(ECHO_SAMPLE_USERS.includes(f), `${f} imports Echo's sample: only Discover's Echo demonstration does`);
+        const statically = /\bimport\s+[^;]*?\bfrom\s*["']@\/components\/echo\/echo-sample["']/.test(source);
+        assert.ok(!statically, `${f} loads Echo's sample up front: it must use import()`);
+        continue;
+      }
       assert.equal(spec, ECHO_ENTRY, `${f} imports ${spec}: only the provider is Echo's way in`);
       assert.ok(ECHO_ENTRY_USERS.includes(f), `${f} imports Echo's provider: only the app shell and the dock's wheel do`);
     }
