@@ -179,6 +179,63 @@ const runningIn = (page) =>
   plus(page).evaluate((b) => b.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
 const focusedTestId = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName);
 
+/** The Crown's size for a screen width (globals.css): its orb, how far it rises, its plate, and the dock with all three controls. */
+const crownSize = (w) =>
+  w >= 1024 ? { orb: 64, rise: 30, plateW: 94, plateH: 24, gap: 6, overlap: 6, dock: 248, height: 58 } : { orb: 56, rise: 27, plateW: w < 360 ? 80 : 84, plateH: 21, gap: 5, overlap: 5, dock: w < 360 ? 192 : 220, height: 50 };
+
+/** The Crown's parts as drawn, with the pointer moved off it first (it lifts under the pointer). */
+async function crownBoxes(page) {
+  await page.mouse.move(1, 1);
+  await sleep(350);
+  return page.evaluate(() => {
+    const btn = document.querySelector('[data-testid="quick-actions-plus"]');
+    const cap = document.querySelector('nav[aria-label="Dock"] > div:last-child');
+    const r = (el) => {
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: b.right, b: b.bottom };
+    };
+    const part = (n) => btn?.querySelector(`[data-dock-part="${n}"]`);
+    const words = [...(btn?.querySelectorAll('[data-dock-part$="label"]') ?? [])].find((l) => Number(getComputedStyle(l).opacity) > 0.5);
+    const check = part("check");
+    return {
+      capsule: r(cap),
+      button: r(btn),
+      orb: r(part("orb")),
+      plate: r(part("plate")),
+      label: r(words),
+      words: words?.textContent ?? null,
+      check: r(check),
+      checkShown: check ? Number(getComputedStyle(check).opacity) > 0.5 : false,
+      badge: r(part("badge")),
+      home: r(cap.querySelector('a[aria-label="Home"]')),
+      note: r(cap.querySelector('a[aria-label="Personal note"]')),
+      inside: btn ? btn.querySelectorAll("a, button, input, select, textarea, [tabindex]").length : null,
+    };
+  });
+}
+const overlaps = (a, b) => Boolean(a && b) && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
+const near = (a, b, tolerance = 0.6) => Math.abs(a - b) <= tolerance;
+
+/** The Crown drawn as designed at this size: centred, the orb risen out of the capsule, the plate over its lower edge, the words inside the plate. */
+function checkCrown(c, w, what) {
+  const z = crownSize(w);
+  check(c.orb && c.plate, `${what}: no orb or plate`);
+  check(near(c.orb.w, z.orb) && near(c.orb.h, z.orb), `${what}: the orb is ${c.orb.w}×${c.orb.h}, not ${z.orb}`);
+  check(near(c.capsule.y - c.orb.y, z.rise), `${what}: the orb rises ${c.capsule.y - c.orb.y}px above the capsule, not ${z.rise}`);
+  check(near(c.plate.w, z.plateW) && near(c.plate.h, z.plateH), `${what}: the plate is ${c.plate.w}×${c.plate.h}`);
+  check(near(c.capsule.b - c.plate.b, z.gap), `${what}: the plate sits ${c.capsule.b - c.plate.b}px off the capsule's bottom edge`);
+  check(near(c.orb.b - c.plate.y, z.overlap), `${what}: the plate covers ${c.orb.b - c.plate.y}px of the orb, not ${z.overlap}`);
+  check(near(c.orb.cx, c.button.cx) && near(c.plate.cx, c.button.cx), `${what}: the orb or the plate is off the button's centre`);
+  check(c.orb.x >= c.button.x && c.orb.r <= c.button.r, `${what}: the orb reaches over a neighbour's ground`);
+  check(c.label && c.label.x >= c.plate.x + 6 && c.label.r <= c.plate.r - 6, `${what}: "${c.words}" doesn't fit the plate: ${JSON.stringify({ label: c.label, plate: c.plate })}`);
+  check(near(c.label.cx, c.plate.cx, 1) && near(c.label.cy, c.plate.cy, 1.5), `${what}: "${c.words}" isn't centred on the plate`);
+  for (const side of [c.home, c.note]) if (side) check(!overlaps(side, c.button) && side.w >= 44 && side.h >= 44, `${what}: a neighbour overlaps the Crown or is too small`);
+  check(c.badge === null || !overlaps(c.badge, c.plate), `${what}: the count covers the plate`);
+  check(!c.checkShown || (!overlaps(c.check, c.plate) && !overlaps(c.check, c.badge)), `${what}: the check covers the plate or the count`);
+  check(c.inside === 0, `${what}: the Crown holds ${c.inside} controls of its own`);
+}
+
 /** The wheel as it stands: open and usable, or closed and gone from view. */
 const wheelState = (page) =>
   page.evaluate(() => {
@@ -221,7 +278,7 @@ async function scenarios(browser, { student, waiting, owner }) {
   const page = await desk.newPage();
   await signInUi(page, student);
 
-  await scenario("the dock holds Home, Log today in the middle, and Personal note, centred, as a black capsule", async () => {
+  await scenario("the dock holds Home, the Crown in the middle, and Personal note, centred, as a black capsule", async () => {
     const controls = dock(page).locator("a, button");
     check((await controls.count()) === 3, `the dock has ${await controls.count()} controls`);
     const names = await controls.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
@@ -231,11 +288,20 @@ async function scenarios(browser, { student, waiting, owner }) {
     check(!(await page.locator("[data-dock-lens]").count()), "the sliding lens is still there");
     check((await plus(page).getAttribute("aria-label")).startsWith("Log today"), `the button is named "${await plus(page).getAttribute("aria-label")}"`);
     const box = await dock(page).locator("> div").last().boundingBox();
-    check(Math.abs(box.width - 278) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
+    check(Math.abs(box.width - 248) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
     check(Math.abs(box.x + box.width / 2 - 720) <= 1, "the dock isn't centred");
-    // Log today in the middle: the wheel rises from the dock's centre.
+    // The Crown in the middle: the wheel rises from the dock's centre.
     const pb = await plus(page).boundingBox();
-    check(Math.abs(pb.x + pb.width / 2 - 720) <= 1, `Log today isn't in the dock's middle: ${JSON.stringify(pb)}`);
+    check(Math.abs(pb.x + pb.width / 2 - 720) <= 1, `the Crown isn't in the dock's middle: ${JSON.stringify(pb)}`);
+    // One object: the orb risen out of the capsule, the plate over its lower edge, the words on the plate.
+    const c = await crownBoxes(page);
+    checkCrown(c, 1440, "1440 × 900");
+    check(near(c.orb.cx, 720) && c.words === "Log today", `the orb is at ${c.orb.cx}, the plate says "${c.words}"`);
+    // The orb is part of the one button, up to its top: pressing above the capsule is pressing the Crown.
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("data-testid") ?? null, [c.orb.cx, c.orb.y + 5]);
+    check(hit === "quick-actions-plus", `the top of the orb belongs to ${hit}`);
+    check(await page.evaluate(() => document.documentElement.dataset.quickActionsDock) === "home crown note", "<html> doesn't say which controls the dock has");
+    check(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--quick-actions-w").trim()) === "248px", "the dock didn't publish its width");
     for (const link of [dock(page).getByRole("link", { name: "Home", exact: true }), note(page)]) {
       const b = await link.boundingBox();
       check(b.width >= 44 && b.height >= 44, `a dock button is ${b.width}×${b.height}`);
@@ -256,8 +322,22 @@ async function scenarios(browser, { student, waiting, owner }) {
     const d = await dock(page).locator("> div").last().boundingBox();
     check(Math.abs(w.width - 290) <= 1 && Math.abs(w.height - 290) <= 1, `the wheel is ${w.width}×${w.height}`);
     check(w.y + w.height <= d.y && Math.abs(w.x + w.width / 2 - 720) <= 1, `the wheel isn't centred above the dock: ${JSON.stringify({ w, d })}`);
+    const orbOpen = await part(page, "orb").boundingBox();
+    check(w.y + w.height <= orbOpen.y - 8, `the wheel doesn't clear the orb: ${JSON.stringify({ w, orbOpen })}`);
     await plus(page).click();
     await closedAndGone(page, "the Plus again");
+    // It fell back into the orb's centre, not the middle of the button (which holds the plate too),
+    // where the orb rests, with nothing under the pointer to lift it.
+    await page.mouse.move(1, 1);
+    await sleep(350);
+    const fell = await page.evaluate(() => {
+      const wheel = document.querySelector('[role="menu"][data-wheel]').getBoundingClientRect();
+      const orb = document.querySelector('[data-dock-part="orb"]').getBoundingClientRect();
+      const btn = document.querySelector('[data-testid="quick-actions-plus"]').getBoundingClientRect();
+      return { dx: wheel.x + wheel.width / 2 - (orb.x + orb.width / 2), dy: wheel.y + wheel.height / 2 - (orb.y + orb.height / 2), toButton: wheel.y + wheel.height / 2 - (btn.y + btn.height / 2) };
+    });
+    check(Math.abs(fell.dx) <= 1.5 && Math.abs(fell.dy) <= 1.5, `the wheel came to rest off the orb's centre: ${JSON.stringify(fell)}`);
+    check(Math.abs(fell.toButton) >= 15, `the wheel came to rest at the button's centre: ${JSON.stringify(fell)}`);
     check((await focusedTestId(page)) === "quick-actions-plus", "focus didn't stay on the Plus");
     await waitFor("the words back to Log today", async () => (await shown(part(page, "label"))) && !(await shown(part(page, "close-label"))));
     check((await plus(page).getAttribute("aria-label")).startsWith("Log today"), "closed, it isn't Log today again");
@@ -521,6 +601,9 @@ async function scenarios(browser, { student, waiting, owner }) {
     const named = p.getByRole("button", { name: /^Log today, nothing logged yet\. Help & feedback: the team answered a message$/ });
     await named.waitFor({ timeout: 20_000 });
     check((await plusCount(p)) === "1", `the Plus shows "${await plus(p).innerText()}"`);
+    const counted = await crownBoxes(p);
+    checkCrown(counted, 390, "a count waiting");
+    check(counted.badge && counted.badge.b <= counted.orb.cy && counted.badge.r > counted.orb.cx, `the count isn't at the orb's upper right: ${JSON.stringify(counted.badge)}`);
     await openWheel(p);
     check((await plusCount(p)) === "", "the Plus kept the count with the wheel open");
     check((await helpItem(p).innerText()).includes("1"), "Help doesn't show the count");
@@ -543,23 +626,28 @@ async function scenarios(browser, { student, waiting, owner }) {
     for (const [w, h, size] of [[320, 640, 250], [375, 812, 250], [390, 844, 250], [430, 932, 250], [768, 1024, 250], [1024, 768, 290], [1440, 900, 290], [1920, 1080, 290], [844, 390, 0], [568, 320, 0]]) {
       await p.setViewportSize({ width: w, height: h });
       await sleep(250);
+      checkCrown(await crownBoxes(p), w, `${w}×${h}`);
       await openWheel(p);
       const wb = await wheel(p).boundingBox();
       const db = await dock(p).locator("> div").last().boundingBox();
       check(wb.x >= 0 && wb.x + wb.width <= w && wb.y >= 0, `${w}×${h}: the wheel runs off the screen: ${JSON.stringify(wb)}`);
       check(wb.y + wb.height <= db.y, `${w}×${h}: the wheel overlaps the dock`);
+      const orbBox = await part(p, "orb").boundingBox();
+      check(orbBox.y >= 0 && wb.y + wb.height <= orbBox.y - 6, `${w}×${h}: the wheel doesn't clear the orb: ${JSON.stringify({ wb, orbBox })}`);
       check(Math.abs(wb.x + wb.width / 2 - w / 2) <= 1, `${w}×${h}: the wheel isn't centred`);
       if (size) check(Math.abs(wb.width - size) <= 1, `${w}×${h}: the wheel is ${wb.width}px, not ${size}`);
       else check(wb.width >= 180, `${w}×${h}: the wheel shrank to ${wb.width}px`);
-      check(Math.abs(db.width - (w >= 1024 ? 278 : w < 360 ? 220 : 246)) <= 1, `${w}×${h}: the dock is ${db.width}px`);
+      check(Math.abs(db.width - crownSize(w).dock) <= 1, `${w}×${h}: the dock is ${db.width}px`);
       check(db.x >= 0 && db.x + db.width <= w, `${w}×${h}: the dock runs off the screen`);
-      // Its words fit, whole, on every screen.
-      const words = await part(p, "label").evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const b = el.closest("button").getBoundingClientRect();
-        return { cut: el.scrollWidth > el.clientWidth + 1, inside: r.left >= b.left && r.right <= b.right - 4 };
+      // Each of its words fits, whole, on the plate, on every screen.
+      const words = await plus(p).evaluate((btn) => {
+        const plate = btn.querySelector('[data-dock-part="plate"]').getBoundingClientRect();
+        return [...btn.querySelectorAll('[data-dock-part$="label"]')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: el.textContent, cut: el.scrollWidth > el.clientWidth + 1, inside: r.left >= plate.left + 4 && r.right <= plate.right - 4 };
+        });
       });
-      check(!words.cut && words.inside, `${w}×${h}: "Log today" doesn't fit: ${JSON.stringify(words)}`);
+      check(words.length === 3 && words.every((x) => !x.cut && x.inside), `${w}×${h}: a word doesn't fit the plate: ${JSON.stringify(words)}`);
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       check(!overflow, `${w}×${h}: the page scrolls sideways`);
       // Every action has a comfortable target.
@@ -647,18 +735,24 @@ async function scenarios(browser, { student, waiting, owner }) {
     await capture(p).getByRole("button", { name: /Add a subject/ }).click();
     await capture(p).getByLabel("Subject 1", { exact: true }).selectOption({ label: "Polity & Governance" });
     await capture(p).getByLabel("Hours for subject 1", { exact: true }).fill("2");
-    // Every frame from the save on: is the form there, and is the ring closing?
+    // Every frame from the save on: is the form there, is the ring closing, and what do the check, the plate and its words show?
     const watching = p.evaluate(() => new Promise((resolve) => {
       const frames = [];
       const t0 = performance.now();
+      const btn = document.querySelector('[data-testid="quick-actions-plus"]');
+      const op = (name) => Number(getComputedStyle(btn.querySelector(`[data-dock-part="${name}"]`)).opacity);
       const tick = () => {
         const dialog = document.querySelector('[role="dialog"]');
         frames.push({
           t: Math.round(performance.now() - t0),
           form: Boolean(dialog) && Number(getComputedStyle(dialog).opacity) > 0.5,
-          closing: Boolean(document.querySelector('[data-testid="quick-actions-plus"] [data-closing]')),
+          closing: Boolean(btn.querySelector("[data-closing]")),
+          check: op("check"),
+          sheen: op("sheen"),
+          logged: op("logged-label"),
+          today: op("label"),
         });
-        if (performance.now() - t0 < 3000) requestAnimationFrame(tick);
+        if (performance.now() - t0 < 3500) requestAnimationFrame(tick);
         else resolve(frames);
       };
       tick();
@@ -667,11 +761,36 @@ async function scenarios(browser, { student, waiting, owner }) {
     const frames = await watching;
     check(frames.some((f) => f.closing), "the ring didn't close when today was logged");
     check(!frames.some((f) => f.form && f.closing), "the ring closed behind the form");
+    // In order, once the form has gone: the check settles, the reflection crosses the plate, and the words become Logged.
+    const during = frames.filter((f) => f.closing);
+    const at = (test) => during.find(test)?.t ?? Infinity;
+    const checkAt = at((f) => f.check > 0.5);
+    const sheenAt = at((f) => f.sheen > 0.5);
+    const loggedAt = at((f) => f.logged > 0.5 && f.today < 0.5);
+    check(during[0].today > 0.5 && during[0].logged < 0.5, `the plate didn't still say Log today as the ring began to close: ${JSON.stringify(during[0])}`);
+    check(checkAt < sheenAt && sheenAt < loggedAt && loggedAt < Infinity, `out of order: check ${checkAt}, reflection ${sheenAt}, Logged ${loggedAt} ms`);
+    check(loggedAt - during[0].t <= 1600, `the words changed ${loggedAt - during[0].t} ms after the ring began to close`);
     await waitFor("today logged", async () => (await plus(p).getAttribute("data-today")) === "done");
     await waitFor("the closing to end", async () => (await runningIn(p)) === 0, 3000);
     check(await shown(part(p, "check")), "no check once today is logged");
     check(!(await shown(part(p, "dot"))), "the dot is still parked once today is logged");
-    check((await plus(p).getAttribute("aria-label")) === "Log today, already logged", `it's named "${await plus(p).getAttribute("aria-label")}"`);
+    check((await shown(part(p, "logged-label"))) && !(await shown(part(p, "label"))), "the plate doesn't say Logged");
+    check((await plus(p).getAttribute("aria-label")) === "Logged, today's entry is saved. Open quick actions", `it's named "${await plus(p).getAttribute("aria-label")}"`);
+    checkCrown(await crownBoxes(p), 1440, "logged");
+    // Logged, it still opens the wheel, which says Close, and closing it says Logged again.
+    await openWheel(p);
+    check((await shown(part(p, "close-label"))) && !(await shown(part(p, "logged-label"))), "open, the plate doesn't say Close");
+    await plus(p).click();
+    await closedAndGone(p, "the Crown, logged");
+    await waitFor("Logged again", async () => (await shown(part(p, "logged-label"))) && !(await shown(part(p, "close-label"))));
+    check((await runningIn(p)) === 0 || (await waitFor("still", async () => (await runningIn(p)) === 0, 1500)), "closing replayed the ring");
+    // Logged, with an answer waiting too: the check, the count and the plate each keep their own place.
+    const sent = await api(student.token, "POST", "/api/feedback", { category: "general", message: `DOCK-${RUN}: logged and waiting`, includeDetails: false, context: {}, screenshot: null });
+    await api(owner.token, "PUT", `/api/admin/feedback/${sent.id}/response`, { response: `Logged and answered (${RUN}).` });
+    await p.getByRole("button", { name: /^Logged, today's entry is saved\. Open quick actions\. Help & feedback: the team answered a message$/ }).waitFor({ timeout: 20_000 });
+    const both = await crownBoxes(p);
+    check(both.checkShown && both.badge, "the check or the count isn't showing");
+    checkCrown(both, 1440, "logged, with a count");
     // Another page, today done: no invitation, and the ring doesn't close again.
     await p.goto(`${APP}/goals`);
     await p.locator("main h1").first().waitFor();
@@ -680,6 +799,47 @@ async function scenarios(browser, { student, waiting, owner }) {
       await sleep(300);
     }
     check(await shown(part(p, "check")), "the check went on another page");
+    await ctx.close();
+  });
+
+  await scenario("loading a day that's already logged shows Logged at once, with no celebration, and nothing moves", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await signInUi(p, student);
+    // From the very first frame of a fresh load: what the Crown says, and whether the ring ever closes.
+    await p.addInitScript(() => {
+      window.__crownFrames = [];
+      const t0 = performance.now();
+      const tick = () => {
+        const btn = document.querySelector('[data-testid="quick-actions-plus"]');
+        if (btn) {
+          const shownWords = [...btn.querySelectorAll('[data-dock-part$="label"]')].filter((l) => Number(getComputedStyle(l).opacity) > 0.5).map((l) => l.textContent);
+          window.__crownFrames.push({
+            t: Math.round(performance.now() - t0),
+            today: btn.getAttribute("data-today"),
+            closing: Boolean(btn.querySelector("[data-closing]")),
+            invite: Boolean(btn.querySelector("[data-invite]")),
+            words: shownWords.join("|"),
+            moving: btn.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && a.animationName).length,
+          });
+        }
+        if (performance.now() - t0 < 6000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    for (const path of ["/goals", "/subjects"]) {
+      await p.goto(`${APP}${path}`);
+      await p.locator("main h1").first().waitFor();
+      await sleep(2500);
+      const frames = await p.evaluate(() => window.__crownFrames);
+      check(frames.length > 10, `${path}: the Crown was never drawn`);
+      check(!frames.some((f) => f.closing), `${path}: the ring closed on loading a logged day`);
+      check(!frames.some((f) => f.invite), `${path}: the invitation played on loading a logged day`);
+      // Nothing plays while the account is still loading: the neutral state is still.
+      check(frames.filter((f) => f.today !== "done").every((f) => f.moving === 0), `${path}: something moved before the day was known`);
+      check(frames.at(-1).words === "Logged" && frames.at(-1).moving === 0, `${path}: the Crown says "${frames.at(-1).words}" and ${frames.at(-1).moving} things move`);
+      console.log(`\n    ${path}: first drawn at ${frames[0].t} ms as ${frames[0].today}, "${frames[0].words}"`);
+    }
     await ctx.close();
   });
 
