@@ -1,5 +1,15 @@
 # Phase 02 integration guide
 
+> **Status: implemented in Phase 02** (`PHASE_02_REPORT.md`). Where the build differs from this plan, it says why there:
+> - the switch is `NEXT_PUBLIC_DISCOVER_MODE` (`preview` or `off`), resolved in `next.config.mjs`, not `NEXT_PUBLIC_DISCOVER_PREVIEW`;
+> - there is no provider in the app shell: the workspace builds its context with hooks (`components/discover/use-discover.ts`), and its stores live beside the page, because the app remounts a page on every navigation;
+> - the route is a server page that builds each page from the catalog (`lib/discover/view.ts`), so the catalog never reaches a browser;
+> - `daily-capture-connected` and `responsive-walkthrough` don't open the walkthrough player (it records the account's walkthrough progress): the first runs the walkthrough's own outcome, the second shows phone screenshots, and the player is offered under "Use it yourself";
+> - Echo's sample runs on a third host over a copy of the sample account (`components/echo/sample-host.ts`), not the demo host, which reads the app's store;
+> - each sample imports its own engine, not `lib/discover/demos`;
+> - the entry points (§7) wait for Phase 03: nothing is published, so there is nothing to point at;
+> - Home and End move between chapters in the rail only, so they still scroll the page everywhere else.
+
 This guide is for whoever builds the immersive Discover experience. Phase 01 built and tested the parts that don't depend on how Discover looks. Use them as they are; if one has to change, change it with its tests.
 
 Read `ARCHITECTURE.md` first. The phase-one gates in the tests (listed at the end) are meant to be updated deliberately, never deleted.

@@ -122,3 +122,9 @@ The workflow is repeatable, auditable and owner-controlled. Nothing runs in a st
 8. **Publish only after explicit approval.** In Phase 03 this is Release Studio's Publish, by a holder of `releases.publish`, naming the previewed fingerprint. The fingerprint is then recorded in `PUBLISHED_FINGERPRINTS`.
 
 Run at the audit, `npm run discover:intel -- --since d3907d0… --until origin/main` reproduced this release's ledger exactly: 26 pull requests, 24 released, 0 disagreements, 0 unknown, 0 uncovered. Run from the new release (`--since the-next-chapter`), it reports that nothing has merged since.
+
+## Phase 02 additions
+
+- **`gallery`** (optional, schema version 1, additive): up to 16 exhibits, each an inventory feature placed in the named chapter, with a label, a headline, one statement, an `art` from `EXHIBIT_ARTS` and a `size` from `EXHIBIT_SIZES`. No image, URL or markup: the workspace draws the art. A release without one shows its chapters instead.
+- **Reserved addresses**: a release can't be called `history`, and a chapter can't be called `all-changes` or `complete`; those are workspace pages (`RESERVED_RELEASE_IDS`, `RESERVED_CHAPTER_IDS`).
+

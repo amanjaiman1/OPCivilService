@@ -107,3 +107,8 @@ What this covers from the brief:
 - Load engines with `import("@/lib/discover/demos")` only when a demonstration starts. A replica must import no store, sync or network module; extend the source test to cover `components/discover/replicas`.
 - Echo's demonstration opens only through Echo's demo host, where `demonstrationRunnable(def, { echoDemoHost })` is true. Elsewhere it shows the chapter's still explanation.
 - The two walkthrough entries open the existing player (`useWalkthrough`) with its own sandbox. Their progress is the walkthrough's, as today.
+
+## Phase 02
+
+All 11 registered demonstrations now run in the workspace: 9 on pure engines (`engine-ready`), Echo's on its own sample host (`host`), and the phone walkthrough from captured screenshots (`evidence`). How each is built, loaded and isolated is in `DEMONSTRATION_IMPLEMENTATION.md`.
+

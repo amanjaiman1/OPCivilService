@@ -130,3 +130,27 @@ These are checked in review, and several by tests (`presentation.ts`, `tests/dis
 - Animate transform and opacity only. Draw without blur under reduced transparency and on lite graphics.
 - No continuous timers. Demonstrations advance on visible frames only and stop when hidden.
 - Keep the existing responsive behaviour: one column below 768 px, 44 px touch targets, and checks from 320 to 1920 px.
+
+## Phase 02, measured
+
+Two builds with the same environment (the mock Supabase, `NEXT_PUBLIC_FOCUS_MODE=on`, Echo's default `demo`): `main` at the merge base `2be0977`, and this branch. Sizes are gzipped JavaScript, from each build's own files (`app-build-manifest.json`).
+
+| | `main` (2be0977) | This branch |
+| --- | --- | --- |
+| First-load JS shared by all | 104 kB | 104 kB |
+| Client chunks | 214 files, 5,461,376 bytes | 230 files, 5,787,584 bytes |
+| The app shell's first load (`(app)/layout`) | 397,343 B | 397,885 B (+542 B) |
+| Any ordinary route's first load | — | between −1,367 B and +542 B; across all 108 ordinary routes, −39,147 B in total |
+| `/discover` | — | 24.1 kB of its own, 368 kB first load (app pages: 225–374 kB) |
+| Discover code in an ordinary route's first load | — | none (searched every chunk of the app shell) |
+
+The ordinary routes move by a kilobyte either way because webpack regroups shared modules when new ones arrive; none of them gains Discover code. The shell's 542 bytes are the four seams: the profile field's merge rule, `usePageTitle`, `useEchoOffer` and the analytics segment.
+
+**Loaded only on "Try it"** (gzipped): Focus 8.3 KB, INTENT 6.5 KB, the diary 5.3 KB, the dock 3.3 KB, the Daily Capture outcome 3.3 KB, the themes 2.5 KB, FLUID 2.3 KB, Echo's wrapper 1.0 KB, the phone screenshots 0.6 KB. Echo's sample loads Echo's own engine chunk, which the demo's Echo loads too: 149.6 KB, up 4.6 KB from 145.0 KB because the controller now imports the sample host (`PHASE_03_INTEGRATION_GUIDE.md` §8).
+
+**Images**: 12 WebP files, 345,438 bytes, loaded lazily in the chapters that show them.
+
+**Page data**, built on the server and sent with each page: the overview 5.2 KB of JSON, a chapter 5–13 KB, All changes 44.9 KB, History 0.2 KB.
+
+**At run time**: no request of Discover's own (progress rides the existing sync), no timer while nothing moves (a sample's clock runs on animation frames only while it's on screen and the page is visible), and nothing in production.
+

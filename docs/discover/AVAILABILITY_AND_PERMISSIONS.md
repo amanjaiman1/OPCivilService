@@ -131,3 +131,8 @@ Neither is in `roles.ts` yet. `tests/platform-permissions-sql.test.ts` compares 
 - the server not having answered;
 - the public page, with production defaults and with a build that offers accounts;
 - privileged administrative capabilities, never in the demo or on the public page.
+
+## Phase 02: where the context comes from
+
+`useDiscoverAvailability` (`components/discover/use-discover.ts`) builds the context from the account session, the access provider, the runtime controls, Focus's switch (`focusAvailable`) and Echo's, which the Echo provider reports through `useEchoOffer` (`components/layout/use-radial-actions.ts`), so nothing outside Echo imports Echo. `permissions` stays `null`: no student-facing page needs one, so staff-only features read as "For the DoOrDie team". "Use it yourself" offers a surface only when the app's own opener has it (`useRadialActions`), and says "Checking" while an answer is on its way.
+

@@ -84,3 +84,11 @@ Every progress record can safely be lost: it changes only what Discover offers, 
 ## Account deletion
 
 Progress lives in the profile, so deleting the account deletes it with the snapshot, as today. The publication record and catalog hold no personal data. Aggregate counts hold no identity.
+
+## Phase 02, in practice
+
+- **Progress** is written to `profile.discover` only on an explicit action (opening a chapter moves the resume point; "Mark explored and continue" and "Finish exploring" record it), only for the active account, and holds ids and times only. The browser suite checks the record's keys and that Discover makes no request of its own: it rides the ordinary sync.
+- **Samples** read nothing of the person's and write nowhere. The browser suite checks the account's journal, health log, subjects, books, revisions, goals, diary and theme are unchanged after each sample, and that Echo's sample sends nothing to the server.
+- **No release words in the browser bundle**: pages are built on the server, and a production build's client chunks contain none of the catalog's text (checked by searching them).
+- **Production**: every Discover address is a 404 (checked on a `VERCEL_ENV=production` build), and `/discover` is private for analytics (`PRIVATE_SEGMENTS`) with `noindex`.
+

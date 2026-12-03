@@ -137,3 +137,19 @@ Manual entry points are never held.
 | `studio.ts` | Release Studio permissions, publication record, request planning, aggregate display |
 | `integration.ts` | Entry points, surfaces, routes, the public projection |
 | `presentation.ts` | The Phase 02 presentation contract |
+
+## 5. Phase 02: the workspace
+
+Phase 02 added the experience the foundation was built for, without changing the decisions above:
+
+| Layer | Modules | Runs |
+| --- | --- | --- |
+| Route | `src/app/(product)/(app)/discover/[[...path]]/page.tsx` | on the server, at build time: every address of every release, nothing else (`dynamicParams = false`), and none unless `NEXT_PUBLIC_DISCOVER_MODE` is `preview` |
+| Page model | `lib/discover/view.ts` | on the server: validates the catalog, then builds one page's words (`DiscoverView`) |
+| Workspace | `components/discover/discover-page.tsx`, `overview.tsx`, `chapter.tsx`, `release-views.tsx`, `art.tsx`, `before-after.tsx`, `ui.tsx` | in the browser, behind the account gate |
+| The account's view | `components/discover/use-discover.ts` | availability, progress (`profile.discover`) and "Use it yourself" |
+| Samples | `components/discover/demo-stage.tsx`, `components/discover/demos/*` | loaded with `import()` on "Try it" |
+| Echo's sample | `components/echo/sample-host.ts`, `components/echo/echo-sample.tsx` | Echo's own workspace and engine over a copy of the sample account |
+
+The rest of the app changed in four small places: the profile has a `discover` field (merged like walkthrough records), the Echo provider reports what the build offers (`useEchoOffer`), a page can name its tab through the shell (`usePageTitle`), and `/discover` is a private segment for analytics and the SEO audit. The design is `DESIGN_SYSTEM.md`, the journey `EXPERIENCE_MAP.md`, the samples `DEMONSTRATION_IMPLEMENTATION.md`.
+
