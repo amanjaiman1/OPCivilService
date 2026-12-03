@@ -22,11 +22,12 @@
    ════════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2, Play, RotateCcw, WifiOff } from "lucide-react";
+import { ExternalLink, Play, RotateCcw, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PLAYER_API_URL, PLAYER_STATE, embedUrl, playerErrorText, thumbnailUrl, watchUrl } from "@/lib/popups/youtube";
 import type { PopupTone, YouTubeRef } from "@/lib/popups/types";
 import { TONE_CLASS } from "./media";
+import { ThreeBody } from "@/components/ui/loaders";
 
 export type VideoEvent = { type: "requested" | "started" | "ended" | "external" | "failed"; code?: number };
 
@@ -260,7 +261,7 @@ export function YouTubeVideo({
             />
             {stage === "loading" && !ready && (
               <span className="pointer-events-none absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-scrim/60 text-white" aria-hidden>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <ThreeBody size="inline" tone="current" />
               </span>
             )}
           </>

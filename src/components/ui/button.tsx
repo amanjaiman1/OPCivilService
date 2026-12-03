@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "./loaders/three-body";
 import { Tooltip } from "./tooltip";
 
 type Variant = "primary" | "ghost" | "outline" | "subtle" | "danger" | "solid";
@@ -42,13 +43,24 @@ export interface ButtonProps
    * "Record the subjects, topics and hours you studied today."
    */
   hint?: string;
+  /**
+   * The action is under way ("Saving…"): the button is disabled and marked
+   * busy, and Three-Body takes the place of its leading icon (or leads its
+   * words when it has none), in the button's own colours.
+   */
+  busy?: boolean;
 }
 
+/** On a filled button the particles take its text colour; on clear glass, the accent. */
+const FILLED: Variant[] = ["primary", "solid", "danger"];
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", hint, ...props }, ref) => {
+  ({ className, variant = "primary", size = "md", hint, busy, disabled, children, ...props }, ref) => {
     const button = (
       <button
         ref={ref}
+        disabled={disabled || busy}
+        aria-busy={busy || undefined}
         className={cn(
           "inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-snugg",
           "transition-all duration-200 ease-out active:scale-[0.97]",
@@ -56,10 +68,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           "select-none disabled:pointer-events-none disabled:opacity-40",
           variants[variant],
           sizes[size],
+          busy && "fluid-busy",
           className,
         )}
         {...props}
-      />
+      >
+        {busy && <ThreeBody size="inline" tone={FILLED.includes(variant) ? "current" : "accent"} />}
+        {children}
+      </button>
     );
     return hint ? <Tooltip content={hint}>{button}</Tooltip> : button;
   },

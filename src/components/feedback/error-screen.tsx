@@ -134,7 +134,8 @@ export function ErrorScreen({
                       type="submit"
                       size="sm"
                       variant="ghost"
-                      disabled={(!note.trim() && !asking) || sendState === "sending"}
+                      disabled={!note.trim() && !asking}
+                      busy={sendState === "sending"}
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden />
                       {sendState === "sending" ? "Sending…" : asking ? "Send crash report" : "Send note"}

@@ -200,6 +200,8 @@ device's data).
 
 **The bar now** (`components/layout/route-transition.tsx`):
 
+> Since Project FLUID (December 2026) this wait is drawn as Three-Body in the top bar instead of a bar, and a stand-in page shows its own Three-Body on phones too. The lifecycle below is unchanged. See `docs/fluid/FINAL_REPORT.md`.
+
 - finishes when the address has changed *and* nothing stands in for the
   page: the stand-ins (`Loading`, `PageLoading`, `BootScreen`) render
   `RouteProgressHold`;

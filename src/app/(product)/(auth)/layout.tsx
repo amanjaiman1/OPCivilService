@@ -52,7 +52,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     };
   }, [auth.cloudEnabled, auth.offline, userId, allowSignedIn, router]);
 
-  if (leave || auth.status === "loading") return <BootScreen />;
+  // Held back 200ms: the session check is usually over before then, and a
+  // sign-in page that flashes the start-up screen first looks broken.
+  if (leave || auth.status === "loading") return <BootScreen delay />;
   // Analytics (opt-in, when configured) covers the sign-up journey, so a
   // registration can be measured. It stops sending once the app itself opens.
   return (

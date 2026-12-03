@@ -4,6 +4,7 @@ import { AppLink as Link } from "./app-link";
 import { warmOverlays } from "./overlays";
 import { CalendarClock, Command, Menu, Search } from "lucide-react";
 import { Logo } from "./logo";
+import { RoutePending } from "./route-transition";
 import { AccountMenu } from "@/components/account/account-menu";
 import { useAccount } from "@/components/account/account-session";
 import { NotificationCentre } from "@/components/notifications/centre";
@@ -73,10 +74,10 @@ export function Topbar({
             </kbd>
           </button>
         ) : (
-          <div className="flex-1" />
+          <PendingSpace />
         )}
 
-        {desktop && <div className="flex-1" />}
+        {desktop && <PendingSpace />}
 
         {daysLeft !== null && (
           <div className="hidden shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3.5 py-2 shadow-soft md:flex">
@@ -106,5 +107,19 @@ export function Topbar({
 
       </div>
     </header>
+  );
+}
+
+/**
+ * The bar's free space, where a page change that takes longer than a glance
+ * shows Three-Body (route-transition.tsx): the middle of the bar on a phone,
+ * between the search and the countdown on a computer. Always the same
+ * place, it never moves anything else and never takes a tap.
+ */
+function PendingSpace() {
+  return (
+    <div className="flex min-w-0 flex-1 items-center justify-center">
+      <RoutePending />
+    </div>
   );
 }

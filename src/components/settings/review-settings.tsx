@@ -21,10 +21,10 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { SettingsSection } from "./section";
 import { ReviewWizard } from "./review-wizard";
+import { LoadingState } from "@/components/ui/loaders";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const when = (iso: string | null) => (iso ? day.format(new Date(iso)) : "");
@@ -323,7 +323,7 @@ export function ReviewSettings() {
           </Button>
         </div>
       ) : (
-        <Skeleton className="h-24 w-full rounded-2xl" />
+        <LoadingState scope="section" className="h-24 min-h-0" srLabel="Loading your review" />
       );
   } else if (!review) {
     content = !data.open ? (

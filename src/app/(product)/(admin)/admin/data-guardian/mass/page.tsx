@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, FileUp, Loader2, Pause, PlayCircle, ScanSearch, XCircle } from "lucide-react";
+import { CheckCircle2, FileUp, Pause, PlayCircle, ScanSearch, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import type { DgOverview, DgRecovery } from "@/lib/data-guardian/types";
 import { Dual, Notice } from "@/components/admin/data-guardian/dg-ui";
 import { FreshSignIn } from "@/components/admin/data-guardian/recovery-parts";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 type Klass = "healthy" | "snapshot_missing" | "suspected_corrupt" | "newer_data" | "identity_missing" | "never_synced" | "invalid";
 type Inventory = {
@@ -141,7 +142,7 @@ export default function MassRecoveryPage() {
         <h2 className="flex items-center gap-2 font-semibold text-paper"><ScanSearch className="h-4 w-4 text-accent" aria-hidden /> 1. Recovery inventory</h2>
         <p className="text-sm text-paper/65">What the database can tell on its own: accounts whose snapshot existed and is gone, and blank snapshots where a fuller copy was kept. Add the <code>index.json</code> the local utility wrote to compare every account in a backup.</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void scan()} disabled={scanning}>{scanning ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : null} Scan the database</Button>
+          <Button variant="outline" size="sm" onClick={() => void scan()} disabled={scanning} aria-busy={scanning || undefined}>{scanning ? <ThreeBody size="inline" /> : null} Scan the database</Button>
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-medium text-paper/75 hover:border-paper/30">
             <FileUp className="h-3.5 w-3.5" aria-hidden /> Compare with index.json
             <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void loadIndex(e.target.files[0])} />

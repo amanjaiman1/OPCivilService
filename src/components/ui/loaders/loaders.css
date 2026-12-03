@@ -1,0 +1,552 @@
+/*
+From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/tricky-turtle-16
+MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati)
+*/
+
+/*
+From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/tidy-walrus-92
+MIT License, Copyright (c) dovatgabriel (Gabriel)
+*/
+
+/* ════════════════════════════════════════════════════════════════════
+   PROJECT FLUID: DoOrDie's two loaders (components/ui/loaders)
+   The full licence texts are in THIRD_PARTY_NOTICES.md.
+
+   Liquid Ripple: the wait before any workspace exists (a cold start, an
+   account opening, the Admin Center's first check). Five glass layers swell
+   and settle around the DoOrDie mark, with the source's proportions, its 2s
+   cycle, its 0.2s stagger and its 1.3 peak.
+
+   Three-Body: every wait inside the app. The source's three particles,
+   0.8s wobble and 2s turn, in the theme's accent, at four sizes.
+
+   Everything here is in the server-rendered HTML and this stylesheet, so
+   both are moving before any JavaScript has run. Class and keyframe names
+   carry a `fluid-` prefix: the sources' `.loader`, `.box` and `.logo`
+   never reach the global scope.
+
+   What changed from the sources, and why:
+   • Colours come from the theme's tokens (--accent, --paper, --shadow).
+   • The ripple's shadow isn't animated. Each layer carries the source's
+     resting shadow (0 10px 10px) and its lifted one (0 30px 20px) already
+     drawn, and the two cross-fade in step with the swell. Opacity and
+     transform only, so after the first frame the compositor runs it and
+     nothing is repainted. The source re-painted five blurred shadows on
+     every frame.
+   • The logo's change of colour is a cross-fade of a second, lit copy, for
+     the same reason.
+   • On the light themes, backdrop blur is on the outermost layer only.
+     Behind the inner four there is only more of the ripple's own pale
+     glass, where a 5px blur changes almost nothing you can see; behind the
+     outer one is the page. Dark keeps all five: its bright rims, seen
+     through the layers, are what the blur softens. (Measured, pixel by
+     pixel: docs/fluid/FINAL_REPORT.md.) Lite graphics and Reduce
+     transparency blur nothing.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Three-Body ─────────────────────────────────────────────────────── */
+
+.fluid-three-body {
+  --uib-size: 35px;
+  --uib-speed: 0.8s;
+  --uib-color: rgb(var(--accent));
+
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  height: var(--uib-size);
+  width: var(--uib-size);
+
+  animation: fluid-three-body-spin calc(var(--uib-speed) * 2.5) infinite linear;
+}
+
+.fluid-three-body[data-size="inline"] {
+  --uib-size: 16px;
+}
+.fluid-three-body[data-size="small"] {
+  --uib-size: 24px;
+}
+.fluid-three-body[data-size="large"] {
+  --uib-size: 48px;
+}
+/* On a filled control (a primary button), the particles take its text colour. */
+.fluid-three-body[data-tone="current"] {
+  --uib-color: currentColor;
+}
+
+.fluid-three-body__dot {
+  position: absolute;
+  height: 100%;
+  width: 30%;
+}
+
+.fluid-three-body__dot::after {
+  content: "";
+  position: absolute;
+  height: 0%;
+  width: 100%;
+  padding-bottom: 100%;
+  background-color: var(--uib-color);
+  border-radius: 50%;
+}
+
+.fluid-three-body__dot:nth-child(1) {
+  bottom: 5%;
+  left: 0;
+  transform: rotate(60deg);
+  transform-origin: 50% 85%;
+}
+
+.fluid-three-body__dot:nth-child(1)::after {
+  bottom: 0;
+  left: 0;
+  animation: fluid-three-body-wobble1 var(--uib-speed) infinite ease-in-out;
+  animation-delay: calc(var(--uib-speed) * -0.3);
+}
+
+.fluid-three-body__dot:nth-child(2) {
+  bottom: 5%;
+  right: 0;
+  transform: rotate(-60deg);
+  transform-origin: 50% 85%;
+}
+
+.fluid-three-body__dot:nth-child(2)::after {
+  bottom: 0;
+  left: 0;
+  animation: fluid-three-body-wobble1 var(--uib-speed) infinite calc(var(--uib-speed) * -0.15) ease-in-out;
+}
+
+.fluid-three-body__dot:nth-child(3) {
+  bottom: -5%;
+  left: 0;
+  transform: translateX(116.666%);
+}
+
+.fluid-three-body__dot:nth-child(3)::after {
+  top: 0;
+  left: 0;
+  animation: fluid-three-body-wobble2 var(--uib-speed) infinite ease-in-out;
+}
+
+@keyframes fluid-three-body-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fluid-three-body-wobble1 {
+  0%,
+  100% {
+    transform: translateY(0%) scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(-66%) scale(0.65);
+    opacity: 0.8;
+  }
+}
+
+@keyframes fluid-three-body-wobble2 {
+  0%,
+  100% {
+    transform: translateY(0%) scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(66%) scale(0.65);
+    opacity: 0.8;
+  }
+}
+
+/* ── Liquid Ripple ──────────────────────────────────────────────────── */
+
+.fluid-ripple {
+  /* The size comes from where it's used (`.fluid-boot`); the source's 250px otherwise. */
+  --fluid-ripple-duration: 2s;
+
+  /* The glass, per theme below: a tint at the foot, light at the crown. */
+  --fluid-ripple-glass-low: rgb(var(--accent) / 0.08);
+  --fluid-ripple-glass-high: rgb(255 255 255 / 0.4);
+  /* The bright rim along each layer's top edge: the source's 1, 0.8, 0.6,
+     0.4 and 0.2, scaled by the theme's strength. */
+  --fluid-ripple-rim: var(--accent);
+  --fluid-ripple-rim-strength: 0.5;
+  --fluid-ripple-shadow: rgb(var(--shadow) / 0.3);
+  --fluid-ripple-blur: blur(5px);
+  /* The mark at rest, and lit at the peak of each swell. */
+  --fluid-ripple-ring: rgb(var(--paper) / 0.4);
+  --fluid-ripple-ring-inner: rgb(var(--paper) / 0.24);
+  --fluid-ripple-ring-lit: rgb(var(--accent));
+  --fluid-ripple-ring-inner-lit: rgb(var(--accent) / 0.6);
+
+  position: relative;
+  height: var(--fluid-ripple-size, 250px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  /* The layers' z-indexes (95 to 99) stay inside the ripple. */
+  isolation: isolate;
+}
+
+.fluid-ripple__box {
+  position: absolute;
+  border-radius: 50%;
+  background: linear-gradient(0deg, var(--fluid-ripple-glass-low) 0%, var(--fluid-ripple-glass-high) 100%);
+  border-top: 1px solid rgb(var(--fluid-ripple-rim) / var(--fluid-ripple-rim-strength));
+  animation: fluid-ripple-swell var(--fluid-ripple-duration) infinite ease-in-out;
+}
+
+/* The source's two shadows, drawn once, cross-faded with the swell. */
+.fluid-ripple__box::before,
+.fluid-ripple__box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation-duration: var(--fluid-ripple-duration);
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  animation-delay: inherit;
+}
+.fluid-ripple__box::before {
+  box-shadow: var(--fluid-ripple-shadow) 0px 10px 10px;
+  animation-name: fluid-ripple-shade-rest;
+}
+.fluid-ripple__box::after {
+  box-shadow: var(--fluid-ripple-shadow) 0px 30px 20px;
+  opacity: 0;
+  animation-name: fluid-ripple-shade-lift;
+}
+
+.fluid-ripple__box:nth-child(1) {
+  inset: 40%;
+  z-index: 99;
+}
+
+.fluid-ripple__box:nth-child(2) {
+  inset: 30%;
+  z-index: 98;
+  border-top-color: rgb(var(--fluid-ripple-rim) / calc(var(--fluid-ripple-rim-strength) * 0.8));
+  animation-delay: 0.2s;
+}
+
+.fluid-ripple__box:nth-child(3) {
+  inset: 20%;
+  z-index: 97;
+  border-top-color: rgb(var(--fluid-ripple-rim) / calc(var(--fluid-ripple-rim-strength) * 0.6));
+  animation-delay: 0.4s;
+}
+
+.fluid-ripple__box:nth-child(4) {
+  inset: 10%;
+  z-index: 96;
+  border-top-color: rgb(var(--fluid-ripple-rim) / calc(var(--fluid-ripple-rim-strength) * 0.4));
+  animation-delay: 0.6s;
+}
+
+.fluid-ripple__box:nth-child(5) {
+  inset: 0%;
+  z-index: 95;
+  border-top-color: rgb(var(--fluid-ripple-rim) / calc(var(--fluid-ripple-rim-strength) * 0.2));
+  animation-delay: 0.8s;
+  -webkit-backdrop-filter: var(--fluid-ripple-blur);
+  backdrop-filter: var(--fluid-ripple-blur);
+}
+
+/* The DoOrDie mark, centred on the innermost layer and swelling with it. */
+.fluid-ripple__logo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 22%;
+}
+.fluid-ripple__logo > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+}
+/* Its own geometry, in loader colours: the cycle of days and the inner
+   ring, then the stem and the node for today in the accent. */
+.fluid-ripple__logo > svg circle:nth-of-type(1) {
+  stroke: var(--fluid-ripple-ring);
+}
+.fluid-ripple__logo > svg circle:nth-of-type(2) {
+  stroke: var(--fluid-ripple-ring-inner);
+}
+.fluid-ripple__logo > svg line {
+  stroke: rgb(var(--accent) / 0.7);
+}
+.fluid-ripple__logo > svg circle:nth-of-type(3) {
+  fill: rgb(var(--accent));
+}
+/* The lit copy over it, fading in and out with the swell. */
+.fluid-ripple__logo > svg + svg {
+  opacity: 0;
+  animation: fluid-ripple-glow var(--fluid-ripple-duration) infinite ease-in-out;
+}
+.fluid-ripple__logo > svg + svg circle:nth-of-type(1) {
+  stroke: var(--fluid-ripple-ring-lit);
+}
+.fluid-ripple__logo > svg + svg circle:nth-of-type(2) {
+  stroke: var(--fluid-ripple-ring-inner-lit);
+}
+
+@keyframes fluid-ripple-swell {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.3);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fluid-ripple-shade-rest {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes fluid-ripple-shade-lift {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes fluid-ripple-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ── The ripple in each theme ───────────────────────────────────────── */
+
+/* Lavender: clear glass with a breath of violet. */
+[data-surface="lavender"] .fluid-ripple {
+  --fluid-ripple-glass-low: rgb(108 92 231 / 0.09);
+  --fluid-ripple-glass-high: rgb(255 255 255 / 0.42);
+  --fluid-ripple-rim: 108 92 231;
+  --fluid-ripple-rim-strength: 0.5;
+  --fluid-ripple-shadow: rgb(76 60 160 / 0.24);
+}
+
+/* Light: luminous glass, restrained blue. */
+[data-surface="white"] .fluid-ripple {
+  --fluid-ripple-glass-low: rgb(14 107 196 / 0.08);
+  --fluid-ripple-glass-high: rgb(255 255 255 / 0.5);
+  --fluid-ripple-rim: 14 107 196;
+  --fluid-ripple-rim-strength: 0.5;
+  --fluid-ripple-shadow: rgb(32 88 132 / 0.26);
+}
+
+/* Dark: charcoal glass with silver rims, the source's own palette. The
+   bright rims seen through the inner layers are what the source's blur
+   softens, so here every layer keeps it (measured: one blur alone changes
+   about a sixth of the ripple's pixels visibly). */
+[data-surface="black"] .fluid-ripple__box {
+  -webkit-backdrop-filter: var(--fluid-ripple-blur);
+  backdrop-filter: var(--fluid-ripple-blur);
+}
+[data-surface="black"] .fluid-ripple {
+  --fluid-ripple-glass-low: rgb(50 50 50 / 0.2);
+  --fluid-ripple-glass-high: rgb(100 100 100 / 0.2);
+  --fluid-ripple-rim: 255 255 255;
+  --fluid-ripple-rim-strength: 0.9;
+  --fluid-ripple-shadow: rgb(0 0 0 / 0.6);
+  --fluid-ripple-ring: rgb(255 255 255 / 0.42);
+  --fluid-ripple-ring-inner: rgb(255 255 255 / 0.24);
+  --fluid-ripple-ring-lit: rgb(255 255 255);
+  --fluid-ripple-ring-inner-lit: rgb(255 255 255 / 0.65);
+}
+
+/* Crimson Liquid Glass: porcelain glass, crimson only at the rims. */
+[data-surface="crimson"] .fluid-ripple {
+  --fluid-ripple-glass-low: rgb(214 39 64 / 0.06);
+  --fluid-ripple-glass-high: rgb(255 255 255 / 0.5);
+  --fluid-ripple-rim: 214 39 64;
+  --fluid-ripple-rim-strength: 0.42;
+  --fluid-ripple-shadow: rgb(128 24 48 / 0.22);
+}
+
+/* ── The startup screen around the ripple ──────────────────────────── */
+
+.fluid-boot {
+  /* Phone 180px, tablet 210px, desktop 240px, smaller only when the window
+     is too short for the whole screen: ripple, its swell and shadow, the
+     name, the tagline and the message (1.31 times the size plus 250px). */
+  --fluid-ripple-size: clamp(96px, calc((100dvh - 250px) / 1.32), 180px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+/* A start-up shows at once: it's in the first paint. Only the sign-in
+   page's own session check, usually over in a moment, holds back 200ms
+   first, so a quick one shows nothing at all ((auth)/layout.tsx). */
+.fluid-boot[data-delay] {
+  animation: fluid-appear 0.2s ease-out 0.2s both;
+}
+@media (min-width: 640px) {
+  .fluid-boot {
+    --fluid-ripple-size: clamp(96px, calc((100dvh - 250px) / 1.32), 210px);
+  }
+}
+@media (min-width: 1024px) {
+  .fluid-boot {
+    --fluid-ripple-size: clamp(96px, calc((100dvh - 250px) / 1.32), 240px);
+  }
+}
+/* Room for the swell (15% each side at its peak) and, below, the lifted
+   shadow too: 30px down and 20px of blur, both 1.3 times at the peak, so
+   about 52px past the swell, and a little air. Measured at every width
+   (docs/fluid/evidence/measurements.json): nothing shifts, clips or
+   reaches the name. */
+.fluid-boot .fluid-ripple {
+  margin: calc(var(--fluid-ripple-size) * 0.16) 0 calc(var(--fluid-ripple-size) * 0.15 + 60px);
+}
+
+/* ── Waits inside the app (LoadingState) ───────────────────────────── */
+
+/* A wait shows only once it's longer than a glance, so a quick one shows
+   nothing at all. No timer: the delay is the animation's. */
+.fluid-wait[data-delay] {
+  animation: fluid-appear 0.16s ease-out 0.12s both;
+}
+/* A page change that already showed its loader hands over at once: the
+   fade starts already finished. (Timing only, not `animation: none`: when
+   the change ends with the stand-in still up, the same finished fade
+   carries on, rather than a new one starting from nothing, a blink.) */
+html[data-route-pending] .fluid-wait[data-delay] {
+  animation-delay: -0.16s;
+}
+/* After a few seconds, a word that it's still on its way. */
+.fluid-wait__late {
+  visibility: hidden;
+  animation: fluid-reveal 0.3s ease-out 3s both;
+}
+
+@keyframes fluid-appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fluid-reveal {
+  from {
+    visibility: visible;
+    opacity: 0;
+  }
+
+  to {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+/* The Admin Center's "Loading admin data…" chip gives way to a section or
+   page that shows its own loader for the same data (admin-shell.tsx). */
+.fluid-admin-stage:has(.fluid-wait:is([data-scope="section"], [data-scope="page"])) .fluid-admin-chip {
+  display: none;
+}
+
+/* The page-change loader in the top bar (route-transition.tsx). */
+.fluid-route-pending {
+  display: inline-flex;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+.fluid-route-pending[data-state="done"] {
+  opacity: 0;
+}
+
+/* ── Less transparency, less motion, less graphics power ───────────── */
+
+/* Reduce transparency: no blur, near-solid layers, firmer rims, and the
+   shadows kept for depth. Five layers, as ever. */
+[data-transparency="reduced"] .fluid-ripple {
+  --fluid-ripple-blur: none;
+  --fluid-ripple-glass-low: rgb(var(--card-2));
+  --fluid-ripple-glass-high: rgb(var(--card));
+  --fluid-ripple-rim-strength: 0.8;
+}
+[data-transparency="reduced"][data-surface="black"] .fluid-ripple {
+  --fluid-ripple-glass-low: rgb(28 28 30);
+  --fluid-ripple-glass-high: rgb(44 44 48);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-surface] .fluid-ripple {
+    --fluid-ripple-blur: none;
+    --fluid-ripple-glass-low: rgb(var(--card-2));
+    --fluid-ripple-glass-high: rgb(var(--card));
+    --fluid-ripple-rim-strength: 0.8;
+  }
+  [data-surface="black"] .fluid-ripple {
+    --fluid-ripple-glass-low: rgb(28 28 30);
+    --fluid-ripple-glass-high: rgb(44 44 48);
+  }
+}
+
+/* A device with little memory (set before first paint in app/layout.tsx):
+   the same glass without the one live blur. */
+[data-graphics="lite"] .fluid-ripple {
+  --fluid-ripple-blur: none;
+}
+
+/* Reduce motion: the same five layers and mark, still; the same three
+   particles, still. The words around them say what's happening. The
+   waits keep their timing, without the fades. */
+@media (prefers-reduced-motion: reduce) {
+  /* :nth-child(n) to outrank each particle's own animation rule above. */
+  .fluid-three-body,
+  .fluid-three-body__dot:nth-child(n)::after,
+  .fluid-ripple__box,
+  .fluid-ripple__box::before,
+  .fluid-ripple__box::after,
+  .fluid-ripple__logo > svg + svg {
+    animation: none;
+  }
+  .fluid-boot[data-delay],
+  .fluid-wait[data-delay],
+  .fluid-wait__late {
+    animation-duration: 1ms;
+  }
+  .fluid-route-pending {
+    transition: none;
+  }
+}
+
+/* A busy Button (ui/button.tsx): the particles take the leading icon's place. */
+.fluid-busy > .fluid-three-body + svg {
+  display: none;
+}

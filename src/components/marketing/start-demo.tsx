@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, PlayCircle } from "lucide-react";
 import { enterDemo } from "@/lib/demo/mode";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 export function StartDemo({ className, label = "Start the demo" }: { className?: string; label?: string }) {
   const [starting, setStarting] = useState(false);
@@ -27,7 +28,14 @@ export function StartDemo({ className, label = "Start the demo" }: { className?:
         className,
       )}
     >
-      <PlayCircle className="h-5 w-5" aria-hidden />
+      {starting ? (
+        // The demo opens as a new page; until it does, the same loader as everywhere else.
+        <span className="grid h-5 w-5 place-items-center">
+          <ThreeBody size="inline" tone="current" />
+        </span>
+      ) : (
+        <PlayCircle className="h-5 w-5" aria-hidden />
+      )}
       {starting ? "Opening…" : label}
       {!starting && <ArrowRight className="h-4 w-4" aria-hidden />}
     </button>

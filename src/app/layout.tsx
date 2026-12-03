@@ -4,6 +4,8 @@ import { Comfortaa, Poppins } from "next/font/google";
 import "./globals.css";
 // After globals.css: Crimson Liquid Glass's values and materials follow the general ones.
 import "./crimson-liquid-glass.css";
+// The two loaders (Project FLUID), here so they are in the first paint of every page.
+import "@/components/ui/loaders/loaders.css";
 import { INDEXABLE, SITE, SITE_URL } from "@/lib/seo/config";
 import { PAGES } from "@/lib/seo/pages";
 
@@ -101,7 +103,9 @@ export const viewport: Viewport = {
  * Chrome, Edge, Android) on a device with the memory for it, `data-optics`:
  * there Crimson Liquid Glass refracts what's behind its toasts and menus, and
  * everywhere else the same glass is drawn with blur alone
- * (crimson-liquid-glass.css, "Optics").
+ * (crimson-liquid-glass.css, "Optics"). A device that reports under 4 GB of
+ * memory gets `data-graphics="lite"`: the start-up ripple drops its one live
+ * blur there (components/ui/loaders/loaders.css).
  */
 const cloud = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -141,6 +145,7 @@ const themeScript = `
     var chromium = ua && ua.brands && ua.brands.some(function (b) { return b.brand === 'Chromium'; });
     var roomy = !navigator.deviceMemory || navigator.deviceMemory >= 4;
     if (chromium && roomy && window.CSS && CSS.supports('backdrop-filter', 'url(#clg-refract)')) d.setAttribute('data-optics', 'refract');
+    if (!roomy) d.setAttribute('data-graphics', 'lite');
   } catch (e) {}
 })();
 `;

@@ -13,6 +13,7 @@ import type { FileRecord } from "@/lib/types";
 import { fileKind, fileTypeLabel, formatBytes } from "@/lib/files";
 import { fileLink } from "@/lib/file-storage";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 /** A signed link for one of the account's files, fetched once and reused. */
 export function useFileLink(path: string | undefined, opts: { download?: string; enabled?: boolean } = {}) {
@@ -66,7 +67,10 @@ export function FileThumb({
         style={box}
       >
         {loading || !url ? (
-          <span className="absolute inset-0 animate-pulse bg-paper/[0.06]" />
+          // Only once it's slower than a glance (loaders.css), so a quick picture shows nothing first.
+          <span className="fluid-wait absolute inset-0 grid place-items-center" data-delay="">
+            <ThreeBody size="inline" />
+          </span>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not a static asset
           <img

@@ -135,7 +135,7 @@ export function EmergencyCard({ config, canManage, onChanged }: { config: PopupC
       {canManage ? (
         changed && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={() => void saveLimits()} disabled={busy}>
+            <Button size="sm" onClick={() => void saveLimits()} busy={busy}>
               {busy ? "Saving…" : "Save limits"}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setLimits(config)} disabled={busy}>

@@ -25,6 +25,7 @@ import {
 import { useInbox } from "@/components/platform/inbox";
 import { TeamSection, useTeamUnreadCount } from "@/components/platform/team-notices";
 import { useNotifications } from "./use-notifications";
+import { LoadingState } from "@/components/ui/loaders";
 /** The settings tab, loaded when it's first opened: most visits to the bell never do. */
 const SettingsPane = lazy(() => import("./settings-pane").then((m) => ({ default: m.SettingsPane })));
 
@@ -259,7 +260,7 @@ function Panel({ onClose, placement }: { onClose: () => void; placement: Popover
 
         <div className="no-scrollbar flex-1 overflow-y-auto px-4 py-4">
           {tab === "settings" ? (
-            <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-paper/[0.04]" aria-busy="true" />}>
+            <Suspense fallback={<LoadingState scope="section" className="h-40 min-h-0" srLabel="Loading settings" />}>
               <SettingsPane settings={settings} />
             </Suspense>
           ) : inbox.items.length === 0 && teamUnread === 0 ? (

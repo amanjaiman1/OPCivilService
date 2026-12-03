@@ -39,6 +39,7 @@ import {
 } from "@/lib/platform/content";
 import type { AdminReview } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
+import { LoadingState } from "@/components/ui/loaders";
 
 const STATUS_TONE: Record<ReviewStatus, "warning" | "positive" | "accent" | "danger" | "ghost" | "outline"> = {
   pending: "warning",
@@ -124,7 +125,7 @@ function ReasonDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={() => void confirm()} disabled={busy}>
+          <Button variant="danger" onClick={() => void confirm()} busy={busy}>
             {busy ? "Saving…" : action === "hide" ? "Take it off" : "Reject"}
           </Button>
         </>
@@ -153,7 +154,7 @@ function ReasonDialog({
 function Details({ id }: { id: string }) {
   const detail = useAdmin<AdminReview>(`reviews/${id}`);
   if (detail.error) return <p className="text-xs text-danger">{detail.error.message}</p>;
-  if (!detail.data) return <p className="text-xs text-paper/50">Loading…</p>;
+  if (!detail.data) return <LoadingState scope="inline" label="Loading…" className="text-xs text-paper/55" />;
   const d = detail.data;
   return (
     <div className="grid gap-5 lg:grid-cols-3">

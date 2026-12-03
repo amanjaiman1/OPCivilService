@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, FileUp, Loader2, LifeBuoy, Search, ShieldAlert, UserRound, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileUp, LifeBuoy, Search, ShieldAlert, UserRound, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import type { DgAccount, DgBackup, DgOverview, DgRecovery, Paged } from "@/lib/d
 import { CommandBlock, Dual, Fact, Notice, bytes } from "@/components/admin/data-guardian/dg-ui";
 import { CountsTable, FreshSignIn, STATUS_LABEL, changeSummary } from "@/components/admin/data-guardian/recovery-parts";
 import { cn } from "@/lib/utils";
+import { ThreeBody } from "@/components/ui/loaders";
 
 const STAGES = ["Identify the account", "Choose the recovery point", "Validate the recovery file", "Preview the changes", "Approve", "Execute and verify"] as const;
 
@@ -141,7 +142,7 @@ export default function AccountRecoveryPage() {
           <Field label="Exact account UUID or email" hint="The UUID is what recovery is bound to. Names are never used.">
             <Input value={query} onChange={(e) => setQuery(e.target.value)} maxLength={254} className="min-w-[320px]" placeholder="0e000000-0000-4000-8000-… or student@example.com" />
           </Field>
-          <Button type="submit" variant="outline" disabled={!query.trim() || looking}>{looking ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Search className="h-4 w-4" aria-hidden />} Find</Button>
+          <Button type="submit" variant="outline" disabled={!query.trim() || looking} aria-busy={looking || undefined}>{looking ? <ThreeBody size="inline" /> : <Search className="h-4 w-4" aria-hidden />} Find</Button>
         </form>
         {lookupError && <Notice tone="danger" title="Not found">{lookupError}</Notice>}
         {account && (
@@ -214,8 +215,8 @@ export default function AccountRecoveryPage() {
             </Field>
           </div>
           {error && stage === 2 && <Notice tone="danger" title="Validation refused">{error}</Notice>}
-          <Button onClick={() => void prepare()} disabled={!fileText || reason.trim().length < 10 || busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null} Validate and preview (dry run)
+          <Button onClick={() => void prepare()} disabled={!fileText || reason.trim().length < 10 || busy} aria-busy={busy || undefined}>
+            {busy ? <ThreeBody size="inline" tone="current" /> : null} Validate and preview (dry run)
           </Button>
         </Card>
       )}
@@ -266,8 +267,8 @@ export default function AccountRecoveryPage() {
             </label>
           )}
           {error && <Notice tone="danger" title="Not executed">{error}</Notice>}
-          <Button variant="danger" onClick={() => void execute()} disabled={!canApprove || busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null} Recover this account
+          <Button variant="danger" onClick={() => void execute()} disabled={!canApprove || busy} aria-busy={busy || undefined}>
+            {busy ? <ThreeBody size="inline" tone="current" /> : null} Recover this account
           </Button>
           {!enabled && <p className="text-xs text-paper/55">Disabled: recovery execution is off on this server.</p>}
         </Card>

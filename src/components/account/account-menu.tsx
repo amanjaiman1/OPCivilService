@@ -14,6 +14,7 @@ import type { PopoverPlacement } from "@/components/notifications/centre";
 import { useAccount, useSyncStatus } from "./account-session";
 import { describeSync } from "./sync-label";
 import { usePlatformRole } from "./use-platform-role";
+import { ThreeBody } from "@/components/ui/loaders";
 
 const TONE_DOT = {
   ok: "bg-positive",
@@ -124,13 +125,11 @@ function Panel({
 
         <div className="px-4 py-3.5">
           <div className="flex items-start gap-2.5 rounded-2xl bg-paper/[0.04] px-3.5 py-3">
-            <status.icon
-              className={cn(
-                "mt-0.5 h-4 w-4 shrink-0",
-                status.tone === "warn" ? "text-danger" : "text-accent",
-                status.spin && "animate-spin",
-              )}
-            />
+            {status.spin ? (
+              <ThreeBody size="inline" className="mt-0.5" />
+            ) : (
+              <status.icon className={cn("mt-0.5 h-4 w-4 shrink-0", status.tone === "warn" ? "text-danger" : "text-accent")} />
+            )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-paper">{status.label}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-paper/55">{status.detail}</p>

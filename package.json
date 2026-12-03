@@ -20,6 +20,7 @@
     "test:e2e:creator": "node tests/e2e/creator.e2e.mjs",
     "test:e2e:home": "node tests/e2e/home.e2e.mjs",
     "test:e2e:intent": "node tests/e2e/intent.e2e.mjs",
+    "test:e2e:loaders": "node tests/e2e/loaders.e2e.mjs",
     "seo:audit": "node --import tsx scripts/seo-audit.mjs --mode local",
     "seo:audit:local": "node --import tsx scripts/seo-audit.mjs --mode local",
     "seo:audit:preview": "node --import tsx scripts/seo-audit.mjs --mode preview",

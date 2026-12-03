@@ -5,7 +5,7 @@
    time: a new account joins "New students" the moment it's created. */
 
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Users, X } from "lucide-react";
+import { Plus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Chip } from "@/components/ui/misc";
@@ -17,6 +17,7 @@ import type { UserPage } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 import { EditorSection, NumberField } from "./fields";
 import { n } from "./common";
+import { ThreeBody } from "@/components/ui/loaders";
 
 const thisYear = new Date().getFullYear();
 const EXAM_YEARS = Array.from({ length: 5 }, (_, i) => String(thisYear + i));
@@ -238,8 +239,8 @@ function AccountPicker({
         <Input value={q} disabled={disabled} type="search" onChange={(e) => setQ(e.target.value)} placeholder="name@example.com" />
       </Field>
       {busy && (
-        <p className="inline-flex items-center gap-1.5 text-xs text-paper/55">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Searching…
+        <p className="inline-flex items-center gap-1.5 text-xs text-paper/55" role="status">
+          <ThreeBody size="inline" /> Searching…
         </p>
       )}
       {found.length > 0 && (

@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { useCapture } from "@/components/capture/capture-provider";
 import { interruptedWithin, noteInterruption } from "./interruptions";
+import { LoadingState } from "@/components/ui/loaders";
 
 /** A popup campaign this recently, and the invitation waits for another opening (components/platform/interruptions.ts). */
 const AFTER_POPUP_MS = 10 * 60_000;
@@ -131,7 +132,7 @@ export function ReviewInvitation({ userId, blocked }: { userId: string; blocked:
           </div>
         </div>
       </Modal>
-      {writing && <Suspense fallback={<p role="status" className="sr-only">Opening review form</p>}>
+      {writing && <Suspense fallback={<div className="pointer-events-none fixed inset-0 z-50 grid place-items-center"><LoadingState scope="inline" size="standard" delay srLabel="Opening review form" /></div>}>
         <ReviewWizard open initial={null} defaultName={name.trim().split(/\s+/)[0] ?? ""} source="invitation"
           onClose={() => setWriting(false)}
           onSaved={() => { setWriting(false); toast({ title: "Review sent", description: "You can see its status in Settings.", tone: "success" }); }} />

@@ -169,7 +169,7 @@ function SettingsGroup({ group, data, onSaved }: { group: (typeof GROUPS)[number
             Discard
           </Button>
         )}
-        <Button size="sm" onClick={() => void save()} disabled={!changed.length || invalid || busy}>
+        <Button size="sm" onClick={() => void save()} disabled={!changed.length || invalid} busy={busy}>
           {busy ? "Saving…" : changed.length ? "Save changes" : "Saved"}
         </Button>
       </div>

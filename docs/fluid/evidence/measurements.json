@@ -1,0 +1,405 @@
+{
+  "startup": {
+    "lavender-desktop": {
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 214,
+        "bottom": 526,
+        "left": 564,
+        "right": 876,
+        "width": 312
+      },
+      "shadowBottom": 578,
+      "nameTop": 586,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "lavender-phone": {
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 226,
+        "bottom": 460,
+        "left": 78,
+        "right": 312,
+        "width": 234
+      },
+      "shadowBottom": 512,
+      "nameTop": 520,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "light-desktop": {
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 214,
+        "bottom": 526,
+        "left": 564,
+        "right": 876,
+        "width": 312
+      },
+      "shadowBottom": 578,
+      "nameTop": 586,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "light-phone": {
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 226,
+        "bottom": 460,
+        "left": 78,
+        "right": 312,
+        "width": 234
+      },
+      "shadowBottom": 512,
+      "nameTop": 520,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "dark-desktop": {
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 214,
+        "bottom": 526,
+        "left": 564,
+        "right": 876,
+        "width": 312
+      },
+      "shadowBottom": 578,
+      "nameTop": 586,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "dark-phone": {
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 226,
+        "bottom": 460,
+        "left": 78,
+        "right": 312,
+        "width": 234
+      },
+      "shadowBottom": 512,
+      "nameTop": 520,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "crimson-liquid-glass-desktop": {
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 214,
+        "bottom": 526,
+        "left": 564,
+        "right": 876,
+        "width": 312
+      },
+      "shadowBottom": 578,
+      "nameTop": 586,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "crimson-liquid-glass-phone": {
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 226,
+        "bottom": 460,
+        "left": 78,
+        "right": 312,
+        "width": 234
+      },
+      "shadowBottom": 512,
+      "nameTop": 520,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    "reduced-motion-lavender": {
+      "layers": 5,
+      "running": 0,
+      "blur": "blur(5px)",
+      "graphics": null,
+      "transparency": null
+    },
+    "reduced-motion-dark": {
+      "layers": 5,
+      "running": 0,
+      "blur": "blur(5px)",
+      "graphics": null,
+      "transparency": null
+    },
+    "reduced-transparency-lavender": {
+      "layers": 5,
+      "running": 0,
+      "blur": "none",
+      "graphics": null,
+      "transparency": "reduced"
+    },
+    "reduced-transparency-dark": {
+      "layers": 5,
+      "running": 0,
+      "blur": "none",
+      "graphics": null,
+      "transparency": "reduced"
+    },
+    "reduced-transparency-crimson": {
+      "layers": 5,
+      "running": 0,
+      "blur": "none",
+      "graphics": null,
+      "transparency": "reduced"
+    },
+    "lite-graphics-light": {
+      "layers": 5,
+      "running": 0,
+      "blur": "none",
+      "graphics": "lite",
+      "transparency": null
+    }
+  },
+  "widths": [
+    {
+      "viewport": "320x568",
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 88,
+        "bottom": 322,
+        "left": 43,
+        "right": 277,
+        "width": 234
+      },
+      "shadowBottom": 374,
+      "nameTop": 382,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "375x667",
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 137,
+        "bottom": 371,
+        "left": 71,
+        "right": 305,
+        "width": 234
+      },
+      "shadowBottom": 423,
+      "nameTop": 431,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "390x844",
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 226,
+        "bottom": 460,
+        "left": 78,
+        "right": 312,
+        "width": 234
+      },
+      "shadowBottom": 512,
+      "nameTop": 520,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "430x932",
+      "size": 180,
+      "contentFits": true,
+      "swell": {
+        "top": 270,
+        "bottom": 504,
+        "left": 98,
+        "right": 332,
+        "width": 234
+      },
+      "shadowBottom": 556,
+      "nameTop": 564,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "768x1024",
+      "size": 210,
+      "contentFits": true,
+      "swell": {
+        "top": 295,
+        "bottom": 568,
+        "left": 248,
+        "right": 521,
+        "width": 273
+      },
+      "shadowBottom": 620,
+      "nameTop": 628,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "1024x768",
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 148,
+        "bottom": 460,
+        "left": 356,
+        "right": 668,
+        "width": 312
+      },
+      "shadowBottom": 512,
+      "nameTop": 520,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "1280x800",
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 164,
+        "bottom": 476,
+        "left": 484,
+        "right": 796,
+        "width": 312
+      },
+      "shadowBottom": 528,
+      "nameTop": 536,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "1440x900",
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 214,
+        "bottom": 526,
+        "left": 564,
+        "right": 876,
+        "width": 312
+      },
+      "shadowBottom": 578,
+      "nameTop": 586,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "1920x1080",
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 304,
+        "bottom": 616,
+        "left": 804,
+        "right": 1116,
+        "width": 312
+      },
+      "shadowBottom": 668,
+      "nameTop": 676,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "1280x600",
+      "size": 240,
+      "contentFits": true,
+      "swell": {
+        "top": 64,
+        "bottom": 376,
+        "left": 484,
+        "right": 796,
+        "width": 312
+      },
+      "shadowBottom": 428,
+      "nameTop": 436,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    },
+    {
+      "viewport": "844x390",
+      "size": 106,
+      "contentFits": true,
+      "swell": {
+        "top": 45,
+        "bottom": 183,
+        "left": 353,
+        "right": 491,
+        "width": 138
+      },
+      "shadowBottom": 235,
+      "nameTop": 243,
+      "clearOfName": 8,
+      "insideWindow": true,
+      "horizontalScroll": false
+    }
+  ],
+  "threeBody": {
+    "timing": [
+      {
+        "name": "fluid-three-body-spin",
+        "duration": 2000,
+        "delay": 0,
+        "easing": "linear",
+        "iterations": null
+      },
+      {
+        "name": "fluid-three-body-wobble1",
+        "duration": 800,
+        "delay": -240,
+        "easing": "linear",
+        "iterations": null
+      },
+      {
+        "name": "fluid-three-body-wobble1",
+        "duration": 800,
+        "delay": -120,
+        "easing": "linear",
+        "iterations": null
+      },
+      {
+        "name": "fluid-three-body-wobble2",
+        "duration": 800,
+        "delay": 0,
+        "easing": "linear",
+        "iterations": null
+      }
+    ],
+    "sizes": [
+      "16px",
+      "24px",
+      "35px",
+      "48px"
+    ],
+    "colour-lavender": "rgb(108 92 231)",
+    "colour-light": "rgb(14 107 196)",
+    "colour-dark": "rgb(245 245 245)",
+    "colour-crimson-liquid-glass": "rgb(214 39 64)"
+  }
+}

@@ -377,7 +377,7 @@ function PublishDialog({ item, days, onClose, onDone }: { item: AdminAnnouncemen
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={() => void publish()} disabled={busy}>
+          <Button onClick={() => void publish()} busy={busy}>
             {when === "later" ? <CalendarClock className="h-4 w-4" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
             {busy ? "Publishing…" : when === "later" ? "Schedule" : "Publish now"}
           </Button>
