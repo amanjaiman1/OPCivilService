@@ -4,33 +4,39 @@ import type { AccountMode } from "@/lib/account/session";
    PROJECT ECHO — where the workspace is offered
    Set at build time (next.config.mjs resolves NEXT_PUBLIC_ECHO_MODE):
 
+     on    the interactive demo, and signed-in accounts whose runtime
+           controls allow it (Admin Center → Platform settings → Echo:
+           who sees it, typed, voice, saving; all off by default). The
+           build makes Echo possible; the server decides who gets it.
      demo  the interactive demo only: the sample account in memory,
            with no account active, nothing stored and nothing synced.
            The default for a Vercel Preview and for local builds.
      off   nowhere. The default for production, and what anything
-           other than "demo" means: an unknown or mistyped value fails
-           closed rather than open.
+           other than "on" or "demo" means: an unknown or mistyped
+           value fails closed rather than open.
 
-   There is no "on" in Phase 05. Echo's execution refuses every real
-   account (ECHO_CONFIG.productionExecution is false, and the
-   Distribution Agent accepts synthetic accounts only), so offering the
-   workspace to a signed-in student would promise changes it can't
-   make. Phase 06 decides that, after its security review.
+   A local-only account (a build without accounts) never gets Echo:
+   Echo saves to an account through the server (echo_commit), with
+   receipts the server keeps, and a local-only account has neither.
 
    This is a build-time switch: changing it means a new deployment.
-   The runtime checks that can stop Echo without one are the host's
-   (components/echo/demo-host.ts); see docs/echo/FEATURE_AVAILABILITY.md.
+   The switches that stop Echo without one are the runtime controls
+   (lib/runtime-features.ts) and the hosts' own checks
+   (components/echo/demo-host.ts, account-host.ts); see
+   docs/echo-focus-release/OWNER_GUIDE.md.
    ════════════════════════════════════════════════════════════════ */
 
-export type EchoRollout = "demo" | "off";
+export type EchoRollout = "on" | "demo" | "off";
 
 export function echoRollout(raw: string | undefined = process.env.NEXT_PUBLIC_ECHO_MODE): EchoRollout {
-  return raw === "demo" ? "demo" : "off";
+  return raw === "on" || raw === "demo" ? raw : "off";
 }
 
-/** Whether the Echo workspace is offered to an account in this mode. */
+/** Whether this build offers the Echo workspace to an account in this mode (the runtime controls decide the rest). */
 export function echoAvailable(mode: AccountMode, rollout: EchoRollout = echoRollout()): boolean {
-  return rollout === "demo" && mode === "demo";
+  if (rollout === "demo") return mode === "demo";
+  if (rollout === "on") return mode === "demo" || mode === "cloud";
+  return false;
 }
 
 /**

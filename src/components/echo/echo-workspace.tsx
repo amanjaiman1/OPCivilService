@@ -16,7 +16,6 @@ import { TranscriptEditor, VoicePanel } from "./echo-entry";
 import { ModelSettings } from "./echo-model";
 import { AliasOffer, Review } from "./echo-review";
 import { useEchoInternals, useEchoState } from "./echo-runtime";
-import { echoVoiceOffered } from "./availability";
 import { megabytes } from "./labels";
 import styles from "./echo.module.css";
 
@@ -25,8 +24,10 @@ import styles from "./echo.module.css";
    Opened from the dock's left sector, over any page. Say or type what
    you did; read and correct the words; see exactly what Echo would
    change, record by record; answer what it asks; then one Save. In
-   Phase 05 it works on the interactive demo's sample records only, in
-   this tab's memory.
+   the interactive demo it works on the sample records, in this tab's
+   memory; for a signed-in account, Save goes to the account through the
+   server (account-host.ts), and only once the server has saved it does
+   anything change.
 
    Closing it (the cross, Escape, a tap outside, another page) turns
    the microphone off at once and stops a download; a draft waits in
@@ -43,7 +44,7 @@ const MODES: { label: string; value: InputMode }[] = [
 ];
 
 export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null }) {
-  const { controller, mode, focusActive, close } = useEchoInternals();
+  const { controller, mode, focusActive, close, paused, inputs } = useEchoInternals();
   const state = useEchoState(controller);
   const [view, setView] = useState<View>("entry");
   const { isOpen: walkthroughOpen } = useWalkthrough();
@@ -94,7 +95,14 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
         </header>
 
         <div className="flex flex-wrap items-center gap-1.5" data-testid="echo-status-strip">
-          <span className={styles.chip} title="Recognition and reading run in this browser. Nothing you say or type is sent anywhere.">
+          <span
+            className={styles.chip}
+            title={
+              mode === "cloud"
+                ? "Recognition and reading run in this browser. What you say or type isn't sent anywhere; what you save goes to your account, like any change you make in the app."
+                : "Recognition and reading run in this browser. Nothing you say or type is sent anywhere."
+            }
+          >
             <ShieldCheck className="h-3 w-3" aria-hidden /> On this device
           </span>
           <span className={styles.chip} data-tone={v.microphoneOn ? "problem" : undefined} data-testid="echo-mic-indicator" data-on={v.microphoneOn ? "true" : "false"}>
@@ -107,6 +115,13 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
           </span>
         </div>
 
+        {paused && (
+          <p className="flex items-start gap-2 rounded-2xl border border-line bg-paper/[0.03] px-3 py-2 text-[0.78rem] text-paper/70" role="status" data-testid="echo-paused">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+            <span>Echo is paused for your account just now. Your words stay here, and nothing can be saved until it&apos;s back.</span>
+          </p>
+        )}
+
         {focusActive && (
           <p className="flex items-start gap-2 rounded-2xl border border-line bg-paper/[0.03] px-3 py-2 text-[0.78rem] text-paper/70" data-testid="echo-focus-note">
             <Timer className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
@@ -118,9 +133,9 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
           {view === "settings" ? (
             <SettingsView state={state} controller={controller} onBack={() => setView("entry")} />
           ) : state.mode === null ? (
-            <FirstUse controller={controller} full={!state.introSeen} />
+            <FirstUse controller={controller} full={!state.introSeen} inputs={inputs} />
           ) : (
-            <Entry state={state} controller={controller} demo={demo} />
+            <Entry state={state} controller={controller} demo={demo} inputs={inputs} />
           )}
         </div>
 
@@ -135,8 +150,8 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
 
 /* ── first use ───────────────────────────────────────────────── */
 
-function FirstUse({ controller, full }: { controller: EchoController; full: boolean }) {
-  const model = echoVoiceOffered() ? productModels()[0] : undefined;
+function FirstUse({ controller, full, inputs }: { controller: EchoController; full: boolean; inputs: { typed: boolean; voice: boolean } }) {
+  const model = inputs.voice ? productModels()[0] : undefined;
   return (
     <div className={cn(styles.enter, "mx-auto flex min-h-full max-w-[46rem] flex-col justify-center gap-4 py-2")} data-testid="echo-first-use">
       {full && (
@@ -169,12 +184,21 @@ function FirstUse({ controller, full }: { controller: EchoController; full: bool
             <span className="text-[0.8rem] leading-relaxed text-paper/65">Voice isn&apos;t offered in this version. Typing does everything voice does.</span>
           </div>
         )}
-        <button type="button" className={styles.choice} onClick={() => controller.choose("typed")} data-testid="echo-choose-typed">
-          <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
-            <Keyboard className="h-5 w-5 text-accent" aria-hidden /> Type
-          </span>
-          <span className="text-[0.8rem] leading-relaxed text-paper/65">Works straight away with nothing to install. English, Hindi or Hinglish.</span>
-        </button>
+        {inputs.typed ? (
+          <button type="button" className={styles.choice} onClick={() => controller.choose("typed")} data-testid="echo-choose-typed">
+            <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
+              <Keyboard className="h-5 w-5 text-accent" aria-hidden /> Type
+            </span>
+            <span className="text-[0.8rem] leading-relaxed text-paper/65">Works straight away with nothing to install. English, Hindi or Hinglish.</span>
+          </button>
+        ) : (
+          <div className={cn(styles.choice, "opacity-70")} data-testid="echo-typed-off">
+            <span className="flex items-center gap-2 text-[0.95rem] font-semibold">
+              <Keyboard className="h-5 w-5 text-paper/50" aria-hidden /> Type
+            </span>
+            <span className="text-[0.8rem] leading-relaxed text-paper/65">Typing to Echo is paused for your account just now.</span>
+          </div>
+        )}
       </div>
       {full && (
         <ul className="space-y-1 text-[0.78rem] text-paper/60">
@@ -189,7 +213,7 @@ function FirstUse({ controller, full }: { controller: EchoController; full: bool
 
 /* ── the entry: input on the left, what it would change on the right ── */
 
-function Entry({ state, controller, demo }: { state: EchoViewState; controller: EchoController; demo: boolean }) {
+function Entry({ state, controller, demo, inputs }: { state: EchoViewState; controller: EchoController; demo: boolean; inputs: { typed: boolean; voice: boolean } }) {
   const typed = state.mode === "typed";
   const v = state.voice;
   const busy = ["recording", "paused", "transcribing", "proposing", "executing"].includes(v.state);
@@ -200,7 +224,8 @@ function Entry({ state, controller, demo }: { state: EchoViewState; controller: 
         <Segmented
           label="How to tell Echo"
           className="w-fit"
-          options={echoVoiceOffered() ? MODES : MODES.filter((m) => m.value === "typed")}
+          // What's offered now, and always the one in use (turned off meanwhile, it still shows: reading it is refused).
+          options={MODES.filter((m) => (m.value === "voice" ? inputs.voice : inputs.typed) || m.value === (state.mode ?? "typed"))}
           value={state.mode ?? "typed"}
           onChange={(m) => {
             if (!busy || m === "typed") controller.choose(m);
@@ -239,6 +264,7 @@ function Waiting({ typed }: { typed: boolean }) {
 /* ── settings ────────────────────────────────────────────────── */
 
 function SettingsView({ state, controller, onBack }: { state: EchoViewState; controller: EchoController; onBack: () => void }) {
+  const { mode } = useEchoInternals();
   // Re-read whenever the account's personal words change.
   useChronicle((s) => s.profile.echo?.aliases);
   const words = controller.aliases();
@@ -328,6 +354,7 @@ function SettingsView({ state, controller, onBack }: { state: EchoViewState; con
           <li>· Audio is held in memory only while recording, and dropped as soon as it&apos;s written out. It&apos;s never stored.</li>
           <li>· The transcript and what Echo proposes stay in this tab&apos;s memory, and are gone when you sign out or reload.</li>
           <li>· The microphone is on only while the orb is lit. Closing Echo, another page, or hiding the page turns it off.</li>
+          {mode === "cloud" && <li>· When you press Save, the changes go to your account like any edit you make in the app, with a receipt of ids so a retry never saves them twice. Your words don&apos;t go with them.</li>}
         </ul>
       </section>
     </div>

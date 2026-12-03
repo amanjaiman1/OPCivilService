@@ -1,23 +1,40 @@
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — switches and limits
-   Nothing Echo proposes can be executed against a real account: the
-   Distribution Agent accepts only synthetic accounts
-   (`SYNTHETIC_ACCOUNT_PREFIX`) while `productionExecution` is false.
-   Both switches are literal types, so a code path that would need them
-   on can't be written by accident.
+   No constant here lets Echo write to a real account. The Distribution
+   Agent executes against two kinds of target only:
 
-   Phase 05 puts the workspace in the app for the interactive demo only
-   (components/echo, NEXT_PUBLIC_ECHO_MODE=demo): its host turns Echo on
-   for the demo's synthetic account and nothing else. Every other host,
-   and anything without a host, stays off (`enabled`).
+     synthetic  an id with `SYNTHETIC_ACCOUNT_PREFIX` (the interactive
+                demo's sample, the tests): written in memory
+     account    a signed-in account, through a working copy that only
+                the server can turn into a change: the account host
+                (components/echo/account-host.ts) saves it with
+                `echo_commit`, which checks the account's runtime
+                controls (Admin Center: who has Echo, typed, voice,
+                saving) and the account's version itself, and writes
+                the change and its receipts together or not at all
+
+   A target of any other kind ("production") is refused, and so is an
+   account target without that server behind it. The switches are
+   literal types, so a code path that would need them otherwise can't
+   be written by accident.
+
+   The workspace is offered by the host: the demo's to its synthetic
+   account (NEXT_PUBLIC_ECHO_MODE=demo or on), the account host to a
+   signed-in account when the build offers Echo (NEXT_PUBLIC_ECHO_MODE=on)
+   and the Admin Center has turned it on for that account. Every other
+   host, and anything without a host, stays off (`enabled`).
    ════════════════════════════════════════════════════════════════ */
 
 export const ECHO_PHASE = 5 as const;
 
 export const ECHO_CONFIG = {
-  /** Off for every account unless a host says otherwise; in Phase 05 only the demo's host does, for its synthetic account. */
+  /** Off for every account unless a host says otherwise. */
   enabled: false,
-  /** Proposals can be executed only against synthetic accounts. */
+  /**
+   * Off: nothing executes against a real account on the client's say-so. A
+   * real account is written only through an account target, whose save the
+   * server authorises (`echo_commit`), never by this flag.
+   */
   productionExecution: false,
 } as const;
 

@@ -931,6 +931,21 @@ export const REASON_CODES = [
   "content_mismatch",
   "cloud_not_confirmed",
   "cancelled",
+  // saving to a signed-in account (echo_commit)
+  "server_authority_missing",
+  "echo_paused",
+  "typed_paused",
+  "voice_paused",
+  "not_saved",
+  "commit_conflict",
+  "account_recovered",
+  "commit_refused",
+  "commit_outdated",
+  "commit_limited",
+  "commit_unconfirmed",
+  "sync_pending",
+  "another_tab_syncs",
+  "offline",
 ] as const;
 
 export type ReasonCode = (typeof REASON_CODES)[number];

@@ -27,10 +27,11 @@ import { collectionOf, holds, moduleRecordKeys, recordsIn, type AppliedWrite } f
 /* ════════════════════════════════════════════════════════════════
    THE DISTRIBUTION AGENT
    Applies approved proposals, and only those, through the adapters
-   and the module handlers. Before anything is read it refuses: any
-   target but a synthetic account (production execution is off), an
-   approval that doesn't match what was shown or has expired, a session
-   whose account changed. Then per write: proposals must be valid and
+   and the module handlers. Before anything is read it refuses: a
+   target that is neither a synthetic account nor a signed-in account
+   with the server behind its save (AccountTarget), a real id dressed
+   as a synthetic one or the reverse, an approval that doesn't match
+   what was shown or has expired, a session whose account changed. Then per write: proposals must be valid and
    allowlisted with well-formed parameters, come with every proposal
    they build on, not have been applied before (the session's ledger
    and the account's own receipts), and find their record exactly as it
@@ -84,13 +85,61 @@ export interface SyntheticTarget {
   batchWrites?: <T>(fn: () => T) => T;
 }
 
-/** A real account. Every phase so far refuses one. */
+/** A real account handed over directly, as a store. Always refused: a real account is written only as an AccountTarget. */
 export interface ProductionTarget {
   kind: "production";
   accountId: string;
 }
 
-export type ExecutionTarget = SyntheticTarget | ProductionTarget;
+/** One operation an account save carries: what the server keeps as its receipt (echo_receipts). */
+export interface CommitOperation {
+  /** The proposal's idempotency key: the same change from the same request is the same id on any device. */
+  id: string;
+  batch: string;
+  /** The record it wrote. */
+  key: string;
+  /** That record's fingerprint after the write. */
+  fingerprint: string;
+}
+
+/** What the server said to an account save (echo_commit), or that no answer came. */
+export type CommitOutcome =
+  | { status: "saved"; version: number }
+  /** Saved before, by an earlier try: nothing was written now. */
+  | { status: "replayed"; version: number | null }
+  | { status: "disabled" | "recovered" | "conflict" | "outdated" | "refused" | "limited" | "missing" }
+  /** The server turned the request away before saving anything (malformed, signed out, another account). */
+  | { status: "invalid" }
+  /** The server has no Echo saves (its migration hasn't been run). */
+  | { status: "unavailable" }
+  /** The request went and no answer came back (the connection dropped): it may or may not have saved. */
+  | { status: "unconfirmed" };
+
+/**
+ * A signed-in account. Distribution writes to `store`, a working copy made
+ * from the records this device and the cloud agree on, never to the
+ * account itself. `commit` hands the copy and its operations to the
+ * server, which saves both or neither (echo_commit: the account's runtime
+ * controls, its version, the destructive-change guard). Nothing reaches the
+ * account any other way, so without both functions the target is refused.
+ */
+export interface AccountTarget {
+  kind: "account";
+  accountId: string;
+  store: EchoStorePort;
+  /** The session's account generation now; a change means the account switched. */
+  generation: () => number;
+  commit: (operations: CommitOperation[]) => Promise<CommitOutcome>;
+  /** The cloud's copy of the records named (chronicle_records), for verification. */
+  readRemote: (keys: string[]) => Promise<RecordSource | null>;
+}
+
+export type ExecutionTarget = SyntheticTarget | AccountTarget | ProductionTarget;
+
+/** A Supabase account id: what an account target must name. Synthetic ids and "local" never match. */
+export function isAccountId(id: unknown): id is string {
+  return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && !isSyntheticAccount(id);
+}
 
 export interface Outcome {
   proposalId: string;
@@ -103,6 +152,8 @@ export type { AppliedWrite };
 export interface DistributionResult {
   outcomes: Outcome[];
   writes: AppliedWrite[];
+  /** The receipts this run recorded, one per applied proposal: what an account save carries to the server. */
+  receipts: EchoReceipt[];
   diagnostics: DiagnosticEvent[];
 }
 
@@ -178,13 +229,14 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
   const list = () => [...outcomes.values()];
   const live = () => list().filter((o) => o.lifecycle.state === "approved" && o.proposal);
   const writes: AppliedWrite[] = [];
+  const receiptsMade: EchoReceipt[] = [];
   const finish = (): DistributionResult => {
     diagnostics.push({ stage: "distribution", code: "approved", count: outcomes.size });
     for (const s of ["applied_locally", "already_applied", "refused", "failed", "cancelled"] as const) {
       const n = list().filter((o) => o.lifecycle.state === s).length;
       if (n) diagnostics.push({ stage: "distribution", code: s, count: n });
     }
-    return { outcomes: list(), writes, diagnostics };
+    return { outcomes: list(), writes, receipts: receiptsMade, diagnostics };
   };
   const refuseAll = (reason: ReasonCode) => {
     for (const o of list()) o.lifecycle.stop(reason);
@@ -193,8 +245,14 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
   };
 
   // ── refusals before anything is read ────────────────────────
-  if (target.kind !== "synthetic" || ECHO_CONFIG.productionExecution !== false) return refuseAll("production_execution_disabled");
-  if (!isSyntheticAccount(target.accountId)) return refuseAll("not_synthetic_account");
+  if (target.kind === "account") {
+    // A real account only with the server behind the save, and never under a synthetic id.
+    if (typeof target.commit !== "function" || typeof target.readRemote !== "function" || !target.store) return refuseAll("server_authority_missing");
+    if (!isAccountId(target.accountId)) return refuseAll("scope_mismatch");
+  } else {
+    if (target.kind !== "synthetic" || ECHO_CONFIG.productionExecution !== false) return refuseAll("production_execution_disabled");
+    if (!isSyntheticAccount(target.accountId)) return refuseAll("not_synthetic_account");
+  }
   if (target.accountId !== result.scope.accountId || approval.scope?.accountId !== result.scope.accountId || approval.scope?.generation !== result.scope.generation) return refuseAll("scope_mismatch");
   if (ids.length !== new Set(ids).size) return refuseAll("duplicate_action_id");
   if (approval.batchId !== result.batchId) return refuseAll("approval_mismatch");
@@ -244,7 +302,8 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
 
   // ── the writes, in order ────────────────────────────────────
   const ac: AdapterContext = { store: target.store, today: result.reference.today, timeZone: result.reference.timeZone, now };
-  const batch = target.batchWrites ?? (<T>(fn: () => T): T => fn());
+  // An account's working copy keeps nothing in storage: there is nothing to batch.
+  const batch = (target.kind === "synthetic" ? target.batchWrites : undefined) ?? (<T>(fn: () => T): T => fn());
   const groups = new Map<string, ActionProposal[]>();
   for (const o of live()) {
     const p = o.proposal as ActionProposal;
@@ -385,10 +444,12 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
         return { id: x.idempotencyKey, at: now, r: key, f: fingerprintOf(after, key) };
       });
       after.recordEchoReceipts(made, now);
+      receiptsMade.push(...made);
     });
     for (const x of applied) {
       outcome(x).lifecycle.to("applied_locally");
-      ledger.add(result.scope.accountId, x.idempotencyKey);
+      // An account's working copy isn't the account: its keys are noted once the server has saved them (the orchestrator).
+      if (target.kind !== "account") ledger.add(result.scope.accountId, x.idempotencyKey);
     }
     if (applied.length) writes.push({ ...write, proposals: applied });
   }

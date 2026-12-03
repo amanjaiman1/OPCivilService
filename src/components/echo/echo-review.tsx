@@ -35,8 +35,16 @@ import { useChronicle } from "@/lib/store";
 import type { JournalEntry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { focusOverlap, withPrerequisites, type EchoController, type EchoViewState } from "./controller";
+import { useEchoInternals } from "./echo-runtime";
 import { dayLabel, MODULE_ROUTE, outcomeOf, refusalText, saveHeadline, STATE_WORDS } from "./labels";
 import styles from "./echo.module.css";
+
+/** Why the review on screen is a new one after Save was pressed (a signed-in account's records moved on). */
+const NOTICE_TEXT: Record<NonNullable<EchoViewState["notice"]>, string> = {
+  changed_elsewhere: "Your records changed on another device while this was prepared, so nothing was saved. Here is what it would change now: check it, then save.",
+  restored: "Your records were restored from a backup since this was prepared, so nothing was saved. Here is what it would change now: check it, then save.",
+  already_saved: "This was already saved, by an earlier try. Nothing more needed saving.",
+};
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — what it would change, and the one yes
@@ -289,7 +297,7 @@ export function Review({ state, controller, demo }: { state: EchoViewState; cont
   if (v.state === "proposing") {
     return (
       <section className={cn(styles.surface, "flex items-center gap-2.5 p-4 text-sm text-paper/70")} role="status" data-testid="echo-interpreting">
-        <ThreeBody size="inline" /> Reading it against your records…
+        <ThreeBody size="inline" /> {state.save?.phase === "saving" ? "Your records changed meanwhile: reading it against them as they are now…" : "Reading it against your records…"}
       </section>
     );
   }
@@ -326,6 +334,12 @@ export function Review({ state, controller, demo }: { state: EchoViewState; cont
           {c.counts.noop + c.counts.duplicate ? ` · ${c.counts.noop + c.counts.duplicate} already recorded` : ""}
         </p>
       </div>
+
+      {state.notice && (
+        <p className="rounded-2xl border border-accent/35 bg-accent/[0.05] p-3 text-[0.8rem] leading-relaxed text-paper" role="status" data-testid="echo-notice" data-notice={state.notice}>
+          {NOTICE_TEXT[state.notice]}
+        </p>
+      )}
 
       {ask.map((k) => (
         <div key={k} className="rounded-2xl border border-accent/35 bg-accent/[0.05] p-3" data-testid={`echo-permission-${k}`}>
@@ -394,6 +408,7 @@ export function Review({ state, controller, demo }: { state: EchoViewState; cont
 /* ── the one yes ─────────────────────────────────────────────── */
 
 function ConfirmBar({ state, controller, contract: c, demo }: { state: EchoViewState; controller: EchoController; contract: ConfirmationContract; demo: boolean }) {
+  const { paused } = useEchoInternals();
   const ids = withPrerequisites(state.selected, c);
   const n = ids.length;
   const expired = useExpired(c.expiresAt);
@@ -401,7 +416,7 @@ function ConfirmBar({ state, controller, contract: c, demo }: { state: EchoViewS
   const u = state.voice.utterance;
   const repeat = Boolean(u?.repeatOf && !u.repeatConfirmed);
   const sensitive = ids.filter((id) => c.items.find((i) => i.proposalId === id)?.sensitive).length;
-  const disabled = !n || saving || expired || repeat || state.voice.state !== "proposed";
+  const disabled = !n || saving || expired || repeat || paused || state.voice.state !== "proposed";
   const failed = state.save?.phase === "failed" ? state.save : null;
   return (
     <div className={styles.confirm} data-testid="echo-confirm">
@@ -442,6 +457,11 @@ function ConfirmBar({ state, controller, contract: c, demo }: { state: EchoViewS
         </div>
       </div>
       {repeat && !expired && <p className="mt-1.5 text-[0.75rem] text-warning">Say whether it&apos;s a separate change (above the review) before saving.</p>}
+      {paused && !saving && (
+        <p className="mt-1.5 text-[0.75rem] text-warning" data-testid="echo-save-paused">
+          Saving with Echo is paused for your account just now. Nothing has been saved.
+        </p>
+      )}
       {failed && (
         <p className="mt-1.5 text-[0.78rem] text-danger" role="alert" data-testid="echo-save-refused">
           Nothing was saved. {failed.refusal?.length ? failed.refusal.map(refusalText).join(" ") : (failed.message ?? "")}
@@ -490,6 +510,11 @@ function Outcome({ state, controller, demo }: { state: EchoViewState; controller
           <p className="text-[0.95rem] font-semibold text-paper" data-testid="echo-outcome-title">
             {head.title}
           </p>
+          {s.notice === "changed_elsewhere" && (
+            <p className="mt-0.5 text-[0.75rem] text-paper/60" data-testid="echo-outcome-moved">
+              Your records had changed on another device, so Echo added this to them as they are now.
+            </p>
+          )}
           {common && <p className="mt-0.5 text-[0.75rem] text-paper/60">{common}</p>}
         </div>
       </div>

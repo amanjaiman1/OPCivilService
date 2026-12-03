@@ -97,7 +97,7 @@ export function coverageMarkdown(fields: readonly FieldDefinition[] = FIELD_REGI
   lines.push(`- Coverage of eligible fields: **${c.fullCoverage}%** fully, **${c.anyCoverage}%** fully or in part.`);
   lines.push(`- Writable by Echo since Phase 01: ${c.since["01"]}; made writable in Phase 03: ${c.since["03"]}.`);
   lines.push(`- Not eligible: excluded ${c.byStatus.excluded}, derived ${c.byStatus.derived}, system ${c.byStatus.system}, context ${c.byStatus.context}, legacy ${c.byStatus.legacy}.`);
-  lines.push("- Executable in production: **0** (every phase so far executes against synthetic accounts only).");
+  lines.push(`- Writable for a signed-in account: **${fields.filter((f) => f.echo.production).length}**, only through the server's save (echo_commit), while the Admin Center's runtime controls allow it.`);
   lines.push("");
   lines.push("## By module");
   lines.push("");

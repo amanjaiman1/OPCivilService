@@ -200,8 +200,12 @@ export interface EchoSupport {
   adapter: string | null;
   /** Every allowlisted action that may write it: a check-in is set by one and taken back by another. */
   actions: string[];
-  /** Always false: no phase so far executes against a real account. */
-  production: false;
+  /**
+   * Writable for a signed-in account: exactly the fields Echo can write, and
+   * only through the server's save (echo_commit), while the account's runtime
+   * controls allow it. Nothing else can execute against a real account.
+   */
+  production: boolean;
   operations: EchoOperation[];
   /** The field's final Phase 03 status. */
   status: FieldStatus;

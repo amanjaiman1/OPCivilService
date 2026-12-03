@@ -2,6 +2,7 @@
 
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AccountMode } from "@/lib/account/session";
+import type { AccountHostOptions } from "./account-host";
 import { EchoController, type EchoViewState } from "./controller";
 
 /* ════════════════════════════════════════════════════════════════
@@ -23,6 +24,10 @@ interface EchoInternals {
   mode: AccountMode;
   focusActive: boolean;
   close: () => void;
+  /** A signed-in account's runtime controls have Echo off just now: the draft stays, nothing can be saved. */
+  paused: boolean;
+  /** The inputs offered now: the build's voice, and for a signed-in account the runtime controls. */
+  inputs: { typed: boolean; voice: boolean };
 }
 
 const InternalContext = createContext<EchoInternals | null>(null);
@@ -37,10 +42,27 @@ export function useEchoState(controller: EchoController): EchoViewState {
   return useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
 }
 
-export function EchoRuntime({ mode, opened, onClose, focusActive }: { mode: AccountMode; opened: { opener: HTMLElement | null } | null; onClose: () => void; focusActive: boolean }) {
+export function EchoRuntime({
+  mode,
+  opened,
+  onClose,
+  focusActive,
+  account,
+  paused = false,
+  inputs = { typed: true, voice: true },
+}: {
+  mode: AccountMode;
+  opened: { opener: HTMLElement | null } | null;
+  onClose: () => void;
+  focusActive: boolean;
+  account?: Omit<AccountHostOptions, "mode" | "permissions" | "generation" | "clock">;
+  paused?: boolean;
+  inputs?: { typed: boolean; voice: boolean };
+}) {
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  const [controller] = useState(() => new EchoController({ mode: () => modeRef.current }));
+  // One controller for the account session: a signed-in account's host, or the demo's.
+  const [controller] = useState(() => new EchoController({ mode: () => modeRef.current, ...(account ? { account } : {}) }));
   useEffect(() => () => controller.dispose(), [controller]);
 
   // No listening in the background: a hidden page pauses, a page going away cancels.
@@ -68,7 +90,7 @@ export function EchoRuntime({ mode, opened, onClose, focusActive }: { mode: Acco
   }, [opened, controller]);
 
   return (
-    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose }}>
+    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose, paused, inputs }}>
       {opened && (
         <Suspense fallback={<p className="sr-only" role="status">Opening Echo</p>}>
           <Workspace returnFocus={opened.opener} />

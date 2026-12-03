@@ -12,15 +12,16 @@ import { echoAvailable, echoRollout } from "./availability";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the host for the interactive demo
-   The one place the app hands Echo its pieces (EchoHost, src/lib/echo/
-   runtime). In Phase 05 it exists for the demo only: the sample account
-   in memory, with no account active, so the store drops every write it
-   would persist (lib/account/scope.ts) and nothing syncs.
+   The app hands Echo its pieces through a host (EchoHost, src/lib/echo/
+   runtime): this one for the demo, account-host.ts for a signed-in
+   account. This one is the sample account in memory, with no account
+   active, so the store drops every write it would persist
+   (lib/account/scope.ts) and nothing syncs.
 
    A synthetic id alone isn't isolation, so the host checks the whole of
    it, before every step Echo takes (the runtime asks `switches` each
    time), not once:
-     - the build offers Echo to the demo (NEXT_PUBLIC_ECHO_MODE=demo)
+     - the build offers Echo to the demo (NEXT_PUBLIC_ECHO_MODE=demo or on)
      - this tab is in the demo, and the demo session is the one mounted
      - no account is active in this tab's storage scope
    If any stops holding, `killed()` is true and every proposal, approval
@@ -57,8 +58,9 @@ function deviceZone(): string | null {
 
 /** Why the host would refuse to let Echo act now, or null when the demo is isolated as it should be. */
 export function isolationBreach(mode: string): string | null {
-  if (echoRollout() !== "demo") return "echo_off_in_this_build";
-  if (!echoAvailable(mode as never)) return "not_the_demo";
+  if (echoRollout() === "off") return "echo_off_in_this_build";
+  // The demo's host serves the demo only, whichever rollout offers it (demo, or on).
+  if (mode !== "demo" || !echoAvailable("demo")) return "not_the_demo";
   if (!isDemo()) return "demo_flag_gone";
   if (getActiveAccountId() !== null) return "an_account_is_active";
   return null;

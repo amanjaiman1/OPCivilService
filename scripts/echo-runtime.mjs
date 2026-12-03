@@ -9,9 +9,9 @@
 
    Run by next.config.mjs at the start of `next build` and `next dev`
    (whichever way the build is started: Vercel, npm run build, or npx
-   next build in the browser tests), and only when the build offers Echo
-   (NEXT_PUBLIC_ECHO_MODE=demo): a production build with Echo off ships
-   none of it. Also runnable alone: node scripts/echo-runtime.mjs.
+   next build in the browser tests), and only when the build offers Echo's
+   voice (NEXT_PUBLIC_ECHO_MODE=on or demo, NEXT_PUBLIC_ECHO_VOICE not off):
+   a production build with Echo off, or typed-only, ships none of it. Also runnable alone: node scripts/echo-runtime.mjs.
 
    The folder is generated, never committed (.gitignore). Model files
    are not here: they are downloaded on request from the model host
@@ -29,19 +29,21 @@ const ORT = join(root, "node_modules", "onnxruntime-web", "dist");
 
 /**
  * Project Echo's rollout for a build (read by components/echo/availability.ts
- * through NEXT_PUBLIC_ECHO_MODE): "demo", the interactive demo only, or "off".
- * What the owner set wins, and anything set other than "demo" (a typo
- * included) is off: it fails closed. Unset, it follows the deployment: off
- * in production, the demo on a Vercel Preview, a local build and the tests.
+ * through NEXT_PUBLIC_ECHO_MODE): "on" (the demo, and signed-in accounts the
+ * Admin Center's runtime controls allow), "demo" (the interactive demo only)
+ * or "off". What the owner set wins, and anything set other than "on",
+ * "demo" or "off" (a typo included) is off: it fails closed. Unset, it follows
+ * the deployment: off in production, the demo on a Vercel Preview, a local
+ * build and the tests. "on" is never a default: the owner sets it.
  *
  * @param {string | undefined} set  NEXT_PUBLIC_ECHO_MODE as the build sees it
  * @param {"production" | "preview" | "local"} deployment  resolveSite's
- * @returns {{ mode: "demo" | "off"; warning: string | null }}
+ * @returns {{ mode: "on" | "demo" | "off"; warning: string | null }}
  */
 export function resolveEchoMode(set, deployment) {
   if (set) {
-    if (set === "demo") return { mode: "demo", warning: null };
-    return { mode: "off", warning: set === "off" ? null : `[echo] NEXT_PUBLIC_ECHO_MODE=${set} isn't "demo" or "off": Echo is off.` };
+    if (set === "on" || set === "demo") return { mode: set, warning: null };
+    return { mode: "off", warning: set === "off" ? null : `[echo] NEXT_PUBLIC_ECHO_MODE=${set} isn't "on", "demo" or "off": Echo is off.` };
   }
   return { mode: deployment === "production" ? "off" : "demo", warning: null };
 }
@@ -54,7 +56,7 @@ export function resolveEchoMode(set, deployment) {
  * wherever Echo is offered.
  *
  * @param {string | undefined} set  NEXT_PUBLIC_ECHO_VOICE as the build sees it
- * @param {"demo" | "off"} mode  resolveEchoMode's
+ * @param {"on" | "demo" | "off"} mode  resolveEchoMode's
  * @returns {{ voice: "en" | "off"; warning: string | null }}
  */
 export function resolveEchoVoice(set, mode) {

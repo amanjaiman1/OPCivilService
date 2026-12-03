@@ -16,8 +16,19 @@ import { mapClause, mergeNights } from "../agents/mapping-agent";
 import { commitToVirtual, reconcile } from "../agents/reconciliation-agent";
 import { validate } from "../agents/validation-agent";
 import { blankItem, VirtualState, type WorkItem } from "../agents/work";
-import { distribute, MemoryLedger, type ExecutionTarget, type IdempotencyLedger } from "../agents/distribution-agent";
-import { verify, type LocalCheck, type RemoteCheck } from "../agents/verification-agent";
+import { distribute, MemoryLedger, type AccountTarget, type CommitOperation, type CommitOutcome, type ExecutionTarget, type IdempotencyLedger, type Outcome } from "../agents/distribution-agent";
+import {
+  ACCOUNT_VERIFIED_STATES,
+  compareRemote,
+  remoteKeysOf,
+  verificationDiagnostics,
+  verify,
+  verifyLocal,
+  writtenKeys,
+  type LocalCheck,
+  type RemoteCheck,
+} from "../agents/verification-agent";
+import type { ReadState } from "../agents/readback";
 import { Lifecycle, type LifecycleState } from "../verification/lifecycle";
 import { foldIntoOpenRecord, isOpenRecord } from "../modules/fold";
 import { MemoryExecutionLock, type ExecutionLock } from "./lock";
@@ -55,7 +66,8 @@ import {
      distribution → verification
 
    `propose` reads and never writes. `execute` writes only what an
-   approval names, only to a synthetic account in Phase 01. Same input,
+   approval names: to a synthetic account's store, or to a signed-in
+   account's working copy that only the server can save. Same input,
    same records, same result: no clock is read except the request's
    own reference time, and no randomness is used.
    ════════════════════════════════════════════════════════════════ */
@@ -92,11 +104,29 @@ export interface ExecutionReport {
   scope: EchoResult["scope"];
   /** "conflicted": applied, but the cloud's copy of a record differs from the device's: look at it. */
   status: "applied" | "partially_applied" | "conflicted" | "refused" | "failed" | "cancelled" | "nothing_to_do";
-  /** Writes to different records are separate: each reports its own outcome. */
-  atomic: false;
+  /**
+   * false: writes to different records are separate, each reports its own outcome.
+   * true: a signed-in account's save, which the server took (or refused) in one
+   * transaction with its receipts: what was saved was saved together.
+   */
+  atomic: boolean;
   actions: ActionReport[];
   diagnostics: DiagnosticEvent[];
 }
+
+/** Why an account save didn't happen, by the server's answer. */
+const COMMIT_REASON: Record<Exclude<CommitOutcome["status"], "saved" | "replayed">, ReasonCode> = {
+  disabled: "echo_paused",
+  recovered: "account_recovered",
+  conflict: "commit_conflict",
+  outdated: "commit_outdated",
+  refused: "commit_refused",
+  limited: "commit_limited",
+  missing: "not_saved",
+  invalid: "not_saved",
+  unavailable: "server_authority_missing",
+  unconfirmed: "commit_unconfirmed",
+};
 
 const STATES: ProposalState[] = ["valid", "invalid", "ambiguous", "needs_info", "conflicting", "duplicate", "noop"];
 const ATTENTION: ProposalState[] = ["invalid", "ambiguous", "needs_info", "conflicting"];
@@ -391,6 +421,7 @@ export class EchoOrchestrator {
   }
 
   private async executeHeld(result: EchoResult, approval: EchoApproval, target: ExecutionTarget, options: ExecuteOptions): Promise<ExecutionReport> {
+    if (target.kind === "account") return this.executeAccount(result, approval, target, options);
     const dist = distribute({ result, approval, target, ledger: this.ledger, signal: options.signal, now: options.now, deviceDay: options.deviceDay });
     const diagnostics = [...dist.diagnostics];
     let outcomes = dist.outcomes.map((o) => ({ ...o, local: undefined as LocalCheck | undefined, remote: undefined as RemoteCheck | undefined }));
@@ -399,6 +430,62 @@ export class EchoOrchestrator {
       outcomes = v.outcomes.map((o) => ({ ...o, local: o.local, remote: o.remote }));
       diagnostics.push(...v.diagnostics);
     }
+    return this.report(result, outcomes, diagnostics, false);
+  }
+
+  /**
+   * A signed-in account: the approved proposals are applied to the target's
+   * working copy and read back there; then, only if every write read back as
+   * approved, the copy and one receipt per proposal go to the server, which
+   * saves both or neither. A save the server took is read back from the
+   * cloud, record by record. Nothing here writes to the account itself.
+   */
+  private async executeAccount(result: EchoResult, approval: EchoApproval, target: AccountTarget, options: ExecuteOptions): Promise<ExecutionReport> {
+    const dist = distribute({ result, approval, target, ledger: this.ledger, signal: options.signal, now: options.now, deviceDay: options.deviceDay });
+    const diagnostics = [...dist.diagnostics];
+    const outcomes = verifyLocal(target.store, dist);
+    const writtenOf = writtenKeys(dist);
+    const written = outcomes.filter((o) => o.lifecycle.state === "applied_locally");
+    let atomic = false;
+    if (written.length) {
+      // A write that failed half-way, or didn't read back as approved, leaves the working copy in doubt: none of it is saved.
+      const doubt = outcomes.some((o) => o.lifecycle.state === "failed" || o.lifecycle.state === "verification_failed");
+      if (doubt) {
+        for (const o of written) o.lifecycle.to("failed", "not_saved");
+      } else {
+        const ids = new Set(written.map((o) => o.proposal!.idempotencyKey));
+        const operations: CommitOperation[] = dist.receipts
+          .filter((r) => ids.has(r.id))
+          .map((r) => ({ id: r.id, batch: result.batchId, key: (r.r || r.id).slice(0, 300), fingerprint: (r.f || "absent").slice(0, 200) }));
+        for (const o of written) o.lifecycle.to("pending_sync");
+        let answer: CommitOutcome;
+        try {
+          answer = await target.commit(operations);
+        } catch {
+          answer = { status: "unconfirmed" };
+        }
+        atomic = true;
+        if (answer.status === "saved") {
+          for (const o of written) o.lifecycle.to("cloud_synchronized");
+          const keys = remoteKeysOf(written, writtenOf);
+          const remote = keys.length ? ((await target.readRemote(keys).catch(() => null)) as ReadState | null) : null;
+          compareRemote(outcomes, writtenOf, remote, target.store.getState() as unknown as ReadState);
+        } else if (answer.status === "replayed") {
+          // An earlier try went through: in the account already, not saved again.
+          for (const o of written) o.lifecycle.to("already_applied", "already_applied");
+        } else {
+          for (const o of written) o.lifecycle.to("failed", COMMIT_REASON[answer.status]);
+        }
+        diagnostics.push({ stage: "distribution", code: `commit:${answer.status}`, count: operations.length });
+        // Now in the account: this session won't apply them again.
+        for (const o of written) if (["cloud_synchronized", "content_verified", "conflicted", "already_applied"].includes(o.lifecycle.state)) this.ledger.add(result.scope.accountId, o.proposal!.idempotencyKey);
+      }
+    }
+    diagnostics.push(...verificationDiagnostics(outcomes, ACCOUNT_VERIFIED_STATES));
+    return this.report(result, outcomes, diagnostics, atomic);
+  }
+
+  private report(result: EchoResult, outcomes: (Outcome & { local?: LocalCheck; remote?: RemoteCheck })[], diagnostics: DiagnosticEvent[], atomic: boolean): ExecutionReport {
     const actions: ActionReport[] = outcomes.map((o) => ({
       proposalId: o.proposalId,
       action: o.proposal?.action ?? null,
@@ -423,7 +510,7 @@ export class EchoOrchestrator {
             : actions.some((a) => a.state === "failed" || a.state === "verification_failed")
               ? "failed"
               : "refused";
-    return { protocol: ECHO_EXECUTION_PROTOCOL, batchId: result.batchId, scope: { ...result.scope }, status, atomic: false, actions, diagnostics: sanitizeDiagnostics(diagnostics) };
+    return { protocol: ECHO_EXECUTION_PROTOCOL, batchId: result.batchId, scope: { ...result.scope }, status, atomic, actions, diagnostics: sanitizeDiagnostics(diagnostics) };
   }
 }
 

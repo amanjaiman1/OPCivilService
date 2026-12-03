@@ -136,7 +136,8 @@ test("registry v3: every field has exactly one of the eight final statuses, with
     if (!writable) assert.ok(f.echo.unsupportedReason, `${f.id} says why`);
     if (f.writability === "derived") assert.equal(f.echo.status, "derived", f.id);
     assert.equal(f.verification, writable ? "store-and-cloud-read-back" : "not-written", f.id);
-    assert.equal(f.echo.production, false, f.id);
+    // Writable for a signed-in account exactly where Echo can write it (and then only through the server's save).
+    assert.equal(f.echo.production, writable, f.id);
   }
   const c = coverageMatrix();
   assert.equal(c.registered, FIELD_REGISTRY.length);

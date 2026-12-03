@@ -60,10 +60,11 @@ test("the action allowlist and the registry agree, both ways", () => {
   }
 });
 
-test("Phase 01 executes nothing in production", () => {
+test("no constant executes against a real account: only fields Echo can write are writable for one, through the server", () => {
+  // The client's own flags stay off: a real account is written only through an account target, which the server authorises.
   assert.equal(ECHO_CONFIG.productionExecution, false);
   assert.equal(ECHO_CONFIG.enabled, false);
-  for (const f of FIELD_REGISTRY) assert.equal(f.echo.production, false, f.id);
+  for (const f of FIELD_REGISTRY) assert.equal(f.echo.production, f.echo.interpretation, f.id);
 });
 
 test("limits are the app's own, not restated", () => {
@@ -98,7 +99,7 @@ test("coverage summary adds up", () => {
   const c = coverageSummary();
   assert.equal(c.registeredFields, FIELD_REGISTRY.length);
   assert.equal(c.interpretationSupported + c.unsupported, c.registeredFields);
-  assert.equal(c.productionExecution, 0);
+  assert.equal(c.productionExecution, c.interpretationSupported);
   assert.equal(c.adapters, c.interpretationSupported);
   assert.equal(c.auditedProperties, auditedProperties().length);
   assert.equal(Object.values(c.byModule).reduce((a, m) => a + m.registered, 0), c.registeredFields);
