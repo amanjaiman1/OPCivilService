@@ -1,21 +1,33 @@
 /* ════════════════════════════════════════════════════════════════
-   PROJECT DISCOVER — where the workspace exists at all
+   PROJECT DISCOVER — where Discover exists, and what it shows
    Set at build time: next.config.mjs resolves NEXT_PUBLIC_DISCOVER_MODE
    with scripts/discover-mode.mjs.
 
-     preview  the Discover workspace at /discover, for the owner to
-              experience the draft release: a Vercel Preview, local
-              builds, development and the tests
-     off      nowhere: /discover is a 404. Always the case in production
-              until Phase 03's publication record decides instead
+     preview  the owner's preview: /discover, its entry points and
+              /whats-new show the newest release in the code catalog
+              (a draft), each marked as a preview and kept out of
+              search. A Vercel Preview, local builds, development and
+              the tests. Release Studio is there too, and works once
+              its migration has been applied to that project.
+     live     what students would get: only releases published in
+              Release Studio, read from the database. Nothing appears
+              until the owner publishes one. Never set in production in
+              Phase 03 (scripts/discover-mode.mjs refuses it there);
+              Phase 04 activates it (docs/discover/PHASE_04_INTEGRATION_GUIDE.md).
+     off      nowhere: /discover and /whats-new are 404s, no entry point
+              shows, Release Studio has no page. Production, whatever
+              is set, until Phase 04.
 
-   Anything other than "preview" means off, so a mistyped value fails
-   closed. Production is off whatever is set: no unfinished Discover
-   reaches students before the owner publishes a release.
+   Anything else means off, so a mistyped value fails closed.
    ════════════════════════════════════════════════════════════════ */
 
-export type DiscoverMode = "preview" | "off";
+export type DiscoverMode = "preview" | "live" | "off";
 
 export function discoverMode(raw: string | undefined = process.env.NEXT_PUBLIC_DISCOVER_MODE): DiscoverMode {
-  return raw === "preview" ? "preview" : "off";
+  return raw === "preview" || raw === "live" ? raw : "off";
+}
+
+/** Whether Discover exists in this build at all: its routes, entry points and Release Studio. */
+export function discoverEnabled(mode: DiscoverMode = discoverMode()): boolean {
+  return mode !== "off";
 }

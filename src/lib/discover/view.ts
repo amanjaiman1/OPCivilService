@@ -1,19 +1,27 @@
-import { DEFAULT_CONTEXT, RELEASE_CATALOG, releaseHistory, resolveRelease, validateCatalog, type ResolvedChapter, type ResolvedFeature } from "./catalog";
+import { DEFAULT_CONTEXT, RELEASE_CATALOG, releaseHistory, validateCatalog, type ResolvedChapter, type ResolvedFeature } from "./catalog";
 import { demonstration } from "./demonstrations";
 import { EVIDENCE_PAIRS, type EvidencePair } from "./evidence";
 import type { DiscoverRoute } from "./integration";
-import type { AvailabilityRequirement, DiscoverRelease, GalleryExhibit, ReleaseStatus } from "./schema";
+import { DEFAULT_COMPLETION, type AvailabilityRequirement, type DiscoverRelease, type FeatureEntry, type GalleryExhibit, type ReleaseCategory, type ReleaseCompletion, type ReleaseStatus } from "./schema";
+import { currentRequirement, snapshotRelease, type ReleaseSnapshot, type SnapshotFeature } from "./snapshot";
+import type { ReleaseBrief } from "./summary";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — what one page of the workspace needs
    The route page (app/(product)/(app)/discover) runs this on the server
-   at build time and hands the result to the workspace, so the catalog,
-   the inventory and the validator never reach a browser: a page gets
-   the words it shows and nothing else. Every address resolves here or
-   is a 404; nothing is guessed.
+   and hands the result to the workspace, so the catalog, the inventory
+   and the validator never reach a browser: a page gets the words it
+   shows and nothing else. Every address resolves here or is a 404;
+   nothing is guessed.
 
-   The workspace is a preview until Phase 03 publishes a release, so the
-   newest release in the catalog is "the latest" whatever its status,
+   Pages are built from snapshots (snapshot.ts): the frozen revisions
+   Release Studio published, where Discover is live, or snapshots of
+   the code catalog's drafts, made on the spot, for the owner's preview.
+   Either way a page says exactly what the snapshot says, and what each
+   feature needs to be used comes from the running inventory, so a
+   feature retired since publication reads as retired.
+
+   In a preview, the newest release is "the latest" whatever its status,
    and History lists drafts too, marked as not published.
    ════════════════════════════════════════════════════════════════ */
 
@@ -23,6 +31,7 @@ export interface ReleaseSummary {
   slug: string;
   revision: number;
   kind: DiscoverRelease["kind"];
+  category: ReleaseCategory | null;
   title: string;
   subtitle: string;
   summary: string;
@@ -49,7 +58,7 @@ export interface ExhibitView extends GalleryExhibit {
 }
 
 /** A chapter, whole: its features, its before-and-after evidence and the demonstrations its "Experience it" offers. */
-export interface ChapterView extends ResolvedChapter {
+export interface ChapterView extends Omit<ResolvedChapter, "evidence"> {
   index: number;
   evidence: EvidencePair[];
   /** Registered demonstration ids, in the order the chapter tells its features. */
@@ -90,20 +99,60 @@ export type DiscoverView =
   | ({ kind: "overview"; gallery: ExhibitView[] } & Base)
   | ({ kind: "chapter"; chapter: ChapterView } & Base)
   | ({ kind: "all-changes"; changes: AllChangesView } & Base)
-  | ({ kind: "complete" } & Base)
+  | ({ kind: "complete"; completion: ReleaseCompletion } & Base)
   | { kind: "history"; releases: HistoryItem[] };
 
-let checked = false;
+/** Where a page's releases come from. */
+export interface ViewSource {
+  releases: readonly ReleaseSnapshot[];
+  /**
+   * The running version's inventory, for what each feature needs now.
+   * Null: use what the snapshot froze (a preview made from this very
+   * inventory, or a test).
+   */
+  inventory?: ReadonlyMap<string, Pick<FeatureEntry, "status" | "availability">> | null;
+}
+
+/* ── the code catalog, for the owner's preview ───────────────── */
+
+let catalogChecked = false;
+let catalogSnapshotsMemo: ReleaseSnapshot[] | null = null;
 
 /** The catalog must be valid before any page is built from it: a broken manifest fails the build, never a student's page. */
 function assertValid(catalog: readonly DiscoverRelease[]) {
-  if (checked && catalog === RELEASE_CATALOG) return;
+  if (catalogChecked && catalog === RELEASE_CATALOG) return;
   const check = validateCatalog(catalog);
   if (!check.ok) throw new Error(`The Discover catalog is invalid:\n${check.issues.map((i) => `${i.path}: ${i.message}`).join("\n")}`);
-  if (catalog === RELEASE_CATALOG) checked = true;
+  if (catalog === RELEASE_CATALOG) catalogChecked = true;
 }
 
-/** The newest release: the newest published one, else (a preview) the newest in the catalog. */
+/** Snapshots of the catalog's releases as they are in code: what the preview shows. */
+export function catalogSnapshots(catalog: readonly DiscoverRelease[] = RELEASE_CATALOG): ReleaseSnapshot[] {
+  assertValid(catalog);
+  if (catalog === RELEASE_CATALOG && catalogSnapshotsMemo) return catalogSnapshotsMemo;
+  const out = catalog.map((r) => snapshotRelease(r, DEFAULT_CONTEXT));
+  if (catalog === RELEASE_CATALOG) catalogSnapshotsMemo = out;
+  return out;
+}
+
+/** The running inventory, by id, for ViewSource.inventory. */
+export function runningInventory(): ReadonlyMap<string, Pick<FeatureEntry, "status" | "availability">> {
+  return new Map(DEFAULT_CONTEXT.inventory.map((f) => [f.id, f]));
+}
+
+/* ── choosing ────────────────────────────────────────────────── */
+
+const newestFirst = (a: ReleaseSnapshot, b: ReleaseSnapshot) => b.release.source.lastPr - a.release.source.lastPr;
+
+/** The newest release: the newest published one, else (a preview) the newest that isn't archived. */
+export function latestOf(releases: readonly ReleaseSnapshot[]): ReleaseSnapshot | null {
+  const live = releases.filter((r) => r.release.status !== "archived");
+  const published = live.filter((r) => r.release.status === "published");
+  const pool = published.length ? published : live;
+  return [...pool].sort(newestFirst)[0] ?? null;
+}
+
+/** The newest catalog release, for the preview: the newest published one, else the newest that isn't archived. */
 export function previewLatest(catalog: readonly DiscoverRelease[] = RELEASE_CATALOG): DiscoverRelease | null {
   const live = catalog.filter((r) => r.status !== "archived");
   const published = live.filter((r) => r.status === "published");
@@ -137,12 +186,13 @@ export function chapterEvidence(chapter: Pick<ResolvedChapter, "features">): Evi
   return ordered.flatMap((f) => EVIDENCE_PAIRS.filter((p) => p.feature === f.id));
 }
 
-function summary(r: DiscoverRelease): ReleaseSummary {
+export function releaseSummary(r: DiscoverRelease): ReleaseSummary {
   return {
     id: r.id,
     slug: r.slug,
     revision: r.revision,
     kind: r.kind,
+    category: r.category ?? null,
     title: r.title,
     subtitle: r.subtitle,
     summary: r.summary,
@@ -158,18 +208,33 @@ function summary(r: DiscoverRelease): ReleaseSummary {
 
 const chapterSummary = (c: DiscoverRelease["chapters"][number]): ChapterSummary => ({ id: c.id, eyebrow: c.eyebrow ?? null, title: c.title, headline: c.headline });
 
-const prsOf = (id: string) => DEFAULT_CONTEXT.inventory.find((f) => f.id === id)?.sourcePrs.slice() ?? [];
+/** A frozen feature as the page shows it: its words, and what it needs to be used today. */
+function shown(f: SnapshotFeature, source: ViewSource): ChangeItem {
+  const { prs, ...rest } = f;
+  return { ...rest, availability: currentRequirement(f.id, f.availability, source.inventory ?? null), prs: [...prs] };
+}
+
+/** A snapshot's chapters, resolved: the words come from the snapshot alone. */
+function chaptersOf(s: ReleaseSnapshot, source: ViewSource): ResolvedChapter[] {
+  return s.release.chapters.map((c) => ({
+    ...c,
+    features: c.features.map((ref) => {
+      const { prs: _prs, ...f } = shown(s.features[ref.feature], source);
+      return { ...f, role: ref.role };
+    }),
+  }));
+}
 
 /** The page an address shows, or null for a 404. */
-export function discoverView(route: DiscoverRoute, catalog: readonly DiscoverRelease[] = RELEASE_CATALOG): DiscoverView | null {
-  assertValid(catalog);
+export function discoverView(route: DiscoverRoute, source: ViewSource): DiscoverView | null {
+  const { releases } = source;
   if (route.kind === "history") {
-    const listed = releaseHistory(catalog);
+    const listed = releases.filter((r) => r.release.status === "published" || r.release.status === "archived").sort(newestFirst);
     // A preview lists the drafts as well, after anything published, each marked by its status.
-    const drafts = catalog.filter((r) => !listed.includes(r)).sort((a, b) => b.source.lastPr - a.source.lastPr);
+    const drafts = releases.filter((r) => !listed.includes(r)).sort(newestFirst);
     return {
       kind: "history",
-      releases: [...drafts, ...listed].map((r) => ({
+      releases: [...drafts, ...listed].map(({ release: r }) => ({
         id: r.id,
         title: r.title,
         subtitle: r.subtitle,
@@ -182,40 +247,52 @@ export function discoverView(route: DiscoverRoute, catalog: readonly DiscoverRel
       })),
     };
   }
-  const raw = route.kind === "latest" ? previewLatest(catalog) : catalog.find((r) => r.id === route.release);
-  if (!raw) return null;
-  const resolved = resolveRelease(raw);
-  const base: Base = { release: summary(raw), chapters: raw.chapters.map(chapterSummary) };
+  const snap = route.kind === "latest" ? latestOf(releases) : releases.find((r) => r.release.id === route.release || r.release.slug === route.release);
+  if (!snap) return null;
+  const raw = snap.release;
+  const base: Base = { release: releaseSummary(raw), chapters: raw.chapters.map(chapterSummary) };
   switch (route.kind) {
     case "latest":
     case "release": {
-      const inventory = new Map(DEFAULT_CONTEXT.inventory.map((f) => [f.id, f]));
-      const gallery = (raw.gallery ?? []).map((x) => {
-        const f = inventory.get(x.feature)!;
-        return { ...x, featureName: f.name, availability: f.availability };
+      const gallery = (raw.gallery ?? []).flatMap((x) => {
+        const f = snap.features[x.feature];
+        return f ? [{ ...x, featureName: f.name, availability: currentRequirement(f.id, f.availability, source.inventory ?? null) }] : [];
       });
       return { kind: "overview", gallery, ...base };
     }
     case "chapter": {
-      const index = resolved.chapters.findIndex((c) => c.id === route.chapter);
+      const chapters = chaptersOf(snap, source);
+      const index = chapters.findIndex((c) => c.id === route.chapter);
       if (index < 0) return null;
-      const c = resolved.chapters[index];
-      return { kind: "chapter", chapter: { ...c, index, evidence: chapterEvidence(c), demos: chapterDemos(c, raw) }, ...base };
+      const c = chapters[index];
+      const evidence = raw.chapters[index].evidence === false ? [] : chapterEvidence(c);
+      return { kind: "chapter", chapter: { ...c, index, evidence, demos: chapterDemos(c, raw) }, ...base };
     }
     case "all-changes": {
-      const placed = new Set(resolved.chapters.flatMap((c) => c.features.map((f) => f.id)));
-      const notes = new Map(DEFAULT_CONTEXT.notes.map((n) => [n.id, n]));
       return {
         kind: "all-changes",
         changes: {
-          groups: resolved.chapters.map((c) => ({ chapter: chapterSummary(raw.chapters.find((x) => x.id === c.id)!), items: c.features.map(({ role: _role, ...f }) => ({ ...f, prs: prsOf(f.id) })) })),
-          more: resolved.allChanges.features.filter((f) => !placed.has(f.id)).map((f) => ({ ...f, prs: prsOf(f.id) })),
-          notes: resolved.allChanges.notes.map((n) => ({ id: n.id, title: n.title, detail: n.detail, prs: notes.get(n.id)?.sourcePrs.slice() ?? [] })),
+          groups: raw.chapters.map((c) => ({ chapter: chapterSummary(c), items: c.features.map((ref) => shown(snap.features[ref.feature], source)) })),
+          more: snap.more.map((id) => shown(snap.features[id], source)),
+          notes: snap.notes.map((n) => ({ id: n.id, title: n.title, detail: n.detail, prs: [...n.prs] })),
         },
         ...base,
       };
     }
     case "complete":
-      return { kind: "complete", ...base };
+      return { kind: "complete", completion: { ...(raw.completion ?? DEFAULT_COMPLETION) }, ...base };
   }
 }
+
+/** History, from the releases' briefs alone (where Discover is live, the published releases' list). */
+export function historyFromBriefs(briefs: readonly ReleaseBrief[]): Extract<DiscoverView, { kind: "history" }> {
+  return {
+    kind: "history",
+    releases: [...briefs]
+      .sort((a, b) => b.lastPr - a.lastPr)
+      .map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, status: b.status, firstPr: b.firstPr, lastPr: b.lastPr, chapters: b.chapterIds.length, features: b.features, publishedAt: b.publishedAt })),
+  };
+}
+
+/** Published or archived releases, newest first, from the catalog (Phase 01's history; always empty in code). */
+export { releaseHistory };

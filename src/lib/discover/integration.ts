@@ -7,23 +7,25 @@ import { isDiscoverId } from "./schema";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — where Discover meets the rest of DoOrDie
-   The interfaces Phase 02 and 03 build against. Nothing here mounts
-   anything: no page, route, menu entry or dock change exists in Phase
-   01, so production students see no difference.
+   The rules the entry points follow. Every entry point exists only
+   where Discover does (mode.ts): never in production before Phase 04.
 
-   Entry points (Phase 02 unless noted):
-     home-card          a compact card on Home while the latest release
-                        is new or unfinished for the student; dismissible
-     help-feedback      a permanent "What's new" row in Help & feedback
-     settings-history   a "What's new" section in Settings listing every
-                        published release
-     popup-announcement the release's Popup Studio campaign (Phase 03);
-                        Popup Studio delivers it under its own rules
+   Entry points (Phase 03):
+     home-card          a compact card on Home: "Explore what's new",
+                        "Continue exploring" or "Revisit the update";
+                        quieter once the release is explored
+     help-feedback      a "What's new in DoOrDie" row in Help & feedback,
+                        and in the demo's help
+     settings-history   "Product updates" in Settings: the latest and
+                        every earlier published release
+     popup-announcement the release's Popup Studio campaign, created from
+                        a published release and published by the owner in
+                        Popup Studio, under Popup Studio's own rules
      public-whats-new   /whats-new on the public site, public-safe only
      workspace          /discover itself, opened from any of the above
 
    The dock is unchanged and gets no entry. Discover adds no menu item:
-   the sidebar stays as it is, and search may list "What's new" (Phase 02).
+   the sidebar stays as it is.
 
    Routes are real URLs, so direct links, refresh, bookmarks and the
    phone's back gesture all work:
@@ -140,9 +142,9 @@ export function discoverPaths(releases: readonly { id: string; chapters: readonl
  * The release as /whats-new may show it: public-safe features only,
  * chapters without one dropped, only public destinations as actions,
  * no demonstrations (the public page has no demo session), and no
- * availability beyond "with a free account". Release notes are kept
- * only when written for students or the public, which every listed
- * note is (validate.ts refuses the rest).
+ * availability beyond "with a free account". Phase 03 builds it from a
+ * published revision's snapshot (public-view.ts, publicViewOf) and stores
+ * it with the revision; this is the same rule over a resolved release.
  */
 export function publicReleaseView(release: ResolvedRelease): ResolvedRelease | null {
   if (!release.availability.public || release.status !== "published") return null;
@@ -162,24 +164,25 @@ export function publicReleaseView(release: ResolvedRelease): ResolvedRelease | n
 
 export interface EntryPointInput {
   entry: DiscoverEntryPoint;
-  /** The latest published release, or null: then no entry point shows anything. */
+  /** The latest published release this viewer may open, or null: then no entry point shows anything. */
   latest: { id: string; status: "published" } | null;
   record: DiscoverRecord | undefined;
   viewer: "student" | "demo" | "public";
-  /** The student closed the Home card for this release. */
-  homeCardDismissed: boolean;
 }
 
-/** Whether an entry point shows, before any interruption rule. Manual entry points always do once a release is live. */
+/**
+ * Whether an entry point shows, before any interruption rule. Manual
+ * entry points always do once a release is live; Home's card stays too,
+ * stepping back once the release is explored (summary.ts entryAction).
+ */
 export function entryPointVisible(input: EntryPointInput): boolean {
   if (!input.latest) return false;
   switch (input.entry) {
     case "help-feedback":
     case "settings-history":
     case "workspace":
-      return input.viewer !== "public";
     case "home-card":
-      return input.viewer !== "public" && !input.homeCardDismissed && input.record?.status !== "completed";
+      return input.viewer !== "public";
     case "popup-announcement":
       // Decided by eligibility.ts announcementDecision, then by Popup Studio.
       return input.viewer === "student";

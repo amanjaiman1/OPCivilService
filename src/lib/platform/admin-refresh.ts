@@ -26,6 +26,9 @@
 
 import type { Permission } from "./roles";
 
+/** Release Studio exists only where Project DISCOVER does (src/lib/discover/mode.ts). Inline, so the build replaces it. */
+const RELEASE_STUDIO = process.env.NEXT_PUBLIC_DISCOVER_MODE === "preview" || process.env.NEXT_PUBLIC_DISCOVER_MODE === "live";
+
 /* ── what there is to refresh ─────────────────────────────────── */
 
 export const ADMIN_RESOURCE_IDS = [
@@ -39,6 +42,8 @@ export const ADMIN_RESOURCE_IDS = [
   "crashes",
   "announcements",
   "popups",
+  // Release Studio, only where Project DISCOVER exists (never in production before Phase 04).
+  ...(RELEASE_STUDIO ? (["releases"] as const) : []),
   "changelog",
   "settings",
   "access",
@@ -71,6 +76,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
   { id: "crashes", label: "Crash reports", covers: "What the app sent when something broke", permission: "feedback.manage" },
   { id: "announcements", label: "Announcements", covers: "Messages in the app, and who opened them", permission: "announcements.manage" },
   { id: "popups", label: "Popup Studio", covers: "Campaigns, templates, tests and their results", permission: "popups.manage" },
+  ...(RELEASE_STUDIO ? [{ id: "releases" as const, label: "Release Studio", covers: "Releases, their revisions and their figures", permission: "releases.manage" as const }] : []),
   { id: "changelog", label: "Changelog", covers: "Public product updates", permission: "changelog.manage" },
   { id: "settings", label: "Platform settings", covers: "Reviews, display and the notice", permission: "settings.manage" },
   { id: "access", label: "Admin access", covers: "Who has a role, and every role change", permission: "access.manage" },
@@ -105,6 +111,8 @@ export function adminResourceOf(path: string): AdminResourceId | null {
       return "announcements";
     case "popups":
       return "popups";
+    case "releases":
+      return "releases";
     case "changelog":
       return "changelog";
     case "settings":

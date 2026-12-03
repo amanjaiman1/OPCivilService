@@ -41,6 +41,49 @@ export const isDiscoverId = (v: unknown): v is string => typeof v === "string" &
 export type ReleaseKind = "major" | "minor";
 
 /**
+ * What kind of release it is, in the owner's words (Release Studio's
+ * identity stage). Only a major release is a "major" kind; the other four
+ * are listed and never announced by themselves.
+ */
+export type ReleaseCategory = "major-release" | "feature-update" | "experience-refinement" | "reliability-update" | "seasonal-update";
+export const RELEASE_CATEGORIES: readonly ReleaseCategory[] = ["major-release", "feature-update", "experience-refinement", "reliability-update", "seasonal-update"];
+export const RELEASE_CATEGORY_LABEL: Readonly<Record<ReleaseCategory, string>> = Object.freeze({
+  "major-release": "Major release",
+  "feature-update": "Feature update",
+  "experience-refinement": "Experience refinement",
+  "reliability-update": "Reliability update",
+  "seasonal-update": "Seasonal update",
+});
+/** The kind a category implies. */
+export const categoryKind = (c: ReleaseCategory): ReleaseKind => (c === "major-release" ? "major" : "minor");
+
+/**
+ * The words Release Studio may change for one feature in one release.
+ * The inventory keeps the facts (what it is, where it lives, who can use
+ * it, the pull requests); a release may say them in its own words.
+ */
+export interface FeatureCopy {
+  name?: string;
+  summary?: string;
+  benefit?: string;
+  detail?: string;
+}
+export const FEATURE_COPY_FIELDS = ["name", "summary", "benefit", "detail"] as const;
+export type FeatureCopyField = (typeof FEATURE_COPY_FIELDS)[number];
+
+/** What the closing page says once a student has been through the release. */
+export interface ReleaseCompletion {
+  headline: string;
+  message: string;
+}
+
+/** The closing page's words when a release doesn't set its own. */
+export const DEFAULT_COMPLETION: Readonly<ReleaseCompletion> = Object.freeze({
+  headline: "Everything we build begins with your journey.",
+  message: "Now make it yours.",
+});
+
+/**
  * Where a release is in its life.
  *
  * - `draft`: being written. Visible only to the owner's preview (Phase 03).
@@ -120,6 +163,21 @@ export interface DiscoverRelease {
   releaseNotes: string[];
   /** The gallery's exhibits, in order of importance. Optional: a release without one shows its chapters instead. */
   gallery?: GalleryExhibit[];
+
+  /* ── Release Studio (Phase 03): all optional, so a code manifest can leave them out ── */
+
+  /** The release's working name in Release Studio ("December 2026 release"). Students read `title`. */
+  name?: string;
+  /** What kind of release it is. Implies `kind` (categoryKind). */
+  category?: ReleaseCategory;
+  /** This release's words for a feature, over the inventory's. Only for features the release shows. */
+  copy?: Record<string, FeatureCopy>;
+  /** Inventory entries the owner left out of All changes (a detail only developers would care about). */
+  excluded?: string[];
+  /** Entries this release treats as replaced by another of its features: shown nowhere, kept for the record. */
+  superseded?: Record<string, string>;
+  /** The closing page's words (DEFAULT_COMPLETION when absent). */
+  completion?: ReleaseCompletion;
 }
 
 /* ── the gallery ─────────────────────────────────────────────── */
@@ -172,6 +230,8 @@ export interface DiscoverChapter {
   presentation: ChapterPresentation;
   demonstration?: DemonstrationReference;
   actions: DiscoverAction[];
+  /** Show the repository's before-and-after pairs for the chapter's features (evidence.ts). Shown unless false. */
+  evidence?: boolean;
 }
 
 /** An inventory feature placed in a chapter. The words come from the inventory. */
@@ -283,8 +343,8 @@ export type AvailabilityRequirement =
   /** Replaced or retired; kept so history reads correctly. */
   | { kind: "archived"; replacedBy?: string };
 
-/** Release Studio's permissions (studio.ts). Named here so a requirement can refer to them before Phase 03 adds them. */
-export type DiscoverStaffPermission = "releases.manage" | "releases.publish";
+/** Release Studio's permissions (studio.ts, and roles.ts since Phase 03). */
+export type DiscoverStaffPermission = "releases.manage" | "releases.publish" | "releases.analytics.read";
 
 /** Where a student meets the feature, as the account mode that reaches it. */
 export type AccountReach = "any" | "cloud" | "demo" | "public" | "staff";

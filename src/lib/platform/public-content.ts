@@ -30,6 +30,8 @@ export const PUBLIC_TAGS = {
   testimonials: "platform-testimonials",
   site: "platform-site",
   changelog: "platform-changelog",
+  /** Published Discover releases (lib/release-studio/published.ts): cleared when Release Studio publishes. */
+  discover: "platform-discover",
 } as const;
 
 const REVALIDATE_SECONDS = 300;
@@ -91,8 +93,12 @@ const TIMEOUT_MS = 10_000;
 /** Whether this code is running inside `next build`, where a failure must not fail the deploy. */
 const building = () => process.env.NEXT_PHASE === "phase-production-build";
 
-/** One read-only call to a `platform_public_*` function, with what happened. Never throws. */
-export async function callPublicRpc<T>(fn: string, args: Record<string, string | number>, tag: string): Promise<RpcOutcome<T>> {
+/**
+ * One read-only call to a `platform_public_*` function, with what happened. Never throws.
+ * `revalidateSeconds`: how long Next keeps the answer when nothing clears its tag first
+ * (five minutes unless a caller's tag is cleared on every change, as Discover's is).
+ */
+export async function callPublicRpc<T>(fn: string, args: Record<string, string | number>, tag: string, revalidateSeconds = REVALIDATE_SECONDS): Promise<RpcOutcome<T>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return { state: "off" };
@@ -101,7 +107,7 @@ export async function callPublicRpc<T>(fn: string, args: Record<string, string |
     // GET, so PostgREST runs the (stable) function read-only, and Next can cache the answer.
     const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/rpc/${fn}${query ? `?${query}` : ""}`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, Accept: "application/json" },
-      next: { revalidate: REVALIDATE_SECONDS, tags: [tag] },
+      next: { revalidate: revalidateSeconds, tags: [tag] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.ok) return { state: "ok", data: (await res.json()) as T };
@@ -118,8 +124,8 @@ export async function callPublicRpc<T>(fn: string, args: Record<string, string |
  * passing failure throws while the site runs (Next keeps the last good page)
  * and is logged and treated as "nothing" during a build.
  */
-async function publicRpc<T>(fn: string, args: Record<string, string | number>, tag: string): Promise<T | null> {
-  const outcome = await callPublicRpc<T>(fn, args, tag);
+export async function publicRpc<T>(fn: string, args: Record<string, string | number>, tag: string, revalidateSeconds = REVALIDATE_SECONDS): Promise<T | null> {
+  const outcome = await callPublicRpc<T>(fn, args, tag, revalidateSeconds);
   if (outcome.state === "ok") return outcome.data;
   if (outcome.state === "failed") {
     console.error(`[public-content] ${fn} failed: ${outcome.reason}`);

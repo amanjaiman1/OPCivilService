@@ -4,9 +4,10 @@ import type { DiscoverRelease } from "../schema";
 /* ════════════════════════════════════════════════════════════════
    THE NEXT CHAPTER — the first Discover release
    Everything merged into main from PR #86 to PR #111, in seven
-   chapters. A draft: nothing here is shown to students until the owner
-   publishes it (Phase 03), and Phase 02 builds the experience that
-   presents it. The words for each feature come from the inventory.
+   chapters. Pull requests merged after #111 (#112 onwards) belong to a
+   later release, never to this one. A draft: Release Studio imports it
+   as the seed, and nothing reaches students until the owner publishes
+   it there. The words for each feature come from the inventory.
    ════════════════════════════════════════════════════════════════ */
 
 export const THE_NEXT_CHAPTER: DiscoverRelease = {
@@ -18,6 +19,8 @@ export const THE_NEXT_CHAPTER: DiscoverRelease = {
   title: "The Next Chapter",
   subtitle: "Discover what's new in DoOrDie",
   summary: "Less managing. More preparing. Seven chapters on what changed in DoOrDie, why it helps your preparation and how to start using it.",
+  name: "The Next Chapter (#86 to #111)",
+  category: "major-release",
   status: "draft",
   source: {
     repository: RELEASE_BOUNDARY.repository,
@@ -224,4 +227,5 @@ export const THE_NEXT_CHAPTER: DiscoverRelease = {
     "diary-walkthrough-v2",
     "wheel-origin",
   ],
+  completion: { headline: "Everything we build begins with your journey.", message: "Now make it yours." },
 };

@@ -1,172 +1,169 @@
-import { isDiscoverId } from "./schema";
-import type { Issue } from "./validate";
+import {
+  categoryKind,
+  type ChapterFeature,
+  type DiscoverAction,
+  type DiscoverChapter,
+  type DiscoverRelease,
+  type FeatureCopyField,
+  type GalleryExhibit,
+  type ReleaseAvailability,
+  type ReleaseCategory,
+  type ReleaseCompletion,
+} from "./schema";
+import type { IssueCode } from "./validate";
 
 /* ════════════════════════════════════════════════════════════════
-   PROJECT DISCOVER — Release Studio's rules (the domain half)
-   Phase 03 adds Release Studio to the Admin Center. This file fixes
-   what it may do, so the UI and the database can only implement it:
+   PROJECT DISCOVER — Release Studio's rules (what anyone may see)
+   Release Studio lives in the Admin Center (/admin/releases). A release
+   is prepared in six stages, follows one lifecycle, and is published
+   only by an explicit, confirmed request:
 
-   Content stays in code (catalog.ts): reviewed in a pull request,
-   validated, fingerprinted. What Release Studio changes is one small
-   publication record: which release and revision is live, whether to
-   announce it, and the Popup Studio campaign that carries the
-   announcement. Phase 03 stores it as one Platform setting
-   (`discover_publication`, platform_settings, which the Admin API
-   already validates, audits and broadcasts on the "settings" live
-   area), behind two new permissions added to roles.ts and to SQL's
-   platform_role_permissions in the same migration (the two are
-   compared by tests/platform-permissions-sql.test.ts, so neither can
-   be added alone).
+     Prepare → Design → Review → Publish → Understand
 
-   Until then no role holds those permissions, so `canPublishReleases`
-   is false for everyone: publishing fails closed. Nothing here
-   publishes by itself; every publication is a request by a named
-   administrator, checked against the catalog's exact fingerprint, so
-   what was previewed is what goes live.
+     draft ─submit→ review ─publish→ published ─archive→ archived
+       ↑______return_____|              │
+                                        └─ edit → its next revision:
+                                           draft → review → publish
+
+   Phase 01 planned a single publication record over content kept in
+   code. Phase 03 needs editing in the Studio, versioned drafts,
+   conflicts and rollback, so drafts and published revisions are kept in
+   two small tables (supabase/migrations/20261228120000_*). The code
+   catalog still seeds releases and the inventory still holds the facts;
+   docs/discover/RELEASE_STUDIO_IMPLEMENTATION.md explains the change.
+
+   This file is light and pure, so the Studio's pages can use it in the
+   browser: permissions, stages, words, and the editing operations. The
+   checks that need the catalog and the validator run on the server
+   (studio-check.ts).
    ════════════════════════════════════════════════════════════════ */
 
 export const RELEASE_PERMISSIONS = Object.freeze({
-  /** Preview drafts, review availability declarations, link a Popup Studio campaign, read aggregate progress. */
+  /** See Release Studio, create and edit drafts, preview, submit for review, link the announcement campaign. */
   manage: "releases.manage",
-  /** Publish a revision, archive, withdraw. */
+  /** Publish a revision, roll back, archive. */
   publish: "releases.publish",
+  /** The aggregate figures of how releases are explored. */
+  analytics: "releases.analytics.read",
 } as const);
 
-/** The grants Phase 03 proposes. Super Admin publishes; Admins prepare; Moderators have neither. */
-export const PROPOSED_ROLE_GRANTS = Object.freeze({
-  super_admin: ["releases.manage", "releases.publish"],
-  admin: ["releases.manage"],
+/** Who holds what (the same matrix as lib/platform/roles.ts and SQL's platform_role_permissions). */
+export const ROLE_GRANTS = Object.freeze({
+  super_admin: ["releases.manage", "releases.publish", "releases.analytics.read"],
+  admin: ["releases.manage", "releases.analytics.read"],
   moderator: [],
 } as const);
 
 type HasPermissions = { permissions: readonly string[] } | null | undefined;
 
-export function canManageReleases(actor: HasPermissions): boolean {
-  return Boolean(actor?.permissions.includes(RELEASE_PERMISSIONS.manage));
-}
-
-export function canPublishReleases(actor: HasPermissions): boolean {
-  return Boolean(actor?.permissions.includes(RELEASE_PERMISSIONS.publish));
-}
+export const canManageReleases = (actor: HasPermissions): boolean => Boolean(actor?.permissions.includes(RELEASE_PERMISSIONS.manage));
+export const canPublishReleases = (actor: HasPermissions): boolean => Boolean(actor?.permissions.includes(RELEASE_PERMISSIONS.publish));
+export const canReadReleaseInsights = (actor: HasPermissions): boolean => Boolean(actor?.permissions.includes(RELEASE_PERMISSIONS.analytics));
 
 /** Names for the audit log (platform_admin_audit_log.action is `^[a-z_]+\.[a-z_]+$`). */
-export const STUDIO_AUDIT_ACTIONS = ["discover.publish", "discover.archive", "discover.withdraw", "discover.link_popup"] as const;
+export const STUDIO_AUDIT_ACTIONS = [
+  "discover.created",
+  "discover.saved",
+  "discover.submitted",
+  "discover.returned",
+  "discover.published",
+  "discover.rolled_back",
+  "discover.archived",
+  "discover.popup_linked",
+  "discover.deleted",
+] as const;
 export type StudioAuditAction = (typeof STUDIO_AUDIT_ACTIONS)[number];
 
-/* ── the publication record ──────────────────────────────────── */
+export const STUDIO_AUDIT_LABEL: Readonly<Record<StudioAuditAction, string>> = Object.freeze({
+  "discover.created": "Release created",
+  "discover.saved": "Release draft saved",
+  "discover.submitted": "Release submitted for review",
+  "discover.returned": "Release returned to draft",
+  "discover.published": "Release published",
+  "discover.rolled_back": "Release rolled back",
+  "discover.archived": "Release archived",
+  "discover.popup_linked": "Release announcement created",
+  "discover.deleted": "Release draft deleted",
+});
 
-export type PublicationState = "published" | "archived" | "withdrawn";
+/* ── the journey and the six stages ──────────────────────────── */
 
-export interface PublicationRecord {
-  releaseId: string;
-  revision: number;
-  fingerprint: string;
-  state: PublicationState;
-  publishedAt: string;
-  announce: boolean;
-  popupCampaignId?: string;
+export const JOURNEY = ["Prepare", "Design", "Review", "Publish", "Understand"] as const;
+
+export type StageId = "identity" | "inventory" | "experience" | "availability" | "preview" | "publication";
+
+export interface StageMeta {
+  id: StageId;
+  number: string;
+  title: string;
+  /** One line under the title. */
+  purpose: string;
+  journey: (typeof JOURNEY)[number];
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const STUDIO_STAGES: readonly StageMeta[] = [
+  { id: "identity", number: "01", title: "Identity", purpose: "What the release is called, what it covers and what came before it.", journey: "Prepare" },
+  { id: "inventory", number: "02", title: "Inventory", purpose: "Which improvements it tells, in whose words, and what stays out.", journey: "Prepare" },
+  { id: "experience", number: "03", title: "Experience", purpose: "How each chapter reads and looks, from approved presets only.", journey: "Design" },
+  { id: "availability", number: "04", title: "Availability", purpose: "Who it is for, and what each feature really needs.", journey: "Design" },
+  { id: "preview", number: "05", title: "Preview", purpose: "The real Discover pages, on any screen and theme.", journey: "Review" },
+  { id: "publication", number: "06", title: "Publication", purpose: "A last look, then publishing on purpose.", journey: "Publish" },
+];
 
-/** The stored record, read strictly at the trust boundary: anything else is no publication. */
-export function parsePublicationRecord(raw: unknown): PublicationRecord | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const r = raw as Record<string, unknown>;
-  const allowed = ["releaseId", "revision", "fingerprint", "state", "publishedAt", "announce", "popupCampaignId"];
-  if (Object.keys(r).some((k) => !allowed.includes(k))) return null;
-  if (!isDiscoverId(r.releaseId) || !Number.isSafeInteger(r.revision) || (r.revision as number) < 1) return null;
-  if (typeof r.fingerprint !== "string" || !/^[0-9a-f]{16}$/.test(r.fingerprint)) return null;
-  if (r.state !== "published" && r.state !== "archived" && r.state !== "withdrawn") return null;
-  if (typeof r.publishedAt !== "string" || !Number.isFinite(Date.parse(r.publishedAt))) return null;
-  if (typeof r.announce !== "boolean") return null;
-  if (r.popupCampaignId !== undefined && (typeof r.popupCampaignId !== "string" || !UUID.test(r.popupCampaignId))) return null;
-  return {
-    releaseId: r.releaseId,
-    revision: r.revision as number,
-    fingerprint: r.fingerprint,
-    state: r.state,
-    publishedAt: r.publishedAt,
-    announce: r.announce,
-    ...(r.popupCampaignId ? { popupCampaignId: r.popupCampaignId as string } : {}),
-  };
+/** The stage an issue belongs to, by where it is in the release. */
+export function stageOfIssue(path: string, code?: IssueCode): StageId {
+  if (code === "fingerprint" || /^(published|catalog)\b/.test(path)) return "publication";
+  if (/^release\.(availability|announcement)\b/.test(path) || code === "availability") return "availability";
+  if (/^release\.(copy|excluded|superseded|releaseNotes)\b/.test(path) || /^releaseNotes\./.test(path) || /^release\.chapters\[\d+\]\.features\b/.test(path)) return "inventory";
+  if (/^release\.(chapters|gallery|completion)\b/.test(path)) return "experience";
+  return "identity";
 }
 
-/* ── requests ────────────────────────────────────────────────── */
+/* ── lifecycle and publication ───────────────────────────────── */
 
-export type StudioRequest =
-  | { action: "publish"; releaseId: string; revision: number; fingerprint: string; announce: boolean }
-  | { action: "archive"; releaseId: string }
-  | { action: "withdraw"; releaseId: string }
-  | { action: "link-popup"; releaseId: string; campaignId: string };
+/** Where a release is, as students and the Studio see it. */
+export type ReleaseLifecycle = "draft" | "review" | "published" | "archived";
+/** Where the working copy is: being written, or waiting for review. */
+export type WorkingState = "draft" | "review";
 
-/** What Release Studio knows about the catalog: each release's current revision, fingerprint and validity. */
-export interface CatalogFacts {
-  get(releaseId: string): { revision: number; fingerprint: string; valid: boolean; issues: Issue[] } | undefined;
-}
-
-export interface StudioContext {
-  actor: ({ userId: string; permissions: readonly string[] } & Record<string, unknown>) | null;
-  /** The account mode the request came from: the demo can never publish. */
-  mode: "cloud" | "local" | "demo" | null;
-  current: PublicationRecord | null;
-  catalog: CatalogFacts;
-  now: string;
-}
-
-export type StudioPlan =
-  | { ok: true; record: PublicationRecord | null; audit: { action: StudioAuditAction; targetId: string; metadata: Record<string, string | number | boolean> } }
-  | { ok: false; reason: string };
-
-const refuse = (reason: string): StudioPlan => ({ ok: false, reason });
+export const LIFECYCLE_LABEL: Readonly<Record<ReleaseLifecycle, string>> = Object.freeze({
+  draft: "Draft",
+  review: "In review",
+  published: "Published",
+  archived: "Archived",
+});
 
 /**
- * What a Release Studio request would do, decided before anything is
- * written. The Admin API (Phase 03) runs this, then writes the record
- * through platform_admin_update_settings, which checks the role again
- * and audits in the same transaction.
+ * How a revision is published:
+ *   release     the first publication. Announced, if the release is.
+ *   correction  the same chapters and features in better words. Never
+ *               announced again: a student who finished it stays finished.
+ *   experience  a changed experience (chapters, features, layout). May be
+ *               announced again: students who finished see "Updated".
+ *   rollback    an earlier revision's content, published again. Never
+ *               announced again.
+ * A new release is a separate release in the Studio, never a revision.
  */
-export function planStudioRequest(request: StudioRequest, ctx: StudioContext): StudioPlan {
-  if (ctx.mode === "demo") return refuse("The demo can't publish anything.");
-  if (!ctx.actor) return refuse("Sign in with an Admin Center role.");
-  if (!isDiscoverId(request.releaseId)) return refuse("Not a release id.");
-  const facts = ctx.catalog.get(request.releaseId);
-  if (!facts) return refuse("That release isn't in this version's catalog.");
-  const target = request.releaseId;
-  switch (request.action) {
-    case "publish": {
-      if (!canPublishReleases(ctx.actor)) return refuse("Publishing needs the releases.publish permission.");
-      if (!facts.valid) return refuse(`The release doesn't validate (${facts.issues.length} issue${facts.issues.length === 1 ? "" : "s"}).`);
-      if (request.revision !== facts.revision) return refuse(`This version of the app has revision ${facts.revision}, not ${request.revision}.`);
-      if (request.fingerprint !== facts.fingerprint) return refuse("The release changed since it was previewed. Preview it again.");
-      const cur = ctx.current;
-      if (cur && cur.releaseId === target && cur.state === "published" && cur.revision > request.revision) return refuse("A later revision is already published.");
-      if (cur && cur.releaseId === target && cur.state === "published" && cur.revision === request.revision && cur.fingerprint === request.fingerprint) return refuse("That revision is already published.");
-      const record: PublicationRecord = { releaseId: target, revision: request.revision, fingerprint: request.fingerprint, state: "published", publishedAt: ctx.now, announce: request.announce };
-      if (cur?.releaseId === target && cur.popupCampaignId) record.popupCampaignId = cur.popupCampaignId;
-      return { ok: true, record, audit: { action: "discover.publish", targetId: target, metadata: { revision: request.revision, fingerprint: request.fingerprint, announce: request.announce } } };
-    }
-    case "archive":
-    case "withdraw": {
-      if (!canPublishReleases(ctx.actor)) return refuse(`${request.action === "archive" ? "Archiving" : "Withdrawing"} needs the releases.publish permission.`);
-      const cur = ctx.current;
-      if (!cur || cur.releaseId !== target || cur.state !== "published") return refuse("That release isn't the one published.");
-      const record: PublicationRecord = { ...cur, state: request.action === "archive" ? "archived" : "withdrawn", announce: false };
-      return { ok: true, record, audit: { action: request.action === "archive" ? "discover.archive" : "discover.withdraw", targetId: target, metadata: { revision: cur.revision } } };
-    }
-    case "link-popup": {
-      if (!canManageReleases(ctx.actor)) return refuse("Linking a campaign needs the releases.manage permission.");
-      if (!UUID.test(request.campaignId)) return refuse("Not a campaign id.");
-      const cur = ctx.current;
-      if (!cur || cur.releaseId !== target) return refuse("Publish the release before linking its announcement.");
-      return { ok: true, record: { ...cur, popupCampaignId: request.campaignId }, audit: { action: "discover.link_popup", targetId: target, metadata: { campaign: request.campaignId } } };
-    }
-    default:
-      return refuse("Unknown request.");
-  }
-}
+export type PublicationKind = "release" | "correction" | "experience" | "rollback";
 
-/* ── aggregate progress, for the team ────────────────────────── */
+export const PUBLICATION_KIND_LABEL: Readonly<Record<PublicationKind, string>> = Object.freeze({
+  release: "New release",
+  correction: "Content correction",
+  experience: "New experience revision",
+  rollback: "Rollback",
+});
+
+export const PUBLICATION_KIND_HELP: Readonly<Record<PublicationKind, string>> = Object.freeze({
+  release: "The first publication. Students who haven't seen it get it as new.",
+  correction: "Better words for the same chapters and features. Nobody is told again, and nobody's progress changes.",
+  experience: "A changed experience. Students who finished it see it as updated, and an announcement may be sent again.",
+  rollback: "An earlier revision's content, published again as the newest revision. Nobody is told again.",
+});
+
+/** Whether a kind raises the announcement revision (a fresh "new" for students who finished or dismissed it). */
+export const announces = (kind: PublicationKind): boolean => kind === "release" || kind === "experience";
+
+/* ── aggregate figures ───────────────────────────────────────── */
 
 /** Counts below this are shown as "fewer than 5", so no figure can single anyone out. */
 export const AGGREGATE_MIN_COUNT = 5;
@@ -180,7 +177,213 @@ export interface AggregateProgress {
   asOf: string;
 }
 
-export function presentAggregate(a: AggregateProgress): Record<"started" | "completed" | "dismissed", string> {
-  const show = (n: number) => (!Number.isSafeInteger(n) || n < 0 ? "unknown" : n < AGGREGATE_MIN_COUNT ? `fewer than ${AGGREGATE_MIN_COUNT}` : String(n));
-  return { started: show(a.started), completed: show(a.completed), dismissed: show(a.dismissed) };
+/** A count as the Studio shows it. */
+export function presentCount(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isSafeInteger(n) || n < 0) return "unknown";
+  return n < AGGREGATE_MIN_COUNT ? `fewer than ${AGGREGATE_MIN_COUNT}` : n.toLocaleString("en-IN");
 }
+
+export function presentAggregate(a: AggregateProgress): Record<"started" | "completed" | "dismissed", string> {
+  return { started: presentCount(a.started), completed: presentCount(a.completed), dismissed: presentCount(a.dismissed) };
+}
+
+/* ── editing (pure: each returns a new release) ──────────────── */
+
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** Removes empty optional containers, so an untouched release stays byte-for-byte what it was. */
+function settle(r: DiscoverRelease): DiscoverRelease {
+  if (r.copy) {
+    for (const [id, words] of Object.entries(r.copy)) if (!Object.keys(words).length) delete r.copy[id];
+    if (!Object.keys(r.copy).length) delete r.copy;
+  }
+  if (r.excluded && !r.excluded.length) delete r.excluded;
+  if (r.superseded && !Object.keys(r.superseded).length) delete r.superseded;
+  if (r.gallery && !r.gallery.length) delete r.gallery;
+  return r;
+}
+
+export type IdentityPatch = Partial<Pick<DiscoverRelease, "name" | "title" | "subtitle" | "summary" | "category">> & { previousReleaseId?: string | null };
+
+export function editIdentity(r: DiscoverRelease, patch: IdentityPatch): DiscoverRelease {
+  const next = clone(r);
+  for (const k of ["title", "subtitle", "summary"] as const) if (patch[k] !== undefined) next[k] = patch[k] as string;
+  if (patch.name !== undefined) {
+    if (tidy(patch.name)) next.name = patch.name;
+    else delete next.name;
+  }
+  if (patch.category !== undefined) {
+    next.category = patch.category as ReleaseCategory;
+    next.kind = categoryKind(next.category);
+    // A minor release is never announced by itself.
+    if (next.kind === "minor") next.announcement = { ...next.announcement, enabled: false };
+  }
+  if (patch.previousReleaseId !== undefined) {
+    if (patch.previousReleaseId) next.previousReleaseId = patch.previousReleaseId;
+    else delete next.previousReleaseId;
+  }
+  return settle(next);
+}
+
+/** Sets (or, with null or the inventory's own words, clears) the release's words for one field of one feature. */
+export function editCopy(r: DiscoverRelease, feature: string, field: FeatureCopyField, value: string | null, inventoryWords?: string): DiscoverRelease {
+  const next = clone(r);
+  const copy = { ...(next.copy ?? {}) };
+  const words = { ...(copy[feature] ?? {}) };
+  if (value === null || value === inventoryWords) delete words[field];
+  else words[field] = value;
+  copy[feature] = words;
+  next.copy = copy;
+  return settle(next);
+}
+
+export function setExcluded(r: DiscoverRelease, feature: string, excluded: boolean): DiscoverRelease {
+  const next = clone(r);
+  const list = new Set(next.excluded ?? []);
+  if (excluded) list.add(feature);
+  else list.delete(feature);
+  next.excluded = [...list].sort();
+  if (excluded && next.copy) delete next.copy[feature];
+  return settle(next);
+}
+
+export function setSuperseded(r: DiscoverRelease, feature: string, by: string | null): DiscoverRelease {
+  const next = clone(r);
+  const map = { ...(next.superseded ?? {}) };
+  if (by) map[feature] = by;
+  else delete map[feature];
+  next.superseded = map;
+  if (by && next.copy) delete next.copy[feature];
+  return settle(next);
+}
+
+/** Moves a feature into a chapter (at the end, as `role`), or out of every chapter with `to` null. */
+export function placeFeature(r: DiscoverRelease, feature: string, to: string | null, role: ChapterFeature["role"] = "supporting"): DiscoverRelease {
+  const next = clone(r);
+  for (const c of next.chapters) c.features = c.features.filter((f) => f.feature !== feature);
+  if (to) {
+    const chapter = next.chapters.find((c) => c.id === to);
+    if (chapter) chapter.features.push({ feature, role });
+  }
+  // An exhibit follows its feature, or goes with it.
+  if (next.gallery) next.gallery = next.gallery.flatMap((x) => (x.feature !== feature ? [x] : to ? [{ ...x, chapter: to }] : []));
+  if (to && next.excluded) next.excluded = next.excluded.filter((x) => x !== feature);
+  if (to && next.superseded) delete next.superseded[feature];
+  return settle(next);
+}
+
+export function setRole(r: DiscoverRelease, feature: string, role: ChapterFeature["role"]): DiscoverRelease {
+  const next = clone(r);
+  for (const c of next.chapters) for (const f of c.features) if (f.feature === feature) f.role = role;
+  return next;
+}
+
+/** Moves an item of a list by `delta` places, clamped. */
+function move<T>(list: T[], index: number, delta: number): T[] {
+  const to = Math.max(0, Math.min(list.length - 1, index + delta));
+  if (index < 0 || to === index) return list;
+  const copy = [...list];
+  const [item] = copy.splice(index, 1);
+  copy.splice(to, 0, item);
+  return copy;
+}
+
+export function moveChapter(r: DiscoverRelease, chapter: string, delta: number): DiscoverRelease {
+  const next = clone(r);
+  next.chapters = move(next.chapters, next.chapters.findIndex((c) => c.id === chapter), delta);
+  return next;
+}
+
+export function moveFeatureWithin(r: DiscoverRelease, chapter: string, feature: string, delta: number): DiscoverRelease {
+  const next = clone(r);
+  const c = next.chapters.find((x) => x.id === chapter);
+  if (c) c.features = move(c.features, c.features.findIndex((f) => f.feature === feature), delta);
+  return next;
+}
+
+export type ChapterPatch = Partial<Pick<DiscoverChapter, "eyebrow" | "title" | "headline" | "introduced" | "matters" | "presentation" | "evidence">>;
+
+export function editChapter(r: DiscoverRelease, chapter: string, patch: ChapterPatch): DiscoverRelease {
+  const next = clone(r);
+  const c = next.chapters.find((x) => x.id === chapter);
+  if (!c) return next;
+  for (const k of ["title", "headline", "introduced", "matters"] as const) if (patch[k] !== undefined) c[k] = patch[k] as string;
+  if (patch.eyebrow !== undefined) {
+    if (patch.eyebrow && tidy(patch.eyebrow)) c.eyebrow = patch.eyebrow;
+    else delete c.eyebrow;
+  }
+  if (patch.presentation) c.presentation = { ...c.presentation, ...patch.presentation };
+  if (patch.evidence !== undefined) {
+    if (patch.evidence === false) c.evidence = false;
+    else delete c.evidence;
+  }
+  return next;
+}
+
+export function setDemonstration(r: DiscoverRelease, chapter: string, id: string | null): DiscoverRelease {
+  const next = clone(r);
+  const c = next.chapters.find((x) => x.id === chapter);
+  if (!c) return next;
+  if (id) c.demonstration = { id, fallback: "explain" };
+  else delete c.demonstration;
+  return next;
+}
+
+export function setActions(r: DiscoverRelease, chapter: string, actions: DiscoverAction[]): DiscoverRelease {
+  const next = clone(r);
+  const c = next.chapters.find((x) => x.id === chapter);
+  if (c) c.actions = actions.slice(0, 4);
+  return next;
+}
+
+export function setNote(r: DiscoverRelease, note: string, included: boolean, order: readonly string[] = []): DiscoverRelease {
+  const next = clone(r);
+  const set = new Set(next.releaseNotes);
+  if (included) set.add(note);
+  else set.delete(note);
+  // Keep the inventory's order where one is given, so the list reads the same however it was built.
+  next.releaseNotes = order.length ? order.filter((id) => set.has(id)).concat([...set].filter((id) => !order.includes(id))) : [...set];
+  return next;
+}
+
+export function editExhibit(r: DiscoverRelease, exhibit: string, patch: Partial<Omit<GalleryExhibit, "id" | "feature" | "chapter">>): DiscoverRelease {
+  const next = clone(r);
+  const x = next.gallery?.find((e) => e.id === exhibit);
+  if (x) Object.assign(x, patch);
+  return next;
+}
+
+export function moveExhibit(r: DiscoverRelease, exhibit: string, delta: number): DiscoverRelease {
+  const next = clone(r);
+  if (next.gallery) next.gallery = move(next.gallery, next.gallery.findIndex((e) => e.id === exhibit), delta);
+  return next;
+}
+
+export function removeExhibit(r: DiscoverRelease, exhibit: string): DiscoverRelease {
+  const next = clone(r);
+  if (next.gallery) next.gallery = next.gallery.filter((e) => e.id !== exhibit);
+  return settle(next);
+}
+
+export function setCompletion(r: DiscoverRelease, completion: ReleaseCompletion | null): DiscoverRelease {
+  const next = clone(r);
+  if (completion) next.completion = completion;
+  else delete next.completion;
+  return next;
+}
+
+export function setAudience(r: DiscoverRelease, patch: Partial<ReleaseAvailability>): DiscoverRelease {
+  const next = clone(r);
+  next.availability = { ...next.availability, ...patch };
+  return next;
+}
+
+export function setAnnounced(r: DiscoverRelease, enabled: boolean): DiscoverRelease {
+  const next = clone(r);
+  next.announcement = { ...next.announcement, enabled: enabled && next.kind === "major" };
+  return next;
+}
+
+/** Every feature a chapter holds, in reading order. */
+export const placedFeatures = (r: Pick<DiscoverRelease, "chapters">): string[] => r.chapters.flatMap((c) => c.features.map((f) => f.feature));

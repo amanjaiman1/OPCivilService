@@ -11,15 +11,19 @@ import {
   DISCOVER_SURFACES,
   EXHIBIT_ARTS,
   EXHIBIT_SIZES,
+  FEATURE_COPY_FIELDS,
   MOTION_PROFILES,
+  RELEASE_CATEGORIES,
   RELEASE_STATUSES,
   SUPPORTED_SCHEMA_VERSIONS,
   RESERVED_CHAPTER_IDS,
   RESERVED_RELEASE_IDS,
+  categoryKind,
   isDiscoverId,
   type AvailabilityRequirement,
   type DiscoverRelease,
   type FeatureEntry,
+  type ReleaseCategory,
   type ReleaseNote,
 } from "./schema";
 
@@ -175,7 +179,7 @@ function ascendingUnique(list: unknown, path: string): Issue[] {
 /* ── availability requirements ───────────────────────────────── */
 
 const ECHO_INPUTS = ["workspace", "typed", "voice"];
-const STAFF_PERMISSIONS = ["releases.manage", "releases.publish"];
+const STAFF_PERMISSIONS = ["releases.manage", "releases.publish", "releases.analytics.read"];
 
 export function availabilityIssues(value: unknown, path: string): Issue[] {
   if (!isObj(value) || typeof value.kind !== "string") return [{ path, code: "availability", message: "No availability declared." }];
@@ -265,13 +269,36 @@ export function inventoryIssues(entries: readonly unknown[]): Issue[] {
   return issues;
 }
 
+/**
+ * Whether a notes-only entry belongs in a release's All changes:
+ * student-facing, offered to someone, from the release's own pull
+ * requests, and not left out or superseded by the release.
+ */
+export function listedInAllChanges(f: FeatureEntry, release: Pick<DiscoverRelease, "source"> & Partial<Pick<DiscoverRelease, "excluded" | "superseded">>): boolean {
+  return (
+    f.notesOnly &&
+    !AUDIT_ONLY_CATEGORIES.includes(f.category) &&
+    f.availability.kind !== "unreleased" &&
+    f.availability.kind !== "archived" &&
+    f.availability.kind !== "permission" &&
+    f.sourcePrs.some((n) => release.source.includedPrs.includes(n)) &&
+    !(release.excluded ?? []).includes(f.id) &&
+    !Object.prototype.hasOwnProperty.call(release.superseded ?? {}, f.id)
+  );
+}
+
 /* ── a release ───────────────────────────────────────────────── */
 
 const RELEASE_KEYS = ["id", "schemaVersion", "revision", "slug", "kind", "title", "subtitle", "summary", "status", "source", "chapters", "availability", "announcement", "releaseNotes"];
+/** Optional: a release may leave any of these out. The last six are Release Studio's (Phase 03). */
+const RELEASE_OPTIONAL = ["previousReleaseId", "publishedAt", "gallery", "name", "category", "copy", "excluded", "superseded", "completion"];
 const SOURCE_KEYS = ["repository", "firstPr", "lastPr", "baseCommit", "targetCommit", "auditedAt", "includedPrs", "excludedPrs"];
 const CHAPTER_KEYS = ["id", "title", "headline", "introduced", "matters", "features", "presentation", "actions"];
+/** At most this many features with words of the release's own, and this many left out. */
+export const MAX_COPY = 120;
+export const MAX_EXCLUDED = 200;
 
-function actionIssues(raw: unknown, path: string): Issue[] {
+export function actionIssues(raw: unknown, path: string): Issue[] {
   if (!isObj(raw)) return [{ path, code: "shape", message: "Expected an action." }];
   const a = raw;
   const issues = textIssues(a.label, `${path}.label`, TEXT_LIMITS.label);
@@ -324,6 +351,87 @@ function sourceIssues(raw: unknown, path: string): Issue[] {
 }
 
 /**
+ * Release Studio's fields (all optional): the release's own words for
+ * features it shows, entries left out of All changes, entries it treats as
+ * superseded, and the closing words. `placed` is every feature a chapter
+ * already holds.
+ */
+function studioIssues(r: Obj, ctx: ValidationContext, placed: ReadonlySet<string>): Issue[] {
+  const issues: Issue[] = [];
+  const inventory = new Map(ctx.inventory.map((f) => [f.id, f]));
+  const source = isObj(r.source) && Array.isArray(r.source.includedPrs) && r.source.includedPrs.every((n) => isInt(n, 1)) ? { includedPrs: r.source.includedPrs as number[] } : null;
+  const excluded = Array.isArray(r.excluded) ? r.excluded.filter((x): x is string => typeof x === "string") : [];
+  const superseded = isObj(r.superseded) ? (r.superseded as Record<string, string>) : {};
+  /** Features the release shows: a chapter's, or one All changes lists. */
+  const listed = new Set(source ? ctx.inventory.filter((f) => listedInAllChanges(f, { source: source as DiscoverRelease["source"], excluded, superseded })).map((f) => f.id) : []);
+  const shown = (id: string) => placed.has(id) || listed.has(id);
+
+  if (r.copy !== undefined) {
+    if (!isObj(r.copy)) issues.push({ path: "release.copy", code: "shape", message: "Expected words by feature." });
+    else {
+      const entries = Object.entries(r.copy);
+      if (entries.length > MAX_COPY) issues.push({ path: "release.copy", code: "shape", message: `At most ${MAX_COPY} features with words of the release's own.` });
+      for (const [id, words] of entries) {
+        const p = `release.copy.${id}`;
+        if (!isDiscoverId(id) || !inventory.has(id)) issues.push({ path: p, code: "reference", message: `"${id}" isn't in the inventory.` });
+        else if (!shown(id)) issues.push({ path: p, code: "reference", message: `"${id}" isn't shown in this release, so it has no words to change.` });
+        if (!isObj(words)) {
+          issues.push({ path: p, code: "shape", message: "Expected the feature's words." });
+          continue;
+        }
+        issues.push(...exactKeys(words, [], FEATURE_COPY_FIELDS, p));
+        if (!Object.keys(words).length) issues.push({ path: p, code: "shape", message: "Nothing to change: leave the feature out of copy instead." });
+        issues.push(...textIssues(words.name, `${p}.name`, TEXT_LIMITS.featureName, { optional: true }));
+        issues.push(...textIssues(words.summary, `${p}.summary`, TEXT_LIMITS.featureSentence, { optional: true }));
+        issues.push(...textIssues(words.benefit, `${p}.benefit`, TEXT_LIMITS.featureSentence, { optional: true }));
+        issues.push(...textIssues(words.detail, `${p}.detail`, TEXT_LIMITS.featureDetail, { optional: true }));
+      }
+    }
+  }
+
+  if (r.excluded !== undefined) {
+    if (!Array.isArray(r.excluded) || r.excluded.length > MAX_EXCLUDED) issues.push({ path: "release.excluded", code: "shape", message: `Expected up to ${MAX_EXCLUDED} feature ids.` });
+    else {
+      const seen = new Set<string>();
+      r.excluded.forEach((id, i) => {
+        const p = `release.excluded[${i}]`;
+        if (typeof id !== "string" || !inventory.has(id)) return issues.push({ path: p, code: "reference", message: `"${String(id)}" isn't in the inventory.` });
+        if (seen.has(id)) issues.push({ path: p, code: "duplicate", message: `"${id}" twice.` });
+        seen.add(id);
+        if (placed.has(id)) issues.push({ path: p, code: "placement", message: `"${id}" has a place in a chapter: take it out of the chapter instead.` });
+      });
+    }
+  }
+
+  if (r.superseded !== undefined) {
+    if (!isObj(r.superseded)) issues.push({ path: "release.superseded", code: "shape", message: "Expected replaced features, each with its replacement." });
+    else {
+      for (const [from, to] of Object.entries(r.superseded)) {
+        const p = `release.superseded.${from}`;
+        if (!isDiscoverId(from) || !inventory.has(from)) issues.push({ path: p, code: "reference", message: `"${from}" isn't in the inventory.` });
+        if (typeof to !== "string" || !inventory.has(to)) {
+          issues.push({ path: p, code: "reference", message: "The replacement isn't in the inventory." });
+          continue;
+        }
+        if (to === from) issues.push({ path: p, code: "reference", message: "A feature can't replace itself." });
+        if (placed.has(from)) issues.push({ path: p, code: "placement", message: `"${from}" has a place in a chapter, so it isn't superseded here.` });
+        if (Object.prototype.hasOwnProperty.call(r.superseded, to)) issues.push({ path: p, code: "reference", message: "The replacement is itself marked as superseded." });
+        else if (!shown(to)) issues.push({ path: p, code: "reference", message: `The replacement "${to}" isn't shown in this release.` });
+      }
+    }
+  }
+
+  if (r.completion !== undefined) {
+    if (!isObj(r.completion)) issues.push({ path: "release.completion", code: "shape", message: "Expected the closing words." });
+    else {
+      issues.push(...exactKeys(r.completion, ["headline", "message"], [], "release.completion"));
+      issues.push(...textIssues(r.completion.headline, "release.completion.headline", TEXT_LIMITS.headline), ...textIssues(r.completion.message, "release.completion.message", TEXT_LIMITS.paragraph));
+    }
+  }
+  return issues;
+}
+
+/**
  * Validates one release. On success the value is the input, now known to
  * be a DiscoverRelease. Nothing is coerced or defaulted: a release that
  * needs fixing is refused with every issue listed.
@@ -332,7 +440,7 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
   const issues: Issue[] = [];
   if (!isObj(input)) return { ok: false, issues: [{ path: "release", code: "shape", message: "Expected a release." }] };
   const r = input;
-  issues.push(...exactKeys(r, RELEASE_KEYS, ["previousReleaseId", "publishedAt", "gallery"], "release"));
+  issues.push(...exactKeys(r, RELEASE_KEYS, RELEASE_OPTIONAL, "release"));
   if (!SUPPORTED_SCHEMA_VERSIONS.includes(r.schemaVersion as number)) {
     // An unknown version is refused before anything else is read: its shape may mean something else.
     return { ok: false, issues: [{ path: "release.schemaVersion", code: "schema-version", message: `Schema version ${String(r.schemaVersion)} isn't supported (supported: ${SUPPORTED_SCHEMA_VERSIONS.join(", ")}).` }] };
@@ -344,6 +452,13 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
   if (!isInt(r.revision, 1)) issues.push({ path: "release.revision", code: "status", message: "Expected a revision from 1." });
   if (r.kind !== "major" && r.kind !== "minor") issues.push({ path: "release.kind", code: "shape", message: "Expected major or minor." });
   issues.push(...textIssues(r.title, "release.title", TEXT_LIMITS.title), ...textIssues(r.subtitle, "release.subtitle", TEXT_LIMITS.subtitle), ...textIssues(r.summary, "release.summary", TEXT_LIMITS.summary));
+  issues.push(...textIssues(r.name, "release.name", TEXT_LIMITS.featureName, { optional: true }));
+  if (r.category !== undefined) {
+    if (!RELEASE_CATEGORIES.includes(r.category as ReleaseCategory)) issues.push({ path: "release.category", code: "shape", message: "Unknown category." });
+    else if ((r.kind === "major" || r.kind === "minor") && categoryKind(r.category as ReleaseCategory) !== r.kind) {
+      issues.push({ path: "release.category", code: "announcement", message: r.kind === "major" ? "Only a major release is a major kind of release." : "A major release has to be the major kind." });
+    }
+  }
   if (!RELEASE_STATUSES.includes(r.status as never)) issues.push({ path: "release.status", code: "status", message: "Unknown status." });
   const live = r.status === "published" || r.status === "archived";
   if (live && !isIso(r.publishedAt)) issues.push({ path: "release.publishedAt", code: "status", message: "A published release needs its publication time." });
@@ -378,7 +493,8 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
       const path = `release.chapters[${i}]`;
       if (!isObj(raw)) return issues.push({ path, code: "shape", message: "Expected a chapter." });
       const c = raw;
-      issues.push(...exactKeys(c, CHAPTER_KEYS, ["eyebrow", "demonstration"], path));
+      issues.push(...exactKeys(c, CHAPTER_KEYS, ["eyebrow", "demonstration", "evidence"], path));
+      if (c.evidence !== undefined && typeof c.evidence !== "boolean") issues.push({ path: `${path}.evidence`, code: "shape", message: "Expected true or false." });
       if (!isDiscoverId(c.id)) issues.push({ path: `${path}.id`, code: "id", message: "Not an id." });
       else if (RESERVED_CHAPTER_IDS.includes(c.id)) issues.push({ path: `${path}.id`, code: "id", message: `"${c.id}" is a reserved address in the workspace.` });
       else if (chapterIds.has(c.id)) issues.push({ path: `${path}.id`, code: "duplicate", message: `Chapter "${c.id}" twice.` });
@@ -474,6 +590,8 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
       issues.push(...textIssues(n.title, `releaseNotes.${n.id}.title`, TEXT_LIMITS.featureName), ...textIssues(n.detail, `releaseNotes.${n.id}.detail`, TEXT_LIMITS.featureDetail));
     });
   }
+
+  issues.push(...studioIssues(r, ctx, placed));
 
   if (issues.length) return { ok: false, issues };
   const release = r as unknown as DiscoverRelease;

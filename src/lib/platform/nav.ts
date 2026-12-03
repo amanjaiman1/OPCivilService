@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Database,
   DatabaseBackup,
   History,
@@ -14,6 +15,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "./roles";
+
+/**
+ * Release Studio exists only where Project DISCOVER does (never in production
+ * before Phase 04: src/lib/discover/mode.ts). Read inline, so the build
+ * replaces it and a production bundle carries no entry at all.
+ */
+const RELEASE_STUDIO = process.env.NEXT_PUBLIC_DISCOVER_MODE === "preview" || process.env.NEXT_PUBLIC_DISCOVER_MODE === "live";
 
 export interface AdminNavItem {
   href: string;
@@ -40,6 +48,9 @@ export const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
     items: [
       { href: "/admin/announcements", label: "Announcements", icon: Megaphone, permission: "announcements.manage", description: "Messages inside the app" },
       { href: "/admin/popups", label: "Popup Studio", icon: SquareStack, permission: "popups.manage", description: "Designed campaigns, delivered at the right moment" },
+      ...(RELEASE_STUDIO
+        ? [{ href: "/admin/releases", label: "Release Studio", icon: BookOpenText, permission: "releases.manage" as const, description: "Product releases, told and published on purpose" }]
+        : []),
       { href: "/admin/changelog", label: "Changelog", icon: ScrollText, permission: "changelog.manage", description: "Public product updates" },
     ],
   },

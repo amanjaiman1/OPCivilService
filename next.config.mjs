@@ -148,9 +148,10 @@ const ECHO_WORKER_CSP = {
 const IMMUTABLE = { key: "Cache-Control", value: "public, max-age=31536000, immutable" };
 
 /**
- * Project DISCOVER (src/lib/discover/mode.ts): the workspace at /discover is
- * a preview for the owner on a Vercel Preview, local builds and the tests,
- * and off in production whatever is set, until a release is published.
+ * Project DISCOVER (src/lib/discover/mode.ts): "preview" (the code catalog's
+ * draft, for the owner) on a Vercel Preview, local builds and the tests;
+ * "live" (only what Release Studio published) where it is set outside
+ * production; and off in production whatever is set, until Phase 04.
  */
 const { mode: discoverMode, warning: discoverWarning } = resolveDiscoverMode(process.env.NEXT_PUBLIC_DISCOVER_MODE, process.env.VERCEL_ENV);
 if (discoverWarning) console.warn(discoverWarning);

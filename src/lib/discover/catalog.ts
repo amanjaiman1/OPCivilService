@@ -2,23 +2,26 @@ import { fingerprint } from "./fingerprint";
 import { FEATURE_INVENTORY } from "./inventory";
 import { RELEASE_NOTES } from "./release-notes";
 import { THE_NEXT_CHAPTER } from "./releases/the-next-chapter";
-import type { AvailabilityRequirement, DiscoverRelease, FeatureEntry, ReleaseNote } from "./schema";
-import { AUDIT_ONLY_CATEGORIES, validateRelease, type Issue, type PublishedFingerprints, type ValidationContext } from "./validate";
+import type { AvailabilityRequirement, DiscoverRelease, FeatureCopy, FeatureEntry, ReleaseNote } from "./schema";
+import { listedInAllChanges, validateRelease, type Issue, type PublishedFingerprints, type ValidationContext } from "./validate";
+
+export { listedInAllChanges };
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — the release catalog
-   Every release, in code: reviewed in a pull request, versioned with
-   the app, and validated in tests and by `npm run discover:validate`.
-   The catalog decides what each release says; whether a release is on
-   for students is a separate, small publication record that Release
-   Studio will own (studio.ts, Phase 03). Until then nothing is
-   published, so `latestRelease()` returns null and Discover has
-   nothing to show anyone.
+   Every release prepared in code: reviewed in a pull request, versioned
+   with the app, and validated in tests and by `npm run discover:validate`.
+   These are seeds. Release Studio (Phase 03) imports one into the
+   database as a draft, where the owner edits, previews and publishes it;
+   each published revision is then a frozen snapshot (snapshot.ts), and
+   only those reach students where Discover is live (mode.ts). The
+   catalog's own entries are never published from code: every one is a
+   draft, so `latestRelease()` returns null, and the owner's preview
+   (mode "preview") shows the newest of them, marked as a preview.
 
-   PUBLISHED_FINGERPRINTS records, for each published revision, the
-   fingerprint of the release as students read it. Publishing a
-   revision adds its line here in the same pull request; a published
-   revision's words can then never change without a new revision.
+   PUBLISHED_FINGERPRINTS stays for a release published from code, which
+   Phase 03 doesn't do: Release Studio keeps each revision's fingerprint
+   in platform_discover_revisions instead.
    ════════════════════════════════════════════════════════════════ */
 
 export const RELEASE_CATALOG: readonly DiscoverRelease[] = [THE_NEXT_CHAPTER];
@@ -55,13 +58,14 @@ export interface ResolvedRelease extends Omit<DiscoverRelease, "chapters" | "rel
   allChanges: { features: ResolvedFeature[]; notes: Pick<ReleaseNote, "id" | "title" | "detail" | "category">[] };
 }
 
-const studentFields = (f: FeatureEntry): ResolvedFeature => ({
+/** What a student reads about one inventory entry: its words (the release's own where it set them), nothing internal. */
+export const studentFields = (f: FeatureEntry, copy?: FeatureCopy): ResolvedFeature => ({
   id: f.id,
-  name: f.name,
-  summary: f.summary,
-  detail: f.detail,
+  name: copy?.name ?? f.name,
+  summary: copy?.summary ?? f.summary,
+  detail: copy?.detail ?? f.detail,
   problem: f.problem,
-  benefit: f.benefit,
+  benefit: copy?.benefit ?? f.benefit,
   limitations: [...f.limitations],
   availability: f.availability,
   ...(f.destination ? { destination: f.destination } : {}),
@@ -71,30 +75,20 @@ const studentFields = (f: FeatureEntry): ResolvedFeature => ({
   publicSafe: f.publicSafe,
 });
 
-/** Whether a notes-only entry belongs in a release's All changes: student-facing, offered to someone, from the release's pull requests. */
-export function listedInAllChanges(f: FeatureEntry, release: Pick<DiscoverRelease, "source">): boolean {
-  return (
-    f.notesOnly &&
-    !AUDIT_ONLY_CATEGORIES.includes(f.category) &&
-    f.availability.kind !== "unreleased" &&
-    f.availability.kind !== "archived" &&
-    f.availability.kind !== "permission" &&
-    f.sourcePrs.some((n) => release.source.includedPrs.includes(n))
-  );
-}
-
 /** The release as students read it. Throws on an unknown reference: validate first. */
 export function resolveRelease(release: DiscoverRelease, ctx: Pick<ValidationContext, "inventory" | "notes"> = DEFAULT_CONTEXT): ResolvedRelease {
   const byId = new Map(ctx.inventory.map((f) => [f.id, f]));
   const notes = new Map(ctx.notes.map((n) => [n.id, n]));
+  const copy = release.copy ?? {};
+  const words = (f: FeatureEntry) => studentFields(f, Object.prototype.hasOwnProperty.call(copy, f.id) ? copy[f.id] : undefined);
   const get = (id: string) => {
     const f = byId.get(id);
     if (!f) throw new Error(`Unknown feature "${id}".`);
     return f;
   };
-  const chapters = release.chapters.map((c) => ({ ...c, features: c.features.map((ref) => ({ ...studentFields(get(ref.feature)), role: ref.role })) }));
+  const chapters = release.chapters.map((c) => ({ ...c, features: c.features.map((ref) => ({ ...words(get(ref.feature)), role: ref.role })) }));
   const placed = chapters.flatMap((c) => c.features.map(({ role: _role, ...f }) => f));
-  const extra = ctx.inventory.filter((f) => listedInAllChanges(f, release)).map(studentFields);
+  const extra = ctx.inventory.filter((f) => listedInAllChanges(f, release)).map(words);
   const { chapters: _c, releaseNotes, ...rest } = release;
   return {
     ...rest,
