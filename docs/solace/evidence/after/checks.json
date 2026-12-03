@@ -1,0 +1,376 @@
+{
+  "generated": "2026-12-03T11:29:02.652Z",
+  "fit": [
+    {
+      "label": "empty desktop",
+      "ok": true
+    },
+    {
+      "label": "attachments desktop",
+      "ok": true
+    },
+    {
+      "label": "save failure desktop",
+      "ok": true
+    },
+    {
+      "label": "library desktop",
+      "ok": true
+    },
+    {
+      "label": "reading desktop",
+      "ok": true
+    },
+    {
+      "label": "filters desktop",
+      "ok": true
+    },
+    {
+      "label": "calendar desktop",
+      "ok": true
+    },
+    {
+      "label": "existing editor desktop",
+      "ok": true
+    },
+    {
+      "label": "distraction-free desktop",
+      "ok": true
+    },
+    {
+      "label": "returned desktop",
+      "ok": true
+    },
+    {
+      "label": "empty phone",
+      "ok": true
+    },
+    {
+      "label": "attachments phone",
+      "ok": true
+    },
+    {
+      "label": "save failure phone",
+      "ok": true
+    },
+    {
+      "label": "library phone",
+      "ok": true
+    },
+    {
+      "label": "reading phone",
+      "ok": true
+    },
+    {
+      "label": "filters phone",
+      "ok": true
+    },
+    {
+      "label": "calendar phone",
+      "ok": true
+    },
+    {
+      "label": "existing editor phone",
+      "ok": true
+    },
+    {
+      "label": "distraction-free phone",
+      "ok": true
+    },
+    {
+      "label": "returned phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: reading desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: writing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: reading desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: writing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: reading desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: writing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: reading desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: writing desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: reading phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: writing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: reading phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: writing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: reading phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: writing phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: reading phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: writing phone",
+      "ok": true
+    },
+    {
+      "label": "library at 320",
+      "ok": true
+    },
+    {
+      "label": "library at 375",
+      "ok": true
+    },
+    {
+      "label": "library at 390",
+      "ok": true
+    },
+    {
+      "label": "library at 430",
+      "ok": true
+    },
+    {
+      "label": "library at 768",
+      "ok": true
+    },
+    {
+      "label": "library at 1024",
+      "ok": true
+    },
+    {
+      "label": "library at 1280",
+      "ok": true
+    },
+    {
+      "label": "library at 1440",
+      "ok": true
+    },
+    {
+      "label": "library at 1920",
+      "ok": true
+    },
+    {
+      "label": "writing at 320×844",
+      "ok": true
+    },
+    {
+      "label": "writing at 375×844",
+      "ok": true
+    },
+    {
+      "label": "writing at 390×844",
+      "ok": true
+    },
+    {
+      "label": "writing at 430×844",
+      "ok": true
+    },
+    {
+      "label": "writing at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "writing at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "writing at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "writing at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "writing at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "writing at 375×667",
+      "ok": true
+    },
+    {
+      "label": "writing at 1280×720",
+      "ok": true
+    }
+  ],
+  "reach": [
+    {
+      "label": "Write your first entry in view (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, editing (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, distraction-free (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Write your first entry in view (phone)",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view (phone)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, editing (phone)",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, distraction-free (phone)",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 320×844",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 375×844",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 390×844",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 430×844",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "Write a new entry in view at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 320×844",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 375×844",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 390×844",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 430×844",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 375×667",
+      "ok": true
+    },
+    {
+      "label": "Finish in view, scrolled to the end, at 1280×720",
+      "ok": true
+    }
+  ],
+  "errors": []
+}
