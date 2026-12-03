@@ -821,7 +821,10 @@ async function demoScenarios(browser) {
     // Only a plan at the top is archived; its weeks go with it. The week's month is in the breadcrumb.
     const month = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
     await page.getByRole("button", { name: month, exact: true }).or(page.getByRole("link", { name: month, exact: true })).first().click();
-    await page.getByRole("button", { name: "Archive", exact: true }).first().click();
+    // The month's workspace (Project HORIZON): Archive is under the plan's More menu, and the archived plan offers Restore.
+    await page.getByTestId("horizon-workspace").filter({ has: page.getByRole("heading", { name: month, exact: true }) }).waitFor();
+    await page.getByRole("button", { name: "More for this plan" }).click();
+    await page.getByRole("menuitem", { name: /^Archive/ }).click();
     await page.getByRole("button", { name: "Restore", exact: true }).first().waitFor();
     await page.getByRole("link", { name: "Short Term Goals" }).first().click();
     await space(page).waitFor({ timeout: 20_000 });

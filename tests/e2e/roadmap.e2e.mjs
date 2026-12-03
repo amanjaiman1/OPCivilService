@@ -365,15 +365,20 @@ async function scenarios(browser, { meera, ravi, older }) {
     const w = await weekAt(page, THIS_WEEK);
     const objective = w.items.find((i) => i.kind === "objective");
     await page.goto(`${APP}/goals`);
-    const study = page.getByRole("region", { name: "Study" });
-    await study.getByRole("link", { name: /Revise the Revolt of 1857/ }).waitFor();
-    await study.getByRole("link", { name: /Chapter test on Sunday/ }).waitFor();
+    // Short Term Goals (Project ASCEND) lists them in their own section.
+    const shared = () => page.getByRole("region", { name: "From your weekly Roadmap" });
+    await shared().getByRole("link", { name: /Revise the Revolt of 1857/ }).waitFor();
+    await shared().getByRole("link", { name: /Chapter test on Sunday/ }).waitFor();
+    check(/Not started/.test(await shared().getByRole("link", { name: /Revise the Revolt of 1857/ }).innerText()), "Goals doesn't show the objective open");
     // Ticked on the Roadmap; the same record is completed in Goals.
     await openRoadmap(page, `/roadmap?plan=${w.id}`);
     await page.getByRole("button", { name: "Mark “Revise the Revolt of 1857” complete" }).click();
     await page.goto(`${APP}/goals`);
-    await page.getByRole("button", { name: /^Completed ·/ }).click();
-    await page.getByRole("region", { name: "Study" }).getByRole("link", { name: /Revise the Revolt of 1857/ }).click();
+    // With no goals of the student's own, a completed target shows beside the open ones.
+    const row = shared().getByRole("link", { name: /Revise the Revolt of 1857/ });
+    await row.waitFor();
+    check(/Completed/.test(await row.innerText()), "Goals doesn't show the objective completed");
+    await row.click();
     await page.waitForURL((u) => u.searchParams.get("plan") === w.id && u.searchParams.get("item") === objective.id);
     await waitFor("the shared objective marked in its plan", async () => (await page.locator(`#item-${objective.id}`).getAttribute("data-highlight")) === "true", 5000);
     check((await page.locator(`#item-${objective.id}`).getAttribute("data-status")) === "completed", "Goals and the Roadmap disagree about the objective");

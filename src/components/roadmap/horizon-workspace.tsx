@@ -206,6 +206,12 @@ export function HorizonWorkspace({ plan, plans, item, add, carry }: { plan: Road
     if (n) toast({ title: plan.level === "year" ? `${count(n, "monthly plan", "monthly plans")} added` : `${count(n, "weekly plan", "weekly plans")} added`, description: "Empty, to fill in when you get there." });
   }
 
+  function toggleArchived() {
+    const was = Boolean(plan.archivedAt);
+    setPlanArchived(plan.id, !was);
+    toast({ title: was ? "Restored" : "Archived", description: was ? `“${planName(plan)}” is back in your current plans.` : `“${planName(plan)}” is kept as history.`, action: { label: "Undo", onClick: () => setPlanArchived(plan.id, was) } });
+  }
+
   const more = [
     ...(!archived ? [{ id: "edit", label: "Edit plan", icon: Pencil, onSelect: () => nav.go({ kind: "studio", request: { mode: "edit" as const, planId: plan.id } }) }] : []),
     { id: "duplicate", label: "Duplicate…", icon: Copy, onSelect: () => setDuplicateOpen(true), note: "A fresh copy for another period" },
@@ -216,11 +222,7 @@ export function HorizonWorkspace({ plan, plans, item, add, carry }: { plan: Road
             label: plan.archivedAt ? "Restore" : "Archive",
             icon: plan.archivedAt ? ArchiveRestore : Archive,
             note: plan.archivedAt ? "Plan in it again" : "Kept as history, with everything inside it",
-            onSelect: () => {
-              const was = Boolean(plan.archivedAt);
-              setPlanArchived(plan.id, !was);
-              toast({ title: was ? "Restored" : "Archived", description: was ? `“${planName(plan)}” is back in your current plans.` : `“${planName(plan)}” is kept as history.`, action: { label: "Undo", onClick: () => setPlanArchived(plan.id, was) } });
-            },
+            onSelect: toggleArchived,
           },
         ]
       : []),
@@ -314,11 +316,16 @@ export function HorizonWorkspace({ plan, plans, item, add, carry }: { plan: Road
       {archived && (
         <p className={styles.notice} data-tone="info" data-testid="horizon-archived-note">
           <Info className="h-4 w-4 shrink-0" aria-hidden />
-          <span>
+          <span className="min-w-0 flex-1">
             {plan.archivedAt
               ? `Archived on ${formatDay(toISODate(new Date(plan.archivedAt)))}. It's kept as history and stays out of your current plans. Restore it to plan in it again.`
               : `Part of an archived plan (${planName(ancestors.find((a) => a.archivedAt) ?? plan)}). It's kept as history.`}
           </span>
+          {plan.archivedAt && (
+            <Button size="sm" variant="outline" onClick={toggleArchived} data-testid="horizon-restore">
+              <ArchiveRestore className="h-3.5 w-3.5" aria-hidden /> Restore
+            </Button>
+          )}
         </p>
       )}
       {twin && (
