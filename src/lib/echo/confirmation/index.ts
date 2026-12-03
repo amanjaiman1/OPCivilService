@@ -151,6 +151,8 @@ export const REASON_TEXT: Readonly<Record<ReasonCode, string>> = {
   commit_outdated: "A newer version of the app saved your account. Reload the page, then save again.",
   commit_limited: "Echo has saved a lot for your account recently, so it's pausing saves for a while. Try again later; nothing was saved.",
   commit_unconfirmed: "The connection dropped before the cloud answered, so it isn't known whether this saved. Echo checks before trying again; it never saves twice.",
+  commit_expired: "This was approved too long ago for your account to accept it, or this device's date and time are wrong, so nothing was saved. Check the changes again, then save.",
+  commit_out_of_scope: "Your account refused this save because it would have changed more than Echo was asked to, so nothing was saved. Reload the page, then try again.",
   sync_pending: "Changes on this device are still on their way to the cloud. Wait a moment, then save again.",
   another_tab_syncs: "Your account is open in another DoOrDie tab, and Echo saves from that tab. Save there, or close it and save here.",
   offline: "You're offline. Echo saves straight to your account's cloud copy, so it needs a connection. Your words are still here.",

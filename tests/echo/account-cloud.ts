@@ -1,21 +1,38 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { hashText } from "@/lib/echo/hash";
 import { STORE_VERSION } from "@/lib/store";
 import type { Snapshot } from "@/lib/sync/engine";
 import { MemoryCloud } from "./cloud";
+import { malformed, outsideScope, type Operation } from "./commit-scope";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — an in-memory account server for the release tests
    The sync engine's row (MemoryCloud), with echo_commit and
    chronicle_records over the same row, by the rules the migration
    gives them (supabase/migrations/20261227120000_echo_focus_release.sql,
-   proven in Postgres by supabase/tests/echo_release.sql): replay before
-   the switches, the switches, the recovery count, the version check,
+   proven in Postgres by supabase/tests/echo_release.sql): operations in
+   Echo's own forms, replay before the switches (a batch only partly
+   saved before is a conflict), the switches, the account's own
+   recovery count, an approval within a day of the server's clock, what
+   the snapshot may change (commit-scope.ts), the version check, and
    receipts written with the save. And a client in front of it whose
    answers can be lost after the server acted, as a dropped connection
    loses them.
    ════════════════════════════════════════════════════════════════ */
 
 export const REAL = "5f0c7a3e-9b1d-4c2e-8f6a-1d2b3c4d5e6f";
+
+/** An operation as another device's Echo would send it, from a label. */
+export function operationFrom(label: string, key: string, fingerprint = "absent"): Operation {
+  return { id: hashText(`op:${label}`), batch: `eb_${hashText(`batch:${label}`)}`, key, fingerprint };
+}
+
+const DAY_MS = 86_400_000;
+
+/** What PostgREST answers when the function raises invalid_parameter_value. */
+export class InvalidParameter extends Error {
+  readonly code = "22023";
+}
 
 type Row = Record<string, unknown>;
 
@@ -53,17 +70,28 @@ export class EchoCloud extends MemoryCloud {
   /** Every echo_commit request as it arrived. */
   sentCommits: Row[] = [];
 
+  /** The server's clock, for the approval's time: the tests' devices set it to their own. */
+  serverNow: () => number = () => Date.now();
+
   echoCommit(args: Row): Row {
     this.commits++;
     this.sentCommits.push(JSON.parse(JSON.stringify(args)));
+    if (args.p_source !== "typed" && args.p_source !== "voice") throw new InvalidParameter("unknown Echo source");
+    const problem = malformed(args.p_operations);
+    if (problem) throw new InvalidParameter(problem);
     if (!this.row) return { status: "missing", version: 0 };
-    const ops = args.p_operations as { id: string }[];
-    const done = ops.filter((o) => this.receipts.has(o.id));
-    if (done.length) return { status: "replayed", version: this.row.version, detail: { operations: done.map((o) => ({ id: o.id, version: this.receipts.get(o.id)!.version })) } };
+    const ops = args.p_operations as Operation[];
+    const done = ops.filter((o) => this.receipts.has(o.id)).map((o) => ({ id: o.id, version: this.receipts.get(o.id)!.version }));
+    if (done.length === ops.length) return { status: "replayed", version: this.row.version, detail: { operations: done } };
+    if (done.length) return { status: "conflict", version: this.row.version, detail: { replayed: done } };
     const f = this.features();
     if (!f.echo.execution || !(args.p_source === "typed" ? f.echo.typed : f.echo.voice)) return { status: "disabled", version: this.row.version };
-    if (this.recovery > Number(args.p_recovery ?? 0)) return { status: "recovered", version: this.row.version, detail: { recovery: this.recovery } };
+    if (args.p_recovery == null || Number(args.p_recovery) !== this.recovery) return { status: "recovered", version: this.row.version, detail: { recovery: this.recovery } };
+    const approvedAt = typeof args.p_approved_at === "string" ? Date.parse(args.p_approved_at) : NaN;
+    if (!Number.isFinite(approvedAt) || Math.abs(approvedAt - this.serverNow()) > DAY_MS) return { status: "expired", version: this.row.version };
     if (this.row.version !== args.p_base_version) return { status: "conflict", version: this.row.version };
+    const outside = outsideScope(this.row.data as unknown as Row, args.p_data as Row, ops);
+    if (outside.length) return { status: "out_of_scope", version: this.row.version, detail: { keys: outside } };
     this.row = { data: structuredClone(args.p_data as Snapshot), version: this.row.version + 1, updatedAt: new Date(Date.parse(this.row.updatedAt) + 1000).toISOString() };
     for (const o of ops) this.receipts.set(o.id, { version: this.row.version, source: String(args.p_source) });
     this.saved++;
@@ -92,9 +120,9 @@ export class EchoCloud extends MemoryCloud {
     return { version: this.row?.version ?? null, records: JSON.parse(JSON.stringify(out)) };
   }
 
-  /** Another device's Echo save: the same server function, from its own copy. */
-  commitFrom(device: string, data: Snapshot, baseVersion: number, operations: { id: string; batch: string; key: string; fingerprint: string }[], recovery = this.recovery): Row {
-    return this.echoCommit({ p_data: data, p_base_version: baseVersion, p_operations: operations, p_source: "typed", p_device: device, p_recovery: recovery });
+  /** Another device's Echo save: the same server function, from its own copy, approved just now. */
+  commitFrom(device: string, data: Snapshot, baseVersion: number, operations: Operation[], recovery = this.recovery): Row {
+    return this.echoCommit({ p_data: data, p_base_version: baseVersion, p_operations: operations, p_source: "typed", p_device: device, p_recovery: recovery, p_approved_at: new Date(this.serverNow()).toISOString() });
   }
 
   /** The account restored from a backup: the data back to `data`, the recovery count up. */
@@ -115,7 +143,13 @@ export function accountClient(cloud: EchoCloud, opts: { lose?: number; signedInA
     auth: { getSession: async () => ({ data: { session: { user: { id: opts.signedInAs ?? REAL } } } }) },
     rpc: async (name: string, args: Row) => {
       if (name === "echo_commit") {
-        const row = cloud.echoCommit(args);
+        let row: Row;
+        try {
+          row = cloud.echoCommit(args);
+        } catch (e) {
+          if (e instanceof InvalidParameter) return { data: null, error: { code: e.code, message: e.message }, status: 400 };
+          throw e;
+        }
         if (client.lose > 0) {
           client.lose--;
           return { data: null, error: { message: "TypeError: fetch failed" }, status: 0 };

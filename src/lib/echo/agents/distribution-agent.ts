@@ -107,7 +107,13 @@ export type CommitOutcome =
   | { status: "saved"; version: number }
   /** Saved before, by an earlier try: nothing was written now. */
   | { status: "replayed"; version: number | null }
-  | { status: "disabled" | "recovered" | "conflict" | "outdated" | "refused" | "limited" | "missing" }
+  /**
+   * Turned away with nothing written. "expired": the approval's time is far
+   * from the server's clock. "out_of_scope": the snapshot changes a part of
+   * the account none of its operations can (settings, the diary without a
+   * diary operation, …).
+   */
+  | { status: "disabled" | "recovered" | "conflict" | "outdated" | "refused" | "limited" | "missing" | "expired" | "out_of_scope" }
   /** The server turned the request away before saving anything (malformed, signed out, another account). */
   | { status: "invalid" }
   /** The server has no Echo saves (its migration hasn't been run). */

@@ -17,7 +17,7 @@ import { accountBreach, createAccountHost } from "@/components/echo/account-host
 import { isolationBreach } from "@/components/echo/demo-host";
 import { movedOn, reachedAccount, saveAnnouncement } from "@/components/echo/controller";
 import { memoryBase } from "./echo/cloud";
-import { accountClient, EchoCloud, REAL } from "./echo/account-cloud";
+import { accountClient, EchoCloud, operationFrom, REAL } from "./echo/account-cloud";
 import { accountId, NOW, request, snapshotOf, YESTERDAY } from "./echo/fixtures";
 import { data } from "./echo/harness";
 
@@ -67,6 +67,8 @@ interface DeviceOptions {
 
 async function device(opts: DeviceOptions = {}) {
   const cloud = opts.cloud ?? new EchoCloud();
+  // The server's clock agrees with the device's (the approval's time is checked against it).
+  cloud.serverNow = () => Date.parse(NOW);
   const adapter = chronicleStoreAdapter(REAL);
   if (!cloud.row) cloud.seed(adapter.read(), 1);
   const engine = new SyncEngine({ transport: cloud.transport(), store: adapter, baseStore: memoryBase(), pristine: false, schema: STORE_VERSION, debounceMs: 60_000 });
@@ -152,6 +154,9 @@ test("a signed-in account's save goes through the server first: the account chan
   assert.deepEqual(Object.keys((d.cloud.sentCommits[0].p_operations as object[])[0]).sort(), ["batch", "fingerprint", "id", "key"]);
   assert.equal(reachedAccount(rep, true), true);
   assert.equal(saveAnnouncement(rep), "1 change recorded.");
+  // The approval's time went with it, and the recovery count the proposal was made under.
+  assert.equal(d.cloud.sentCommits[0].p_recovery, 0);
+  assert.equal(d.cloud.sentCommits[0].p_approved_at, new Date(NOW).toISOString());
   d.engine.stop();
 });
 
@@ -218,7 +223,7 @@ function otherDeviceAdds(cloud: EchoCloud, minutes: number) {
   const day = copy.journal.find((j) => j.date === YESTERDAY)!;
   const row = day.blocks.find((b) => b.subjectId === "polity")!;
   row.hours = Math.round(((row.hours * 60 + minutes) / 60) * 1e6) / 1e6;
-  const answer = cloud.commitFrom("device-b", copy as never, cloud.row!.version, [{ id: `device-b-${minutes}`, batch: "eb_b", key: `journal:${YESTERDAY}`, fingerprint: "fp" }]);
+  const answer = cloud.commitFrom("device-b", copy as never, cloud.row!.version, [operationFrom(`device-b-${minutes}`, `journal:${YESTERDAY}`)]);
   assert.equal(answer.status, "saved");
 }
 
@@ -256,7 +261,7 @@ test("two devices: 180, plus 30 on one, plus 45 on the other, is 255, each appli
   assert.equal(polityIn(d.cloud.row!.data, YESTERDAY), 255);
   assert.equal(d.cloud.saved, 2);
   // Retrying B's increment, or this device's, changes nothing.
-  assert.equal(d.cloud.commitFrom("device-b", structuredClone(d.cloud.row!.data), 2, [{ id: "device-b-30", batch: "eb_b", key: `journal:${YESTERDAY}`, fingerprint: "fp" }]).status, "replayed");
+  assert.equal(d.cloud.commitFrom("device-b", structuredClone(d.cloud.row!.data), 2, [operationFrom("device-b-30", `journal:${YESTERDAY}`)]).status, "replayed");
   const again = report(await d.rt.execute(result, d.approve(result)));
   assert.ok(again.actions.every((a) => a.state === "already_applied"));
   assert.equal(polityIn(d.cloud.row!.data, YESTERDAY), 255);
@@ -372,6 +377,92 @@ test("a save the server would hold (records removed) is refused, with nothing wr
   const rep = report(await d.save(await d.propose("Yesterday I studied two more hours of Polity")));
   assert.ok(rep.actions.every((a) => a.state === "failed" && a.reasons.includes("commit_refused")));
   assert.equal(polity(YESTERDAY), 180);
+  d.engine.stop();
+});
+
+test("an approval the server's clock puts more than a day away: expired, nothing written", async () => {
+  const d = await device();
+  const r = await d.propose("Yesterday I studied two more hours of Polity");
+  // This device's clock runs two days behind the server's.
+  d.cloud.serverNow = () => Date.parse(NOW) + 2 * 86_400_000;
+  const rep = report(await d.save(r));
+  assert.equal(rep.atomic, true);
+  assert.ok(rep.actions.every((a) => a.state === "failed" && a.reasons.includes("commit_expired")), JSON.stringify(rep.actions.map((a) => [a.state, a.reasons])));
+  assert.equal(d.cloud.saved, 0);
+  assert.equal(polity(YESTERDAY), 180);
+  // Hours off (a device on the wrong time zone) is fine.
+  d.cloud.serverNow = () => Date.parse(NOW) + 9.5 * 3_600_000;
+  const again = report(await d.save(await d.propose("Yesterday I studied two more hours of Polity")));
+  assert.ok(again.actions.every((a) => a.state === "content_verified"), JSON.stringify(again.actions.map((a) => [a.state, a.reasons])));
+  d.engine.stop();
+});
+
+test("a recovery count the account doesn't have, higher or lower, is refused; the person confirms again", async () => {
+  // Higher: a device that kept a count it never read from this account (made up, or from before the database went back).
+  const d = await device({ staleFeatures: true });
+  d.setFeatures({ features: { ...d.cloud.features(), recovery: 5 }, known: true, checkedAt: 0 });
+  const rep = report(await d.save(await d.propose("Yesterday I studied two more hours of Polity")));
+  assert.ok(rep.actions.every((a) => a.state === "failed" && a.reasons.includes("account_recovered")), JSON.stringify(rep.actions.map((a) => [a.state, a.reasons])));
+  assert.equal(d.cloud.saved, 0);
+  d.engine.stop();
+  // Lower than when proposed: the database itself was put back. The fresh look refuses it before anything is sent.
+  const cloud = new EchoCloud();
+  cloud.recovery = 2;
+  const e = await device({ cloud });
+  const r = await e.propose("Yesterday I studied two more hours of Polity");
+  cloud.recovery = 1;
+  const commits = cloud.commits;
+  assert.deepEqual(await e.save(r), { status: "refused", reasons: ["account_recovered"] });
+  assert.equal(cloud.commits, commits);
+  e.engine.stop();
+});
+
+test("a snapshot that changes more than its operations can is refused whole by the server", async () => {
+  const d = await device();
+  const commit = d.cloud.echoCommit.bind(d.cloud);
+  // A faulty app: the copy it sends also switches notifications off.
+  d.cloud.echoCommit = (args) => {
+    const data = args.p_data as Record<string, unknown>;
+    return commit({ ...args, p_data: { ...data, notify: { ...(data.notify as object), enabled: false } } });
+  };
+  const rep = report(await d.save(await d.propose("Yesterday I studied two more hours of Polity")));
+  assert.ok(rep.actions.every((a) => a.state === "failed" && a.reasons.includes("commit_out_of_scope")), JSON.stringify(rep.actions.map((a) => [a.state, a.reasons])));
+  assert.equal(d.cloud.saved, 0);
+  assert.equal(polityIn(d.cloud.row!.data, YESTERDAY), 180);
+  // What the app itself sends stays in scope: the same save, unaltered, goes through.
+  d.cloud.echoCommit = commit;
+  const again = report(await d.save(await d.propose("Yesterday I studied two more hours of Polity")));
+  assert.ok(again.actions.every((a) => a.state === "content_verified"));
+  d.engine.stop();
+});
+
+test("operations not in Echo's own forms are turned away by the server, and nothing is saved", async () => {
+  const d = await device();
+  const commit = d.cloud.echoCommit.bind(d.cloud);
+  d.cloud.echoCommit = (args) => commit({ ...args, p_operations: (args.p_operations as Record<string, unknown>[]).map((o) => ({ ...o, words: "two more hours" })) });
+  const rep = report(await d.save(await d.propose("Yesterday I studied two more hours of Polity")));
+  assert.ok(rep.actions.every((a) => a.state === "failed" && a.reasons.includes("not_saved")), JSON.stringify(rep.actions.map((a) => [a.state, a.reasons])));
+  assert.equal(d.cloud.saved, 0);
+  // Echo's own operations are in those forms.
+  const sent = d.cloud.sentCommits.at(-1)!.p_operations as Record<string, unknown>[];
+  for (const o of sent) assert.match(String(o.id), /^[0-9a-f]{22}$/);
+  d.engine.stop();
+});
+
+test("a batch partly saved before is a conflict, never 'already recorded' for the part that wasn't", async () => {
+  const d = await device();
+  const r = await d.propose("Yesterday I studied two more hours of Polity");
+  assert.ok(report(await d.save(r)).actions.every((a) => a.state === "content_verified"));
+  const saved = (d.cloud.sentCommits[0].p_operations as ReturnType<typeof operationFrom>[])[0];
+  // The saved operation again, with one that never was, from the same batch.
+  const fresh = { ...operationFrom("never-saved", `journal:${YESTERDAY}`), batch: saved.batch };
+  const answer = d.cloud.commitFrom("device-b", structuredClone(d.cloud.row!.data), d.cloud.row!.version, [saved, fresh]);
+  assert.equal(answer.status, "conflict");
+  assert.deepEqual((answer.detail as { replayed: { id: string }[] }).replayed.map((x) => x.id), [saved.id]);
+  assert.equal(d.cloud.receipts.has(fresh.id), false);
+  assert.equal(d.cloud.saved, 1);
+  // The whole batch saved before is replayed.
+  assert.equal(d.cloud.commitFrom("device-b", structuredClone(d.cloud.row!.data), d.cloud.row!.version, [saved]).status, "replayed");
   d.engine.stop();
 });
 
@@ -522,7 +613,7 @@ test("the controls are read strictly, start off, and an answer that can't be had
 test("an Echo commit is sent again only when no answer came, and is never called saved without one", async () => {
   const cloud = new EchoCloud();
   cloud.seed({ journal: [] } as never, 1);
-  const input = { accountId: REAL, snapshot: { journal: [] }, baseVersion: 1, operations: [{ id: "op1", batch: "eb", key: "journal:2026-11-24", fingerprint: "fp" }], source: "typed" as const, recovery: 0, schema: STORE_VERSION, device: "d" };
+  const input = { accountId: REAL, snapshot: { journal: [] }, baseVersion: 1, operations: [operationFrom("op1", "journal:2026-11-24")], source: "typed" as const, recovery: 0, approvedAt: new Date().toISOString(), schema: STORE_VERSION, device: "d" };
   // Answers lost twice: the third try is told the first saved it.
   const lossy = accountClient(cloud, { lose: 2 });
   assert.deepEqual(await commitEcho(lossy, input, { delays: [0, 0] }), { status: "replayed", version: 2 });

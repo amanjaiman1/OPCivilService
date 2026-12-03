@@ -29,8 +29,10 @@ export interface CommitInput {
   baseVersion: number;
   operations: CommitOperation[];
   source: "typed" | "voice";
-  /** The account's recovery count when the change was proposed. */
+  /** The account's recovery count when the change was proposed: the server takes only its own. */
   recovery: number;
+  /** When the person approved it, by this device's clock (ISO): the server takes none more than a day off its own. */
+  approvedAt: string;
   schema: number;
   device: string;
 }
@@ -42,7 +44,7 @@ type Row = Record<string, unknown>;
 /** Waits between tries: the answer that didn't come may yet be on its way. */
 export const COMMIT_RETRY_DELAYS_MS = [700, 2_000];
 
-const STATUSES = new Set(["saved", "replayed", "disabled", "recovered", "conflict", "outdated", "refused", "limited", "missing"]);
+const STATUSES = new Set(["saved", "replayed", "disabled", "recovered", "conflict", "outdated", "refused", "limited", "missing", "expired", "out_of_scope"]);
 
 function isNetwork(error: { message?: string; code?: string } | null, status: number): boolean {
   if (status === 0) return true;
@@ -72,9 +74,10 @@ async function commitOnce(client: SupabaseClient, input: CommitInput): Promise<C
       p_base_version: input.baseVersion,
       p_operations: input.operations,
       p_source: input.source,
+      p_recovery: input.recovery,
+      p_approved_at: input.approvedAt,
       p_schema: input.schema,
       p_device: input.device,
-      p_recovery: input.recovery,
     }));
   } catch {
     return null;

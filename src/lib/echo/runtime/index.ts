@@ -57,7 +57,7 @@ export interface AccountAuthority {
    * possible offline, from a tab that doesn't sync the account, or while this
    * device still has changes on their way: then the reason, and nothing ran.
    */
-  run<T>(input: { source: InputKind; recovery: number }, work: (copy: AccountCopy) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; reason: ReasonCode }>;
+  run<T>(input: { source: InputKind; recovery: number; approvedAt: string }, work: (copy: AccountCopy) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; reason: ReasonCode }>;
   /** The account's recovery count as last read (platform_my_features): stamped on each proposal, checked by the server. */
   recovery(): number | null;
   /** Whether this input may be used now (the Admin Center's typed and voice controls). */
@@ -198,7 +198,7 @@ export class EchoAccountRuntime {
       const meta = this.meta.get(result.batchId);
       if (!meta) return { status: "refused", reasons: ["approval_mismatch"] };
       if (!account.allows(meta.source)) return { status: "refused", reasons: [meta.source === "typed" ? "typed_paused" : "voice_paused"] };
-      const ran = await account.run({ source: meta.source, recovery: meta.recovery }, (copy) =>
+      const ran = await account.run({ source: meta.source, recovery: meta.recovery, approvedAt: approval.approvedAt }, (copy) =>
         this.orchestrator.execute(result, approval, { kind: "account", accountId, store: copy.store, generation, commit: (ops) => copy.commit(ops), readRemote: (keys) => copy.readRemote(keys) }, execOptions),
       );
       return ran.ok ? ran.value : { status: "refused", reasons: [ran.reason] };

@@ -126,6 +126,8 @@ const COMMIT_REASON: Record<Exclude<CommitOutcome["status"], "saved" | "replayed
   invalid: "not_saved",
   unavailable: "server_authority_missing",
   unconfirmed: "commit_unconfirmed",
+  expired: "commit_expired",
+  out_of_scope: "commit_out_of_scope",
 };
 
 const STATES: ProposalState[] = ["valid", "invalid", "ambiguous", "needs_info", "conflicting", "duplicate", "noop"];

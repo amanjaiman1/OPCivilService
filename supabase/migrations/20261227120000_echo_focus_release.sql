@@ -18,7 +18,10 @@
 --   5. echo_commit(): an Echo save. The snapshot goes through
 --      chronicle_save (the version check, the destructive-change guard,
 --      the schema guard) and its receipts are written with it, or
---      neither is. An operation already saved is never saved again.
+--      neither is. An operation already saved is never saved again; the
+--      recovery count must be the account's own, the approval no more
+--      than a day old, the operations in Echo's own forms, and the
+--      snapshot may change only what its operations can.
 --   6. chronicle_records(): chosen records of the caller's own snapshot,
 --      so a read-back doesn't download the whole account.
 --
@@ -181,7 +184,7 @@ $$;
 create table if not exists public.chronicle_recovery_marks (
   user_id      uuid        primary key references auth.users (id) on delete cascade,
   -- Goes up by one with every recovery. An Echo approval names the count it
-  -- was given under; a higher count means the records it saw were replaced.
+  -- was given under; any other count means the records it saw were replaced.
   recovery     bigint      not null default 0,
   recovered_at timestamptz not null default now()
 );
@@ -254,8 +257,9 @@ $$;
 -- One row per Echo operation saved to the account. Written only by
 -- echo_commit, in the transaction that saves the change, so a change is
 -- never in the account without its row, nor a row without its change.
--- Kept seven days: an approval lasts fifteen minutes, so a retry of
--- anything older can't happen.
+-- Kept seven days: an approval stands fifteen minutes in the app, and
+-- echo_commit takes none more than a day old, so any retry it accepts meets
+-- the receipts of the save it repeats.
 create table if not exists public.echo_receipts (
   user_id       uuid        not null references auth.users (id) on delete cascade,
   operation_id  text        not null check (char_length(operation_id) between 1 and 200),
@@ -279,30 +283,86 @@ grant select on table public.echo_receipts to authenticated;
 -- ── 5. An Echo save ─────────────────────────────────────────────
 
 -- The snapshot Echo built from the version it names, with the operations it
--- applies. Under the account row's lock, in this order:
---   missing    no snapshot to save over
---   replayed   an operation was saved before (a retry after a lost answer,
---              a second press, another tab): nothing is written; `detail`
---              says when and at which version
---   disabled   Echo saving is off for this account, or this input is
---   recovered  the account's data was put back since the approval
---              (p_recovery is lower than the account's count)
---   limited    more than 240 operations in the past hour, or 600 in the
---              past day: what keeps an account's receipts under about a
---              megabyte, whatever a client sends
---   conflict   another save came first (chronicle_save's answer)
---   outdated   a newer app version wrote the account (chronicle_save's)
---   refused    it would remove much of the account; nothing is held, as
---              an Echo save never removes records
---   saved      the snapshot and every receipt are in
+-- applies, the recovery count the approval was given under and when it was
+-- given. Checked in this order, under the account row's lock:
+--   missing       no snapshot to save over (also an account deleted while
+--                 its sign-in still lasts)
+--   replayed      every operation was saved before (a retry after a lost
+--                 answer, a second press, another tab): nothing is written;
+--                 `detail` says when and at which version. Checked before
+--                 the switches, so a retry after Echo was turned off still
+--                 learns that its first try went through.
+--   conflict      some of the operations were saved before and some not
+--                 (`detail.replayed`): nothing is written, and the app works
+--                 the request out again on the records as they are now,
+--                 where the saved part already is
+--   disabled      Echo saving is off for this account, or this input is
+--   recovered     the recovery count named isn't the account's: its data
+--                 was put back since the approval, the database itself was
+--                 restored to an earlier point, or the count is made up
+--   expired       the approval's time is more than a day from the server's
+--   limited       more than 240 operations in the past hour, or 600 in the
+--                 past day: what keeps an account's receipts under about a
+--                 megabyte, whatever a client sends
+--   out_of_scope  the snapshot changes a part of the account that none of
+--                 its operations can change (`detail.keys`; see "What a save
+--                 may change" below): nothing is written
+--   outdated      a newer app version wrote the account (chronicle_save's)
+--   conflict      another save came first (chronicle_save's)
+--   refused       it would remove much of the account; nothing is held, as
+--                 an Echo save never removes records
+--   saved         the snapshot and every receipt are in
+--
+-- What this function is, and what it isn't. It acts as the signed-in user
+-- (auth.uid()) on that user's own row and nothing else. The same user can
+-- already replace their whole snapshot through chronicle_save, so it grants
+-- no write the account didn't have. Its checks keep an honest app from
+-- saving what it shouldn't: a save built on records that moved on, repeated,
+-- paused, made across a restore, approved long ago, or reaching parts of the
+-- account Echo never writes doesn't land. The server never sees the person's
+-- words or their approval, and doesn't rebuild the change from them, so a
+-- client that misstates its operations can still change the records those
+-- operations name: that is the account's own app acting on its own data.
+--
+-- What a save may change, by what its operations name (every Echo action,
+-- run over the Echo corpora's synthetic accounts, stays inside this:
+-- tests/echo-commit-scope.test.ts):
+--   never        selection, sleep, exercise, milestones, coach, themeMode,
+--                reduceTransparency, lastSleepPrompt, notify, notifyState
+--   profile      only its `echo` part (receipts and personal words)
+--   reflections  only with a diary: operation
+--   lifeLog      anything with a life: operation; otherwise only the file
+--                links on its days (saving a journal day or a diary entry
+--                clears away files no day or entry holds, and links to them)
+--   files        only ever fewer: every file record kept is unchanged (the
+--                same clearing); Echo never adds or edits one
+-- A part the stored snapshot doesn't have yet may be added. chronicle_save
+-- removes a part a snapshot leaves out (all but plans and coach), so leaving
+-- one of these out counts as changing it.
+-- A list's records without their file links: on records it doesn't own,
+-- the most saving a journal day or a diary entry changes.
+create or replace function public.echo_without_file_links(p_list jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when jsonb_typeof(p_list) = 'array' then
+           coalesce((select jsonb_agg(case when jsonb_typeof(t.e) = 'object' then t.e - 'fileIds' else t.e end order by t.n)
+                       from jsonb_array_elements(p_list) with ordinality t(e, n)), '[]'::jsonb)
+         else p_list end
+$$;
+
+drop function if exists public.echo_commit(jsonb, bigint, jsonb, text, integer, text, bigint);
 create or replace function public.echo_commit(
   p_data jsonb,
   p_base_version bigint,
   p_operations jsonb,
   p_source text,
+  p_recovery bigint,
+  p_approved_at timestamptz,
   p_schema integer default 0,
-  p_device text default null,
-  p_recovery bigint default 0
+  p_device text default null
 )
 returns table (status text, version bigint, updated_at timestamptz, schema_version integer, detail jsonb)
 language plpgsql
@@ -315,12 +375,17 @@ declare
   dev text := left(nullif(p_device, ''), 96);
   op jsonb;
   ids text[];
+  batches integer;
   cur public.chronicle_state%rowtype;
   features jsonb;
   marked bigint;
   done jsonb;
+  done_count integer;
   recent integer;
   recent_day integer;
+  diary boolean;
+  life boolean;
+  outside text[];
   res record;
   held jsonb;
 begin
@@ -337,18 +402,33 @@ begin
      or jsonb_array_length(p_operations) not between 1 and 48 then
     raise exception 'an Echo save names between 1 and 48 operations' using errcode = '22023';
   end if;
+  -- Each operation exactly as Echo makes it, and nothing else: its idempotency
+  -- key (22 hex digits), its batch (eb_ and 22), the record it wrote (kind:id,
+  -- or the proposal's own id) and that record's fingerprint after the write
+  -- (22 hex digits, absent, or unread: Echo never reads a diary entry's words,
+  -- so a diary record's fingerprint is always unread).
   for op in select value from jsonb_array_elements(p_operations) loop
-    if jsonb_typeof(op) <> 'object'
-       or jsonb_typeof(op -> 'id') is distinct from 'string' or char_length(op ->> 'id') not between 1 and 200
-       or jsonb_typeof(op -> 'batch') is distinct from 'string' or char_length(op ->> 'batch') not between 1 and 200
-       or jsonb_typeof(op -> 'key') is distinct from 'string' or char_length(op ->> 'key') not between 1 and 300
-       or jsonb_typeof(op -> 'fingerprint') is distinct from 'string' or char_length(op ->> 'fingerprint') not between 1 and 200 then
-      raise exception 'an Echo operation needs an id, a batch, a record key and a fingerprint' using errcode = '22023';
+    if jsonb_typeof(op) is distinct from 'object'
+       or (select count(*) from jsonb_object_keys(op)) <> 4
+       or jsonb_typeof(op -> 'id') is distinct from 'string' or (op ->> 'id') !~ '^[0-9a-f]{22}$'
+       or jsonb_typeof(op -> 'batch') is distinct from 'string' or (op ->> 'batch') !~ '^eb_[0-9a-f]{22}$'
+       or jsonb_typeof(op -> 'key') is distinct from 'string' or char_length(op ->> 'key') > 300
+       or ((op ->> 'key') !~ '^[a-z][a-z-]{0,23}:[^[:cntrl:]]+$' and (op ->> 'key') !~ '^ep_[0-9a-f]{22}$')
+       or jsonb_typeof(op -> 'fingerprint') is distinct from 'string'
+       or (op ->> 'fingerprint') !~ '^([0-9a-f]{22}|absent|unread)$'
+       or ((op ->> 'key') like 'diary:%' and (op ->> 'fingerprint') <> 'unread') then
+      raise exception 'an Echo operation is an id, a batch, a record key and a fingerprint, in Echo''s own forms'
+        using errcode = '22023';
     end if;
   end loop;
-  select array_agg(distinct x ->> 'id') into ids from jsonb_array_elements(p_operations) x;
+  select array_agg(distinct x ->> 'id'), count(distinct x ->> 'batch')
+    into ids, batches
+    from jsonb_array_elements(p_operations) x;
   if cardinality(ids) <> jsonb_array_length(p_operations) then
     raise exception 'an Echo operation is named twice' using errcode = '22023';
+  end if;
+  if batches <> 1 then
+    raise exception 'an Echo save is one batch' using errcode = '22023';
   end if;
 
   -- One save at a time per account, Echo's or the ordinary one: the row lock.
@@ -358,17 +438,21 @@ begin
     return;
   end if;
 
-  -- Saved before: whatever else has changed, it is not saved again. Checked
-  -- before the switches, so a retry after Echo was turned off still learns
-  -- that its first try went through.
+  -- Saved before. All of it: nothing is written, and the answer says so,
+  -- whatever else has changed. Part of it: nothing either, as a conflict.
   select jsonb_agg(jsonb_build_object('id', r.operation_id, 'version', r.state_version, 'at', r.committed_at)
-                   order by r.operation_id)
-    into done
+                   order by r.operation_id), count(*)
+    into done, done_count
     from public.echo_receipts r
    where r.user_id = caller and r.operation_id = any (ids);
-  if done is not null then
+  if done_count = cardinality(ids) then
     return query select 'replayed'::text, cur.version, cur.updated_at, cur.schema_version,
       jsonb_build_object('operations', done);
+    return;
+  end if;
+  if done_count > 0 then
+    return query select 'conflict'::text, cur.version, cur.updated_at, cur.schema_version,
+      jsonb_build_object('replayed', done);
     return;
   end if;
 
@@ -379,10 +463,25 @@ begin
     return;
   end if;
 
+  -- The approval names the recovery count read with the records it was given
+  -- on. Any other count, lower (the data was put back since) or higher (made
+  -- up, or the database restored to before it), means those records aren't
+  -- these.
   select m.recovery into marked from public.chronicle_recovery_marks m where m.user_id = caller;
-  if coalesce(marked, 0) > coalesce(p_recovery, 0) then
+  if p_recovery is null or coalesce(marked, 0) <> p_recovery then
     return query select 'recovered'::text, cur.version, cur.updated_at, cur.schema_version,
-      jsonb_build_object('recovery', marked);
+      jsonb_build_object('recovery', coalesce(marked, 0));
+    return;
+  end if;
+
+  -- When the approval was given, by the approving device's clock. The app
+  -- lets an approval stand fifteen minutes on that clock, which the server
+  -- can't check; it allows a day either way of its own: wide enough for a
+  -- device set to the wrong time zone, and well inside the seven days the
+  -- receipts that recognise a retry are kept.
+  if p_approved_at is null or p_approved_at < now() - interval '1 day' or p_approved_at > now() + interval '1 day' then
+    return query select 'expired'::text, cur.version, cur.updated_at, cur.schema_version,
+      jsonb_build_object('serverTime', now());
     return;
   end if;
 
@@ -394,6 +493,45 @@ begin
     return query select 'limited'::text, cur.version, cur.updated_at, cur.schema_version,
       jsonb_build_object('perHour', 240, 'perDay', 600);
     return;
+  end if;
+
+  -- What a save may change (above), against the snapshot it would replace,
+  -- and only when it would replace it: a save on another version, or from an
+  -- older app, is chronicle_save's conflict or outdated instead.
+  if cur.version = p_base_version and coalesce(p_schema, 0) >= cur.schema_version then
+    select coalesce(bool_or(x ->> 'key' like 'diary:%'), false), coalesce(bool_or(x ->> 'key' like 'life:%'), false)
+      into diary, life
+      from jsonb_array_elements(p_operations) x;
+    select array_agg(k order by k) into outside
+      from unnest(array['profile', 'reflections', 'files', 'lifeLog', 'selection', 'sleep', 'exercise', 'milestones',
+                        'coach', 'themeMode', 'reduceTransparency', 'lastSleepPrompt', 'notify', 'notifyState']) k
+     where cur.data ? k
+       and not (k = 'reflections' and diary)
+       and not (k = 'lifeLog' and life)
+       and case
+             -- Left out: chronicle_save keeps a stored coach, and drops the rest.
+             when not (p_data ? k) then k <> 'coach'
+             when k = 'profile' then
+               (case when jsonb_typeof(p_data -> k) = 'object' then (p_data -> k) - 'echo' else p_data -> k end)
+                 is distinct from
+               (case when jsonb_typeof(cur.data -> k) = 'object' then (cur.data -> k) - 'echo' else cur.data -> k end)
+             when k = 'lifeLog' then
+               public.echo_without_file_links(p_data -> k) is distinct from public.echo_without_file_links(cur.data -> k)
+             when k = 'files' then
+               jsonb_typeof(p_data -> k) is distinct from 'array'
+               or exists (
+                 select 1 from jsonb_array_elements(p_data -> k) f
+                  where not exists (
+                    select 1 from jsonb_array_elements(case when jsonb_typeof(cur.data -> k) = 'array'
+                                                            then cur.data -> k else '[]'::jsonb end) g
+                     where g = f))
+             else (p_data -> k) is distinct from (cur.data -> k)
+           end;
+    if outside is not null then
+      return query select 'out_of_scope'::text, cur.version, cur.updated_at, cur.schema_version,
+        jsonb_build_object('keys', to_jsonb(outside));
+      return;
+    end if;
   end if;
 
   -- The save itself, with every guard chronicle_save has. A save the guard
@@ -510,9 +648,10 @@ $$;
 -- ── Grants ───────────────────────────────────────────────────────
 revoke all on function public.platform_features_for(uuid) from public, anon, authenticated;
 revoke all on function public.chronicle_mark_recovery() from public, anon, authenticated;
+revoke all on function public.echo_without_file_links(jsonb) from public, anon, authenticated;
 revoke all on function public.platform_my_features() from public, anon;
-revoke all on function public.echo_commit(jsonb, bigint, jsonb, text, integer, text, bigint) from public, anon;
+revoke all on function public.echo_commit(jsonb, bigint, jsonb, text, bigint, timestamptz, integer, text) from public, anon;
 revoke all on function public.chronicle_records(text[]) from public, anon;
 grant execute on function public.platform_my_features() to authenticated;
-grant execute on function public.echo_commit(jsonb, bigint, jsonb, text, integer, text, bigint) to authenticated;
+grant execute on function public.echo_commit(jsonb, bigint, jsonb, text, bigint, timestamptz, integer, text) to authenticated;
 grant execute on function public.chronicle_records(text[]) to authenticated;

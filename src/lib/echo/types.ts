@@ -943,6 +943,8 @@ export const REASON_CODES = [
   "commit_outdated",
   "commit_limited",
   "commit_unconfirmed",
+  "commit_expired",
+  "commit_out_of_scope",
   "sync_pending",
   "another_tab_syncs",
   "offline",

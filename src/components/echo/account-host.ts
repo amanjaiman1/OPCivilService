@@ -22,7 +22,8 @@ import { echoAvailable, echoRollout } from "./availability";
 
      1. Just before saving, the account's runtime controls are asked
         again (Admin Center): saving and this input must be on, and the
-        account mustn't have been restored since the proposal.
+        account's recovery count must still be the one the proposal was
+        made under (not restored since).
      2. A sync first: anything this device still has goes to the cloud,
         and anything another device saved comes here, so the device and
         the cloud agree on the account and the save isn't sent against
@@ -32,8 +33,10 @@ import { echoAvailable, echoRollout } from "./availability";
         working copy of the account (createScratchChronicle: the store's
         own actions, in memory) and reads them back there.
      4. The copy and one receipt per proposal go to the server
-        (echo_commit), which checks the controls and the version again
-        and saves both or neither. A save it took is folded into the
+        (echo_commit) with the recovery count and the approval's time,
+        and the server checks the controls, the count, the time, the
+        version and what the copy changes, then saves both or neither
+        (supabase/migrations/20261227120000_…). A save it took is folded into the
         account's store, as a change from another device would be, so an
         edit made meanwhile on this device is kept.
      5. The records written are read back from the cloud
@@ -110,14 +113,16 @@ export function createAccountHost(options: AccountHostOptions): EchoHost {
     return breach() === null && f.known && f.features.echo.workspace;
   };
 
-  const run = async <T>(input: { source: InputKind; recovery: number }, work: (copy: AccountCopy) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; reason: ReasonCode }> => {
+  const run = async <T>(input: { source: InputKind; recovery: number; approvedAt: string }, work: (copy: AccountCopy) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; reason: ReasonCode }> => {
     if (breach() !== null) return { ok: false, reason: "kill_switch_engaged" };
     if (!online()) return { ok: false, reason: "offline" };
     // 1. The controls as they are now: switched off a moment ago means nothing is sent.
     const fresh = await options.refreshFeatures();
     if (!fresh.known || !fresh.features.echo.workspace || !fresh.features.echo.execution) return { ok: false, reason: "echo_paused" };
     if (!allowsInput(fresh, input.source)) return { ok: false, reason: input.source === "typed" ? "typed_paused" : "voice_paused" };
-    if (fresh.features.recovery > input.recovery) return { ok: false, reason: "account_recovered" };
+    // Any other count than the one the proposal was made under: the records it saw were put back since (or,
+    // lower, the database itself was). The server refuses it the same way; asking first saves the round trip.
+    if (fresh.features.recovery !== input.recovery) return { ok: false, reason: "account_recovered" };
 
     for (let attempt = 0; attempt < SETTLE_TRIES; attempt++) {
       // 2. In step with the cloud first: what this device has goes, what another device saved comes.
@@ -141,6 +146,7 @@ export function createAccountHost(options: AccountHostOptions): EchoHost {
                 operations,
                 source: input.source,
                 recovery: input.recovery,
+                approvedAt: input.approvedAt,
                 schema: STORE_VERSION,
                 device: options.device(),
               },
