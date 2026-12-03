@@ -536,6 +536,53 @@ async function scenarios(browser) {
     await ctx.close();
   });
 
+  await scenario("mobile Settings keeps common controls responsive and opens recovery only when needed", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+    try {
+      const p = await ctx.newPage();
+      await signInUi(p, a);
+      await p.goto(`${APP}/settings`);
+      const nav = p.getByRole("navigation", { name: "Settings sections" });
+      await nav.waitFor();
+      const data = p.locator('[data-settings-deferred="data"]');
+      const review = p.locator('[data-settings-deferred="review"]');
+      check(await data.getAttribute("data-opened") === "false", "recovery mounted on the initial mobile Settings screen");
+      check(await review.getAttribute("data-opened") === "false", "review mounted on the initial mobile Settings screen");
+      check(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "Settings navigation scrolls sideways");
+
+      // Switching section must not erase an unfinished profile form.
+      const name = p.getByLabel("Name", { exact: true });
+      const original = await name.inputValue();
+      await name.fill("Mobile settings draft");
+      await name.blur();
+      await nav.getByRole("link", { name: "Appearance", exact: true }).tap();
+      const reduce = p.getByRole("switch", { name: "Reduce transparency" });
+      const oldReduce = await reduce.getAttribute("aria-checked");
+      await reduce.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await reduce.tap();
+      await waitFor("mobile appearance responds", async () => (await reduce.getAttribute("aria-checked")) !== oldReduce);
+      await reduce.tap();
+      await waitFor("mobile appearance restored", async () => (await reduce.getAttribute("aria-checked")) === oldReduce);
+      check(await name.inputValue() === "Mobile settings draft", "changing sections discarded the profile draft");
+      await name.fill(original);
+
+      await nav.getByRole("link", { name: "Data", exact: true }).tap();
+      await p.getByTestId("recovery-panel").waitFor();
+      check(await data.getAttribute("data-opened") === "true", "Data & privacy did not open");
+      await nav.getByRole("link", { name: "Profile & exam", exact: true }).tap();
+      check(await data.getAttribute("data-opened") === "true", "scrolling away unmounted a live settings section");
+      check(await name.isVisible(), "profile did not remain available");
+
+      // A cold hash link still works when hydration happens after navigation.
+      await p.goto(`${APP}/settings#data`);
+      await p.getByTestId("recovery-panel").waitFor();
+      check(await p.locator('[data-settings-deferred="data"]').getAttribute("data-opened") === "true", "cold data deep link failed");
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile Settings spills sideways");
+    } finally {
+      await ctx.close();
+    }
+  });
+
   await scenario("signing out goes back to the default, whatever the account wore", async () => {
     await choose(page, "Dark", "black");
     await page.getByRole("button", { name: /^Account:/ }).click();
