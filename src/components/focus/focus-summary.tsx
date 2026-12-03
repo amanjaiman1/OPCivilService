@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, BookOpenCheck, CheckCircle2, CloudOff, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowRight, BookOpenCheck, CheckCircle2, ChevronDown, CloudOff, History, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Panel, Reveal, Stage, StageHeading } from "@/components/flow/stage";
 import { useAccount } from "@/components/account/account-session";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Select, Textarea } from "@/components/ui/form";
@@ -19,45 +20,52 @@ import { deviceLabel } from "@/lib/sync/device";
 import { createSupabaseTransport } from "@/lib/sync/supabase-transport";
 import type { JournalEntry } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
+import { DISTRACTION_WORDS } from "./focus-meta";
 import { useFocusInternals } from "./focus-runtime";
-import { DISTRACTION_WORDS, MODE_META } from "./focus-session";
 import { minutesText, msText, timeOfDay } from "./focus-time";
+import { creditStatus, dayHeading, MODE_CARDS } from "./presentation";
 import styles from "./focus.module.css";
 
 /* ════════════════════════════════════════════════════════════════
-   PROJECT FOCUS — a finished session, and crediting it
-   What the session measured, then what adding it to the Daily Journal
-   would do, day by day: the subject's minutes before and after. Nothing
-   is written until the person confirms; the store re-checks everything
-   at that moment and refuses if the journal changed meanwhile. Then the
-   save is reported as it really stands: on this device, synced, and
-   only "confirmed" once a fresh read of the cloud copy holds it.
+   PROJECT FLOW — Accomplish: another step forward
+   What the session measured, and one decision: add the minutes to
+   the Daily Journal, or keep them in Focus history only. The journal
+   change is shown day by day (the subject's minutes before and
+   after) and nothing is written until the person confirms; the store
+   re-checks everything at that moment and refuses if the journal
+   changed meanwhile. The save is then reported as it really stands:
+   on this device, synced, and "verified" only once a fresh read of
+   the cloud copy holds it. A discarded session is never celebrated.
    ════════════════════════════════════════════════════════════════ */
 
 const credited = (r: FocusRecord) => ["applied", "synced", "verified", "conflicted"].includes(r.credit.status);
-
-function creditWords(r: FocusRecord, mode: string): string {
-  switch (r.credit.status) {
-    case "none":
-      return r.outcome === "cancelled" ? "Discarded: not added to your journal" : "Not in your journal yet";
-    case "kept":
-      return "Kept out of your journal";
-    case "applied":
-      return mode === "cloud" ? "In your journal on this device · waiting to sync" : mode === "demo" ? "In the demo's journal (nothing is kept)" : "In your journal on this device";
-    case "synced":
-      return "Synced · not yet checked against the cloud copy";
-    case "verified":
-      return "In your journal · confirmed in the cloud";
-    case "conflicted":
-      return "Needs a look: the cloud copy of the day differs";
-  }
-}
 
 async function readCloudJournal(accountId: string): Promise<JournalEntry[] | null> {
   if (!supabase) return null;
   const doc = await createSupabaseTransport(supabase, accountId, { schema: STORE_VERSION, device: deviceLabel }).fetch();
   const journal = (doc?.data as { journal?: unknown } | undefined)?.journal;
   return Array.isArray(journal) ? (journal as JournalEntry[]) : null;
+}
+
+/** "25 minutes focused", the main figure. */
+function focusedWords(ms: number): { value: string; unit: string } {
+  const m = Math.floor(ms / 60_000);
+  if (m < 60) return { value: String(m), unit: m === 1 ? "minute focused" : "minutes focused" };
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return { value: r ? `${h} h ${r}` : String(h), unit: r ? "min focused" : h === 1 ? "hour focused" : "hours focused" };
+}
+
+function CompletionMark({ animate }: { animate: boolean }) {
+  return (
+    <span className={styles.completion} data-animate={animate ? "true" : "false"} aria-hidden data-testid="focus-completion-mark">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="28" className={styles.completionTrack} />
+        <circle cx="32" cy="32" r="28" className={styles.completionArc} />
+        <path d="M21 33l7.5 7.5L44 25" className={styles.completionTick} />
+      </svg>
+    </span>
+  );
 }
 
 export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { recordId: string; fromHistory?: boolean; onDone: () => void; onHistory: () => void }) {
@@ -82,20 +90,24 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
   const [markDone, setMarkDone] = useState(false);
   const [busy, setBusy] = useState<null | "saving" | "checking">(null);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
+  const [details, setDetails] = useState(false);
+  // Celebrated once, as the summary first appears for a session just finished.
+  const [celebrate] = useState(() => !fromHistory && record?.outcome === "completed");
   const saving = useRef(false);
 
   const plan = useMemo(() => (record ? planCredit(record, { journal, lifeLog, subjects, sessions, today }, subjectChoice || null) : null), [record, journal, lifeLog, subjects, sessions, today, subjectChoice]);
   if (!record) {
     return (
-      <div className="grid place-items-center gap-3 py-16 text-center">
-        <p className="text-paper/70">This session isn&rsquo;t in your history any more.</p>
-        <button type="button" className={styles.chip} onClick={onDone}>
-          Back
-        </button>
-      </div>
+      <Stage stageKey="focus-missing" width="narrow" testId="focus-summary-missing">
+        <div className="grid place-items-center gap-3 py-16 text-center">
+          <p className="text-paper/70">This session isn&rsquo;t in your history any more.</p>
+          <button type="button" className={styles.chip} onClick={onDone}>
+            Back
+          </button>
+        </div>
+      </Stage>
     );
   }
-  const meta = MODE_META[record.mode];
   const subject = subjects.find((s) => s.id === record.subjectId);
   const topic = subject?.topics.find((t) => t.id === record.topicId);
   const activity = record.roadmap ? plans.find((p) => p.id === record.roadmap!.planId)?.items?.find((i) => i.id === record.roadmap!.itemId) : undefined;
@@ -108,6 +120,9 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
   const needsAgainOk = Boolean(earlier) && !againConfirmed;
   const startMs = Date.parse(record.startedAt);
   const endMs = Date.parse(record.endedAt);
+  const status = creditStatus(record, mode);
+  const figure = focusedWords(record.focusMs);
+  const done = record.outcome === "completed";
 
   const verify = async (r: FocusRecord) => {
     setBusy("checking");
@@ -120,7 +135,7 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
       const latest = readFocusData(useChronicle.getState().profile.focus).sessions.find((x) => x.id === r.id) ?? r;
       const check = checkCredit(latest, remote);
       setFocusCredit(r.id, { ...latest.credit, status: check.status, checkedAt: new Date().toISOString(), ...(check.status === "conflicted" ? { problem: check.problem } : {}) });
-      setMessage(check.status === "verified" ? { tone: "info", text: "Confirmed: the cloud copy of your journal holds this session's minutes." } : { tone: "error", text: `${check.problem} Nothing was added again. Open the Daily Journal for that day to check it.` });
+      setMessage(check.status === "verified" ? { tone: "info", text: "Verified: the cloud copy of your journal holds this session's minutes." } : { tone: "error", text: `${check.problem} Nothing was added again. Open the Daily Journal for that day to check it.` });
     } catch {
       setMessage({ tone: "info", text: "Synced, but the cloud copy couldn't be read just now. Check again later." });
     } finally {
@@ -134,7 +149,7 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
     const synced = await flush(10_000).catch(() => false);
     if (!synced) {
       setBusy(null);
-      setMessage({ tone: "info", text: "Saved on this device. It goes to the cloud when the connection allows; it won't be added twice." });
+      setMessage({ tone: "info", text: "Saved on this device. It goes to the cloud when the connection allows." });
       return;
     }
     const r = readFocusData(useChronicle.getState().profile.focus).sessions.find((x) => x.id === id);
@@ -172,8 +187,8 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
       return true;
     };
     try {
-      const done = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(`doordie-focus-credit:${accountId}`, work) : await work();
-      if (done) await syncAndVerify(record.id);
+      const ok = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(`doordie-focus-credit:${accountId}`, work) : await work();
+      if (ok) await syncAndVerify(record.id);
     } catch (e) {
       setMessage({ tone: "error", text: e instanceof Error ? e.message : "Couldn't add it to the journal." });
     } finally {
@@ -184,7 +199,7 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
 
   const keep = () => {
     setFocusCredit(record.id, { status: "kept", at: new Date().toISOString() });
-    setMessage({ tone: "info", text: "Kept out of your journal. You can still add it from your history." });
+    setMessage({ tone: "info", text: "Kept in Focus history only. You can still add it to your journal from your history." });
   };
   const remove = async () => {
     const ok = await confirm({
@@ -202,55 +217,73 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
   };
 
   const rows: [string, string][] = [
-    ["Mode", meta.name],
+    ["Mode", `${MODE_CARDS[record.mode].title} (${MODE_CARDS[record.mode].technical})`],
     ["Started", `${formatDate(record.startedAt.slice(0, 10))} · ${timeOfDay(startMs, timeFormat)}`],
     ["Ended", timeOfDay(endMs, timeFormat)],
     ["Planned", record.plannedMin ? minutesText(record.plannedMin) : "Open-ended"],
     ["Focused", msText(record.focusMs)],
     ["Breaks", msText(record.breakMs)],
     ["Paused", msText(record.pausedMs)],
-    ...(record.mode === "pomodoro" ? ([["Cycles", String(record.cycles)]] as [string, string][]) : []),
+    ...(record.mode === "pomodoro" ? ([["Rounds", String(record.cycles)]] as [string, string][]) : []),
     ["Distractions", record.distractions.length ? `${record.distractions.length} (${[...new Set(record.distractions.map((d) => (d.category ? DISTRACTION_WORDS[d.category] : "unspecified")))].join(", ")})` : "None noted"],
     ...(record.unmeasuredMs ? ([["Not measured", `${msText(record.unmeasuredMs)} (the page couldn't see it)`]] as [string, string][]) : []),
     ...(record.confirmedMs ? ([["Kept by you", `${msText(record.confirmedMs)} while the page was asleep`]] as [string, string][]) : []),
   ];
 
+  const blockedBy = needsOverlapOk ? "Tick the overlap above to add it anyway." : needsAgainOk ? "Tick the box above to add it again." : null;
+  // One obvious next step in reach: the journal decision while it's open, then what comes next.
+  const footer = creditable ? (
+    <div className={styles.summaryFoot}>
+      {blockedBy && <p className={styles.footHint}>{blockedBy}</p>}
+      <button type="button" className={cn(styles.primary, "disabled:opacity-50")} disabled={!okPlan || busy !== null || needsOverlapOk || needsAgainOk} onClick={() => void credit()} data-testid="focus-credit-confirm">
+        {busy === "saving" ? "Adding…" : okPlan ? `Add ${minutesText(okPlan.minutes)} to Journal` : "Add to Journal"}
+      </button>
+      <button type="button" className={styles.secondary} onClick={keep} disabled={busy !== null || record.credit.status === "kept"} data-testid="focus-credit-keep">
+        {record.credit.status === "kept" ? "Kept in Focus history" : "Keep in Focus history only"}
+      </button>
+    </div>
+  ) : (
+    <div className={styles.summaryFoot}>
+      {!fromHistory && (
+        <button type="button" className={styles.primary} onClick={onDone} data-testid="focus-another">
+          <Plus aria-hidden className="h-4 w-4" /> Start another session
+        </button>
+      )}
+      <button type="button" className={styles.secondary} onClick={onHistory} data-testid="focus-see-history">
+        <History aria-hidden className="h-4 w-4" /> {fromHistory ? "Back to history" : "See history"}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-4 pb-2" data-testid="focus-summary" data-credit={record.credit.status}>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-accent">{record.outcome === "cancelled" ? "Discarded session" : fromHistory ? "Session" : "Session complete"}</p>
-          <h3 className="text-[1.35rem] font-semibold tracking-[-0.02em] text-paper" data-testid="focus-summary-focused">
-            {msText(record.focusMs)} focused
-          </h3>
-          <p className="text-[0.84rem] text-paper/65">
-            {subject?.name ?? "No subject"}
-            {topic ? ` · ${topic.name}` : ""}
-            {record.objective ? ` · ${record.objective}` : ""}
-          </p>
-        </div>
-        <p className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.76rem] font-semibold", record.credit.status === "verified" ? "border-success/40 text-success" : record.credit.status === "conflicted" ? "border-warning/50 text-warning" : "border-line text-paper/70")} data-testid="focus-credit-status">
-          {record.credit.status === "verified" ? <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> : record.credit.status === "applied" && mode === "cloud" ? <CloudOff aria-hidden className="h-3.5 w-3.5" /> : null}
-          {creditWords(record, mode)}
+    <Stage stageKey={`focus-summary-${record.id}`} width="regular" testId="focus-summary" data-credit={record.credit.status} footer={footer}>
+      <div className={styles.summaryHead}>
+        {done && !fromHistory ? <CompletionMark animate={celebrate} /> : null}
+        <StageHeading
+          eyebrow={done ? (fromHistory ? dayHeading(record.startedAt.slice(0, 10), today) : "Session complete") : "Discarded session"}
+          title={done ? (fromHistory ? "A step you took" : "Another step forward.") : "This session was discarded"}
+        />
+        <p className={styles.figure} data-testid="focus-summary-focused" aria-label={`${msText(record.focusMs)} focused`}>
+          <span className={styles.figureValue}>{figure.value}</span> <span className={styles.figureUnit}>{figure.unit}</span>
+        </p>
+        <p className={styles.figureSub}>
+          {subject?.name ?? "No subject"}
+          {topic ? ` · ${topic.name}` : ""}
+          {record.objective ? ` · ${record.objective}` : ""}
+        </p>
+        <p className={styles.creditChip} data-tone={status.tone} data-testid="focus-credit-status">
+          {status.tone === "done" && record.credit.status === "verified" ? <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> : record.credit.status === "applied" && mode === "cloud" ? <CloudOff aria-hidden className="h-3.5 w-3.5" /> : null}
+          {status.label}
         </p>
       </div>
 
-      <dl className={cn(styles.panel, "grid grid-cols-2 gap-x-4 gap-y-2 p-4 text-[0.84rem] sm:grid-cols-3")}>
-        {rows.map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.05em] text-paper/50">{k}</dt>
-            <dd className="truncate text-paper">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
       {creditable && (
-        <section className={cn(styles.panel, "grid gap-3 p-4")} aria-labelledby="focus-credit-title" data-testid="focus-credit">
-          <h4 id="focus-credit-title" className="flex items-center gap-2 text-[0.95rem] font-semibold text-paper">
-            <BookOpenCheck aria-hidden className="h-4 w-4 text-accent" /> Add it to your Daily Journal
+        <Panel tone="accent" className={styles.creditCard} aria-labelledby="focus-credit-title" data-testid="focus-credit">
+          <h4 id="focus-credit-title" className={styles.creditTitle}>
+            <BookOpenCheck aria-hidden className="h-5 w-5" /> Add this study time to your Daily Journal?
           </h4>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Subject studied" hint={record.subjectId ? undefined : "The journal records study time by subject."}>
+          {(!record.subjectId || subjectChoice !== record.subjectId) || !subject ? (
+            <Field label="Which subject did you study?" hint={record.subjectId ? undefined : "The journal records study time by subject."}>
               <Select value={subjectChoice} onChange={(e) => setSubjectChoice(e.target.value)} data-testid="focus-credit-subject">
                 <option value="">Choose a subject</option>
                 {subjects.map((s) => (
@@ -260,73 +293,76 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
                 ))}
               </Select>
             </Field>
-            <Field label="Notes" optional>
-              <Textarea rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} onBlur={saveNote} placeholder="What went well, what to revisit" />
-            </Field>
-          </div>
+          ) : (
+            <p className={styles.creditSubject}>
+              Subject: <b>{subject.name}</b>
+              <button type="button" className={styles.linkish} onClick={() => setSubjectChoice("")}>
+                Change
+              </button>
+            </p>
+          )}
           {okPlan && (
-            <ul className="grid gap-1.5" data-testid="focus-credit-days">
+            <ul className={styles.creditDays} data-testid="focus-credit-days">
               {okPlan.days.map((d) => (
-                <li key={d.date} className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-paper/[0.03] px-3 py-2 text-[0.84rem]">
-                  <span className="text-paper">
-                    {subjects.find((s) => s.id === okPlan.subjectId)?.name} · {formatDate(d.date)}
-                    {d.newDay && <span className="ml-2 rounded-full bg-accent/10 px-2 py-0.5 text-[0.68rem] font-semibold text-accent">New journal day</span>}
+                <li key={d.date}>
+                  <span className={styles.creditDay}>
+                    {subjects.find((s) => s.id === okPlan.subjectId)?.name} · {dayHeading(d.date, today)}
+                    {d.newDay && <span className={styles.newDay}>New journal day</span>}
                   </span>
-                  <span className="tabular text-paper/75">
-                    {minutesText(d.before)}
-                    <ArrowRight aria-label="to" className="mx-1 inline h-3.5 w-3.5 align-[-2px]" />
-                    <b className="text-paper">{minutesText(d.after)}</b> <span className="text-paper/55">(+{minutesText(d.minutes)})</span>
+                  <span className={styles.creditMath}>
+                    <span className={styles.creditFigure}>
+                      <span className={styles.creditLabel}>Previous</span>
+                      <span className={styles.creditBefore}>{minutesText(d.before)}</span>
+                    </span>
+                    <ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-paper/40" />
+                    <span className={styles.creditFigure}>
+                      <span className={styles.creditLabel}>After adding</span>
+                      <b className={styles.creditAfter}>{minutesText(d.after)}</b>
+                    </span>
+                    <span className={styles.creditPlus}>+{minutesText(d.minutes)}</span>
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          {refusal && refusal !== "already_credited" && <p className="text-[0.82rem] text-warning">{CREDIT_REFUSAL_TEXT[refusal]}</p>}
-          {okPlan && okPlan.days.length > 1 && <p className="text-[0.76rem] text-paper/55">It crossed midnight, so each day gets the minutes focused on it.</p>}
+          {refusal && refusal !== "already_credited" && <p className={styles.creditWarn}>{CREDIT_REFUSAL_TEXT[refusal]}</p>}
+          {okPlan && okPlan.days.length > 1 && <p className={styles.creditNote}>It crossed midnight, so each day gets the minutes focused on it.</p>}
           {okPlan && okPlan.overlaps.length > 0 && (
-            <label className="flex items-start gap-2 rounded-xl border border-warning/40 px-3 py-2 text-[0.8rem] text-paper">
-              <input type="checkbox" checked={allowOverlap} onChange={(e) => setAllowOverlap(e.target.checked)} className="mt-0.5" />
+            <label className={styles.confirmBox} data-testid="focus-credit-overlap">
+              <input type="checkbox" checked={allowOverlap} onChange={(e) => setAllowOverlap(e.target.checked)} />
               <span>
-                <AlertTriangle aria-hidden className="mr-1 inline h-3.5 w-3.5 text-warning" />
+                <AlertTriangle aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-warning" />
                 This overlaps a session already in your journal ({okPlan.overlaps.map((o) => `${timeOfDay(Date.parse(o.startedAt), timeFormat)}–${timeOfDay(Date.parse(o.endedAt), timeFormat)}`).join(", ")}). Add it anyway only if it&rsquo;s separate time.
               </span>
             </label>
           )}
           {earlier && (
-            <label className="flex items-start gap-2 rounded-xl border border-warning/40 px-3 py-2 text-[0.8rem] text-paper" data-testid="focus-credit-again">
-              <input type="checkbox" checked={againConfirmed} onChange={(e) => setAgainConfirmed(e.target.checked)} className="mt-0.5" />
+            <label className={styles.confirmBox} data-testid="focus-credit-again">
+              <input type="checkbox" checked={againConfirmed} onChange={(e) => setAgainConfirmed(e.target.checked)} />
               <span>This device added this session to your journal on {formatDate(earlier.at.slice(0, 10))}, but the journal no longer holds it (a backup may have been restored). Tick to add it again.</span>
             </label>
           )}
           {activity && (
-            <div className="grid gap-1.5 text-[0.8rem] text-paper/80">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} /> Link the day to &ldquo;{activity.title}&rdquo; on your Roadmap
+            <div className={styles.roadmapBox}>
+              <label>
+                <input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} data-testid="focus-credit-link" /> Link this study day to &ldquo;{activity.title}&rdquo; on your Roadmap
               </label>
               {activity.status !== "completed" && (
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={markDone} onChange={(e) => setMarkDone(e.target.checked)} /> Also mark &ldquo;{activity.title}&rdquo; done
+                <label>
+                  <input type="checkbox" checked={markDone} onChange={(e) => setMarkDone(e.target.checked)} data-testid="focus-credit-mark-done" /> Also mark &ldquo;{activity.title}&rdquo; complete
                 </label>
               )}
             </div>
           )}
-          <p className="text-[0.74rem] text-paper/50">Goals, habits, Subject Progress and your reviews read the journal, so they update from this. Topics aren&rsquo;t marked finished by the timer.</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={cn(styles.primary, "disabled:opacity-50")} disabled={!okPlan || busy !== null || needsOverlapOk || needsAgainOk} onClick={() => void credit()} data-testid="focus-credit-confirm">
-              {busy === "saving" ? "Adding…" : okPlan ? `Add ${minutesText(okPlan.minutes)} to the journal` : "Add to the journal"}
-            </button>
-            <button type="button" className="inline-flex h-11 items-center rounded-full border border-line px-4 text-[0.85rem] font-semibold text-paper hover:bg-paper/[0.05]" onClick={keep} disabled={busy !== null || record.credit.status === "kept"} data-testid="focus-credit-keep">
-              {record.credit.status === "kept" ? "Kept out" : "Already logged? Keep it out"}
-            </button>
-          </div>
-        </section>
+          <p className={styles.creditNote}>Goals, habits, Subject Progress and your reviews read the journal, so they update from it. Topics aren&rsquo;t marked finished by the timer.</p>
+        </Panel>
       )}
 
       {isCredited && (
-        <section className={cn(styles.panel, "grid gap-2 p-4 text-[0.84rem]")} data-testid="focus-credited">
+        <Panel className={styles.creditedCard} data-testid="focus-credited">
           {(record.credit.entries ?? []).map((e) => (
             <p key={e.date} className="text-paper">
-              {formatDate(e.date)}: +{minutesText(e.minutes)} to {subjects.find((s) => s.id === record.credit.subjectId)?.name ?? "the subject"}
+              {dayHeading(e.date, today)}: +{minutesText(e.minutes)} to {subjects.find((s) => s.id === record.credit.subjectId)?.name ?? "the subject"}
               {e.before || e.after ? (
                 <span className="text-paper/60">
                   {" "}({minutesText(e.before)}
@@ -338,32 +374,61 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
           ))}
           {record.credit.problem && <p className="text-warning">{record.credit.problem}</p>}
           {mode === "cloud" && record.credit.status !== "verified" && (
-            <button type="button" className="inline-flex h-10 w-fit items-center gap-1.5 rounded-full border border-line px-3 text-[0.8rem] font-semibold text-paper hover:bg-paper/[0.05]" onClick={() => void syncAndVerify(record.id)} disabled={busy !== null} aria-busy={busy === "checking" || undefined} data-testid="focus-credit-check">
+            <button type="button" className={cn(styles.secondary, "w-fit")} onClick={() => void syncAndVerify(record.id)} disabled={busy !== null} aria-busy={busy === "checking" || undefined} data-testid="focus-credit-check">
               {busy === "checking" ? <ThreeBody size="inline" /> : <RefreshCw aria-hidden className="h-3.5 w-3.5" />} {busy === "checking" ? "Checking…" : "Check the cloud copy"}
             </button>
           )}
-        </section>
+        </Panel>
       )}
 
       {message && (
-        <p role={message.tone === "error" ? "alert" : "status"} className={cn("text-[0.84rem]", message.tone === "error" ? "text-danger" : "text-paper/75")} data-testid="focus-credit-message">
+        <p role={message.tone === "error" ? "alert" : "status"} className={cn(styles.creditMessage, message.tone === "error" && styles.creditMessageError)} data-testid="focus-credit-message">
           {message.text}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-        {!fromHistory && (
-          <button type="button" className={styles.chip} onClick={onDone} data-testid="focus-another">
-            Start another session
+      <div className={styles.detailsBlock}>
+        <button type="button" className={styles.customiseToggle} aria-expanded={details} aria-controls="focus-session-details" onClick={() => setDetails((d) => !d)} data-testid="focus-details">
+          <span>Session details</span>
+          <ChevronDown className={cn("ml-auto h-4 w-4 transition-transform duration-200", details && "rotate-180")} aria-hidden />
+        </button>
+        <Reveal open={details} id="focus-session-details">
+          <dl className={styles.detailGrid}>
+            {rows.map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {creditable ? (
+            <Field label="Notes" optional hint="These stay with this Focus session. They aren't added to your journal." className="mt-3">
+              <Textarea rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} onBlur={saveNote} placeholder="What went well, what to revisit" data-testid="focus-note" />
+            </Field>
+          ) : record.note ? (
+            <p className="mt-3 text-[0.84rem] text-paper/75">
+              <span className="font-semibold text-paper">Notes: </span>
+              {record.note}
+            </p>
+          ) : null}
+        </Reveal>
+      </div>
+
+      <div className={styles.summaryLinks}>
+        {creditable && !fromHistory && (
+          <button type="button" className={styles.quiet} onClick={onDone} data-testid="focus-another">
+            <Plus aria-hidden className="h-3.5 w-3.5" /> Start another session
           </button>
         )}
-        <button type="button" className={styles.chip} onClick={onHistory}>
-          {fromHistory ? "Back to history" : "See history"}
-        </button>
-        <button type="button" className={cn(styles.chip, "text-danger/90")} onClick={() => void remove()}>
-          Delete from history
+        {creditable && (
+          <button type="button" className={styles.quiet} onClick={onHistory} data-testid="focus-see-history">
+            <History aria-hidden className="h-3.5 w-3.5" /> {fromHistory ? "Back to history" : "See history"}
+          </button>
+        )}
+        <button type="button" className={cn(styles.quiet, styles.quietDanger)} onClick={() => void remove()} data-testid="focus-delete">
+          <Trash2 aria-hidden className="h-3.5 w-3.5" /> Delete from history
         </button>
       </div>
-    </div>
+    </Stage>
   );
 }
