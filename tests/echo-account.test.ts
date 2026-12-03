@@ -145,6 +145,11 @@ test("a signed-in account's save goes through the server first: the account chan
   assert.ok(state().profile.echo?.receipts?.some((x) => x.id === r.proposals[0].idempotencyKey));
   // The read-back asked for the record written, not the account.
   assert.deepEqual(d.cloud.reads, [["journal:2026-11-24"]]);
+  // What went to the server: the account's records (as any save sends them) and ids. Never the words said.
+  const sent = JSON.stringify(d.cloud.sentCommits);
+  assert.equal(d.cloud.sentCommits.length, 1);
+  assert.ok(!sent.includes("two more hours") && !sent.includes(r.input.original), "the words reached the server");
+  assert.deepEqual(Object.keys((d.cloud.sentCommits[0].p_operations as object[])[0]).sort(), ["batch", "fingerprint", "id", "key"]);
   assert.equal(reachedAccount(rep, true), true);
   assert.equal(saveAnnouncement(rep), "1 change recorded.");
   d.engine.stop();

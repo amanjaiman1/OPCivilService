@@ -50,8 +50,12 @@ export class EchoCloud extends MemoryCloud {
     return { focus: true, echo: { workspace: c.workspace, typed: c.workspace && c.typed, voice: c.workspace && c.voice, execution: c.workspace && c.execution }, recovery: this.recovery };
   }
 
+  /** Every echo_commit request as it arrived. */
+  sentCommits: Row[] = [];
+
   echoCommit(args: Row): Row {
     this.commits++;
+    this.sentCommits.push(JSON.parse(JSON.stringify(args)));
     if (!this.row) return { status: "missing", version: 0 };
     const ops = args.p_operations as { id: string }[];
     const done = ops.filter((o) => this.receipts.has(o.id));
