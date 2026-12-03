@@ -1682,6 +1682,7 @@ samp {
    without it. The shell, dialogs, menus and sticky headers keep their blur. */
 .app-stage {
   --lg-blur: none;
+  scroll-padding-bottom: calc(var(--bottom-nav-h, 0px) + 0.75rem);
 }
 
 /* The page's panel, from `lg` up. On a phone the page sits straight on the
@@ -2056,6 +2057,29 @@ button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full).place-items-cent
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Theme changes need immediate input feedback on phones. Avoid animating
+   every shadow and backdrop filter in the long Settings page, or in the
+   appearance sheet, on touch devices. Desktop and the dock keep their
+   existing appearance transition. */
+@media (max-width: 767px), (pointer: coarse) {
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal),
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal) *,
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal) *::before,
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal) *::after {
+    transition-duration: 0s;
+  }
+}
+
+/* iOS zooms when a text field renders below 16px. Keep forms at a readable
+   size without disabling the user's ability to pinch-zoom. */
+@media (max-width: 639px), (pointer: coarse) {
+  :is(.app-root, .app-dialog) :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"], [type="range"]) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: max(16px, 1em);
+  }
+}
+
 /* Reduced motion respect */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2161,9 +2185,16 @@ html[data-quick-actions-dock~="crown"] {
   }
 }
 
+/* The visual viewport can shrink independently from the page while typing. */
+.app-visual-overlay {
+  top: var(--app-visible-top, 0px);
+  bottom: auto;
+  height: var(--app-visible-height, 100dvh);
+}
+
 /* Capture needs room for the mobile keyboard and its persistent save footer. */
 @media (max-width: 639px) {
   .capture-dialog {
-    max-height: min(97dvh, calc(100dvh - env(safe-area-inset-top)));
+    max-height: min(97%, calc(100% - env(safe-area-inset-top)));
   }
 }

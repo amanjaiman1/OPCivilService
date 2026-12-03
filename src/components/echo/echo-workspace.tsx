@@ -95,7 +95,7 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
       onClose={close}
       ariaLabel="Echo"
       returnFocus={returnFocus}
-      className="echo-workspace sm:max-w-[min(50rem,calc(100vw-2rem))] max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(50rem,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)]"
+      className="echo-workspace sm:max-w-[min(50rem,calc(100vw-2rem))] h-full max-h-full max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(50rem,100%)]"
       bodyClassName="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-6 sm:pt-4"
     >
       <div

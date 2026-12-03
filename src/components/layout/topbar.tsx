@@ -24,10 +24,12 @@ import { daysBetween } from "@/lib/utils";
  */
 export function Topbar({
   onOpenDrawer,
+  drawerOpen,
   onOpenPalette,
   desktop,
 }: {
   onOpenDrawer: () => void;
+  drawerOpen: boolean;
   onOpenPalette: () => void;
   /** The rail is showing, with the account and notifications on it. */
   desktop: boolean;
@@ -43,7 +45,7 @@ export function Topbar({
       <div className="chrome-glass flex h-14 items-center gap-1.5 rounded-[1.25rem] px-2 sm:gap-2 lg:h-[3.75rem] lg:rounded-[1.4rem] lg:px-2.5">
         {!desktop && (
           <>
-            <IconButton label="Open menu" onClick={onOpenDrawer}>
+            <IconButton label="Open menu" aria-expanded={drawerOpen} aria-controls={drawerOpen ? "app-sidebar" : undefined} onClick={onOpenDrawer}>
               <Menu className="h-5 w-5" />
             </IconButton>
             {!user && (
