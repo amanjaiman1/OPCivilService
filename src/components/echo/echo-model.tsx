@@ -1,7 +1,8 @@
 "use client";
 
-import { Cpu, Download, HardDrive, Keyboard, RefreshCw, ShieldCheck, Trash2, X } from "lucide-react";
+import { Download, HardDrive, Keyboard, RefreshCw, ShieldCheck, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThreeBody } from "@/components/ui/loaders/three-body";
 import type { EchoController, EngineState } from "./controller";
 import { megabytes, storageSize } from "./labels";
 import type { VoiceBlocker, VoicePlan } from "./voice-engine";
@@ -81,7 +82,7 @@ export function ModelPanel({ engine, controller, onType }: { engine: EngineState
   if (engine.phase === "idle" || engine.phase === "probing") {
     return (
       <div className="flex items-center gap-2 text-sm text-paper/65" role="status" data-testid="echo-probing">
-        <Cpu className="h-4 w-4 motion-safe:animate-pulse" aria-hidden /> Checking what this device can run…
+        <ThreeBody size="inline" /> Checking what this device can run…
       </div>
     );
   }

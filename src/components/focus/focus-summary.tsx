@@ -6,6 +6,7 @@ import { useAccount } from "@/components/account/account-session";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { ThreeBody } from "@/components/ui/loaders/three-body";
 import { reloadFromStorage } from "@/lib/account/session";
 import { creditFocusSession, deleteFocusRecords, editFocusRecord, setFocusCredit } from "@/lib/focus/actions";
 import { checkCredit, CREDIT_REFUSAL_TEXT, planCredit } from "@/lib/focus/credit";
@@ -337,8 +338,8 @@ export function FocusSummary({ recordId, fromHistory, onDone, onHistory }: { rec
           ))}
           {record.credit.problem && <p className="text-warning">{record.credit.problem}</p>}
           {mode === "cloud" && record.credit.status !== "verified" && (
-            <button type="button" className="inline-flex h-10 w-fit items-center gap-1.5 rounded-full border border-line px-3 text-[0.8rem] font-semibold text-paper hover:bg-paper/[0.05]" onClick={() => void syncAndVerify(record.id)} disabled={busy !== null} data-testid="focus-credit-check">
-              <RefreshCw aria-hidden className={cn("h-3.5 w-3.5", busy === "checking" && "animate-spin")} /> {busy === "checking" ? "Checking…" : "Check the cloud copy"}
+            <button type="button" className="inline-flex h-10 w-fit items-center gap-1.5 rounded-full border border-line px-3 text-[0.8rem] font-semibold text-paper hover:bg-paper/[0.05]" onClick={() => void syncAndVerify(record.id)} disabled={busy !== null} aria-busy={busy === "checking" || undefined} data-testid="focus-credit-check">
+              {busy === "checking" ? <ThreeBody size="inline" /> : <RefreshCw aria-hidden className="h-3.5 w-3.5" />} {busy === "checking" ? "Checking…" : "Check the cloud copy"}
             </button>
           )}
         </section>
