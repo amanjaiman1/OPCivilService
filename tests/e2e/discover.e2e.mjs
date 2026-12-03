@@ -655,7 +655,7 @@ async function comfort(browser, ravi) {
     await ctx.close();
   });
 
-  await scenario("the keyboard alone: Tab reaches each control in order, Escape ends a sample and returns to its Try it", async () => {
+  await scenario("the keyboard alone: Enter starts a sample and picks a theme, Escape ends it and returns to Try it; every control is named and big enough", async () => {
     const ctx = await newContext(browser, { viewport: { width: 1280, height: 860 } });
     const page = await ctx.newPage();
     watch(page, "keyboard");

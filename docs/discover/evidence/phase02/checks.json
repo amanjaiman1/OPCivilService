@@ -1,0 +1,166 @@
+{
+  "generated": "2026-12-03T17:58:43.455Z",
+  "fit": [
+    {
+      "label": "overview 320",
+      "ok": true
+    },
+    {
+      "label": "chapter 320",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 320",
+      "ok": true
+    },
+    {
+      "label": "all changes 320",
+      "ok": true
+    },
+    {
+      "label": "overview 360",
+      "ok": true
+    },
+    {
+      "label": "chapter 360",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 360",
+      "ok": true
+    },
+    {
+      "label": "all changes 360",
+      "ok": true
+    },
+    {
+      "label": "overview 390",
+      "ok": true
+    },
+    {
+      "label": "chapter 390",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 390",
+      "ok": true
+    },
+    {
+      "label": "all changes 390",
+      "ok": true
+    },
+    {
+      "label": "overview 430",
+      "ok": true
+    },
+    {
+      "label": "chapter 430",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 430",
+      "ok": true
+    },
+    {
+      "label": "all changes 430",
+      "ok": true
+    },
+    {
+      "label": "overview 768",
+      "ok": true
+    },
+    {
+      "label": "chapter 768",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 768",
+      "ok": true
+    },
+    {
+      "label": "all changes 768",
+      "ok": true
+    },
+    {
+      "label": "overview 1024",
+      "ok": true
+    },
+    {
+      "label": "chapter 1024",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 1024",
+      "ok": true
+    },
+    {
+      "label": "all changes 1024",
+      "ok": true
+    },
+    {
+      "label": "overview 1440",
+      "ok": true
+    },
+    {
+      "label": "chapter 1440",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 1440",
+      "ok": true
+    },
+    {
+      "label": "all changes 1440",
+      "ok": true
+    },
+    {
+      "label": "overview 1920",
+      "ok": true
+    },
+    {
+      "label": "chapter 1920",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample 1920",
+      "ok": true
+    },
+    {
+      "label": "all changes 1920",
+      "ok": true
+    },
+    {
+      "label": "overview landscape-phone-740x360",
+      "ok": true
+    },
+    {
+      "label": "chapter landscape-phone-740x360",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample landscape-phone-740x360",
+      "ok": true
+    },
+    {
+      "label": "all changes landscape-phone-740x360",
+      "ok": true
+    },
+    {
+      "label": "overview short-laptop-1280x600",
+      "ok": true
+    },
+    {
+      "label": "chapter short-laptop-1280x600",
+      "ok": true
+    },
+    {
+      "label": "chapter with a sample short-laptop-1280x600",
+      "ok": true
+    },
+    {
+      "label": "all changes short-laptop-1280x600",
+      "ok": true
+    }
+  ],
+  "errors": []
+}
