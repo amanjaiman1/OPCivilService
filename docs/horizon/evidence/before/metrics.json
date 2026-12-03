@@ -1,0 +1,132 @@
+{
+  "generated": "2026-12-03T12:36:00.808Z",
+  "tree": "a94ed0a",
+  "views": {
+    "empty-desktop": {
+      "controls": 10,
+      "dialogControls": 0,
+      "scrollHeight": 802,
+      "viewport": 900,
+      "screens": 0.9
+    },
+    "create-dialog-desktop": {
+      "controls": 10,
+      "dialogControls": 16,
+      "scrollHeight": 802,
+      "viewport": 900,
+      "screens": 0.9
+    },
+    "week-created-desktop": {
+      "controls": 35,
+      "dialogControls": 0,
+      "scrollHeight": 2162,
+      "viewport": 900,
+      "screens": 2.4
+    },
+    "activity-form-desktop": {
+      "controls": 41,
+      "dialogControls": 15,
+      "scrollHeight": 2303,
+      "viewport": 900,
+      "screens": 2.6
+    },
+    "year-view-desktop": {
+      "controls": 28,
+      "dialogControls": 0,
+      "scrollHeight": 1615,
+      "viewport": 900,
+      "screens": 1.8
+    },
+    "find-desktop": {
+      "controls": 22,
+      "dialogControls": 0,
+      "scrollHeight": 891,
+      "viewport": 900,
+      "screens": 1
+    },
+    "overview-demo-desktop": {
+      "controls": 22,
+      "dialogControls": 0,
+      "scrollHeight": 1131,
+      "viewport": 900,
+      "screens": 1.3
+    },
+    "month-view-desktop": {
+      "controls": 51,
+      "dialogControls": 0,
+      "scrollHeight": 3554,
+      "viewport": 900,
+      "screens": 3.9
+    },
+    "week-view-desktop": {
+      "controls": 80,
+      "dialogControls": 0,
+      "scrollHeight": 3685,
+      "viewport": 900,
+      "screens": 4.1
+    },
+    "empty-phone": {
+      "controls": 10,
+      "dialogControls": 0,
+      "scrollHeight": 1352,
+      "viewport": 844,
+      "screens": 1.6
+    },
+    "create-dialog-phone": {
+      "controls": 10,
+      "dialogControls": 16,
+      "scrollHeight": 1352,
+      "viewport": 844,
+      "screens": 1.6
+    },
+    "week-created-phone": {
+      "controls": 35,
+      "dialogControls": 0,
+      "scrollHeight": 3900,
+      "viewport": 844,
+      "screens": 4.6
+    },
+    "activity-form-phone": {
+      "controls": 40,
+      "dialogControls": 15,
+      "scrollHeight": 4055,
+      "viewport": 844,
+      "screens": 4.8
+    },
+    "year-view-phone": {
+      "controls": 28,
+      "dialogControls": 0,
+      "scrollHeight": 3299,
+      "viewport": 844,
+      "screens": 3.9
+    },
+    "find-phone": {
+      "controls": 22,
+      "dialogControls": 0,
+      "scrollHeight": 1102,
+      "viewport": 844,
+      "screens": 1.3
+    },
+    "overview-demo-phone": {
+      "controls": 22,
+      "dialogControls": 0,
+      "scrollHeight": 1876,
+      "viewport": 844,
+      "screens": 2.2
+    },
+    "month-view-phone": {
+      "controls": 51,
+      "dialogControls": 0,
+      "scrollHeight": 5741,
+      "viewport": 844,
+      "screens": 6.8
+    },
+    "week-view-phone": {
+      "controls": 74,
+      "dialogControls": 0,
+      "scrollHeight": 5724,
+      "viewport": 844,
+      "screens": 6.8
+    }
+  }
+}

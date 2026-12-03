@@ -1,0 +1,515 @@
+{
+  "generated": "2026-12-03T15:25:38.443Z",
+  "states": {
+    "02-landing-populated-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 22,
+      "height": 1967,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 18,
+      "words": 398,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "05-create-default-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "What would you like to do consistently?"
+      ],
+      "choices": 10,
+      "buttons": 3,
+      "height": 292,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 59,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "06-create-recognised-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Study at least"
+      ],
+      "choices": 5,
+      "buttons": 5,
+      "height": 1013,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 185,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "07-create-how-often-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least"
+      ],
+      "choices": 5,
+      "buttons": 5,
+      "height": 915,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 170,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "08-create-more-options-desktop": {
+      "fields": 6,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least",
+        "DescriptionOptional",
+        "Category",
+        "Start counting from"
+      ],
+      "choices": 23,
+      "buttons": 7,
+      "height": 1457,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 282,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "09-detail-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 31,
+      "buttons": 12,
+      "height": 1029,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 2,
+      "words": 203,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "10-detail-past-day-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 31,
+      "buttons": 14,
+      "height": 1075,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 2,
+      "words": 211,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "11-edit-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "Habit name",
+        "Revise at least",
+        "SubjectOptional"
+      ],
+      "choices": 5,
+      "buttons": 5,
+      "height": 985,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 206,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "01-empty-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 7,
+      "height": 802,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 110,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "12-three-habits-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 1,
+      "buttons": 16,
+      "height": 1487,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 366,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "13-after-check-in-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 1,
+      "buttons": 16,
+      "height": 1488,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 6,
+      "words": 368,
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "02-landing-populated-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 2,
+      "buttons": 21,
+      "height": 2971,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 18,
+      "words": 391,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "05-create-default-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "What would you like to do consistently?"
+      ],
+      "choices": 10,
+      "buttons": 3,
+      "height": 376,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 59,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "06-create-recognised-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Study at least"
+      ],
+      "choices": 5,
+      "buttons": 5,
+      "height": 1179,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 185,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "07-create-how-often-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least"
+      ],
+      "choices": 5,
+      "buttons": 5,
+      "height": 1075,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 170,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "08-create-more-options-phone": {
+      "fields": 6,
+      "fieldLabels": [
+        "What would you like to do consistently?",
+        "Habit name",
+        "Exercise for at least",
+        "DescriptionOptional",
+        "Category",
+        "Start counting from"
+      ],
+      "choices": 23,
+      "buttons": 7,
+      "height": 1823,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 282,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "09-detail-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 31,
+      "buttons": 12,
+      "height": 1141,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 2,
+      "words": 203,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "10-detail-past-day-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 31,
+      "buttons": 14,
+      "height": 1187,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 2,
+      "words": 211,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "11-edit-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "Habit name",
+        "Revise at least",
+        "SubjectOptional"
+      ],
+      "choices": 5,
+      "buttons": 5,
+      "height": 1151,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 206,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "01-empty-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 7,
+      "height": 774,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 110,
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "12-three-habits-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 1,
+      "buttons": 16,
+      "height": 2429,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 367,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    },
+    "13-after-check-in-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 1,
+      "buttons": 16,
+      "height": 2429,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 6,
+      "words": 369,
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.-mx-1"
+        ]
+      }
+    }
+  },
+  "checkIn": {
+    "demo-desktop": [
+      18.5,
+      14.1,
+      18,
+      14.2,
+      16.3,
+      15
+    ],
+    "account-desktop": [
+      11.5,
+      9.7,
+      8.9,
+      6.8
+    ],
+    "demo-phone": [
+      18.6,
+      15.6,
+      14.9,
+      11.7,
+      11.6,
+      17.4
+    ],
+    "account-phone": [
+      11.1,
+      8,
+      8.3,
+      7.1
+    ]
+  }
+}

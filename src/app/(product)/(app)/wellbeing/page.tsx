@@ -326,7 +326,7 @@ export default function LifeDashboardPage() {
             <p className="min-w-0 flex-1 text-[0.8rem] text-paper/60">
               Goals in the Health category, or measured by deep-work hours, show up here.
             </p>
-            <Link href="/goals?new=1" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-accent hover:underline">
+            <Link href="/goals?new=1&from=wellbeing" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-accent hover:underline">
               Set one <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </Card>

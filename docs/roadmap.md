@@ -96,6 +96,21 @@ anything done.
   a linked goal shows **Goal achievement (from Goals)** next to how much was
   **Planned for it here**.
 
+## The page (Project HORIZON)
+
+Since Project HORIZON the page shows one view at a time, chosen by the
+address (`src/components/roadmap/horizon-app.tsx`, `src/lib/horizon.ts`):
+the **Journey** (`/roadmap`, with "Your next step"), **My plans**
+(`?tab=plans`, with "Find a plan…" and the filters), the **Planning Studio**
+(`?new=…` or `?edit=<id>`: Direction, Intention, Actions, Review, and
+"Finish planning" on every step), the **Execution Workspace**
+(`?plan=<id>`) and the **Review** (`?plan=<id>&view=review`). Older
+addresses (`tab=years|months|weeks|find`, `overdue=1`, `plan`, `item`, `new`)
+still open the matching view. The record, the rules and the actions below
+are unchanged. See `docs/horizon/` for the audit, the design system, the
+capability coverage and the final report. In the Studio, "make its months or
+weeks", "bring in existing plans" and "carry unfinished work" start unticked.
+
 ## Working with plans
 
 - **Create.** Only the period is needed. Weekly objectives and milestones can be added in the creation form. Both can be completed or reopened in the plan. A new year can create its twelve

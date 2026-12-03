@@ -1,0 +1,29 @@
+{
+  "account": {
+    "habits": 20,
+    "days": 730,
+    "journal": 730,
+    "lifeLog": 730,
+    "revisions": 300
+  },
+  "medianMs": {
+    "firstRender": {
+      "before": 130.3,
+      "after": 53.9
+    },
+    "checkIn": {
+      "before": 107.5,
+      "after": 2.5
+    },
+    "nextDay": {
+      "before": 132.8,
+      "after": 53.3
+    }
+  },
+  "habitsWorkedOutPerCheckIn": {
+    "before": "every habit, three to four times (today's list, the summary, the best streak and the table)",
+    "after": 1
+  },
+  "node": "v22.23.4",
+  "generated": "2026-12-03T17:05:04.438Z"
+}
