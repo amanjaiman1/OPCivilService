@@ -30,8 +30,8 @@ published.
 | `npm run test:db` | all pass, including "All release studio checks passed" |
 | `tsc`, `npm run lint`, `check:classes`, `discover:validate` | clean |
 | `test:e2e:releases` (new, live build) | 21 / 21 |
-| `test:e2e:discover` (preview build) | 28 / 28 |
-| `test:e2e` accounts 24, theme 18, dock 21, echo 25, focus 15, diary 30, goals 34, habits 35, roadmap 37, popups 13, admin 37 | all pass |
+| On the final code (preview build): discover 28, accounts 24, dock 21, popups 13, admin 37 | all pass |
+| On an earlier Phase 03 build, before the gate and the popup host's sync check: theme 18, echo 25, focus 15, diary 30, goals 34, habits 35, roadmap 37 | all pass |
 | `test:e2e:loaders` | 22 / 23: "a quick page change shows nothing" fails the same way on `main` (24813ef) in this sandbox, so it predates DISCOVER |
 | `test:e2e:creator` | needs its own production build (it failed only when reusing the preview build) |
 
