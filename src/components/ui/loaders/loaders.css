@@ -440,9 +440,12 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
 .fluid-wait[data-delay] {
   animation: fluid-appear 0.16s ease-out 0.12s both;
 }
-/* A page change that already showed its loader hands over at once. */
+/* A page change that already showed its loader hands over at once: the
+   fade starts already finished. (Timing only, not `animation: none`: when
+   the change ends with the stand-in still up, the same finished fade
+   carries on, rather than a new one starting from nothing, a blink.) */
 html[data-route-pending] .fluid-wait[data-delay] {
-  animation: none;
+  animation-delay: -0.16s;
 }
 /* After a few seconds, a word that it's still on its way. */
 .fluid-wait__late {
@@ -524,8 +527,9 @@ html[data-route-pending] .fluid-wait[data-delay] {
    particles, still. The words around them say what's happening. The
    waits keep their timing, without the fades. */
 @media (prefers-reduced-motion: reduce) {
+  /* :nth-child(n) to outrank each particle's own animation rule above. */
   .fluid-three-body,
-  .fluid-three-body__dot::after,
+  .fluid-three-body__dot:nth-child(n)::after,
   .fluid-ripple__box,
   .fluid-ripple__box::before,
   .fluid-ripple__box::after,

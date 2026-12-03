@@ -194,13 +194,13 @@ const adminReady = (page) => page.waitForSelector("[data-admin-center] header", 
  * Hold a page's code until `release()`, then a moment longer: the change
  * commits and the page waits for its code, behind its stand-in.
  */
-async function holdPageCode(page, name) {
+async function holdPageCode(page, name, ms = 1500) {
   let open;
   const gate = new Promise((r) => (open = r));
   const pattern = new RegExp(`chunks/app/.*${name}/page-[^/]*\\.js`);
   await page.route(pattern, async (route) => {
     await gate;
-    await sleep(1500);
+    await sleep(ms);
     await route.continue().catch(() => {});
   });
   await page.reload();
@@ -374,6 +374,22 @@ async function scenarios(browser) {
     const log = await loaderLog(page);
     check(shown(log, "page"), JSON.stringify(log));
     check(mostAtOnce(log) === 1, `two loaders at once: ${JSON.stringify(log)}`);
+    await code.done();
+  });
+
+  await scenario("a stand-in still up when the change gives up on it keeps its loader steady, with no blink", async () => {
+    // Past the 20s hold limit (route-transition.tsx), the change ends with the stand-in still on screen.
+    const code = await holdPageCode(page, "current-affairs", 22_000);
+    await clearLog(page);
+    await navLink(page, "Current Affairs").click();
+    code.release();
+    await page.locator('.fluid-wait[data-scope="page"] .fluid-three-body').waitFor({ timeout: 5000 });
+    await heading(page, "Current Affairs").waitFor({ timeout: 40_000 });
+    const log = await loaderLog(page);
+    const frames = log.map((e, i) => (e.orbits.includes("page") ? i : -1)).filter((i) => i >= 0);
+    check(frames.length, `no stand-in loader: ${JSON.stringify(log)}`);
+    const blink = log.slice(frames[0], frames[frames.length - 1] + 1).some((e) => !e.orbits.includes("page"));
+    check(!blink, `the stand-in's loader went and came back: ${JSON.stringify(log)}`);
     await code.done();
   });
 
@@ -626,11 +642,19 @@ async function scenarios(browser) {
     await p.route("**/_next/static/chunks/**", () => {});
     await p.goto(`${APP}/dashboard`, { waitUntil: "domcontentloaded" });
     await p.waitForSelector(".fluid-ripple");
-    const got = await p.evaluate(() => ({
-      layers: document.querySelectorAll(".fluid-ripple__box").length,
-      running: document.getAnimations().filter((a) => a.animationName.startsWith("fluid-ripple")).length,
-    }));
-    check(got.layers === 5 && got.running === 0, JSON.stringify(got));
+    const got = await p.evaluate(() => {
+      // A Three-Body beside it, as ThreeBody renders one.
+      const orbit = document.createElement("span");
+      orbit.className = "fluid-three-body";
+      orbit.innerHTML = '<span class="fluid-three-body__dot"></span>'.repeat(3);
+      document.body.append(orbit);
+      return {
+        layers: document.querySelectorAll(".fluid-ripple__box").length,
+        particles: orbit.children.length,
+        running: document.getAnimations().filter((a) => /^fluid-(ripple|three-body)/.test(a.animationName)).map((a) => a.animationName),
+      };
+    });
+    check(got.layers === 5 && got.particles === 3 && got.running.length === 0, JSON.stringify(got));
     await still.close();
   });
 

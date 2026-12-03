@@ -161,7 +161,8 @@ test("each theme tints the ripple from its own tokens, with no palette of its ow
 
 test("reduce motion stills both loaders; reduce transparency and lite graphics drop the blur", () => {
   const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-  for (const selector of [".fluid-three-body,", ".fluid-three-body__dot::after,", ".fluid-ripple__box,", ".fluid-ripple__box::before,", ".fluid-ripple__box::after,", ".fluid-ripple__logo > svg + svg {"]) {
+  // `:nth-child(n)` so it outranks each particle's own animation rule.
+  for (const selector of [".fluid-three-body,", ".fluid-three-body__dot:nth-child(n)::after,", ".fluid-ripple__box,", ".fluid-ripple__box::before,", ".fluid-ripple__box::after,", ".fluid-ripple__logo > svg + svg {"]) {
     assert.ok(motion.includes(selector), selector);
   }
   assert.match(motion, /animation: none;/);
@@ -199,7 +200,11 @@ test("LoadingState is one polite status, held back 120ms for pages and sections"
   assert.match(inline, /data-size="inline"/);
   assert.match(inline, /<span>Loading…<\/span>/);
   assert.match(rule(".fluid-wait[data-delay]"), /animation: fluid-appear 0\.16s ease-out 0\.12s both;/);
-  assert.match(rule("html[data-route-pending] .fluid-wait[data-delay]"), /animation: none;/);
+  // A hand-over starts the fade finished; never `animation: none`, which would
+  // restart it (a blink) when the change ends with the stand-in still up.
+  const handOver = rule("html[data-route-pending] .fluid-wait[data-delay]");
+  assert.match(handOver, /animation-delay: -0\.16s;/);
+  assert.doesNotMatch(handOver, /animation:/);
 });
 
 test("the start-up screen: ripple, DoOrDie, MAKE EVERY DAY COUNT, and its message as the status", async () => {
@@ -212,6 +217,10 @@ test("the start-up screen: ripple, DoOrDie, MAKE EVERY DAY COUNT, and its messag
   assert.equal(count(html, 'role="status"'), 1);
   const bare = renderToStaticMarkup(React.createElement(BootScreen));
   assert.match(bare, /<span class="sr-only">Loading DoOrDie<\/span>/);
+  assert.match(renderToStaticMarkup(React.createElement(BootScreen, { delay: true })), /class="fluid-boot" data-delay=""/);
+  // The screen's own 200ms hold must not be put on the page's start-up clock
+  // (only the ripple is), or every hold after a tab's first is skipped.
+  assert.doesNotMatch(read("src/components/account/boot-screen.tsx"), /useContinuousTimeline/);
 });
 
 test("a busy Button is disabled, marked busy, and shows Three-Body in its own colours", async () => {

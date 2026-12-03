@@ -78,7 +78,7 @@ Each occurrence was classified by what it does. A spinning or pulsing element th
 
 | # | Where | What it was | Why |
 |---|---|---|---|
-| 52 | `app/(product)/(app)/coach/page.tsx` | Three pulsing "typing" dots for 550ms before each Study Coach reply | The reply is computed instantly on the device; the dots were a loader for a wait the app added. It now appears at once. |
+| 52 | `app/(product)/(app)/coach/page.tsx` | Three pulsing "typing" dots for 550ms before each Study Coach reply | The reply is computed instantly on the device; the dots were a loader for a wait the app added. It now appears at once (and a double-click still sends one question). |
 | 53 | `components/ui/misc.tsx` `Skeleton` | Pulsing placeholder | No users left |
 | 54 | `globals.css`, `crimson-liquid-glass.css` | `.boot-ring`, `.loading-dots`, `.route-progress`, their keyframes and Crimson overrides | No users left |
 | 55 | `public/loading (1).lottie`, `public/loading (2).lottie` | The Lottie references the CSS loaders had copied | Referenced only in documentation; no Lottie dependency exists |

@@ -110,7 +110,7 @@ Measured with `scripts/fluid/perf.mjs` in headless Chromium 159, which draws in 
 | `npm run check:classes` | Pass |
 | `npm test` | 610 / 610 (596 existing, 14 new in `tests/loaders.test.ts`) |
 | `npm run build` | Pass |
-| `npm run test:e2e:loaders` (new) | 22 / 22 |
+| `npm run test:e2e:loaders` (new) | 23 / 23 |
 | `npm run test:e2e` (accounts) | 24 / 24 |
 | `npm run test:e2e:admin` | 37 / 37 |
 | `npm run test:e2e:theme -- --no-build` | 16 / 16 |
@@ -125,6 +125,16 @@ Measured with `scripts/fluid/perf.mjs` in headless Chromium 159, which draws in 
 
 No existing test was changed or weakened. The popups suite rewrites its own evidence images under `docs/popup-studio/evidence/`; those were restored, not committed.
 
+## Code review
+
+An independent behavioural review of the whole diff (approved) confirmed the page-change lifecycle is preserved and that no switched `busy` call site changes behaviour, and found three real problems, all fixed:
+
+1. **A stand-in's loader blinked** when a page change ended while the stand-in was still up (the 20s hold limit, a give-up after a repeated tap, a back-forward restore): the hand-over rule was `animation: none`, so removing `data-route-pending` restarted the fade. It now starts the fade finished (`animation-delay: -0.16s`). A new scenario holds a page's code past the limit and checks frame by frame that the loader never leaves; it fails with the old rule and passes now.
+2. **The sign-in page's 200ms hold applied only to a tab's first start-up screen,** because the screen's own fade was put on the ripple's page-wide clock. Only the ripple keeps that clock now; the unit test checks it.
+3. **A double-click on the Study Coach's Send posted the question twice** once the typing delay was gone. The same words again within half a second are now one press.
+
+It also noted Three-Body's own Reduce-motion rule was outranked by each particle's rule (users were covered by a global rule in `globals.css`); the selector now outranks them, and the Reduce-motion scenario checks no Three-Body animation runs.
+
 ## Remaining limitations
 
 1. **Measured in software rendering only.** No GPU, no real phones; compositing costs here are higher than on devices with a GPU, and no device's memory was measured.
@@ -132,15 +142,14 @@ No existing test was changed or weakened. The popups suite rewrites its own evid
 3. **The Admin Center's chip** gives way to a section's loader through CSS `:has()` (Chrome 105, Safari 15.4, Firefox 121). Older browsers show both.
 4. **Busy buttons are disabled,** as before, so the particles inside them are drawn at the disabled opacity (40%).
 5. **"Still loading…" lines** are visual; screen readers aren't told when they appear.
-6. **The sign-in page's 200ms hold** doesn't apply when the same tab already showed a start-up screen (after signing out, say): the screen keeps the first one's clock, so it shows at once.
-7. **An attachment's preparing state** is usually too short to see.
-8. **A 1024px-wide tablet** gets the 240px desktop ripple.
-9. **Behaviour change for sign-off:** the Study Coach answers at once; it used to wait 550ms behind typing dots.
+6. **An attachment's preparing state** is usually too short to see.
+7. **A 1024px-wide tablet** gets the 240px desktop ripple.
+8. **Behaviour change for sign-off:** the Study Coach answers at once; it used to wait 550ms behind typing dots.
 
 ## Delivery
 
 - **Branch:** `feat/fluid-unified-loading-experience`, from `main` at `2760d95`.
-- **Commits:** unified loading architecture (with the attributions and notices) → Liquid Ripple start-up → page-change loader in the top bar → Admin Center → component and inline loaders → retired styles removed → coordination and accessibility fixes → regression tests → measurement tooling → documentation and evidence.
+- **Commits:** unified loading architecture (with the attributions and notices) → Liquid Ripple start-up → page-change loader in the top bar → Admin Center → component and inline loaders → retired styles removed → coordination and accessibility fixes → regression tests → measurement tooling → documentation and evidence → code-review fixes.
 - **Pull request:** added once it is open.
 - **CI:** the "SEO quality" workflow runs on pull requests that touch the public site; result added with the pull request.
 - **Recommended owner review:** the Study Coach change; Dark keeping five live blurs; the sign-in page's 200ms hold; the top bar as the page-change loader's home on phones; `Button busy` and its disabled look; the new `test:e2e:loaders` suite.

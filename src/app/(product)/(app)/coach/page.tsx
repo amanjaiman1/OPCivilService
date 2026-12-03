@@ -691,9 +691,15 @@ function TalkView({
   // The reply is worked out here and now, from the records on this device,
   // so it's shown at once. It used to wait 550ms behind "typing" dots: a
   // loader for a wait that didn't exist (Project FLUID).
+  // A double-click (on Send or on a suggestion) is one question, not two:
+  // the same words again within half a second are the same press.
+  const lastSent = useRef<{ text: string; at: number } | null>(null);
   function send(prompt: string) {
     const text = prompt.trim();
     if (!text) return;
+    const now = Date.now();
+    if (lastSent.current && lastSent.current.text === text && now - lastSent.current.at < 500) return;
+    lastSent.current = { text, at: now };
     const answer = mentorReply(ctx, data, text);
     setMessages((m) => [...m, { role: "user", text }, { role: "coach", text: answer }]);
     setInput("");
