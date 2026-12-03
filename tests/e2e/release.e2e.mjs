@@ -20,6 +20,14 @@
  *   - two devices: 180 + 30 + 45 = 255 minutes, the second worked out again
  *   - switched off mid-review: Save waits, and nothing is saved
  *   - a restore between review and Save: confirmed again, never replayed
+ *   - FLOW's Done screen says each real outcome as the server left it:
+ *     verified, saved but not read back, saved while a record changed
+ *     elsewhere, already recorded, not confirmed (then Check again),
+ *     expired, refused as out of scope, and paused by the server
+ *   - the server called directly with the account's own token: a made-up
+ *     recovery count, an old approval, malformed operations and a copy
+ *     reaching beyond its operations are all refused, nothing written
+ *   - on a phone: the account's review, its verified outcome and a refusal fit
  *   - the demo: Echo on the sample, the help panel, nothing sent anywhere
  *   - Tag Manager never shares a page with the app
  *   - Focus: offered only when switched on (its credit's narrow read-back: tests/e2e/focus.e2e.mjs)
@@ -269,25 +277,47 @@ async function closeEcho(page) {
   await page.getByRole("dialog", { name: "Echo" }).waitFor({ state: "detached" });
 }
 
+/** FLOW's Tell: typing (from the welcome or a voice screen when there's a choice), the words, then Review changes. */
 async function typeAndRead(page, text) {
-  if (await page.getByTestId("echo-choose-typed").count()) await page.getByTestId("echo-choose-typed").click();
-  else {
-    const typed = page.getByRole("group", { name: "How to tell Echo" }).getByRole("button", { name: "Type" });
-    if ((await typed.getAttribute("aria-pressed")) !== "true") await typed.click();
+  for (const id of ["echo-choose-typed", "echo-switch-typed"]) {
+    if (await page.getByTestId(id).count()) {
+      await page.getByTestId(id).first().click();
+      break;
+    }
   }
   await page.getByTestId("echo-transcript-text").fill(text);
   await page.getByTestId("echo-read").click();
   await waitFor("Echo's reading", async () => (await page.getByTestId("echo-review").count()) || (await page.getByTestId("echo-refused").count()));
 }
 
+/** FLOW's Done: the step, the server's status, the headline and summary, and each change's label. */
 async function outcome(page) {
   await page.getByTestId("echo-outcome").waitFor({ timeout: 30_000 });
   return {
     status: await page.getByTestId("echo-outcome").getAttribute("data-status"),
+    step: await page.getByTestId("echo-outcome").getAttribute("data-step"),
     title: await page.getByTestId("echo-outcome-title").innerText().catch(() => ""),
+    summary: await page.getByTestId("echo-outcome-summary").innerText().catch(() => ""),
     labels: await page.getByTestId("echo-outcome-label").allInnerTexts(),
     text: await page.getByTestId("echo-outcome").innerText(),
   };
+}
+
+/** The account's receipts, as the server keeps them. */
+const receiptCount = async (who) => (await sql(`select count(*)::int as n from public.echo_receipts where user_id = '${who.id}'`))[0].n;
+
+/** Sends the next echo_commit requests with `change` applied to their body, as a faulty or misled app would. */
+async function alterCommits(page, change) {
+  await page.route("**/rest/v1/rpc/echo_commit", async (route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}");
+    await route.continue({ postData: JSON.stringify(change(body)) });
+  });
+}
+
+/** No horizontal scrolling at this width: the stage fits the phone. */
+async function fitsWidth(page, width) {
+  const w = await page.evaluate(() => document.documentElement.scrollWidth);
+  check(w <= width, `the page is ${w}px wide on a ${width}px screen`);
 }
 
 async function shot(page, name) {
@@ -296,6 +326,9 @@ async function shot(page, name) {
   await sleep(400);
   await page.screenshot({ path: join(EVIDENCE, name) });
 }
+
+/** An operation in Echo's own forms, made up: what a client could send without Echo's say-so. */
+const FORGED_OP = { id: "0123456789abcdef012345", batch: "eb_0123456789abcdef012345", key: `journal:${today()}`, fingerprint: "absent" };
 
 const rpcCalls = (net, name) => net.all.filter((r) => r.includes(`/rest/v1/rpc/${name}`)).length;
 /** Egress, by call: what the scenarios moved, for docs/echo-focus-release/FREE_TIER.md. */
@@ -352,12 +385,14 @@ async function scenarios(browser, { owner, staffer, student }) {
     await openEcho(page);
     await typeAndRead(page, "Today I studied Polity for 3 hours");
     await shot(page, "account-review.png");
-    check((await page.getByTestId("echo-save").innerText()).includes("Save 1 change"), "one change should be ready");
+    check(/save 1 change/i.test(await page.getByTestId("echo-save").innerText()), "one change should be ready");
     await page.getByTestId("echo-save").click();
     const o = await outcome(page);
-    check(o.status === "applied", `the save was ${o.status}: ${o.text}`);
-    check(o.title === "1 change verified in your account", `the headline: ${o.title}`);
+    check(o.status === "applied" && o.step === "success", `the save was ${o.status} (${o.step}): ${o.text}`);
+    check(o.title === "Your progress is recorded.", `the headline: ${o.title}`);
+    check(o.summary === "1 change verified in your account", `the summary: ${o.summary}`);
     check(o.labels.join() === "Verified in your account", `the outcome: ${o.labels}`);
+    check(await page.getByTestId("echo-success-mark").isVisible(), "no check mark for a verified save");
     await shot(page, "account-verified.png");
     const cloud = await cloudOf(staffer.email);
     check(polityMinutes(cloud) === 180, `the cloud holds ${polityMinutes(cloud)} minutes`);
@@ -403,6 +438,8 @@ async function scenarios(browser, { owner, staffer, student }) {
     await page.unroute("**/rest/v1/rpc/echo_commit");
     check(lost === 2, `the commit was sent ${lost} times`);
     check(o.labels.every((l) => l === "Already recorded"), `the retry should find it saved: ${o.labels} (${o.text})`);
+    check(o.step === "nothing" && o.title === "Already recorded" && o.summary === "Already in your account: nothing was saved twice", `the replayed save: ${o.step} ${o.title} ${o.summary}`);
+    await shot(page, "account-already-recorded.png");
     check(polityMinutes(await cloudOf(staffer.email)) === before + 15, "a lost answer applied the change twice");
     const receipts = (await sql(`select count(*)::int as n from public.echo_receipts where user_id = '${staffer.id}'`))[0].n;
     check(receipts === receiptsBefore + 1, `receipts went from ${receiptsBefore} to ${receipts}`);
@@ -475,11 +512,15 @@ async function scenarios(browser, { owner, staffer, student }) {
     // The open app hears of it (a live update): Save waits and says why; the words stay.
     await page.getByTestId("echo-save-paused").waitFor({ timeout: 30_000 });
     check(await page.getByTestId("echo-save").isDisabled(), "Save is still enabled with saving off");
-    check((await page.getByTestId("echo-transcript-text").inputValue()).includes("20 more minutes"), "the words were lost");
+    check((await page.getByTestId("echo-proposal").count()) === 1, "the review was lost");
     await shot(page, "paused-mid-review.png");
     check(rpcCalls(A.net, "echo_commit") === commits, "a commit was sent while saving was off");
     await setControls(owner, { echo_execution: true });
     await waitFor("Save to be back", async () => !(await page.getByTestId("echo-save").isDisabled()), 30_000);
+    // The words are still there, to save later.
+    await page.getByTestId("echo-edit-words-review").first().click();
+    check((await page.getByTestId("echo-transcript-text").inputValue()).includes("20 more minutes"), "the words were lost");
+    await page.getByTestId("echo-clear").click();
     await closeEcho(page);
   });
 
@@ -491,14 +532,175 @@ async function scenarios(browser, { owner, staffer, student }) {
     // Data Guardian's recovery logs a restore; the account's recovery count goes up.
     await sql(`select public.chronicle_log('${staffer.id}', 'restored', 'Data Guardian recovery', null, '{"source":"data_guardian"}'::jsonb)`);
     await page.getByTestId("echo-save").click();
-    await page.getByTestId("echo-notice").waitFor({ timeout: 30_000 });
-    check((await page.getByTestId("echo-notice").getAttribute("data-notice")) === "restored", "the notice isn't about the restore");
+    await page.getByTestId("echo-save-notice").waitFor({ timeout: 30_000 });
+    check((await page.getByTestId("echo-save-notice").getAttribute("data-notice")) === "restored", "the notice isn't about the restore");
     check(polityMinutes(await cloudOf(staffer.email)) === before, "the approval from before the restore was applied");
+    await shot(page, "restored-confirm-again.png");
     await page.getByTestId("echo-save").click();
     const o = await outcome(page);
     check(o.status === "applied", `the fresh confirmation was ${o.status}: ${o.text}`);
     check(polityMinutes(await cloudOf(staffer.email)) === before + 5, "the fresh confirmation didn't apply once");
     await closeEcho(page);
+  });
+
+  await scenario("no answer at all: 'Not confirmed yet', never 'nothing was saved'; Check again reads the account, then it saves once", async () => {
+    const before = polityMinutes(await cloudOf(staffer.email));
+    const receiptsBefore = await receiptCount(staffer);
+    let tries = 0;
+    // Every try dropped on the way out: the server never sees it, and no answer comes.
+    await page.route("**/rest/v1/rpc/echo_commit", (route) => {
+      tries++;
+      return route.abort("failed");
+    });
+    await openEcho(page);
+    await startOver(page);
+    await typeAndRead(page, "Today I studied 35 more minutes of Polity");
+    await page.getByTestId("echo-save").click();
+    const o = await outcome(page);
+    await page.unroute("**/rest/v1/rpc/echo_commit");
+    check(tries === 3, `the commit was tried ${tries} times`);
+    check(o.step === "unconfirmed" && o.title === "Not confirmed yet", `the unanswered save: ${o.step} ${o.title} (${o.text})`);
+    check(o.labels.join() === "Not confirmed", `its label: ${o.labels}`);
+    check(!/Nothing was saved/.test(o.text), `an unanswered save was called unsaved: ${o.text}`);
+    check(/isn.t known whether this saved/.test(o.text), `it doesn't say it isn't known: ${o.text}`);
+    check((await page.getByTestId("echo-retry-rest").innerText()).includes("Check again"), "no Check again");
+    await shot(page, "account-not-confirmed.png");
+    // Nothing reached the server, so after reading the account the change is still there to save.
+    await page.getByTestId("echo-retry-rest").click();
+    await page.getByTestId("echo-review").waitFor({ timeout: 30_000 });
+    await page.getByTestId("echo-save").click();
+    const again = await outcome(page);
+    check(again.step === "success", `after Check again: ${again.step} ${again.text}`);
+    check(polityMinutes(await cloudOf(staffer.email)) === before + 35, "the change didn't apply exactly once");
+    check((await receiptCount(staffer)) === receiptsBefore + 1, "more than one receipt for one change");
+    await closeEcho(page);
+  });
+
+  await scenario("the server's own refusals, as FLOW says them: an approval two days old, a copy reaching beyond its change, voice saving off", async () => {
+    const before = polityMinutes(await cloudOf(staffer.email));
+    const versionBefore = (await cloudOf(staffer.email)).version;
+    const receiptsBefore = await receiptCount(staffer);
+    const cases = [
+      // The approving device's clock two days behind the server's.
+      { words: "Today I studied 6 more minutes of Polity", change: (b) => ({ ...b, p_approved_at: new Date(Date.now() - 2 * 86_400_000).toISOString() }), label: "Expired", why: /date and time/, shot: "account-expired.png" },
+      // A faulty app whose copy also switches notifications off.
+      { words: "Today I studied 7 more minutes of Polity", change: (b) => ({ ...b, p_data: { ...b.p_data, notify: { ...(b.p_data.notify ?? {}), enabled: !b.p_data.notify?.enabled } } }), label: "Refused", why: /more than Echo was asked to/, shot: "account-out-of-scope.png" },
+      // Sent as voice, which is off: the server's own switch.
+      { words: "Today I studied 8 more minutes of Polity", change: (b) => ({ ...b, p_source: "voice" }), label: "Paused", why: /paused for your account/, shot: "account-paused-by-server.png" },
+    ];
+    await openEcho(page);
+    for (const c of cases) {
+      await startOver(page);
+      await typeAndRead(page, c.words);
+      await alterCommits(page, c.change);
+      await page.getByTestId("echo-save").click();
+      const o = await outcome(page);
+      await page.unroute("**/rest/v1/rpc/echo_commit");
+      check(o.step === "failed" && o.title === "Nothing was saved", `${c.label}: ${o.step} ${o.title} (${o.text})`);
+      check(o.labels.join() === c.label, `${c.label}: the label is ${o.labels}`);
+      check(c.why.test(o.text), `${c.label}: the reason isn't given: ${o.text}`);
+      check(!(await page.getByTestId("echo-success-mark").count()), `${c.label}: a refusal was celebrated`);
+      await shot(page, c.shot);
+    }
+    const cloud = await cloudOf(staffer.email);
+    check(polityMinutes(cloud) === before && cloud.version === versionBefore, "a refused save changed the account");
+    check((await receiptCount(staffer)) === receiptsBefore, "a refused save left a receipt");
+    await startOver(page);
+    await closeEcho(page);
+  });
+
+  await scenario("saved, and read back: as it is when another change met it, and when the read-back doesn't come", async () => {
+    let before = polityMinutes(await cloudOf(staffer.email));
+    await openEcho(page);
+    await startOver(page);
+    // Saved; the cloud's copy of the record, read back, differs (another device's change landed in between).
+    await typeAndRead(page, "Today I studied 9 more minutes of Polity");
+    await page.route("**/rest/v1/rpc/chronicle_records", async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      for (const [key, rec] of Object.entries(body.records ?? {})) {
+        if (key.startsWith("journal:") && rec) body.records[key] = { ...rec, blocks: [...(rec.blocks ?? []), { subjectId: "economy", hours: 1 }] };
+      }
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.getByTestId("echo-save").click();
+    let o = await outcome(page);
+    await page.unroute("**/rest/v1/rpc/chronicle_records");
+    check(o.step === "attention" && o.title === "Saved, but a record changed at the same time", `met elsewhere: ${o.step} ${o.title} (${o.text})`);
+    check(o.labels.join() === "Saved · needs a look", `its label: ${o.labels}`);
+    check(polityMinutes(await cloudOf(staffer.email)) === before + 9, "the save isn't in the account");
+    await shot(page, "account-saved-changed-elsewhere.png");
+    before += 9;
+    // Saved; the read-back never comes.
+    await startOver(page);
+    await typeAndRead(page, "Today I studied 11 more minutes of Polity");
+    await page.route("**/rest/v1/rpc/chronicle_records", (route) => route.abort("failed"));
+    await page.getByTestId("echo-save").click();
+    o = await outcome(page);
+    await page.unroute("**/rest/v1/rpc/chronicle_records");
+    check(o.step === "pending" && o.title === "Saved to your account", `not read back: ${o.step} ${o.title} (${o.text})`);
+    check(o.labels.join() === "Saved to your account", `its label: ${o.labels}`);
+    check(!/on this device/.test(o.text), `a save the server took was called "on this device": ${o.text}`);
+    check(polityMinutes(await cloudOf(staffer.email)) === before + 11, "the save isn't in the account");
+    await shot(page, "account-saved-not-read-back.png");
+    await startOver(page);
+    await closeEcho(page);
+  });
+
+  await scenario("the server called directly with the account's own token: made-up counts, old approvals, malformed or out-of-scope saves change nothing", async () => {
+    const call = (name, args) =>
+      fetch(`${MOCK}/rest/v1/rpc/${name}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", apikey: ANON, authorization: `Bearer ${staffer.token}` },
+        body: JSON.stringify(args),
+      }).then(async (r) => ({ http: r.status, body: await r.json().catch(() => null) }));
+    const cloud = await cloudOf(staffer.email);
+    const recovery = (await call("platform_my_features", {})).body?.recovery;
+    check(Number.isInteger(recovery), `the account's features: ${recovery}`);
+    const receiptsBefore = await receiptCount(staffer);
+    const base = { p_data: cloud.data, p_base_version: cloud.version, p_operations: [FORGED_OP], p_source: "typed", p_recovery: recovery, p_approved_at: new Date().toISOString(), p_schema: cloud.schema_version ?? 20, p_device: "curl" };
+    const answers = {
+      futureCount: (await call("echo_commit", { ...base, p_recovery: recovery + 1000 })).body?.[0]?.status,
+      oldApproval: (await call("echo_commit", { ...base, p_approved_at: new Date(Date.now() - 3 * 86_400_000).toISOString() })).body?.[0]?.status,
+      outOfScope: (await call("echo_commit", { ...base, p_data: { ...cloud.data, profile: { ...cloud.data.profile, name: "Someone else" } } })).body?.[0]?.status,
+      wordsInOperation: (await call("echo_commit", { ...base, p_operations: [{ ...FORGED_OP, words: "three hours" }] })).http,
+      shortId: (await call("echo_commit", { ...base, p_operations: [{ ...FORGED_OP, id: "forged" }] })).http,
+    };
+    check(
+      answers.futureCount === "recovered" && answers.oldApproval === "expired" && answers.outOfScope === "out_of_scope" && answers.wordsInOperation === 400 && answers.shortId === 400,
+      `the server's answers: ${JSON.stringify(answers)}`,
+    );
+    const after = await cloudOf(staffer.email);
+    check(after.version === cloud.version && (await receiptCount(staffer)) === receiptsBefore, "a refused direct call changed the account");
+    console.log(`(${JSON.stringify(answers)})`);
+  });
+
+  await scenario("on a phone: the account's review, its verified outcome and a refusal fit the screen", async () => {
+    const P = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phone = await P.ctx.newPage();
+    await signInUi(phone, staffer);
+    await waitForOffer(phone, "wheel-echo", true);
+    await openEcho(phone);
+    await startOver(phone);
+    await typeAndRead(phone, "Today I studied 12 more minutes of Polity");
+    await fitsWidth(phone, 390);
+    await shot(phone, "account-review-phone.png");
+    const before = polityMinutes(await cloudOf(staffer.email));
+    await phone.getByTestId("echo-save").tap();
+    const o = await outcome(phone);
+    check(o.step === "success" && o.summary === "1 change verified in your account", `on the phone: ${o.step} ${o.summary}`);
+    await fitsWidth(phone, 390);
+    await shot(phone, "account-verified-phone.png");
+    check(polityMinutes(await cloudOf(staffer.email)) === before + 12, "the phone's save didn't apply once");
+    await startOver(phone);
+    await typeAndRead(phone, "Today I studied 13 more minutes of Polity");
+    await alterCommits(phone, (b) => ({ ...b, p_approved_at: new Date(Date.now() - 2 * 86_400_000).toISOString() }));
+    await phone.getByTestId("echo-save").tap();
+    const refused = await outcome(phone);
+    check(refused.step === "failed" && refused.labels.join() === "Expired", `the phone's refusal: ${refused.step} ${refused.labels}`);
+    await fitsWidth(phone, 390);
+    await shot(phone, "account-expired-phone.png");
+    await P.ctx.close();
   });
 
   await scenario("a student outside the staff cohort gets Focus but not Echo, until the audience is everyone", async () => {
@@ -511,7 +713,7 @@ async function scenarios(browser, { owner, staffer, student }) {
     const r = await fetch(`${MOCK}/rest/v1/rpc/echo_commit`, {
       method: "POST",
       headers: { "content-type": "application/json", apikey: ANON, authorization: `Bearer ${student.token}` },
-      body: JSON.stringify({ p_data: {}, p_base_version: 1, p_operations: [{ id: "forged", batch: "eb", key: "journal:x", fingerprint: "fp" }], p_source: "typed", p_schema: 20, p_device: "curl", p_recovery: 0 }),
+      body: JSON.stringify({ p_data: {}, p_base_version: 1, p_operations: [FORGED_OP], p_source: "typed", p_recovery: 0, p_approved_at: new Date().toISOString(), p_schema: 20, p_device: "curl" }),
     });
     const row = (await r.json())[0];
     check(row?.status === "disabled", `the server's answer to the student: ${JSON.stringify(row)}`);
