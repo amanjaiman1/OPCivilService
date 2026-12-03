@@ -30,6 +30,27 @@ export const SECTOR_SPAN = 90;
 /** The arms of the X that divide the sectors, on the diagonals. */
 export const DIVIDER_ANGLES = [45, 135, 225, 315] as const;
 
+/** A box on screen, as getBoundingClientRect() gives it. */
+export interface ScreenBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where the wheel rises from and falls back into: the centre of what was
+ * pressed (the Crown's orb, not the whole button, whose box also holds
+ * its nameplate), measured from the centre of the place the wheel opens
+ * in, in whole pixels.
+ */
+export function wheelOrigin(anchor: ScreenBox, slot: ScreenBox): { x: number; y: number } {
+  return {
+    x: Math.round(anchor.left + anchor.width / 2 - (slot.left + slot.width / 2)),
+    y: Math.round(anchor.top + anchor.height / 2 - (slot.top + slot.height / 2)),
+  };
+}
+
 /** Radii in the drawing space, where the wheel's edge is 100. */
 export const RADIUS = {
   /** The outer edge of the wheel. */

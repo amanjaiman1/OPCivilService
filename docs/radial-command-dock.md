@@ -1,14 +1,94 @@
 # The dock and its radial command wheel
 
 The dock at the bottom of every screen is a black capsule with three controls:
-**Home**, **Log today** in the middle, and **Personal note**, which opens the
-Personal Diary (see [Personal note](#personal-note-3-december-2026)). Log today
-is the button that opens the radial command wheel
-above it. The wheel is one circle: a central button that opens Daily Capture,
+**Home**, **the Crown** in the middle, and **Personal note**, which opens the
+Personal Diary (see [Personal note](#personal-note-3-december-2026)). The Crown
+(see [The Crown](#the-crown-diamond-crystal-3-december-2026)) is the button that
+opens the radial command wheel above it: a dark glass orb rising out of the
+dock, over a glass nameplate that says **Log today**, **Logged** or **Close**.
+The wheel is one circle: a central button that opens Daily Capture,
 and four sectors between the arms of an X. The right sector opens **Focus
 Mode**, the left sector opens **Echo** (Phase 05, the interactive demo
 only) and the bottom sector opens Help & feedback. The top is reserved for
 later and stays empty.
+
+## The Crown (Diamond Crystal, 3 December 2026)
+
+The dock's central control was a small wheel with the words "Log today"
+beside it, in a horizontal pill. It is now **the Crown**: one button made of
+two drawn parts, stacked on the dock's centre line.
+
+- **The orb**, a medallion of dark glass that rises out of the capsule: half
+  of it above the dock's top edge, half in it. It is lit from the upper left
+  (a polished rim, a window of light reflected near the top, a brighter edge
+  where the glass curves away, a faint glow low on the right) and carries the
+  same small wheel as before: the pen inside a ring of four arcs cut by the
+  wheel's X. It is about the size of the wheel's own central button, and the
+  wheel rises out of its centre and falls back into it.
+- **The nameplate**, a thin rectangle of cut glass inside the capsule that
+  covers the orb's lower edge. It is clear in the middle and lit on its edges:
+  bright along the top, dimmer down the sides, a fainter catch along the
+  bottom, light gathering at its short ends and a glint at its top-left
+  corner. Its words say what pressing the Crown does.
+
+| | Before | After |
+| --- | --- | --- |
+| Computer, today logged | ![The dock before: the small wheel beside the words Log today](dock/evidence/diamond-crystal/before/dock-logged-1440.png) | ![The Crown: the orb over the nameplate saying Logged](dock/evidence/diamond-crystal/after/dock-logged-1440.png) |
+| Phone, nothing logged yet | ![The dock before on a phone](dock/evidence/diamond-crystal/before/dock-waiting-390.png) | ![The Crown on a phone, the dot parked on the ring](dock/evidence/diamond-crystal/after/dock-waiting-390.png) |
+
+| | Phone (below 1024 px) | Computer (1024 px and up) |
+| --- | ---: | ---: |
+| Dock | 220 × 50 px: Home 54, the Crown 112, Personal note 54 (192 × 50 below 360 px) | 248 × 58 px: 62, 124, 62 |
+| Orb | 56 px, rising 27 px above the capsule | 64 px, rising 30 px |
+| Nameplate | 84 × 21 px (80 below 360 px), corners 6 px, 5 px above the capsule's bottom edge, covering 5 px of the orb | 94 × 24 px, corners 7 px, 6 px up, covering 6 px |
+| Words | 11 px, weight 600 | 12 px |
+
+The dock is narrower than before (246 and 278 px): the words no longer sit
+beside the wheel. The parts are set once in `globals.css` (`--crown-orb`,
+`--crown-plate-w`, `--crown-plate-h`, `--crown-plate-gap`, `--crown-overlap`),
+and how far the orb rises follows from them (`--crown-rise`).
+
+**What it says.** Nothing logged today: **Log today**, the ring faint and a
+dot parked on it (and the invitation on arriving at a page, as before).
+Today logged: **Logged**, the ring lit and a check on the orb's right edge.
+The wheel open: **Close**, and the pen turns into a ×. While the account is
+still loading it says Log today with nothing parked on the ring and nothing
+moving. The three words share one place on the plate, so it never changes
+size, and the word going fades before the word coming appears. An account
+without Daily Capture keeps the plain Plus.
+
+**Saving today's entry**, once the form has closed: the ring closes arc by
+arc, the check settles, a reflection crosses the nameplate once, and halfway
+across it the words become Logged (about 1.4 s), then nothing moves. Loading
+a day that's already logged, switching accounts or changing pages never
+plays it.
+
+| The ring closing (0.5 s) | The check settled (1.0 s) | Logged (1.3 s) |
+| --- | --- | --- |
+| ![Two arcs lit, the plate still says Log today](dock/evidence/diamond-crystal/after/seq-logged-0499ms.png) | ![The ring closed, the check on the orb](dock/evidence/diamond-crystal/after/seq-logged-1004ms.png) | ![The plate says Logged](dock/evidence/diamond-crystal/after/seq-logged-1309ms.png) |
+
+**Under the pointer** the Crown lifts 1.5 px, a narrow reflection crosses the
+plate once (0.56 s), its top edge brightens and the orb's shadow deepens.
+**Pressed**, the orb and the plate give together (scale 0.96, about the middle
+of the object). **Keyboard focus** draws a white ring round the orb, set off
+by a dark gap and a dark hairline, and one round the plate. Nothing moves at
+rest.
+
+**The wheel** opens a gap above the orb, not above the capsule, and is
+measured from the orb's centre (where it rests in the dock, so the pointer's
+lift doesn't move it), not from the button's box, which also holds the plate.
+In every layout tested it comes to rest within 0.5 px of the orb's centre.
+On a short screen held sideways it shrinks to leave room for the orb: 205 px
+at 568 × 320 (232 px before).
+
+**Keeping clear.** With the Crown, `--bottom-nav-h` includes the orb's rise,
+so the page's padding, toasts, the install prompt and the floating cards keep
+clear of the orb too. The dock publishes its own width (`--quick-actions-w`),
+and Focus's minimized capsule sits beside whatever dock the account has,
+instead of assuming the widest one.
+
+The evidence, the measurements and what couldn't be checked are in
+[`dock/DIAMOND_CRYSTAL_REPORT.md`](dock/DIAMOND_CRYSTAL_REPORT.md).
 
 ## Personal note (3 December 2026)
 
@@ -34,7 +114,7 @@ told in CSS on transform, opacity and stroke offsets only:
 - An arrival plays once each time its page opens, after any dialog over the page has gone. It never replays by itself, and it stops well inside WCAG 2.2.2's five seconds.
 - With reduced motion nothing moves. The doorway's light and the note's straight hang still show where you are.
 - With forced colours the drawing uses system colours, and the smoke and the light go.
-- The dock is 246 × 50 px on a phone (220 × 50 below 360 px wide) and 278 × 58 px from 1024 px. Focus's minimized capsule moved right with it. On phones up to 519 px it's the round button with the minutes, so it stays clear of the dock and on screen down to 320 px.
+- The dock was 246 × 50 px on a phone (220 × 50 below 360 px wide) and 278 × 58 px from 1024 px; since the Crown it's 220 × 50 and 248 × 58 (see above). Focus's minimized capsule sits beside it. On phones up to 519 px it's the round button with the minutes, so it stays clear of the dock and on screen down to 320 px.
 
 | Away from both pages | At Home | At the diary |
 | --- | --- | --- |
@@ -102,6 +182,9 @@ See `docs/focus/DOCK_INTEGRATION.md`.
 
 ## Log today (2 December 2026)
 
+*The Crown (3 December 2026, above) replaced this face. What follows is the
+horizontal version it replaced; its states, invitation and ring are the same.*
+
 The dock's second button was a bare **+**. New students couldn't tell it was
 where they record their day. It is now **Log today**: the words, beside a
 small copy of the wheel it opens (the same raised centre, now with a pen, in
@@ -156,8 +239,9 @@ the wheel's motion are the same as they were.
 
 ## Using it
 
-- **Log today** opens the wheel. Pressed again, it closes it. While the
-  wheel is open it shows a × and says **Close**.
+- **The Crown** (Log today, or Logged) opens the wheel. Pressed again, it
+  closes it. While the wheel is open the orb shows a × and the nameplate says
+  **Close**.
 - **The centre** ("Log entry") opens the Daily Capture form, the same one
   as before, at today's date. **Alt+N** still opens Daily Capture directly,
   from anywhere.
@@ -167,8 +251,9 @@ the wheel's motion are the same as they were.
   nothing underneath), **Home**, choosing an action, moving to **another
   page**, a **dialog or walkthrough** opening, a **shortcut** such as Alt+N
   or Ctrl+K, and the **account changing** or signing out.
-- **Unread answers** from the team show as a count on the Plus while the
-  wheel is closed, and on Help once it's open. It's the same count as
+- **Unread answers** from the team show as a count at the upper right of the
+  Crown's orb (on the plain Plus, beside it) while the wheel is closed, and on
+  Help once it's open. It's the same count as
   before (`useHelpFeedback().unseen`), and opening Help shows the answers
   and marks them read, as it always did.
 
@@ -176,20 +261,19 @@ the wheel's motion are the same as they were.
 
 | | Phone (below 1024 px) | Computer (1024 px and up) |
 | --- | ---: | ---: |
-| Dock | 246 × 50 px (220 × 50 below 360 px; 192 × 50 without Personal note; 78 px slots with the plain Plus) | 278 × 58 px (216 × 58 without Personal note; 90 px slots with the plain Plus) |
-| Log today's small wheel | 40 px | 46 px |
+| Dock | 220 × 50 px (192 × 50 below 360 px; 166 × 50 without Personal note; 78 px slots with the plain Plus) | 248 × 58 px (186 × 58 without Personal note; 90 px slots with the plain Plus) |
+| The Crown's orb | 56 px, rising 27 px | 64 px, rising 30 px |
 | Wheel | 250 px | 290 px |
 | Central button | 65 px (26% of the wheel) | 75 px |
 | Opening | about 400 ms | about 500 ms |
 
 - **The dock** is deep black (`#050505`) with a soft shadow, in every theme.
   On Dark, where the page is black too, a hairline rim keeps it apart. Home
-  is a filled house with a small dot under it on Home itself. **Log today**
-  is the words beside a small wheel: a raised charcoal centre with a white
-  pen, in a ring of four white arcs whose gaps sit where the wheel's X does.
-  A fine white border outlines Home's disc and Log today's pill, so the two
-  read as separate buttons. The pill lights under the pointer and while the
-  wheel is open. The plain
+  is a filled house with a small dot under it on Home itself. **The Crown**
+  is a dark glass orb rising out of the dock, with the white pen in a ring of
+  four white arcs whose gaps sit where the wheel's X does, over a glass
+  nameplate with its words (see [The Crown](#the-crown-diamond-crystal-3-december-2026)).
+  A fine white border outlines Home's and Personal note's discs. The plain
   Plus (accounts without Daily Capture) turns an eighth of a turn into a ×.
 - **The wheel** is a black and charcoal disc with an extremely soft
   gradient, a fine metal rim lit from above, an engraved X between the
@@ -245,9 +329,12 @@ and picked by time after the press (`scripts/dock-shots.mjs`).
 
 - Log today is a menu button (`aria-haspopup="menu"`, `aria-expanded`,
   `aria-controls`). Its name starts with the words on it (WCAG 2.5.3) and
-  says how today stands: "Log today, nothing logged yet" or "Log today,
-  already logged". When an answer is waiting it adds, for example, "Help &
-  feedback: the team answered a message". Open, it's "Close quick actions".
+  says how today stands: "Log today, nothing logged yet" or "Logged,
+  today's entry is saved. Open quick actions" (only that the day has an
+  entry, not that every target was met). When an answer is waiting it adds,
+  for example, "Help & feedback: the team answered a message". Open, it's
+  "Close quick actions". The orb and the nameplate are drawn inside the one
+  button: neither is a control of its own.
   The plain Plus is "Quick actions".
 - The wheel is a menu named "Quick actions". "Log entry" (with
   `aria-keyshortcuts="Alt+N"`) and "Help & feedback" are its items. The
@@ -274,9 +361,10 @@ and picked by time after the press (`scripts/dock-shots.mjs`).
 | --- | --- |
 | The faces of Home and Personal note: their drawing and their arrivals | `src/components/layout/dock-glyphs.tsx`, `dock-glyphs.module.css` |
 | The dock: Home, Log today, Personal note, opening and closing, every rule for closing, when the invitation plays and the ring closes | `src/components/layout/bottom-nav.tsx` |
-| Log today's face: the small wheel, the pen, the ring, the words | `src/components/layout/dock-today.tsx` |
+| The Crown's face: the orb with its small wheel, the pen and the ring, the nameplate and its words | `src/components/layout/dock-today.tsx` |
 | Its look and its keyframes | `src/components/layout/dock-today.module.css` |
-| Its name, the ring's geometry, the timings, when the ring closes (pure) | `src/lib/dock-today.ts` |
+| Its words and name, which controls the dock has (`dockLayout`), the ring's geometry, the timings, when the ring closes (pure) | `src/lib/dock-today.ts` |
+| The Crown's sizes (`--crown-*`), how far the orb rises, and what keeps clear of it (`--bottom-nav-h`, `--dock-rise`) | `src/app/globals.css` |
 | The dock's look, and the wheel's sizes (`--wheel-d`, `--wheel-gap`) | `src/components/layout/bottom-nav.module.css` |
 | The wheel: its face (SVG), its sectors and centre (buttons), its motion and keys | `src/components/layout/radial-action-wheel.tsx` |
 | The wheel's look | `src/components/layout/radial-action-wheel.module.css` |
@@ -327,9 +415,9 @@ is drawn empty, like a reserved one.
 
 | Check | Result |
 | --- | --- |
-| `tests/radial-wheel.test.ts` | 13 tests: the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, right for Focus, bottom, two reserved), only available actions becoming controls, Focus's sector, dot and keys, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
-| `tests/dock-today.test.ts` | 7 tests: Log today's words and names, today's three states, the ring's four arcs with their gaps on the wheel's X, the comet's mask, the invitation ending inside five seconds, the ring closing only when today is logged while the page is open (not on loading, another account or a new day), and the wheel's centre carrying the pen |
-| `npm run test:e2e:dock` | 20 browser scenarios against the local mock Supabase, signed in: the three-button dock, Log today in the middle; Personal note opening the Personal Diary and marked as the page showing; Home and Personal note playing their arrival and still again within two seconds; opening and closing (Close, ×, and back); rapid presses; the two reserved sectors and Focus in the right one; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today, Home and Personal note drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
+| `tests/radial-wheel.test.ts` | 15 tests: the wheel rising from the orb's centre, not the button's (`wheelOrigin`); the four equal sectors and the X, each sector's hit area inside its own quarter, the registry (centre, right for Focus, bottom, two reserved), only available actions becoming controls, Focus's sector, dot and keys, the arrow keys, where counts show, and the springs (overshoot, settling time, closing without a bounce) |
+| `tests/dock-today.test.ts` | 10 tests: the Crown's words (Log today, Logged, Close) and names, the dock's layouts for every mix of features, the orb's and the plate's geometry at five widths (read from `globals.css`), the wheel and the floating cards keeping clear of the orb and Focus's capsule reading the dock's width, today's three states, the ring's four arcs with their gaps on the wheel's X, the comet's mask, the invitation ending inside five seconds, the ring closing only when today is logged while the page is open (not on loading, another account or a new day), and the wheel's centre carrying the pen |
+| `npm run test:e2e:dock` | 21 browser scenarios against the local mock Supabase, signed in: the three-button dock, the Crown in the middle, drawn as designed at every size (the orb's size and rise, the plate's size, place and overlap, the words centred on it, the count and the check clear of the plate), the orb's top pressing the Crown; the wheel clearing the orb and coming to rest in the orb's centre; a logged day loading as Logged with no celebration; the ring closing, the check, the reflection and Logged in that order; Personal note opening the Personal Diary and marked as the page showing; Home and Personal note playing their arrival and still again within two seconds; opening and closing (Close, ×, and back); rapid presses; the two reserved sectors and Focus in the right one; the keyboard; a tap outside; Home and Back; Daily Capture from the wheel; Alt+N; Ctrl+K; Help & feedback; reduced motion; the unread count moving from the button to Help; eight screen sizes from 320 px to 1920 px and two phones on their side, with "Log today" whole on each; Log today's invitation on a phone and a computer, over within five seconds and not replayed by closing the wheel; Log today, Home and Personal note drawn still with reduced motion; saving today's entry closing the ring once the form has gone, then nothing moving on the next page; sign-out in another tab |
 | `npm run test:e2e:theme` | The dock and the wheel compute the same under Crimson Liquid Glass as under Lavender. Log today's animations are read at their end in both, so the comparison doesn't depend on when it's taken |
 | `npm run test:e2e` (and `--phase-02`) | Daily Capture opened from the wheel, with focus back on the Plus |
 | `npm run test:e2e:admin -- --help-only` | Help & feedback on the wheel for signed-in students only, a message reaching the Feedback Center, and the team's answer on the Plus, then on Help |
@@ -353,7 +441,17 @@ against the mock:
   `today-themes-desktop`. These were taken with the browser tests' build
   against the mock (`next start`), not by `scripts/dock-shots.mjs`.
 
+The Crown's evidence is in `docs/dock/evidence/diamond-crystal/`: `before/`
+and `after/` close-ups at 320–1920 px, the four themes, the states, the
+layouts, the device settings, frame-by-frame sequences and six recordings,
+captured by `scripts/dock/diamond-crystal-evidence.mjs`; and
+`perf-before.json` / `perf-after.json` from `scripts/dock/diamond-crystal-perf.mjs`.
+
 ## Known limitations
+
+- The Crown's layouts for accounts with fewer features were checked by hiding
+  controls in the browser: today every account has every feature, so no real
+  account has them (see the report).
 
 - Log today counts today as logged when there's a journal entry for today, as
   Home's "Today" card does. A day with only Life, Goals or Habits recorded

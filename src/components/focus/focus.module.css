@@ -12,9 +12,10 @@
 /* ── the minimized session, beside the dock ─────────────────────── */
 
 .pill {
-  /* Half the dock with all three controls (bottom-nav.module.css): 15.375rem wide on a
-     phone, 13.75rem below 360 px, 17.375rem from 1024 px. */
-  --dock-half: 7.6875rem;
+  /* Half the dock as it stands: it publishes its own width (components/layout/bottom-nav.tsx,
+     `--quick-actions-w`), whatever controls the account has; before it has, the widest dock
+     with the Crown (13.75rem on a phone, 15.5rem from 1024 px), so the capsule is never under it. */
+  --dock-half: calc(var(--quick-actions-w, 13.75rem) / 2);
   --pill-gap: 0.5rem;
   --pill-h: 2.75rem;
   position: fixed;
@@ -102,10 +103,10 @@
   }
 }
 @media (max-width: 359px) {
-  .pill { --dock-half: 6.875rem; --pill-gap: 0.375rem; --pill-h: 2.5rem; }
+  .pill { --pill-gap: 0.375rem; --pill-h: 2.5rem; }
 }
 @media (min-width: 1024px) {
-  .pill { --dock-half: 8.6875rem; --pill-gap: 0.75rem; }
+  .pill { --dock-half: calc(var(--quick-actions-w, 15.5rem) / 2); --pill-gap: 0.75rem; }
   .pillTime { font-size: 0.92rem; }
 }
 

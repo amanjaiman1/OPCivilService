@@ -2110,20 +2110,54 @@ button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full).place-items-cent
 
 
 /* The dock's height and its distance from the bottom: what the page, the
-   floating cards and the corner dialogs leave clear (`--bottom-nav-h`). */
+   floating cards and the corner dialogs leave clear (`--bottom-nav-h`).
+
+   The Crown, the dock's central control (components/layout/dock-today.tsx):
+   an orb rising out of the capsule, over a glass nameplate that sits inside
+   it and covers the orb's lower edge. Its parts are set here once, and how
+   far the orb stands above the capsule follows from them (`--crown-rise`):
+   the wheel opens above it (bottom-nav.module.css), and while the dock
+   shows it (`data-quick-actions-dock` names its controls) everything that
+   keeps clear of the dock keeps clear of the orb too. The dock publishes its
+   own width as `--quick-actions-w` (bottom-nav.tsx): Focus's minimized
+   capsule sits beside it. */
 :root {
   --quick-actions-height: 3.125rem;
   --quick-actions-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  --crown-orb: 3.5rem;
+  --crown-plate-w: 5.25rem;
+  --crown-plate-h: 1.3125rem;
+  /* Between the nameplate and the capsule's bottom edge. */
+  --crown-plate-gap: 0.3125rem;
+  /* How much of the orb's lower edge the nameplate covers. */
+  --crown-overlap: 0.3125rem;
+  --crown-rise: calc(var(--crown-orb) + var(--crown-plate-h) + var(--crown-plate-gap) - var(--crown-overlap) - var(--quick-actions-height));
 }
 
 html[data-quick-actions-dock] {
-  --bottom-nav-h: calc(var(--quick-actions-height) + var(--quick-actions-bottom));
+  --bottom-nav-h: calc(var(--quick-actions-height) + var(--quick-actions-bottom) + var(--dock-rise, 0px));
+}
+
+html[data-quick-actions-dock~="crown"] {
+  --dock-rise: var(--crown-rise);
+}
+
+/* The narrowest phones: a slightly shorter nameplate, so the dock and Focus's capsule fit. */
+@media (max-width: 359px) {
+  :root {
+    --crown-plate-w: 5rem;
+  }
 }
 
 @media (min-width: 1024px) {
   :root {
     --quick-actions-height: 3.625rem;
     --quick-actions-bottom: max(1rem, env(safe-area-inset-bottom));
+    --crown-orb: 4rem;
+    --crown-plate-w: 5.875rem;
+    --crown-plate-h: 1.5rem;
+    --crown-plate-gap: 0.375rem;
+    --crown-overlap: 0.375rem;
   }
 }
 

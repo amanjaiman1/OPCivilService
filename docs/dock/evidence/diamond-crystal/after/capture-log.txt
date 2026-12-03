@@ -1,0 +1,72 @@
+after — the captures behind docs/dock/DIAMOND_CRYSTAL_REPORT.md (three runs on the final build's predecessors; the last two re-took what changed)
+
+## Run 1 (everything; its layout lines are superseded by run 3)
+logged 320×640: {"viewport":[320,640],"capsule":{"x":64,"y":582,"w":192,"h":50},"home":{"x":64,"y":582,"w":44,"h":50},"note":{"x":212,"y":582,"w":44,"h":50},"button":{"x":108,"y":582,"w":104,"h":50},"orb":{"x":132,"y":555,"w":56,"h":56},"plate":{"x":120,"y":606,"w":80,"h":21},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 360×780: {"viewport":[360,780],"capsule":{"x":70,"y":722,"w":220,"h":50},"home":{"x":70,"y":722,"w":54,"h":50},"note":{"x":236,"y":722,"w":54,"h":50},"button":{"x":124,"y":722,"w":112,"h":50},"orb":{"x":152,"y":695,"w":56,"h":56},"plate":{"x":138,"y":746,"w":84,"h":21},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 390×844: {"viewport":[390,844],"capsule":{"x":85,"y":786,"w":220,"h":50},"home":{"x":85,"y":786,"w":54,"h":50},"note":{"x":251,"y":786,"w":54,"h":50},"button":{"x":139,"y":786,"w":112,"h":50},"orb":{"x":167,"y":759,"w":56,"h":56},"plate":{"x":153,"y":810,"w":84,"h":21},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 430×932: {"viewport":[430,932],"capsule":{"x":105,"y":874,"w":220,"h":50},"home":{"x":105,"y":874,"w":54,"h":50},"note":{"x":271,"y":874,"w":54,"h":50},"button":{"x":159,"y":874,"w":112,"h":50},"orb":{"x":187,"y":847,"w":56,"h":56},"plate":{"x":173,"y":898,"w":84,"h":21},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 768×1024: {"viewport":[768,1024],"capsule":{"x":274,"y":966,"w":220,"h":50},"home":{"x":274,"y":966,"w":54,"h":50},"note":{"x":440,"y":966,"w":54,"h":50},"button":{"x":328,"y":966,"w":112,"h":50},"orb":{"x":356,"y":939,"w":56,"h":56},"plate":{"x":342,"y":990,"w":84,"h":21},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 1024×768: {"viewport":[1024,768],"capsule":{"x":388,"y":694,"w":248,"h":58},"home":{"x":388,"y":694,"w":62,"h":58},"note":{"x":574,"y":694,"w":62,"h":58},"button":{"x":450,"y":694,"w":124,"h":58},"orb":{"x":480,"y":664,"w":64,"h":64},"plate":{"x":465,"y":722,"w":94,"h":24},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 1440×900: {"viewport":[1440,900],"capsule":{"x":596,"y":826,"w":248,"h":58},"home":{"x":596,"y":826,"w":62,"h":58},"note":{"x":782,"y":826,"w":62,"h":58},"button":{"x":658,"y":826,"w":124,"h":58},"orb":{"x":688,"y":796,"w":64,"h":64},"plate":{"x":673,"y":854,"w":94,"h":24},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+logged 1920×1080: {"viewport":[1920,1080],"capsule":{"x":836,"y":1006,"w":248,"h":58},"home":{"x":836,"y":1006,"w":62,"h":58},"note":{"x":1022,"y":1006,"w":62,"h":58},"button":{"x":898,"y":1006,"w":124,"h":58},"orb":{"x":928,"y":976,"w":64,"h":64},"plate":{"x":913,"y":1034,"w":94,"h":24},"label":"Logged, today's entry is saved. Open quick actions","overflow":0}
+wheel open 390: wheel {"x":70,"y":495,"width":250,"height":250} capsule {"x":85,"y":786,"width":220,"height":50} {"viewport":[390,844],"capsule":{"x":85,"y":786,"w":220,"h":50},"home":{"x":85,"y":786,"w":54,"h":50},"note":{"x":251,"y":786,"w":54,"h":50},"button":{"x":139,"y":786,"w":112,"h":50},"orb":{"x":167,"y":757.5,"w":56,"h":56},"plate":{"x":153,"y":808.5,"w":84,"h":21},"label":"Close quick actions","overflow":0}
+wheel open 1440: wheel {"x":575,"y":488,"width":290,"height":290} capsule {"x":596,"y":826,"width":248,"height":58} {"viewport":[1440,900],"capsule":{"x":596,"y":826,"w":248,"h":58},"home":{"x":596,"y":826,"w":62,"h":58},"note":{"x":782,"y":826,"w":62,"h":58},"button":{"x":658,"y":826,"w":124,"h":58},"orb":{"x":688,"y":794.5,"w":64,"h":64},"plate":{"x":673,"y":852.5,"w":94,"h":24},"label":"Close quick actions","overflow":0}
+wheel open 320: wheel {"x":35,"y":291,"width":250,"height":250} capsule {"x":64,"y":582,"width":192,"height":50} {"viewport":[320,640],"capsule":{"x":64,"y":582,"w":192,"h":50},"home":{"x":64,"y":582,"w":44,"h":50},"note":{"x":212,"y":582,"w":44,"h":50},"button":{"x":108,"y":582,"w":104,"h":50},"orb":{"x":132,"y":553.5,"w":56,"h":56},"plate":{"x":120,"y":604.5,"w":80,"h":21},"label":"Close quick actions","overflow":0}
+waiting 1440: {"viewport":[1440,900],"capsule":{"x":596,"y":826,"w":248,"h":58},"home":{"x":596,"y":826,"w":62,"h":58},"note":{"x":782,"y":826,"w":62,"h":58},"button":{"x":658,"y":826,"w":124,"h":58},"orb":{"x":688,"y":796,"w":64,"h":64},"plate":{"x":673,"y":854,"w":94,"h":24},"label":"Log today, nothing logged yet","overflow":0}
+waiting 390: {"viewport":[390,844],"capsule":{"x":85,"y":786,"w":220,"h":50},"home":{"x":85,"y":786,"w":54,"h":50},"note":{"x":251,"y":786,"w":54,"h":50},"button":{"x":139,"y":786,"w":112,"h":50},"orb":{"x":167,"y":759,"w":56,"h":56},"plate":{"x":153,"y":810,"w":84,"h":21},"label":"Log today, nothing logged yet","overflow":0}
+unread 390: {"viewport":[390,844],"capsule":{"x":85,"y":786,"w":220,"h":50},"home":{"x":85,"y":786,"w":54,"h":50},"note":{"x":251,"y":786,"w":54,"h":50},"button":{"x":139,"y":786,"w":112,"h":50},"orb":{"x":167,"y":759,"w":56,"h":56},"plate":{"x":153,"y":810,"w":84,"h":21},"label":"Log today, nothing logged yet. Help & feedback: the team answered a message","overflow":0}
+unread 1440: {"viewport":[1440,900],"capsule":{"x":596,"y":826,"w":248,"h":58},"home":{"x":596,"y":826,"w":62,"h":58},"note":{"x":782,"y":826,"w":62,"h":58},"button":{"x":658,"y":826,"w":124,"h":58},"orb":{"x":688,"y":796,"w":64,"h":64},"plate":{"x":673,"y":854,"w":94,"h":24},"label":"Log today, nothing logged yet. Help & feedback: the team answered a message","overflow":0}
+focus pill 320: dock 64–256, pill 262–302 of 320, orb 132–188
+focus pill 360: dock 70–290, pill 298–342 of 360, orb 152–208
+focus pill 390: dock 85–305, pill 313–357 of 390, orb 167–223
+focus pill 430: dock 105–325, pill 333–377 of 430, orb 187–243
+focus pill 768: dock 274–494, pill 502–624 of 768, orb 356–412
+focus pill 1440: dock 596–844, pill 856–978 of 1440, orb 688–752
+reduced motion 390: 0 animations running in the button
+reduced motion 1440: 0 animations running in the button
+transparency-reduced 390: {"capsule":{"x":85,"y":786,"w":220,"h":50},"orb":{"x":167,"y":759,"w":56,"h":56},"plate":{"x":153,"y":810,"w":84,"h":21},"overflow":0}
+forced-colors 390: {"capsule":{"x":84,"y":786,"w":222,"h":50},"orb":{"x":167,"y":760,"w":56,"h":56},"plate":{"x":153,"y":809,"w":84,"h":21},"overflow":0}
+lite-graphics 390: {"capsule":{"x":85,"y":786,"w":220,"h":50},"orb":{"x":167,"y":759,"w":56,"h":56},"plate":{"x":153,"y":810,"w":84,"h":21},"overflow":0}
+text-125 390: {"capsule":{"x":57.5,"y":771.5,"w":275,"h":62.5},"orb":{"x":160,"y":737.8,"w":70,"h":70},"plate":{"x":142.5,"y":801.5,"w":105,"h":26.3},"overflow":0}
+transparency-reduced 1440: {"capsule":{"x":596,"y":826,"w":248,"h":58},"orb":{"x":688,"y":796,"w":64,"h":64},"plate":{"x":673,"y":854,"w":94,"h":24},"overflow":0}
+forced-colors 1440: {"capsule":{"x":595,"y":826,"w":250,"h":58},"orb":{"x":688,"y":797,"w":64,"h":64},"plate":{"x":673,"y":853,"w":94,"h":24},"overflow":0}
+lite-graphics 1440: {"capsule":{"x":596,"y":826,"w":248,"h":58},"orb":{"x":688,"y":796,"w":64,"h":64},"plate":{"x":673,"y":854,"w":94,"h":24},"overflow":0}
+text-125 1440: {"capsule":{"x":565,"y":807.5,"w":310,"h":72.5},"orb":{"x":680,"y":770,"w":80,"h":80},"plate":{"x":661.3,"y":842.5,"w":117.5,"h":30},"overflow":0}
+zoom 200% (1440 → 720): {"capsule":{"x":250,"y":392,"w":220,"h":50},"orb":{"x":332,"y":365,"w":56,"h":56},"overflow":0}
+
+## Run 2 (the pointer, the frame sequences and the videos, after the reflection and the words' timing were final)
+seq-reflection: 8 frames at 0, 94, 219, 303, 386, 464, 564, 641 ms
+seq-press: 4 frames at 0, 82, 171, 248 ms
+seq-release: 3 frames at 0, 109, 245 ms
+seq-wheel-open: 7 frames at 0, 151, 228, 308, 381, 462, 524 ms
+seq-wheel-close: 7 frames at 0, 102, 191, 260, 317, 373, 440 ms
+seq-logged: 20 frames at 0, 160, 242, 327, 409, 499, 569, 651, 725, 819, 925, 1004, 1078, 1150, 1228, 1309, 1394, 1471, 1571, 1654 ms
+video 1-invitation.webm
+video 2-nameplate-reflection.webm
+video 3-press.webm
+video 4-wheel-open-close.webm
+video 5-logged-transition.webm
+video 6-home-and-note.webm
+
+## Run 3 (the wheel close-ups and the layouts, after the wheel measured the orb where it rests)
+wheel open 390: wheel {"x":70,"y":495,"width":250,"height":250} capsule {"x":85,"y":786,"width":220,"height":50} {"viewport":[390,844],"capsule":{"x":85,"y":786,"w":220,"h":50},"home":{"x":85,"y":786,"w":54,"h":50},"note":{"x":251,"y":786,"w":54,"h":50},"button":{"x":139,"y":786,"w":112,"h":50},"orb":{"x":167,"y":757.5,"w":56,"h":56},"plate":{"x":153,"y":808.5,"w":84,"h":21},"label":"Close quick actions","overflow":0}
+wheel open 1440: wheel {"x":575,"y":488,"width":290,"height":290} capsule {"x":596,"y":826,"width":248,"height":58} {"viewport":[1440,900],"capsule":{"x":596,"y":826,"w":248,"h":58},"home":{"x":596,"y":826,"w":62,"h":58},"note":{"x":782,"y":826,"w":62,"h":58},"button":{"x":658,"y":826,"w":124,"h":58},"orb":{"x":688,"y":794.5,"w":64,"h":64},"plate":{"x":673,"y":852.5,"w":94,"h":24},"label":"Close quick actions","overflow":0}
+wheel open 320: wheel {"x":35,"y":291,"width":250,"height":250} capsule {"x":64,"y":582,"width":192,"height":50} {"viewport":[320,640],"capsule":{"x":64,"y":582,"w":192,"h":50},"home":{"x":64,"y":582,"w":44,"h":50},"note":{"x":212,"y":582,"w":44,"h":50},"button":{"x":108,"y":582,"w":104,"h":50},"orb":{"x":132,"y":553.5,"w":56,"h":56},"plate":{"x":120,"y":604.5,"w":80,"h":21},"label":"Close quick actions","overflow":0}
+layout home-crown-note 390: capsule 220×50 at 85, orb 56 at 195, published width 220px, wheel rests at the orb ±0px
+layout home-crown 390: capsule 166×50 at 112, orb 56 at 222, published width 166px, wheel rests at the orb ±0px
+layout crown-note 390: capsule 166×50 at 112, orb 56 at 168, published width 166px, wheel rests at the orb ±0px
+layout crown 390: capsule 112×50 at 139, orb 56 at 195, published width 112px, wheel rests at the orb ±0px
+layout home 390: capsule 50×50 at 170, orb 0 at 0, published width 50px
+layout note 390: capsule 50×50 at 170, orb 0 at 0, published width 50px
+layout home-crown-note 1440: capsule 248×58 at 596, orb 64 at 720, published width 248px, wheel rests at the orb ±0px
+layout home-crown 1440: capsule 186×58 at 627, orb 64 at 751, published width 186px, wheel rests at the orb ±0px
+layout crown-note 1440: capsule 186×58 at 627, orb 64 at 689, published width 186px, wheel rests at the orb ±0px
+layout crown 1440: capsule 124×58 at 658, orb 64 at 720, published width 124px, wheel rests at the orb ±0px
+layout home 1440: capsule 58×58 at 691, orb 0 at 0, published width 58px
+layout note 1440: capsule 58×58 at 691, orb 0 at 0, published width 58px
+layout home-crown-note 320: capsule 192×50 at 64, orb 56 at 160, published width 192px, wheel rests at the orb ±0px
+layout home-crown 320: capsule 148×50 at 86, orb 56 at 182, published width 148px, wheel rests at the orb ±0px
+layout crown-note 320: capsule 148×50 at 86, orb 56 at 138, published width 148px, wheel rests at the orb ±0px
+layout crown 320: capsule 104×50 at 108, orb 56 at 160, published width 104px, wheel rests at the orb ±0px
+layout home 320: capsule 50×50 at 135, orb 0 at 0, published width 50px
+layout note 320: capsule 50×50 at 135, orb 0 at 0, published width 50px
