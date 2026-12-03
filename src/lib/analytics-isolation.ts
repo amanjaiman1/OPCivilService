@@ -52,6 +52,7 @@ export const PRIVATE_SEGMENTS = [
   "heatmap",
   "announcements",
   "settings",
+  "discover",
   "admin",
   "login",
   "signup",

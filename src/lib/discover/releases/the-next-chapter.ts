@@ -190,6 +190,18 @@ export const THE_NEXT_CHAPTER: DiscoverRelease = {
       ],
     },
   ],
+  gallery: [
+    { id: "echo", feature: "echo-typed-entry", chapter: "intelligent-preparation", label: "ECHO", headline: "Your words become progress.", statement: "Say how your day went in a sentence, and check every change before it's recorded.", art: "echo-orb", size: "hero" },
+    { id: "focus", feature: "focus-mode", chapter: "intelligent-preparation", label: "FOCUS", headline: "Make time for what matters.", statement: "Four ways to focus, with a clock that keeps correct time and a journal that can count it.", art: "focus-ring", size: "large" },
+    { id: "intent", feature: "intent-goals", chapter: "intelligent-preparation", label: "INTENT", headline: "Think it. Create it. Achieve it.", statement: "Write a goal or habit as you'd say it, and your records keep it up to date.", art: "intent-structure", size: "wide" },
+    { id: "solace", feature: "diary-library", chapter: "a-more-personal-space", label: "SOLACE", headline: "A little space for yourself.", statement: "A diary that opens on your entries, saves as you write and stays yours.", art: "solace-paper", size: "large" },
+    { id: "flow", feature: "flow-guided-paths", chapter: "intelligent-preparation", label: "FLOW", headline: "Everything feels simpler.", statement: "Echo and Focus now take you one clear step at a time.", art: "flow-stages", size: "standard" },
+    { id: "dock", feature: "radial-command-dock", chapter: "effortless-navigation", label: "DOCK", headline: "Everything within reach.", statement: "Home, Log today and Personal note, and a wheel for the rest, from any page.", art: "dock", size: "wide" },
+    { id: "crimson", feature: "crimson-liquid-glass", chapter: "beauty-in-every-detail", label: "CRIMSON LIQUID GLASS", headline: "A new expression of preparation.", statement: "Clear glass over a blush canvas, with crimson for what matters.", art: "crimson-glass", size: "large" },
+    { id: "fluid", feature: "three-body", chapter: "beauty-in-every-detail", label: "FLUID", headline: "Even the smallest moments matter.", statement: "One calm way of showing every wait, and only when a wait is real.", art: "fluid-loaders", size: "standard" },
+    { id: "guidance", feature: "form-walkthroughs", chapter: "learn-as-you-explore", label: "HOW TO FILL", headline: "Never wonder where to begin.", statement: "Every form shows you an example, and what saving it changes.", art: "guidance", size: "wide" },
+    { id: "trust", feature: "restore-from-file-safeguards", chapter: "a-stronger-foundation", label: "FOUNDATION", headline: "Built with care, beyond what you see.", statement: "Safer restores, encrypted backups and fairer privacy choices.", art: "trust", size: "standard" },
+  ],
   releaseNotes: [
     "page-headings",
     "feedback-read-state",

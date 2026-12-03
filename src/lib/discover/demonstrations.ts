@@ -7,7 +7,7 @@ import type { WalkthroughId } from "../walkthroughs/types";
    and the id must be in this list: nothing else can run. There is no
    way for a manifest to name a component, a module or a script.
 
-   Each entry says which engine runs it:
+   Each entry says what runs it:
 
      intent-goal, intent-habit   INTENT's real recogniser on made-up
                                  subjects (demos/intent.ts)
@@ -16,19 +16,21 @@ import type { WalkthroughId } from "../walkthroughs/types";
      appearance                  a theme preview scoped to one element
                                  (demos/appearance.ts)
      loaders                     the two FLUID loaders, as props (demos/loaders.ts)
-     echo-demo-host              Echo's own demo host
-                                 (components/echo/demo-host.ts), which
-                                 already runs on the sample account in
-                                 memory; Phase 02 opens it, never the
-                                 account host
-     walkthrough-player          an existing How to fill walkthrough,
-                                 in its own sandbox
-     replica                     a Phase 02 replica component over
-                                 synthetic state (the dock, the diary)
+     diary                       a miniature diary over made-up entries,
+                                 with SOLACE's own rules (demos/diary.ts)
+     dock                        the dock's state, with its own words
+                                 (demos/dock.ts)
+     walkthrough-outcomes        the Daily Capture walkthrough's computed
+                                 outcome (demos/connected.ts)
+     echo-sample                 the real Echo workspace over Discover's
+                                 sample host (components/echo/sample-host.ts):
+                                 Echo's engine stays inside Echo's components
+     evidence                    verified screenshots from the repository's
+                                 own evidence (evidence.ts)
 
-   `engine-ready` entries are implemented and tested in Phase 01
-   (tests/discover-demonstrations.test.ts); `contract` entries fix the
-   id, fixtures and isolation that Phase 02 must honour.
+   `engine-ready` entries run a pure engine from lib/discover/demos;
+   `host` entries run inside another feature's isolated host; `evidence`
+   entries show verified screenshots and run nothing.
 
    Every demonstration shares the same isolation, written down as
    DEMO_ISOLATION: no account store, no sync, no network, no storage,
@@ -57,16 +59,18 @@ export type DemonstrationEngine =
   | "focus-session"
   | "appearance"
   | "loaders"
-  | "echo-demo-host"
-  | "walkthrough-player"
-  | "replica";
+  | "diary"
+  | "dock"
+  | "walkthrough-outcomes"
+  | "echo-sample"
+  | "evidence";
 
 /** Engines this phase implements in lib/discover/demos, each pure and deterministic. */
-export const PURE_ENGINES: readonly DemonstrationEngine[] = ["intent-goal", "intent-habit", "focus-session", "appearance", "loaders"];
+export const PURE_ENGINES: readonly DemonstrationEngine[] = ["intent-goal", "intent-habit", "focus-session", "appearance", "loaders", "diary", "dock", "walkthrough-outcomes"];
 
 /**
  * What a viewer's build must offer before a demonstration may run. Echo's
- * demo host exists only where the build offers Echo to the demo
+ * sample runs only where the build offers Echo to the demo
  * (NEXT_PUBLIC_ECHO_MODE=demo or on); elsewhere the chapter shows its
  * still explanation instead. Everything else runs anywhere.
  */
@@ -79,10 +83,10 @@ export interface DemonstrationDefinition {
   purpose: string;
   engine: DemonstrationEngine;
   walkthrough?: WalkthroughId;
-  readiness: "engine-ready" | "contract";
+  readiness: "engine-ready" | "host" | "evidence";
   requires: DemonstrationRequirement;
   /** The synthetic fixture it starts from (demos/fixtures.ts). */
-  fixture: "goal-sentences" | "habit-sentences" | "focus-pomodoro" | "themes" | "loaders" | "echo-sample-account" | "walkthrough" | "dock" | "diary";
+  fixture: "goal-sentences" | "habit-sentences" | "focus-pomodoro" | "themes" | "loaders" | "echo-sample-account" | "walkthrough" | "dock" | "diary" | "evidence";
   /** Inventory features it demonstrates. */
   features: string[];
   /** The student acts in it (types, taps), rather than only watching. */
@@ -96,12 +100,12 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "echo-instruction-to-proposal",
     title: "From a sentence to reviewed changes",
-    purpose: "Type a study day and see the changes Echo would propose, on the sample account, with nothing saved.",
-    engine: "echo-demo-host",
-    readiness: "contract",
+    purpose: "Type a study day and go through Echo's Tell, Review and Done on a sample account, with nothing of yours read or saved.",
+    engine: "echo-sample",
+    readiness: "host",
     requires: "echo-demo-build",
     fixture: "echo-sample-account",
-    features: ["echo-typed-entry", "echo-review"],
+    features: ["echo-typed-entry", "echo-review", "echo-save-outcomes"],
     interactive: true,
     reducedMotion: "shortened",
     isolation: DEMO_ISOLATION,
@@ -109,12 +113,12 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "focus-session-preview",
     title: "A Focus session in a minute",
-    purpose: "Start a Pomodoro on a virtual clock, pause it, and see what the summary would add to a journal.",
+    purpose: "Choose a mode, start a sample session on a fast clock, pause it, take a break and see what the summary would add to a journal.",
     engine: "focus-session",
     readiness: "engine-ready",
     requires: "none",
     fixture: "focus-pomodoro",
-    features: ["focus-mode", "focus-journal-credit"],
+    features: ["focus-mode", "focus-journal-credit", "focus-history-insights"],
     interactive: true,
     reducedMotion: "still",
     isolation: DEMO_ISOLATION,
@@ -122,7 +126,7 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "intent-goal",
     title: "Write a goal",
-    purpose: "Write a goal in your own words and see what the form understands from it.",
+    purpose: "Write a goal in your own words and see what the form understands, and which record would keep it up to date.",
     engine: "intent-goal",
     readiness: "engine-ready",
     requires: "none",
@@ -135,7 +139,7 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "intent-habit",
     title: "Write a habit",
-    purpose: "Write a habit and see which record would keep it up to date.",
+    purpose: "Write a habit and see whether your records keep it, or whether you tick it off yourself.",
     engine: "intent-habit",
     readiness: "engine-ready",
     requires: "none",
@@ -148,12 +152,12 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "solace-diary-writing",
     title: "Write and finish an entry",
-    purpose: "Write on the diary's page, watch the save status, and press Finish, in a copy that keeps nothing.",
-    engine: "replica",
-    readiness: "contract",
+    purpose: "Browse a made-up diary, read an entry, write a new one, watch it save and press Finish, in a copy that keeps nothing.",
+    engine: "diary",
+    readiness: "engine-ready",
     requires: "none",
     fixture: "diary",
-    features: ["diary-library", "diary-writing", "diary-autosave-finish"],
+    features: ["diary-library", "diary-reading", "diary-writing", "diary-autosave-finish"],
     interactive: true,
     reducedMotion: "still",
     isolation: DEMO_ISOLATION,
@@ -161,9 +165,9 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "personal-note-navigation",
     title: "Personal note",
-    purpose: "Tap Personal note on a copy of the dock and arrive at a copy of the diary.",
-    engine: "replica",
-    readiness: "contract",
+    purpose: "Tap Personal note on a copy of the dock and watch it arrive, then go back Home.",
+    engine: "dock",
+    readiness: "engine-ready",
     requires: "none",
     fixture: "dock",
     features: ["personal-note-shortcut"],
@@ -174,12 +178,12 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "dock-interaction",
     title: "The dock and its wheel",
-    purpose: "Open the command wheel on a copy of the dock and see Log today turn into Logged.",
-    engine: "replica",
-    readiness: "contract",
+    purpose: "Open the command wheel on a copy of the dock and log the sample's day, so Log today turns into Logged.",
+    engine: "dock",
+    readiness: "engine-ready",
     requires: "none",
     fixture: "dock",
-    features: ["radial-command-dock", "log-today-crown"],
+    features: ["radial-command-dock", "log-today-crown", "dock-arrivals"],
     interactive: true,
     reducedMotion: "still",
     isolation: DEMO_ISOLATION,
@@ -187,7 +191,7 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "appearance-preview",
     title: "Try every theme",
-    purpose: "Preview the four themes on a sample card, without changing the theme you've chosen.",
+    purpose: "Preview the four themes on real components, without changing the theme you've chosen.",
     engine: "appearance",
     readiness: "engine-ready",
     requires: "none",
@@ -200,15 +204,15 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "daily-capture-connected",
     title: "One entry, connected",
-    purpose: "Watch a Daily Capture entry fill in and see what it updates across the app.",
-    engine: "walkthrough-player",
+    purpose: "Record the Daily Capture walkthrough's sample entry and see what it changes in every connected module.",
+    engine: "walkthrough-outcomes",
     walkthrough: "daily-capture",
-    readiness: "contract",
+    readiness: "engine-ready",
     requires: "none",
     fixture: "walkthrough",
-    features: ["form-walkthroughs"],
-    interactive: false,
-    reducedMotion: "shortened",
+    features: ["form-walkthroughs", "intent-connected-progress"],
+    interactive: true,
+    reducedMotion: "still",
     isolation: DEMO_ISOLATION,
   },
   {
@@ -227,15 +231,15 @@ export const DEMONSTRATIONS: readonly DemonstrationDefinition[] = [
   {
     id: "responsive-walkthrough",
     title: "A walkthrough on a phone",
-    purpose: "Play a short walkthrough at phone size to see how it fits.",
-    engine: "walkthrough-player",
+    purpose: "See How to fill and a walkthrough on a phone, as captured from the real app.",
+    engine: "evidence",
     walkthrough: "habits",
-    readiness: "contract",
+    readiness: "evidence",
     requires: "none",
-    fixture: "walkthrough",
-    features: ["walkthroughs-on-phones"],
+    fixture: "evidence",
+    features: ["walkthroughs-on-phones", "how-to-fill"],
     interactive: false,
-    reducedMotion: "shortened",
+    reducedMotion: "still",
     isolation: DEMO_ISOLATION,
   },
 ];

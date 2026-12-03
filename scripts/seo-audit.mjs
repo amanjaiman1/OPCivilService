@@ -76,7 +76,7 @@ const BUDGET = {
   clickDepthWarn: 3,
 };
 
-const PRIVATE = ["/dashboard", "/journal", "/journal/history", "/diary", "/subjects", "/revision", "/mocks", "/mistakes", "/goals", "/habits", "/wellbeing", "/current-affairs", "/books", "/heatmap", "/knowledge-graph", "/coach", "/roadmap", "/settings", "/announcements", "/performance-review", "/welcome", "/login", "/signup", "/forgot-password", "/reset-password", "/auth/callback", "/auth/verify", "/admin", "/admin/users", "/admin/audit"];
+const PRIVATE = ["/dashboard", "/journal", "/journal/history", "/diary", "/subjects", "/revision", "/mocks", "/mistakes", "/goals", "/habits", "/wellbeing", "/current-affairs", "/books", "/heatmap", "/knowledge-graph", "/coach", "/roadmap", "/settings", "/announcements", "/performance-review", "/discover", "/welcome", "/login", "/signup", "/forgot-password", "/reset-password", "/auth/callback", "/auth/verify", "/admin", "/admin/users", "/admin/audit"];
 
 const f = new Findings();
 const children = [];

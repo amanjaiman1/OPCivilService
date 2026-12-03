@@ -75,23 +75,32 @@ export function actionAvailability(action: DiscoverAction, ctx: AvailabilityCont
 /* ── routes ──────────────────────────────────────────────────── */
 
 export const ALL_CHANGES = "all-changes";
+export const COMPLETE = "complete";
+export const HISTORY = "history";
+export { RESERVED_CHAPTER_IDS, RESERVED_RELEASE_IDS } from "./schema";
 
 export type DiscoverRoute =
   | { kind: "latest" }
+  | { kind: "history" }
   | { kind: "release"; release: string }
   | { kind: "chapter"; release: string; chapter: string }
-  | { kind: "all-changes"; release: string };
+  | { kind: "all-changes"; release: string }
+  | { kind: "complete"; release: string };
 
 export function discoverHref(route: DiscoverRoute, base: "/discover" | "/whats-new" = "/discover"): string {
   switch (route.kind) {
     case "latest":
       return base;
+    case "history":
+      return `${base}/${HISTORY}`;
     case "release":
       return `${base}/${route.release}`;
     case "chapter":
       return `${base}/${route.release}/${route.chapter}`;
     case "all-changes":
       return `${base}/${route.release}/${ALL_CHANGES}`;
+    case "complete":
+      return `${base}/${route.release}/${COMPLETE}`;
   }
 }
 
@@ -104,13 +113,25 @@ export function parseDiscoverPath(pathname: string): { base: "/discover" | "/wha
   const [, release, chapter, ...rest] = parts;
   if (rest.length) return null;
   if (release === undefined) return { base, route: { kind: "latest" } };
+  if (release === HISTORY) return chapter === undefined ? { base, route: { kind: "history" } } : null;
   if (!isDiscoverId(release)) return null;
   if (chapter === undefined) return { base, route: { kind: "release", release } };
   if (chapter === ALL_CHANGES) return { base, route: { kind: "all-changes", release } };
-  if (!isDiscoverId(chapter)) return null;
-  // The public page has no chapter routes: it is one page per release.
+  // The public page has no chapter or completion routes: it is one page per release.
   if (base === "/whats-new") return null;
+  if (chapter === COMPLETE) return { base, route: { kind: "complete", release } };
+  if (!isDiscoverId(chapter)) return null;
   return { base, route: { kind: "chapter", release, chapter } };
+}
+
+/** Every path the workspace answers for a catalog, for static generation: nothing else is ever a page. */
+export function discoverPaths(releases: readonly { id: string; chapters: readonly { id: string }[] }[]): string[][] {
+  const out: string[][] = [[], [HISTORY]];
+  for (const r of releases) {
+    out.push([r.id], [r.id, ALL_CHANGES], [r.id, COMPLETE]);
+    for (const c of r.chapters) out.push([r.id, c.id]);
+  }
+  return out;
 }
 
 /* ── the public page ─────────────────────────────────────────── */

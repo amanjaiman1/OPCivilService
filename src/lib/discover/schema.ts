@@ -28,6 +28,10 @@ export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [DISCOVER_SCHEMA_VER
 export const ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export const ID_MAX = 48;
 
+/** Workspace addresses with a meaning of their own (integration.ts): never a release's or a chapter's id. */
+export const RESERVED_RELEASE_IDS: readonly string[] = ["history"];
+export const RESERVED_CHAPTER_IDS: readonly string[] = ["all-changes", "complete"];
+
 /** A release, chapter, feature or demonstration id. Here, not in validate.ts, so light modules can check one without the validator. */
 export const isDiscoverId = (v: unknown): v is string => typeof v === "string" && v.length <= ID_MAX && ID_PATTERN.test(v);
 
@@ -114,6 +118,33 @@ export interface DiscoverRelease {
   announcement: ReleaseAnnouncement;
   /** Release-note entries (release-notes.ts) listed under All changes, beyond the chapters' features. */
   releaseNotes: string[];
+  /** The gallery's exhibits, in order of importance. Optional: a release without one shows its chapters instead. */
+  gallery?: GalleryExhibit[];
+}
+
+/* ── the gallery ─────────────────────────────────────────────── */
+
+/** Art the workspace draws for an exhibit, from theme tokens and real components. Never an image from a manifest. */
+export type ExhibitArt = "echo-orb" | "focus-ring" | "intent-structure" | "solace-paper" | "flow-stages" | "fluid-loaders" | "crimson-glass" | "dock" | "guidance" | "trust";
+export const EXHIBIT_ARTS: readonly ExhibitArt[] = ["echo-orb", "focus-ring", "intent-structure", "solace-paper", "flow-stages", "fluid-loaders", "crimson-glass", "dock", "guidance", "trust"];
+
+/** How much room an exhibit takes in the asymmetric gallery: its importance, not its shape. */
+export type ExhibitSize = "hero" | "large" | "wide" | "standard";
+export const EXHIBIT_SIZES: readonly ExhibitSize[] = ["hero", "large", "wide", "standard"];
+
+/** One exhibit: an inventory feature, shown with its own art direction, opening its chapter at the feature. */
+export interface GalleryExhibit {
+  id: string;
+  /** An inventory feature placed in `chapter`. */
+  feature: string;
+  chapter: string;
+  /** A subtle identity label: the internal project name, never the headline. */
+  label: string;
+  headline: string;
+  /** One sentence: what gets easier. */
+  statement: string;
+  art: ExhibitArt;
+  size: ExhibitSize;
 }
 
 /* ── a chapter ───────────────────────────────────────────────── */

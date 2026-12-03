@@ -1,5 +1,6 @@
 import { hostMatcher, resolveSite } from "./src/lib/seo/site-origin.mjs";
 import { buildEchoRuntime, resolveEchoMode, resolveEchoVoice } from "./scripts/echo-runtime.mjs";
+import { resolveDiscoverMode } from "./scripts/discover-mode.mjs";
 
 /* ── The canonical address ─────────────────────────────────────────
    Resolved once per build from the environment (src/lib/seo/
@@ -146,9 +147,17 @@ const ECHO_WORKER_CSP = {
 };
 const IMMUTABLE = { key: "Cache-Control", value: "public, max-age=31536000, immutable" };
 
+/**
+ * Project DISCOVER (src/lib/discover/mode.ts): the workspace at /discover is
+ * a preview for the owner on a Vercel Preview, local builds and the tests,
+ * and off in production whatever is set, until a release is published.
+ */
+const { mode: discoverMode, warning: discoverWarning } = resolveDiscoverMode(process.env.NEXT_PUBLIC_DISCOVER_MODE, process.env.VERCEL_ENV);
+if (discoverWarning) console.warn(discoverWarning);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_VOICE: echoVoice, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime },
+  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_VOICE: echoVoice, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime, NEXT_PUBLIC_DISCOVER_MODE: discoverMode },
   images: {
     // Use the patched image stack and keep WebP as the only generated format.
     formats: ["image/webp"],

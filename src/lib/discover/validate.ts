@@ -9,9 +9,13 @@ import {
   CHAPTER_ARTS,
   CHAPTER_LAYOUTS,
   DISCOVER_SURFACES,
+  EXHIBIT_ARTS,
+  EXHIBIT_SIZES,
   MOTION_PROFILES,
   RELEASE_STATUSES,
   SUPPORTED_SCHEMA_VERSIONS,
+  RESERVED_CHAPTER_IDS,
+  RESERVED_RELEASE_IDS,
   isDiscoverId,
   type AvailabilityRequirement,
   type DiscoverRelease,
@@ -328,13 +332,15 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
   const issues: Issue[] = [];
   if (!isObj(input)) return { ok: false, issues: [{ path: "release", code: "shape", message: "Expected a release." }] };
   const r = input;
-  issues.push(...exactKeys(r, RELEASE_KEYS, ["previousReleaseId", "publishedAt"], "release"));
+  issues.push(...exactKeys(r, RELEASE_KEYS, ["previousReleaseId", "publishedAt", "gallery"], "release"));
   if (!SUPPORTED_SCHEMA_VERSIONS.includes(r.schemaVersion as number)) {
     // An unknown version is refused before anything else is read: its shape may mean something else.
     return { ok: false, issues: [{ path: "release.schemaVersion", code: "schema-version", message: `Schema version ${String(r.schemaVersion)} isn't supported (supported: ${SUPPORTED_SCHEMA_VERSIONS.join(", ")}).` }] };
   }
   if (!isDiscoverId(r.id)) issues.push({ path: "release.id", code: "id", message: "Not an id." });
+  else if (RESERVED_RELEASE_IDS.includes(r.id)) issues.push({ path: "release.id", code: "id", message: `"${r.id}" is a reserved address in the workspace.` });
   if (!isDiscoverId(r.slug)) issues.push({ path: "release.slug", code: "id", message: "Not a slug." });
+  else if (RESERVED_RELEASE_IDS.includes(r.slug)) issues.push({ path: "release.slug", code: "id", message: `"${r.slug}" is a reserved address in the workspace.` });
   if (!isInt(r.revision, 1)) issues.push({ path: "release.revision", code: "status", message: "Expected a revision from 1." });
   if (r.kind !== "major" && r.kind !== "minor") issues.push({ path: "release.kind", code: "shape", message: "Expected major or minor." });
   issues.push(...textIssues(r.title, "release.title", TEXT_LIMITS.title), ...textIssues(r.subtitle, "release.subtitle", TEXT_LIMITS.subtitle), ...textIssues(r.summary, "release.summary", TEXT_LIMITS.summary));
@@ -374,6 +380,7 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
       const c = raw;
       issues.push(...exactKeys(c, CHAPTER_KEYS, ["eyebrow", "demonstration"], path));
       if (!isDiscoverId(c.id)) issues.push({ path: `${path}.id`, code: "id", message: "Not an id." });
+      else if (RESERVED_CHAPTER_IDS.includes(c.id)) issues.push({ path: `${path}.id`, code: "id", message: `"${c.id}" is a reserved address in the workspace.` });
       else if (chapterIds.has(c.id)) issues.push({ path: `${path}.id`, code: "duplicate", message: `Chapter "${c.id}" twice.` });
       else chapterIds.add(c.id);
       issues.push(
@@ -428,6 +435,30 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
       if (!Array.isArray(c.actions) || c.actions.length > 4) issues.push({ path: `${path}.actions`, code: "shape", message: "Expected up to 4 actions." });
       else c.actions.forEach((a, j) => issues.push(...actionIssues(a, `${path}.actions[${j}]`)));
     });
+  }
+
+  if (r.gallery !== undefined) {
+    if (!Array.isArray(r.gallery) || r.gallery.length === 0 || r.gallery.length > 16) issues.push({ path: "release.gallery", code: "shape", message: "Expected 1 to 16 exhibits." });
+    else {
+      const chapterFeatures = new Map<string, Set<string>>();
+      if (Array.isArray(r.chapters)) for (const c of r.chapters) if (isObj(c) && typeof c.id === "string" && Array.isArray(c.features)) chapterFeatures.set(c.id, new Set(c.features.flatMap((f) => (isObj(f) && typeof f.feature === "string" ? [f.feature] : []))));
+      const exhibitIds = new Set<string>();
+      r.gallery.forEach((raw, i) => {
+        const path = `release.gallery[${i}]`;
+        if (!isObj(raw)) return issues.push({ path, code: "shape", message: "Expected an exhibit." });
+        const x = raw;
+        issues.push(...exactKeys(x, ["id", "feature", "chapter", "label", "headline", "statement", "art", "size"], [], path));
+        if (!isDiscoverId(x.id)) issues.push({ path: `${path}.id`, code: "id", message: "Not an id." });
+        else if (exhibitIds.has(x.id)) issues.push({ path: `${path}.id`, code: "duplicate", message: `Exhibit "${x.id}" twice.` });
+        else exhibitIds.add(x.id);
+        const placedHere = typeof x.chapter === "string" ? chapterFeatures.get(x.chapter) : undefined;
+        if (!placedHere) issues.push({ path: `${path}.chapter`, code: "reference", message: "Not one of this release's chapters." });
+        else if (typeof x.feature !== "string" || !placedHere.has(x.feature)) issues.push({ path: `${path}.feature`, code: "reference", message: "The feature isn't in that chapter." });
+        issues.push(...textIssues(x.label, `${path}.label`, TEXT_LIMITS.eyebrow), ...textIssues(x.headline, `${path}.headline`, TEXT_LIMITS.title), ...textIssues(x.statement, `${path}.statement`, TEXT_LIMITS.featureSentence));
+        if (!EXHIBIT_ARTS.includes(x.art as never)) issues.push({ path: `${path}.art`, code: "shape", message: "Unknown art." });
+        if (!EXHIBIT_SIZES.includes(x.size as never)) issues.push({ path: `${path}.size`, code: "shape", message: "Unknown size." });
+      });
+    }
   }
 
   if (!Array.isArray(r.releaseNotes)) issues.push({ path: "release.releaseNotes", code: "shape", message: "Expected a list." });
