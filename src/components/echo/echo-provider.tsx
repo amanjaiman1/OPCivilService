@@ -57,9 +57,7 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
   const runtime = useRuntimeFeatures();
   // What this build offers this kind of account, and what this account may open.
   const built = hydrated && Boolean(accountId) && echoAvailable(mode) && canAccessFeature(access, "echo");
-  // A signed-in account also needs its runtime controls' yes; the demo follows the build.
-  const allowed = mode !== "cloud" || (runtime.known && runtime.features.echo.workspace && (runtime.features.echo.typed || runtime.features.echo.voice));
-  const available = built && allowed;
+  // The inputs offered now: the build's voice, and for a signed-in account its runtime controls.
   const inputs = useMemo(
     () => ({
       typed: mode !== "cloud" || runtime.features.echo.typed,
@@ -67,6 +65,9 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
     }),
     [mode, runtime.features.echo.typed, runtime.features.echo.voice],
   );
+  // A signed-in account also needs its runtime controls' yes, with at least one input this build can offer; the demo follows the build.
+  const allowed = mode !== "cloud" || (runtime.known && runtime.features.echo.workspace && (inputs.typed || inputs.voice));
+  const available = built && allowed;
   // What the account host reads at each step: the newest answer, through a ref.
   const featuresRef = useRef(runtime);
   featuresRef.current = runtime;
