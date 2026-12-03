@@ -194,7 +194,7 @@ const HabitRow = memo(function HabitRow({
         <Icon className="h-[1.1rem] w-[1.1rem]" />
       </motion.span>
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-baseline justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <span className="min-w-0 truncate text-[0.88rem] font-semibold text-paper">{h.name}</span>
           <span className={cn("tabular shrink-0 text-[0.74rem]", item.done ? "font-semibold text-positive" : "text-paper/65")}>
             {progressText(item, timeFormat)}

@@ -544,6 +544,8 @@ async function scenarios(browser) {
       await p.goto(`${APP}/settings`);
       const nav = p.getByRole("navigation", { name: "Settings sections" });
       await nav.waitFor();
+      await p.getByRole("heading", { name: "Interactive walkthroughs" }).waitFor();
+      check(await p.locator("main.app-stage").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "mobile Settings spills sideways on load");
       const data = p.locator('[data-settings-deferred="data"]');
       const review = p.locator('[data-settings-deferred="review"]');
       check(await data.getAttribute("data-opened") === "false", "recovery mounted on the initial mobile Settings screen");
@@ -578,7 +580,65 @@ async function scenarios(browser) {
       await p.reload();
       await p.getByTestId("recovery-panel").waitFor();
       check(await p.locator('[data-settings-deferred="data"]').getAttribute("data-opened") === "true", "cold data deep link failed");
-      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile Settings spills sideways");
+      check(await p.locator("main.app-stage").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "mobile Settings spills sideways");
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  await scenario("narrow mobile navigation, search and health reports stay inside the visible viewport", async () => {
+    const ctx = await newContext(browser, { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+    try {
+      const p = await ctx.newPage();
+      await signInUi(p, a);
+      const openMenu = p.getByRole("button", { name: "Open menu" });
+      const menu = p.getByRole("complementary", { name: "Navigation" });
+      await openMenu.tap();
+      await menu.getByRole("button", { name: "Close menu" }).tap();
+      await menu.waitFor({ state: "detached" });
+
+      await p.getByRole("button", { name: "Search", exact: true }).tap();
+      const search = p.getByRole("dialog", { name: "Search" });
+      const query = search.getByRole("textbox", { name: "Search pages" });
+      await query.fill("health");
+      check(await query.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 16), "mobile search can trigger input zoom");
+      await query.focus();
+      // Headless browsers have no soft keyboard. Reproduce its visual viewport
+      // offset and height while keeping the layout viewport at phone size.
+      await p.evaluate(() => {
+        const viewport = window.visualViewport;
+        Object.defineProperties(viewport, {
+          height: { configurable: true, value: 240 },
+          offsetTop: { configurable: true, value: 24 },
+        });
+        viewport.dispatchEvent(new Event("resize"));
+      });
+      await waitFor("search fits above the keyboard", () => search.evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return top >= 24 && bottom <= 265;
+      }));
+      await search.getByRole("button", { name: /^My Health/ }).tap();
+      await p.waitForURL("**/wellbeing");
+      await search.waitFor({ state: "detached" });
+      await p.evaluate(() => {
+        const viewport = window.visualViewport;
+        delete viewport.height;
+        delete viewport.offsetTop;
+        viewport.dispatchEvent(new Event("resize"));
+      });
+
+      await p.getByRole("heading", { name: "My Health", exact: true }).waitFor();
+      const allDays = p.getByRole("button", { name: "Show every day" });
+      await allDays.scrollIntoViewIfNeeded();
+      // Leave the dock clear of the Playwright tap location.
+      await allDays.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await allDays.tap();
+      const table = p.getByRole("region", { name: "Daily health details" });
+      check(await table.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth;
+        return el.scrollLeft > 0;
+      }), "wide table lost its own horizontal scrolling");
+      check(await p.locator("main.app-stage").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "health table makes the entire stage scroll sideways");
     } finally {
       await ctx.close();
     }

@@ -197,7 +197,12 @@ function DailyTable({
           Nothing logged in this period.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div
+          role="region"
+          aria-label="Daily health details"
+          tabIndex={0}
+          className="relative overflow-x-auto overscroll-x-contain rounded-xl border border-line"
+        >
           <table className="w-full min-w-[640px] text-[0.78rem]">
             <thead className="bg-paper/[0.03] text-[0.64rem] text-paper/50">
               <tr>

@@ -31,7 +31,7 @@ export function WalkthroughLibrary() {
       <p className="text-sm text-paper/65">
         {done} of {items.length} watched. Replay any of them, or use the <span className="font-medium text-paper">How to fill</span> button beside each page&apos;s title.
       </p>
-      <ul className="grid gap-2.5 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {items.map((w) => {
           const status = walkthroughStatus(records?.[w.id], w.version);
           const watched = status === "completed";
@@ -63,7 +63,7 @@ export function WalkthroughLibrary() {
                     <span className="truncate text-[0.9rem] font-semibold text-paper">{w.title}</span>
                     {!watched && status !== "new" && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[0.62rem] font-semibold text-accent">{status === "updated" ? "Updated" : status === "postponed" ? "Saved" : "Started"}</span>}
                   </span>
-                  <span className="mt-0.5 block truncate text-[0.76rem] text-paper/55">{w.purpose}</span>
+                  <span className="mt-0.5 line-clamp-2 text-[0.76rem] text-paper/55 sm:block sm:truncate">{w.purpose}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-paper/35 transition-all group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
               </button>
