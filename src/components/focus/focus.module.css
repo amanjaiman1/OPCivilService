@@ -12,17 +12,20 @@
 /* ── the minimized session, beside the dock ─────────────────────── */
 
 .pill {
-  /* The dock is 12rem wide on a phone and 13.5rem from 1024 px (bottom-nav.module.css). */
-  --dock-half: 6rem;
+  /* Half the dock with all three controls (bottom-nav.module.css): 15.375rem wide on a
+     phone, 13.75rem below 360 px, 17.375rem from 1024 px. */
+  --dock-half: 7.6875rem;
+  --pill-gap: 0.5rem;
+  --pill-h: 2.75rem;
   position: fixed;
   z-index: 30;
-  bottom: calc(var(--quick-actions-bottom) + (var(--quick-actions-height) - 2.75rem) / 2);
-  left: calc(50% + var(--dock-half) + 0.5rem);
+  bottom: calc(var(--quick-actions-bottom) + (var(--quick-actions-height) - var(--pill-h)) / 2);
+  left: calc(50% + var(--dock-half) + var(--pill-gap));
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  height: 2.75rem;
-  max-width: calc(50vw - var(--dock-half) - 0.75rem);
+  height: var(--pill-h);
+  max-width: calc(50vw - var(--dock-half) - var(--pill-gap) - 0.25rem);
   overflow: hidden;
   padding: 0 0.85rem 0 0.35rem;
   border-radius: 999px;
@@ -82,11 +85,11 @@
   .pillSubject { display: inline; }
 }
 .pillMini { display: none; }
-@media (max-width: 400px) {
-  /* Narrow phones: a round button, the ring with the minutes inside it. */
-  .pill { width: 2.75rem; padding: 0; justify-content: center; }
+@media (max-width: 519px) {
+  /* Phones: a round button, the ring with the minutes inside it (the capsule's words don't fit beside the dock). */
+  .pill { width: var(--pill-h); padding: 0; justify-content: center; }
   .pillText { display: none; }
-  .pillRing { width: 2.45rem; height: 2.45rem; }
+  .pillRing { width: calc(var(--pill-h) - 0.3rem); height: calc(var(--pill-h) - 0.3rem); }
   .pillMini {
     position: absolute;
     inset: 0;
@@ -98,8 +101,11 @@
     font-variant-numeric: tabular-nums;
   }
 }
+@media (max-width: 359px) {
+  .pill { --dock-half: 6.875rem; --pill-gap: 0.375rem; --pill-h: 2.5rem; }
+}
 @media (min-width: 1024px) {
-  .pill { --dock-half: 6.75rem; left: calc(50% + var(--dock-half) + 0.75rem); }
+  .pill { --dock-half: 8.6875rem; --pill-gap: 0.75rem; }
   .pillTime { font-size: 0.92rem; }
 }
 

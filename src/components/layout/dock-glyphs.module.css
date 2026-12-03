@@ -1,0 +1,188 @@
+/* ════════════════════════════════════════════════════════════════
+   THE DOCK'S HOME AND PERSONAL NOTE BUTTONS — the look
+   White on the dock's black, in every theme, beside "Log today"
+   (dock-today.module.css). Everything that moves is transform, opacity
+   or a stroke offset. What plays on arriving at a page is on the inner
+   parts (.house, .card, .line, the first two puffs); what plays under
+   the pointer is on the wrappers round them (.hop, .sway) and a puff of
+   its own, so neither restarts the other. With reduced motion nothing
+   moves and each state is drawn still.
+   ════════════════════════════════════════════════════════════════ */
+
+.face {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  transition: transform 140ms ease;
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Pressed: the face gives under the finger, as the disc behind it does. */
+:global([data-dock-button]):active .face { transform: scale(0.86); }
+
+/* ── Home: a house with a chimney ────────────────────────────── */
+
+.hop,
+.house {
+  transform-box: view-box;
+  transform-origin: 12px 21px;
+}
+
+.solid {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* The light in the doorway: dark until Home's page is showing. */
+.door {
+  fill: currentColor;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.face[data-current] .door { opacity: 0.62; }
+
+.puff {
+  fill: currentColor;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Arriving home: it settles on its feet, the doorway lights, smoke rises. */
+.face[data-arrive="playing"] .house { animation: home-settle 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both; }
+.face[data-arrive="playing"] .door { animation: door-light 0.95s ease-out 0.32s both; }
+/* (Over by 1.75 s: the last puff is the last thing to move.) */
+.face[data-arrive="playing"] .puff[data-puff="1"] { animation: puff-rise 0.95s ease-out 0.58s both; }
+.face[data-arrive="playing"] .puff[data-puff="2"] { animation: puff-rise 0.95s ease-out 0.8s both; }
+
+@keyframes home-settle {
+  0% { transform: translateY(-2.6px); }
+  45% { transform: translateY(0) scale(1.05, 0.92); }
+  72% { transform: translateY(-0.6px) scale(0.99, 1.02); }
+  100% { transform: none; }
+}
+
+/* On, a flicker, on: and it stays lit at the resting value. */
+@keyframes door-light {
+  0% { opacity: 0; }
+  30% { opacity: 0.9; }
+  46% { opacity: 0.25; }
+  66% { opacity: 0.85; }
+  100% { opacity: 0.62; }
+}
+
+@keyframes puff-rise {
+  0% { opacity: 0; transform: translateY(1.6px) scale(0.45); }
+  28% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-3.2px) scale(1.3); }
+}
+
+/* ── Personal note: a sticky note, its corner turned ─────────── */
+
+/* It swings from its top edge, where a sticky note is stuck. */
+.sway,
+.card {
+  transform-box: view-box;
+  transform-origin: 12px 3.4px;
+}
+
+/* Stuck on a little askew; on the diary's page, straight, open in front of you. */
+.card {
+  transform: rotate(-6deg);
+  transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.face[data-current] .card { transform: none; }
+
+.paper { fill: currentColor; }
+
+/* The writing: the dock's ink on the white card. */
+.line {
+  fill: none;
+  stroke: var(--dock-ink, #050505);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* The turned corner: the back of the paper, a shade darker than its face. */
+.fold {
+  fill: #a1a1a7;
+  stroke: #a1a1a7;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+/* Arriving at the diary: the note swings from its top edge and settles straight, and its lines write themselves in. */
+.face[data-arrive="playing"] .card { animation: note-swing 1.15s cubic-bezier(0.25, 0.8, 0.35, 1) both; }
+.face[data-arrive="playing"] .line { animation: line-write 0.34s cubic-bezier(0.55, 0, 0.35, 1) calc(0.42s + var(--i) * 0.2s) both; }
+
+@keyframes note-swing {
+  0% { transform: rotate(-16deg); }
+  28% { transform: rotate(11deg); }
+  50% { transform: rotate(-6deg); }
+  70% { transform: rotate(3deg); }
+  86% { transform: rotate(-1deg); }
+  100% { transform: none; }
+}
+
+/* Hidden until the pen touches down: an unwritten line's round cap would show as a dot. */
+@keyframes line-write {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+/* ── under the pointer, or keyboard focus ────────────────────── */
+
+@keyframes home-hop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-1.6px); }
+  70% { transform: scale(1.03, 0.96); }
+}
+
+@keyframes note-sway {
+  0%, 100% { transform: none; }
+  35% { transform: rotate(9deg); }
+  68% { transform: rotate(-4deg); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global([data-dock-button]):hover .hop { animation: home-hop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  :global([data-dock-button]):hover .puff[data-puff="hover"] { animation: puff-rise 1s ease-out 0.12s both; }
+  :global([data-dock-button]):hover .sway { animation: note-sway 0.7s ease-in-out both; }
+}
+
+:global([data-dock-button]):focus-visible .hop { animation: home-hop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+:global([data-dock-button]):focus-visible .puff[data-puff="hover"] { animation: puff-rise 1s ease-out 0.12s both; }
+:global([data-dock-button]):focus-visible .sway { animation: note-sway 0.7s ease-in-out both; }
+
+/* Reduced motion: every state drawn still; the doorway's light and the card's hang change without travel. */
+@media (prefers-reduced-motion: reduce) {
+  .face,
+  .face * {
+    animation: none !important;
+    transition: none !important;
+  }
+  :global([data-dock-button]):active .face { transform: none; }
+}
+
+/* Forced colours: the drawing in the system's colours; the smoke and the light go. */
+@media (forced-colors: active) {
+  .solid { fill: CanvasText; stroke: CanvasText; }
+  .paper { fill: CanvasText; }
+  .fold { fill: Canvas; stroke: CanvasText; }
+  .line { stroke: Canvas; }
+  .puff,
+  .door { display: none; }
+}

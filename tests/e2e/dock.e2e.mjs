@@ -146,6 +146,24 @@ async function newContext(browser, opts = {}) {
 
 const dock = (page) => page.getByRole("navigation", { name: "Dock" });
 const plus = (page) => page.getByTestId("quick-actions-plus");
+const home = (page) => dock(page).getByRole("link", { name: "Home", exact: true });
+const note = (page) => dock(page).getByRole("link", { name: "Personal note", exact: true });
+/** CSS animations running in one of the dock's links (Home, Personal note) now. */
+const runningOn = (link) => link.evaluate((a) => a.getAnimations({ subtree: true }).filter((x) => x.playState === "running").length);
+/** How a link's face stands: the doorway's light, the note's tilt. */
+const faceOf = (link) =>
+  link.evaluate((a) => {
+    const door = a.querySelector('[data-dock-part="home-door"]');
+    const card = a.querySelector('[data-dock-part="note-card"]');
+    return { door: door ? Number(getComputedStyle(door).opacity) : null, tilt: card ? getComputedStyle(card).transform : null };
+  });
+/** Waits until a link's animations have started, then until they've all ended; how long they ran, in ms. */
+async function arrivalOf(link, what) {
+  await waitFor(`${what} to start`, async () => (await runningOn(link)) > 0, 3000);
+  const t0 = Date.now();
+  await waitFor(`${what} to end`, async () => (await runningOn(link)) === 0, 5000);
+  return Date.now() - t0;
+}
 const wheel = (page) => page.getByRole("menu", { name: /^Quick actions/ });
 const logEntry = (page) => wheel(page).getByRole("menuitem", { name: "Log entry" });
 const helpItem = (page) => wheel(page).getByRole("menuitem", { name: /^Help & feedback/ });
@@ -203,16 +221,25 @@ async function scenarios(browser, { student, waiting, owner }) {
   const page = await desk.newPage();
   await signInUi(page, student);
 
-  await scenario("the dock holds exactly Home and Log today, centred, as a black capsule", async () => {
+  await scenario("the dock holds Home, Log today in the middle, and Personal note, centred, as a black capsule", async () => {
     const controls = dock(page).locator("a, button");
-    check((await controls.count()) === 2, `the dock has ${await controls.count()} controls`);
-    check((await dock(page).getByRole("link", { name: "Home", exact: true }).count()) === 1, "no Home in the dock");
+    check((await controls.count()) === 3, `the dock has ${await controls.count()} controls`);
+    const names = await controls.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    check(names[0] === "Home" && names[1].startsWith("Log today") && names[2] === "Personal note", `the dock's controls, in order: ${names.join(" | ")}`);
+    check((await note(page).getAttribute("href")) === "/diary", "Personal note doesn't open the Personal Diary");
     check(!(await dock(page).getByTestId("help-feedback-button").count()), "Help & feedback is still in the dock");
     check(!(await page.locator("[data-dock-lens]").count()), "the sliding lens is still there");
     check((await plus(page).getAttribute("aria-label")).startsWith("Log today"), `the button is named "${await plus(page).getAttribute("aria-label")}"`);
     const box = await dock(page).locator("> div").last().boundingBox();
-    check(Math.abs(box.width - 216) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
+    check(Math.abs(box.width - 278) <= 1 && Math.abs(box.height - 58) <= 1, `desktop dock is ${box.width}×${box.height}`);
     check(Math.abs(box.x + box.width / 2 - 720) <= 1, "the dock isn't centred");
+    // Log today in the middle: the wheel rises from the dock's centre.
+    const pb = await plus(page).boundingBox();
+    check(Math.abs(pb.x + pb.width / 2 - 720) <= 1, `Log today isn't in the dock's middle: ${JSON.stringify(pb)}`);
+    for (const link of [dock(page).getByRole("link", { name: "Home", exact: true }), note(page)]) {
+      const b = await link.boundingBox();
+      check(b.width >= 44 && b.height >= 44, `a dock button is ${b.width}×${b.height}`);
+    }
     const bg = await dock(page).locator("> div").last().evaluate((el) => getComputedStyle(el).backgroundColor);
     check(bg === "rgb(5, 5, 5)", `the dock is ${bg}, not black`);
     check((await plus(page).getAttribute("aria-haspopup")) === "menu" && !(await expanded(page)), "the Plus isn't a closed menu button");
@@ -338,6 +365,47 @@ async function scenarios(browser, { student, waiting, owner }) {
     await page.goBack();
     await page.waitForURL(`${APP}/journal`);
     await closedAndGone(page, "Back to another page");
+    check(await page.evaluate(() => window.__sameDocument === true), "the page reloaded instead of moving within the app");
+    await page.goto(`${APP}/dashboard`);
+  });
+
+  await scenario("Personal note opens the Personal Diary, closes the wheel on the way, and is marked as the page showing", async () => {
+    await page.evaluate(() => (window.__sameDocument = true));
+    await openWheel(page);
+    await note(page).click();
+    await page.waitForURL(`${APP}/diary`);
+    await closedAndGone(page, "Personal note");
+    await page.getByRole("heading", { name: "Personal Diary", exact: true }).waitFor();
+    check((await note(page).getAttribute("aria-current")) === "page", "Personal note isn't marked current");
+    check(!(await home(page).getAttribute("aria-current")), "Home is still marked current");
+    check(await page.evaluate(() => window.__sameDocument === true), "the page reloaded instead of moving within the app");
+    await page.goto(`${APP}/dashboard`);
+  });
+
+  await scenario("Home and Personal note play their arrival as their page opens, are still within two seconds, and stay lit and straight", async () => {
+    await page.evaluate(() => (window.__sameDocument = true));
+    await page.getByRole("link", { name: "Daily Journal", exact: true }).first().click();
+    await page.getByRole("heading", { name: "Daily Journal", exact: true }).waitFor();
+    await sleep(600);
+    check((await runningOn(home(page))) === 0 && (await runningOn(note(page))) === 0, "Home or Personal note moves on a page of neither");
+    check((await faceOf(home(page))).door === 0, "the doorway is lit away from Home");
+    const askew = (await faceOf(note(page))).tilt;
+    check(askew !== "none" && askew !== "matrix(1, 0, 0, 1, 0, 0)", `the note hangs straight away from the diary: ${askew}`);
+    // Home: settles, the doorway lights, smoke rises; then nothing moves, the light stays on.
+    await home(page).click();
+    await page.waitForURL(`${APP}/dashboard`);
+    const homeMs = await arrivalOf(home(page), "Home's arrival");
+    check(homeMs <= 2000, `Home moved for ${homeMs} ms`);
+    check((await faceOf(home(page))).door > 0.5, "the doorway isn't lit at Home");
+    // Personal note: swings and settles straight, its lines write themselves in.
+    await note(page).click();
+    await page.waitForURL(`${APP}/diary`);
+    const noteMs = await arrivalOf(note(page), "Personal note's arrival");
+    check(noteMs <= 2000, `Personal note moved for ${noteMs} ms`);
+    const straight = (await faceOf(note(page))).tilt;
+    check(straight === "none" || straight === "matrix(1, 0, 0, 1, 0, 0)", `the note isn't straight on the diary: ${straight}`);
+    await sleep(1500);
+    check((await runningOn(note(page))) === 0 && (await runningOn(home(page))) === 0, "they started again by themselves");
     check(await page.evaluate(() => window.__sameDocument === true), "the page reloaded instead of moving within the app");
     await page.goto(`${APP}/dashboard`);
   });
@@ -483,7 +551,8 @@ async function scenarios(browser, { student, waiting, owner }) {
       check(Math.abs(wb.x + wb.width / 2 - w / 2) <= 1, `${w}×${h}: the wheel isn't centred`);
       if (size) check(Math.abs(wb.width - size) <= 1, `${w}×${h}: the wheel is ${wb.width}px, not ${size}`);
       else check(wb.width >= 180, `${w}×${h}: the wheel shrank to ${wb.width}px`);
-      check(Math.abs(db.width - (w >= 1024 ? 216 : 192)) <= 1, `${w}×${h}: the dock is ${db.width}px`);
+      check(Math.abs(db.width - (w >= 1024 ? 278 : w < 360 ? 220 : 246)) <= 1, `${w}×${h}: the dock is ${db.width}px`);
+      check(db.x >= 0 && db.x + db.width <= w, `${w}×${h}: the dock runs off the screen`);
       // Its words fit, whole, on every screen.
       const words = await part(p, "label").evaluate((el) => {
         const r = el.getBoundingClientRect();
@@ -550,6 +619,19 @@ async function scenarios(browser, { student, waiting, owner }) {
     }
     check(await shown(part(p, "dot")), "no dot on the ring");
     check((await plus(p).getAttribute("aria-label")) === "Log today, nothing logged yet", "its name");
+    // Home and Personal note arrive still too, and still show where you are.
+    for (const [path, link, what] of [["/dashboard", home(p), "Home"], ["/diary", note(p), "Personal note"]]) {
+      await p.goto(`${APP}${path}`);
+      await p.locator("main h1").first().waitFor();
+      for (let i = 0; i < 6; i++) {
+        check((await runningOn(link)) === 0, `${what} moves with reduced motion (${i * 200} ms)`);
+        await sleep(200);
+      }
+      check((await link.getAttribute("aria-current")) === "page", `${what} isn't marked current`);
+    }
+    check((await faceOf(home(p))).door === 0, "the doorway stays lit away from Home");
+    const tilt = (await faceOf(note(p))).tilt;
+    check(tilt === "none" || tilt === "matrix(1, 0, 0, 1, 0, 0)", `the note isn't straight on the diary: ${tilt}`);
     await ctx.close();
   });
 

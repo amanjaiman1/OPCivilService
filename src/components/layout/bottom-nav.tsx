@@ -18,6 +18,7 @@ import { badgeText, wheelBadges } from "@/lib/radial-wheel";
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { AppLink } from "./app-link";
+import { HomeFace, NoteFace, useArrival } from "./dock-glyphs";
 import { DockTodayFace } from "./dock-today";
 import { RadialActionWheel, WheelScrim, type WheelCloseReason, type WheelOrigin } from "./radial-action-wheel";
 import { useRadialActions } from "./use-radial-actions";
@@ -25,12 +26,14 @@ import wheelStyles from "./radial-action-wheel.module.css";
 import styles from "./bottom-nav.module.css";
 
 /**
- * The dock, on every screen size: Home, and "Log today", the button that
- * opens the radial command wheel over it. The wheel's centre opens Daily
+ * The dock, on every screen size: Home; "Log today", the button that
+ * opens the radial command wheel over it, in the middle; and Personal
+ * note, which opens the Personal Diary. The wheel's centre opens Daily
  * Capture and its bottom sector Help & feedback; Alt+N still opens Daily
  * Capture directly. The button says what it's for and how today stands
  * (dock-today.tsx); for an account without Daily Capture it's the plain
- * Plus it used to be.
+ * Plus it used to be. Home and Personal note are drawn and animated in
+ * dock-glyphs.tsx: each plays its arrival when its page opens.
  *
  * The wheel closes when the Plus is pressed again, on Escape, on a tap
  * outside it, on Home, once an action is chosen, on another page, when a
@@ -48,8 +51,12 @@ export function QuickActionsDock() {
   const reduce = useReducedMotion();
   const home = canAccessFeature(access, "dashboard");
   const homeActive = isActivePath(pathname, "/dashboard");
+  // Personal note: the Personal Diary, for an account that has it.
+  const note = canAccessFeature(access, "diary");
+  const noteActive = isActivePath(pathname, "/diary");
   const hasWheel = actions.length > 0;
-  const visible = home || hasWheel;
+  const visible = home || hasWheel || note;
+  const controls = Number(home) + Number(hasWheel) + Number(note);
   // "Log today" when the wheel's centre is Daily Capture; the plain Plus otherwise.
   const capture = actions.some((a) => a.id === "capture");
   const hydrated = useHasHydrated();
@@ -79,6 +86,9 @@ export function QuickActionsDock() {
   const [celebrationDue, setCelebrationDue] = useState(false);
   const covered = useSyncExternalStore(subscribeOverlays, hasOpenOverlay, () => false);
   const lastState = useRef<{ state: TodayState; since: number; account: string } | null>(null);
+  // Home and Personal note play their arrival as their page opens, once any dialog over it has gone.
+  const homeArrival = useArrival(homeActive, pathname, covered);
+  const noteArrival = useArrival(noteActive, pathname, covered);
 
   useEffect(() => {
     if (!visible) return;
@@ -244,17 +254,18 @@ export function QuickActionsDock() {
           />
         )}
       </div>
-      <div className={cn(styles.dock, capture && styles.withToday, (!home || !hasWheel) && styles.single)}>
+      <div className={cn(styles.dock, capture && styles.withToday, controls === 1 && styles.single)} data-first={!home && capture ? "today" : undefined}>
         {home && (
           <AppLink
             href="/dashboard"
             aria-label="Home"
             aria-current={homeActive ? "page" : undefined}
             onClick={() => close("home")}
+            data-dock-button=""
             className={cn(styles.action, styles.home)}
           >
             <span className={styles.icon}>
-              <HomeGlyph />
+              <HomeFace current={homeActive} arrival={homeArrival} />
             </span>
           </AppLink>
         )}
@@ -298,22 +309,22 @@ export function QuickActionsDock() {
             )}
           </motion.button>
         )}
+        {note && (
+          <AppLink
+            href="/diary"
+            aria-label="Personal note"
+            title="Personal note"
+            aria-current={noteActive ? "page" : undefined}
+            onClick={() => close("note")}
+            data-dock-button=""
+            className={cn(styles.action, styles.note)}
+          >
+            <span className={styles.icon}>
+              <NoteFace current={noteActive} arrival={noteArrival} />
+            </span>
+          </AppLink>
+        )}
       </div>
     </nav>
-  );
-}
-
-/** A filled house with its door open to the ground, drawn for the dock. */
-function HomeGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden focusable="false">
-      <path
-        d="M12 3.2 3.4 10.4V19.4A1.6 1.6 0 0 0 5 21H9V15.4A1.4 1.4 0 0 1 10.4 14H13.6A1.4 1.4 0 0 1 15 15.4V21H19A1.6 1.6 0 0 0 20.6 19.4V10.4Z"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

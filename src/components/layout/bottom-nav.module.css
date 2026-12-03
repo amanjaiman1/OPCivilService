@@ -1,19 +1,24 @@
 /* ════════════════════════════════════════════════════════════════
    THE DOCK
-   A black capsule with two controls: Home, and "Log today", the button
+   A black capsule with three controls: Home; "Log today", the button
    that opens the radial command wheel (radial-action-wheel.tsx; its face
-   is dock-today.tsx). The same deep black in every theme, lifted off the
-   page by a soft shadow; on Dark, where the page is black too, a hairline
-   rim keeps it apart.
+   is dock-today.tsx), in the middle, so the wheel rises from the dock's
+   centre; and Personal note, the Personal Diary. Home's and Personal
+   note's faces are dock-glyphs.tsx. The same deep black in every theme,
+   lifted off the page by a soft shadow; on Dark, where the page is black
+   too, a hairline rim keeps it apart.
 
-   Sizes: 192 × 50 px on a phone, 216 × 58 from 1024 px (156 × 50 and
-   180 × 58 with the plain Plus, for an account without Daily Capture).
-   The wheel above it is 250 px, then 290 px, and shrinks to fit a short
-   or narrow screen, so it never runs off it.
+   Each control has a slot; the dock is as wide as its slots. With all
+   three: 246 × 50 px on a phone (220 below 360 px wide), 278 × 58 from
+   1024 px. Without Personal note: 192 × 50 and 216 × 58, as before it.
+   With the plain Plus (an account without Daily Capture) each slot is
+   78 px, then 90 px. Focus's minimized capsule sits beside the dock and
+   keeps these widths in focus.module.css (.pill). The wheel above it is
+   250 px, then 290 px, and shrinks to fit a short or narrow screen, so
+   it never runs off it.
    ════════════════════════════════════════════════════════════════ */
 
 .wrap {
-  --dock-w: 9.75rem;
   --dock-ink: #050505;
   --wheel-gap: 0.875rem;
   --wheel-d: min(
@@ -31,12 +36,12 @@
 .wrap[data-wheel] { z-index: 45; }
 
 .dock {
+  /* Each control's slot, beside the plain Plus. */
+  --slot: 4.875rem;
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(var(--dock-slots, 2), minmax(0, 1fr));
+  display: flex;
   align-items: center;
-  width: var(--dock-w);
   height: 100%;
   border-radius: 999px;
   background: var(--dock-ink);
@@ -48,26 +53,26 @@
   pointer-events: auto;
 }
 
-/* One control (no actions for the wheel, or no Home): a round button. */
-.single {
-  --dock-w: var(--quick-actions-height);
-  --dock-slots: 1;
+.dock > .action {
+  flex: none;
+  width: var(--slot);
 }
 
-/* With "Log today" (dock-today.tsx): Home in its own slot, then the
-   button, wide enough for its words. 192 × 50 px on a phone, 216 × 58
-   from 1024 px. */
+/* One control: a round button. */
+.dock.single { --slot: var(--quick-actions-height); }
+
+/* With "Log today" (dock-today.tsx): Home and Personal note in slots of
+   their own either side of it, and the button between them, wide enough
+   for its words. */
 .withToday {
-  --home-slot: 3.375rem;
-  --today-dock-w: 12rem;
-  --dock-w: var(--today-dock-w);
-  grid-template-columns: var(--home-slot) minmax(0, 1fr);
+  --slot: 3.375rem;
+  --today-w: 8.625rem;
 }
 
-.withToday.single {
-  --dock-w: calc(var(--today-dock-w) - var(--home-slot) + 0.375rem);
-  grid-template-columns: minmax(0, 1fr);
-}
+.withToday > .action.today { width: var(--today-w); }
+
+/* First in the dock (no Home): a little more room before the ring. */
+.withToday[data-first="today"] > .action.today { width: calc(var(--today-w) + 0.375rem); }
 
 /* Two classes, so they win over the plain .action rules further down. */
 .action.today {
@@ -128,8 +133,10 @@
 
 .action:active::before { background: rgb(255 255 255 / 0.13); }
 
-/* Home's disc gives under the finger; the Plus presses in as a whole (bottom-nav.tsx). */
-.home:active::before { transform: translate(-50%, -50%) scale(0.9); }
+/* Home's and Personal note's discs give under the finger, and their faces with them
+   (dock-glyphs.module.css); the Plus presses in as a whole (bottom-nav.tsx). */
+.home:active::before,
+.note:active::before { transform: translate(-50%, -50%) scale(0.9); }
 
 .action:focus-visible::before { box-shadow: 0 0 0 2px #fff; }
 
@@ -157,8 +164,9 @@
   height: 100%;
 }
 
-/* Home's page is showing: a dot under it, as an OS dock marks what's open. */
-.home[aria-current="page"]::after {
+/* Its page is showing (Home's, or the diary's): a dot under it, as an OS dock marks
+   what's open. It pops in as the page opens. */
+.action[aria-current="page"]::after {
   position: absolute;
   bottom: 0.4rem;
   left: 50%;
@@ -167,7 +175,13 @@
   border-radius: 50%;
   background: rgb(255 255 255 / 0.85);
   transform: translateX(-50%);
+  animation: dock-dot-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
   content: "";
+}
+
+@keyframes dock-dot-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
 /* What the wheel's actions have waiting, on the Plus while the wheel is closed. */
@@ -190,20 +204,38 @@
   pointer-events: none;
 }
 
+/* The narrowest phones: slimmer slots, so the dock and Focus's capsule beside it both fit. */
+@media (max-width: 359px) {
+  .withToday {
+    --slot: 2.75rem;
+    --today-w: 8.25rem;
+  }
+
+  .action.today { padding-right: 0.75rem; }
+
+  .action::before {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
 @media (min-width: 1024px) {
+  .dock { --slot: 5.625rem; }
+
+  .dock.single { --slot: var(--quick-actions-height); }
+
+  .withToday {
+    --slot: 3.875rem;
+    --today-w: 9.625rem;
+  }
+
   .wrap {
-    --dock-w: 11.25rem;
     --wheel-gap: 1.125rem;
     --wheel-d: min(
       18.125rem,
       calc(100vw - 2rem),
       calc(100dvh - var(--quick-actions-bottom) - var(--quick-actions-height) - var(--wheel-gap) - max(1rem, env(safe-area-inset-top)))
     );
-  }
-
-  .withToday {
-    --home-slot: 3.875rem;
-    --today-dock-w: 13.5rem;
   }
 
   .action.today { padding: 0 1.25rem 0 0.375rem; }
@@ -223,11 +255,12 @@
     height: 1.5rem;
   }
 
-  .home[aria-current="page"]::after { bottom: 0.45rem; }
+  .action[aria-current="page"]::after { bottom: 0.45rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .action::before { transition: none; }
+  .action[aria-current="page"]::after { animation: none; }
 }
 
 /* Forced colours drop shadows, and with them the drawn focus ring: use an outline. */

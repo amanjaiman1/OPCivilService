@@ -49,11 +49,12 @@ right; Help's unread badge is at its icon's upper left, so they never meet.
 `FocusMinimized` (`focus-minimized.tsx`) is a small black pill in the dock's
 row, just right of the dock capsule: the ring of the current interval, the
 time left (or focused, for a stopwatch) and a word (Focus, Paused, Break,
-Time's up, Ready, Needs you). Below 400 px wide it becomes a 44 px round
+Time's up, Ready, Needs you). Below 520 px wide it becomes a 44 px round
 button with the minutes inside the ring. It never covers the dock, stays
 above the home indicator (it uses the dock's own safe-area offset) and is
-hidden while the workspace or the wheel's scrim is over it. The dock itself
-is unchanged (`dock.e2e` still counts exactly Home and Log today).
+hidden while the workspace or the wheel's scrim is over it. Since the dock
+gained Personal note (3 December 2026) the capsule sits further right, and
+below 360 px wide it is 40 px round, so it still fits beside the dock at 320 px.
 
 ## Verified
 
