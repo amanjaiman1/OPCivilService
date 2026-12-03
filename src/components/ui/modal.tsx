@@ -176,7 +176,7 @@ export function Modal({
       {open && (
         <motion.div
           className={cn(
-            "fixed inset-0 z-50 flex items-end justify-center p-0",
+            "app-visual-overlay fixed inset-0 z-50 flex items-end justify-center p-0",
             placement === "corner"
               ? "sm:items-end sm:justify-end sm:pb-[calc(var(--bottom-nav-h,0px)+1.25rem)] sm:pr-5"
               : "sm:items-center sm:p-4",
@@ -204,13 +204,13 @@ export function Modal({
             exit={{ opacity: 0, scale: placement === "corner" ? 0.94 : 0.98, y: 8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "glass-on-scrim relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-card shadow-lift focus:outline-none sm:max-w-lg sm:rounded-3xl",
-              placement === "corner" && "sm:max-h-[min(44rem,calc(100dvh-var(--bottom-nav-h,0px)-var(--help-fab-space,0px)-2.5rem))] sm:origin-bottom-right",
+              "glass-on-scrim app-dialog relative flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-card shadow-lift focus:outline-none sm:max-w-lg sm:rounded-3xl",
+              placement === "corner" && "sm:max-h-[min(44rem,100%,calc(100dvh-var(--bottom-nav-h,0px)-var(--help-fab-space,0px)-2.5rem))] sm:origin-bottom-right",
               className,
             )}
           >
             {(title || description) && (
-              <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+              <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
                 <div className="min-w-0">
                   {title && (
                     <h2 className="text-[1.08rem] font-semibold tracking-[-0.02em] text-paper">
@@ -237,7 +237,7 @@ export function Modal({
               {children}
             </div>
             {footer && (
-              <div className="flex items-center justify-end gap-2 border-t border-line px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 sm:px-5">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 sm:px-5">
                 {footer}
               </div>
             )}

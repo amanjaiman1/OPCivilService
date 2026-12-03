@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { Bell, Palette, Smartphone } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bell, Database, Palette, Smartphone, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import { withDefaults } from "@/lib/notifications";
 import { PageHeader } from "@/components/ui/page-header";
@@ -30,29 +31,100 @@ const JUMPS = [
   { id: "danger", label: "Delete" },
 ];
 
+/**
+ * Recovery and reviews do real work when mounted (including account snapshot
+ * serialization and cloud reads). On a small/touch screen defer that work
+ * until the section is approached or explicitly opened. Keep it mounted
+ * afterwards so scrolling never discards a form or an in-flight operation.
+ * The placeholder has the same anchor as the real section, including on a
+ * cold /settings#data or /settings#review link.
+ */
+function DeferredSettingsSection({
+  id,
+  title,
+  children,
+}: {
+  id: "data" | "review";
+  title: string;
+  children: ReactNode;
+}) {
+  const [opened, setOpened] = useState(false);
+  const anchor = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (opened) return;
+    const smallOrTouch = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    if (!smallOrTouch || window.location.hash === `#${id}` || typeof IntersectionObserver === "undefined") {
+      setOpened(true);
+      return;
+    }
+    const element = anchor.current;
+    if (!element) return;
+    const openFromHash = () => {
+      if (window.location.hash === `#${id}`) setOpened(true);
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setOpened(true);
+      },
+      { root: element.closest("main"), rootMargin: "120px 0px" },
+    );
+    observer.observe(element);
+    window.addEventListener("hashchange", openFromHash);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("hashchange", openFromHash);
+    };
+  }, [id, opened]);
+
+  return (
+    <div ref={anchor} data-settings-deferred={id} data-opened={opened ? "true" : "false"}>
+      {opened ? children : (
+        <SettingsSection id={id} title={title} icon={id === "data" ? Database : Star}>
+          <Button type="button" variant="ghost" className="min-h-11 w-full sm:w-auto" onClick={() => setOpened(true)}>
+            Open {title}
+          </Button>
+        </SettingsSection>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const hydrated = useHasHydrated();
   const notify = useChronicle((s) => s.notify);
   const { mode } = useAccount();
+  // A cold deep link may arrive before the account has hydrated and its
+  // anchor exists. Scroll inside the actual application stage once it does.
+  useEffect(() => {
+    if (!hydrated) return;
+    const id = window.location.hash.slice(1);
+    if (!JUMPS.some((item) => item.id === id)) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hydrated]);
+
   if (!hydrated) return <Loading />;
 
   return (
-    <div className="space-y-6">
+    <div className="settings-page min-w-0 space-y-5 sm:space-y-6">
       <PageHeader
         title="Settings"
         tagline="Your chronicle, your way."
         description="Your profile, your look, your notifications and your data. All of it belongs to your account alone."
       />
 
-      <nav aria-label="Settings sections" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
         {JUMPS.filter((j) => mode === "cloud" || !j.cloudOnly).map((j) => (
-          <Link
+          <a
             key={j.id}
             href={`#${j.id}`}
-            className="shrink-0 rounded-full border border-line bg-card px-3.5 py-1.5 text-xs font-medium text-paper/65 transition-colors hover:border-paper/25 hover:text-paper"
+            className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-paper/75 transition-colors hover:border-paper/25 hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:min-h-0 sm:px-3.5"
           >
             {j.label}
-          </Link>
+          </a>
         ))}
       </nav>
 
@@ -90,8 +162,14 @@ export default function SettingsPage() {
         <WalkthroughLibrary />
       </SettingsSection>
 
-      <ReviewSettings />
-      <DataSettings />
+      {mode === "cloud" && (
+        <DeferredSettingsSection id="review" title="Review DoOrDie">
+          <ReviewSettings />
+        </DeferredSettingsSection>
+      )}
+      <DeferredSettingsSection id="data" title="Data & privacy">
+        <DataSettings />
+      </DeferredSettingsSection>
       <DangerZone />
     </div>
   );

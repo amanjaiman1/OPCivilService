@@ -1,0 +1,470 @@
+{
+  "generated": "2026-12-03T15:52:30.206Z",
+  "fit": [
+    {
+      "label": "empty desktop",
+      "ok": true
+    },
+    {
+      "label": "period selection desktop",
+      "ok": true
+    },
+    {
+      "label": "activities desktop",
+      "ok": true
+    },
+    {
+      "label": "review step desktop",
+      "ok": true
+    },
+    {
+      "label": "returned journey desktop",
+      "ok": true
+    },
+    {
+      "label": "week workspace desktop",
+      "ok": true
+    },
+    {
+      "label": "year workspace desktop",
+      "ok": true
+    },
+    {
+      "label": "month workspace desktop",
+      "ok": true
+    },
+    {
+      "label": "carry desktop",
+      "ok": true
+    },
+    {
+      "label": "review desktop",
+      "ok": true
+    },
+    {
+      "label": "save failure desktop",
+      "ok": true
+    },
+    {
+      "label": "library desktop",
+      "ok": true
+    },
+    {
+      "label": "search and filters desktop",
+      "ok": true
+    },
+    {
+      "label": "demo journey desktop",
+      "ok": true
+    },
+    {
+      "label": "demo week desktop",
+      "ok": true
+    },
+    {
+      "label": "demo month desktop",
+      "ok": true
+    },
+    {
+      "label": "demo review desktop",
+      "ok": true
+    },
+    {
+      "label": "empty phone",
+      "ok": true
+    },
+    {
+      "label": "period selection phone",
+      "ok": true
+    },
+    {
+      "label": "activities phone",
+      "ok": true
+    },
+    {
+      "label": "review step phone",
+      "ok": true
+    },
+    {
+      "label": "returned journey phone",
+      "ok": true
+    },
+    {
+      "label": "week workspace phone",
+      "ok": true
+    },
+    {
+      "label": "year workspace phone",
+      "ok": true
+    },
+    {
+      "label": "month workspace phone",
+      "ok": true
+    },
+    {
+      "label": "carry phone",
+      "ok": true
+    },
+    {
+      "label": "review phone",
+      "ok": true
+    },
+    {
+      "label": "save failure phone",
+      "ok": true
+    },
+    {
+      "label": "library phone",
+      "ok": true
+    },
+    {
+      "label": "search and filters phone",
+      "ok": true
+    },
+    {
+      "label": "demo journey phone",
+      "ok": true
+    },
+    {
+      "label": "demo week phone",
+      "ok": true
+    },
+    {
+      "label": "demo month phone",
+      "ok": true
+    },
+    {
+      "label": "demo review phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: journey desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: week desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: studio desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: journey desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: week desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Light: studio desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: journey desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: week desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: studio desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: journey desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: library desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: week desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: studio desktop",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: journey phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: week phone",
+      "ok": true
+    },
+    {
+      "label": "theme Lavender: studio phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: journey phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: week phone",
+      "ok": true
+    },
+    {
+      "label": "theme Light: studio phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: journey phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: week phone",
+      "ok": true
+    },
+    {
+      "label": "theme Dark: studio phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: journey phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: library phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: week phone",
+      "ok": true
+    },
+    {
+      "label": "theme Crimson Liquid Glass: studio phone",
+      "ok": true
+    },
+    {
+      "label": "journey at 320",
+      "ok": true
+    },
+    {
+      "label": "journey at 375",
+      "ok": true
+    },
+    {
+      "label": "journey at 390",
+      "ok": true
+    },
+    {
+      "label": "journey at 430",
+      "ok": true
+    },
+    {
+      "label": "journey at 768",
+      "ok": true
+    },
+    {
+      "label": "journey at 1024",
+      "ok": true
+    },
+    {
+      "label": "journey at 1280",
+      "ok": true
+    },
+    {
+      "label": "journey at 1440",
+      "ok": true
+    },
+    {
+      "label": "journey at 1920",
+      "ok": true
+    },
+    {
+      "label": "week at 320",
+      "ok": false,
+      "doc": 320,
+      "vw": 320,
+      "main": 0,
+      "sideways": [
+        "div.horizon_tableWrap__B8jf9"
+      ]
+    },
+    {
+      "label": "week at 375",
+      "ok": true
+    },
+    {
+      "label": "week at 390",
+      "ok": true
+    },
+    {
+      "label": "week at 430",
+      "ok": true
+    },
+    {
+      "label": "week at 768",
+      "ok": true
+    },
+    {
+      "label": "week at 1024",
+      "ok": true
+    },
+    {
+      "label": "week at 1280",
+      "ok": true
+    },
+    {
+      "label": "week at 1440",
+      "ok": true
+    },
+    {
+      "label": "week at 1920",
+      "ok": true
+    },
+    {
+      "label": "studio at 320×844",
+      "ok": true
+    },
+    {
+      "label": "studio at 375×844",
+      "ok": true
+    },
+    {
+      "label": "studio at 390×844",
+      "ok": true
+    },
+    {
+      "label": "studio at 430×844",
+      "ok": true
+    },
+    {
+      "label": "studio at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "studio at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "studio at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "studio at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "studio at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "studio at 375×667",
+      "ok": true
+    },
+    {
+      "label": "studio at 1280×720",
+      "ok": true
+    },
+    {
+      "label": "studio at 844×390",
+      "ok": true
+    }
+  ],
+  "reach": [
+    {
+      "label": "Create my first plan in view (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view at step 1 (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Your next step's action in view (desktop)",
+      "ok": true
+    },
+    {
+      "label": "Create my first plan in view (phone)",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view at step 1 (phone)",
+      "ok": true
+    },
+    {
+      "label": "Your next step's action in view (phone)",
+      "ok": false
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 320×844",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 375×844",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 390×844",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 430×844",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 768×1024",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 1024×1024",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 1280×900",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 1440×900",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 1920×1080",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 375×667",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 1280×720",
+      "ok": true
+    },
+    {
+      "label": "Finish planning in view, scrolled to the end, at 844×390",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

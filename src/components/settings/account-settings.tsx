@@ -33,15 +33,22 @@ export function AccountSecurity() {
       ? "Enter your current password."
       : (passwordProblem(next) ?? (next !== confirmNext ? "The new passwords don't match." : null));
     if (problem) return setNote({ kind: "err", text: problem });
+    if (busy) return;
     setBusy(true);
-    const verified = await auth.verifyPassword(current);
-    const result = verified.error ? verified : await auth.updatePassword(next);
-    setBusy(false);
-    if (result.error) return setNote({ kind: "err", text: result.error });
-    setCurrent("");
-    setNext("");
-    setConfirmNext("");
-    setNote({ kind: "ok", text: "Password changed." });
+    setNote(null);
+    try {
+      const verified = await auth.verifyPassword(current);
+      const result = verified.error ? verified : await auth.updatePassword(next);
+      if (result.error) return setNote({ kind: "err", text: result.error });
+      setCurrent("");
+      setNext("");
+      setConfirmNext("");
+      setNote({ kind: "ok", text: "Password changed." });
+    } catch {
+      setNote({ kind: "err", text: "The password change could not be confirmed. Check your connection and try signing in again if needed." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -75,7 +82,7 @@ export function AccountSecurity() {
               <PasswordInput value={confirmNext} onChange={(e) => setConfirmNext(e.target.value)} autoComplete="new-password" />
             </Field>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="ghost" busy={busy}>
               {busy ? "Saving…" : "Change password"}
             </Button>

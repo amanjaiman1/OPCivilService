@@ -32,12 +32,12 @@ function ThemePreview({ mode, reduced }: { mode: ThemeMode; reduced: boolean }) 
       aria-hidden
     >
       <span className="app-backdrop absolute inset-0" />
-      <span className="relative flex w-7 flex-col items-center gap-1.5 rounded-lg border border-line bg-card py-2">
+      <span className="relative flex w-5 shrink-0 flex-col items-center gap-1.5 rounded-lg border border-line bg-card py-2 sm:w-7">
         <span className="block h-2 w-2 rounded-full bg-accent" />
         <span className="block h-1 w-3 rounded-full bg-paper/30" />
         <span className="block h-1 w-3 rounded-full bg-paper/30" />
       </span>
-      <span className="relative flex flex-1 flex-col justify-between rounded-lg border border-line bg-card p-2 shadow-soft">
+      <span className="relative flex min-w-0 flex-1 flex-col justify-between rounded-lg border border-line bg-card p-1.5 shadow-soft sm:p-2">
         <span className="block h-1.5 w-14 max-w-full rounded-full bg-paper/70" />
         <span className="block h-1 w-20 max-w-full rounded-full bg-paper/30" />
         <span className="block h-2.5 w-10 max-w-full rounded-full bg-accent" />
@@ -163,7 +163,7 @@ export function AppearanceModal({
       onClose={onClose}
       title="Appearance"
       description="Personalise how your chronicle looks. Saved with your account."
-      className="sm:max-w-lg"
+      className="settings-appearance-modal sm:max-w-lg"
     >
       <div className="space-y-7">
         <AppearanceControls />

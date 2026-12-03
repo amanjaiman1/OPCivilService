@@ -258,7 +258,7 @@ export const FEATURE_INVENTORY: readonly FeatureEntry[] = [
     benefit: "Habits that your records can prove keep themselves up to date.",
     destination: "habits-new",
     sourcePrs: [100, 101],
-    sourceFiles: ["src/lib/intent/recognize.ts", "src/lib/intent/habit-adapter.ts", "src/components/habits/habit-form.tsx"],
+    sourceFiles: ["src/lib/intent/recognize.ts", "src/lib/intent/habit-adapter.ts", "src/components/habits/rhythm-studio.tsx"],
     category: "redesign",
     status: "shipped",
     availability: { kind: "feature", feature: "habits" },

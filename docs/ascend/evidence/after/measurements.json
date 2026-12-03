@@ -1,0 +1,764 @@
+{
+  "generated": "2026-12-03T14:52:53.087Z",
+  "states": {
+    "01-empty-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1063,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 92
+    },
+    "09-studio-manual-desktop": {
+      "fields": 6,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Target",
+        "What are you counting?",
+        "Already completedOptional",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1425,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 166
+    },
+    "10-studio-checklist-desktop": {
+      "fields": 9,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Step 1",
+        "Step 1 due",
+        "Step 2",
+        "Step 2 due",
+        "Step 3",
+        "Step 3 due",
+        "Due dateOptional"
+      ],
+      "choices": 0,
+      "buttons": 18,
+      "height": 1625,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 133
+    },
+    "11-studio-completion-only-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Due dateOptional"
+      ],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1213,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 99
+    },
+    "22-save-failure-desktop": {
+      "fields": 4,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 8,
+      "height": 1368,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 163
+    },
+    "14-saved-highlight-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 5,
+      "buttons": 17,
+      "height": 1722,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 217
+    },
+    "04b-cards-of-each-kind-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 5,
+      "buttons": 17,
+      "height": 1722,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 217
+    },
+    "16-progress-update-desktop": {
+      "fields": 2,
+      "fieldLabels": [
+        "Find a goal",
+        "Your new total"
+      ],
+      "choices": 5,
+      "buttons": 20,
+      "height": 1753,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 235
+    },
+    "17-achievement-completion-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 5,
+      "buttons": 16,
+      "height": 1697,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 217
+    },
+    "18-achievements-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 10,
+      "height": 1381,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 173
+    },
+    "15b-workspace-checklist-desktop": {
+      "fields": 2,
+      "fieldLabels": [
+        "New step",
+        "New step due date (optional)"
+      ],
+      "choices": 7,
+      "buttons": 15,
+      "height": 1429,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 93
+    },
+    "02-space-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 1970,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 7,
+      "words": 377
+    },
+    "03-focus-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 1970,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 7,
+      "words": 377
+    },
+    "04-library-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 1970,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 7,
+      "words": 377
+    },
+    "20-shared-roadmap-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 1970,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 7,
+      "words": 377
+    },
+    "21-search-filters-desktop": {
+      "fields": 3,
+      "fieldLabels": [
+        "Find a goal",
+        "Category",
+        "Sort"
+      ],
+      "choices": 6,
+      "buttons": 17,
+      "height": 1809,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 301
+    },
+    "19-needs-attention-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 16,
+      "height": 1619,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 3,
+      "words": 274
+    },
+    "05-studio-default-desktop": {
+      "fields": 1,
+      "fieldLabels": [
+        "What would you like to achieve?"
+      ],
+      "choices": 8,
+      "buttons": 7,
+      "height": 802,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 125
+    },
+    "06-studio-recognised-desktop": {
+      "fields": 4,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 11,
+      "height": 1447,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 192
+    },
+    "08-studio-automatic-desktop": {
+      "fields": 4,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 11,
+      "height": 1447,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 192
+    },
+    "12-studio-more-options-desktop": {
+      "fields": 7,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period",
+        "Category",
+        "DeadlineOptional",
+        "Notes for the goal cardOptional"
+      ],
+      "choices": 3,
+      "buttons": 12,
+      "height": 1844,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 235
+    },
+    "07-studio-ambiguous-desktop": {
+      "fields": 7,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period",
+        "Category",
+        "DeadlineOptional",
+        "Notes for the goal cardOptional"
+      ],
+      "choices": 3,
+      "buttons": 15,
+      "height": 1969,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 0,
+      "words": 238
+    },
+    "15-workspace-desktop": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 4,
+      "buttons": 16,
+      "height": 1540,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "percents": 1,
+      "words": 183
+    },
+    "01-empty-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1095,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 92
+    },
+    "09-studio-manual-phone": {
+      "fields": 6,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Target",
+        "What are you counting?",
+        "Already completedOptional",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 6,
+      "height": 1664,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 159
+    },
+    "10-studio-checklist-phone": {
+      "fields": 6,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Step 1",
+        "Step 2",
+        "Step 3",
+        "Due dateOptional"
+      ],
+      "choices": 0,
+      "buttons": 17,
+      "height": 1804,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 126
+    },
+    "11-studio-completion-only-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Due dateOptional"
+      ],
+      "choices": 0,
+      "buttons": 6,
+      "height": 1236,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 92
+    },
+    "22-save-failure-phone": {
+      "fields": 4,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 7,
+      "height": 1496,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 162
+    },
+    "14-saved-highlight-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 5,
+      "buttons": 17,
+      "height": 2129,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 216
+    },
+    "04b-cards-of-each-kind-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 5,
+      "buttons": 17,
+      "height": 2108,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 214
+    },
+    "16-progress-update-phone": {
+      "fields": 2,
+      "fieldLabels": [
+        "Find a goal",
+        "Your new total"
+      ],
+      "choices": 5,
+      "buttons": 20,
+      "height": 2301,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 232
+    },
+    "17-achievement-completion-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 5,
+      "buttons": 16,
+      "height": 2128,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 214
+    },
+    "18-achievements-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 10,
+      "height": 1561,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 170
+    },
+    "15b-workspace-checklist-phone": {
+      "fields": 2,
+      "fieldLabels": [
+        "New step",
+        "New step due date (optional)"
+      ],
+      "choices": 7,
+      "buttons": 15,
+      "height": 1617,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 93
+    },
+    "02-space-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 2895,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 7,
+      "words": 366
+    },
+    "03-focus-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 2895,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 7,
+      "words": 366
+    },
+    "04-library-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 2895,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 7,
+      "words": 366
+    },
+    "20-shared-roadmap-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 24,
+      "height": 2895,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 7,
+      "words": 366
+    },
+    "21-search-filters-phone": {
+      "fields": 3,
+      "fieldLabels": [
+        "Find a goal",
+        "Category",
+        "Sort"
+      ],
+      "choices": 6,
+      "buttons": 17,
+      "height": 2237,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 290
+    },
+    "19-needs-attention-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "Find a goal"
+      ],
+      "choices": 3,
+      "buttons": 16,
+      "height": 1968,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 3,
+      "words": 263
+    },
+    "05-studio-default-phone": {
+      "fields": 1,
+      "fieldLabels": [
+        "What would you like to achieve?"
+      ],
+      "choices": 8,
+      "buttons": 6,
+      "height": 937,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 110
+    },
+    "06-studio-recognised-phone": {
+      "fields": 4,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 10,
+      "height": 1661,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 177
+    },
+    "08-studio-automatic-phone": {
+      "fields": 4,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period"
+      ],
+      "choices": 0,
+      "buttons": 10,
+      "height": 1661,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 177
+    },
+    "12-studio-more-options-phone": {
+      "fields": 7,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period",
+        "Category",
+        "DeadlineOptional",
+        "Notes for the goal cardOptional"
+      ],
+      "choices": 3,
+      "buttons": 11,
+      "height": 2157,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 220
+    },
+    "07-studio-ambiguous-phone": {
+      "fields": 7,
+      "fieldLabels": [
+        "What would you like to achieve?",
+        "Goal name",
+        "Number of hours",
+        "Time period",
+        "Category",
+        "DeadlineOptional",
+        "Notes for the goal cardOptional"
+      ],
+      "choices": 3,
+      "buttons": 14,
+      "height": 2335,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 0,
+      "words": 223
+    },
+    "15-workspace-phone": {
+      "fields": 0,
+      "fieldLabels": [],
+      "choices": 4,
+      "buttons": 16,
+      "height": 1868,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "percents": 1,
+      "words": 175
+    }
+  }
+}

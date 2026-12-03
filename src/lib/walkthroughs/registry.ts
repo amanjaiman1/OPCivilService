@@ -133,9 +133,10 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "goals",
-    version: 2,
+    // 3: Project ASCEND (the Goal Studio, Finish, focus, progress, achievements, shared Roadmap targets).
+    version: 3,
     title: "Short Term Goals",
-    purpose: "Say what you want to achieve, and watch the goal update on its own.",
+    purpose: "Say what you want in one sentence, Finish, and see it move, by itself or in two presses, until you mark it complete.",
     icon: Target,
     feature: "goals",
     routes: [{ path: "/goals", auto: true }],
@@ -146,9 +147,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "habits",
-    version: 2,
+    version: 3,
     title: "My Habits",
-    purpose: "Say what you'd like to do consistently; DoOrDie checks it off from your records where it can.",
+    purpose: "Build a habit from one sentence, keep today's rhythm, and see your consistency honestly: rest days and pauses never count against you.",
     icon: ListChecks,
     feature: "habits",
     routes: [{ path: "/habits", auto: true }],
@@ -159,9 +160,9 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   },
   {
     id: "roadmap",
-    version: 1,
+    version: 2,
     title: "Roadmap",
-    purpose: "Plan a week, add the work, tick it off, and review the period.",
+    purpose: "Choose how far ahead, add the work and Finish; then tick it off and review the week.",
     icon: Route,
     feature: "roadmap",
     routes: [{ path: "/roadmap", auto: true }],

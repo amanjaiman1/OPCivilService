@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
+import { Search, CornerDownLeft, ArrowUp, ArrowDown, X } from "lucide-react";
 import { searchableNavItems } from "@/lib/nav";
 import { allowedNav, useFeatureAccess } from "@/components/features/feature-access";
 import { cn } from "@/lib/utils";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { useOverlayLayer } from "@/components/ui/modal";
 import { HtfMark } from "@/components/walkthrough/htf-glyph";
 import { beginRouteTransition } from "./route-transition";
 
@@ -51,6 +52,7 @@ export function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const isTopLayer = useOverlayLayer(open);
   const walkthrough = useWalkthrough();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -68,7 +70,12 @@ export function CommandPalette({
     if (open) {
       setQuery("");
       setActive(0);
-      setTimeout(() => inputRef.current?.focus(), 40);
+      const before = document.activeElement;
+      const timer = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 40);
+      return () => {
+        window.clearTimeout(timer);
+        if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+      };
     }
   }, [open]);
 
@@ -77,13 +84,13 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || !isTopLayer()) return;
       e.preventDefault();
       onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, isTopLayer]);
 
   useEffect(() => {
     setActive(0);
@@ -107,7 +114,7 @@ export function CommandPalette({
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, results.length - 1));
+      setActive((a) => Math.max(0, Math.min(a + 1, results.length - 1)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
@@ -122,7 +129,7 @@ export function CommandPalette({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]"
+          className="app-visual-overlay fixed inset-0 z-50 flex items-start justify-center px-3 pb-2 pt-2 sm:px-4 lg:pt-[12vh]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -137,10 +144,12 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -4 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-on-scrim relative w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-card shadow-lift"
+            role="dialog"
+            aria-label="Search"
+            className="glass-on-scrim app-dialog relative flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-lift"
           >
-            <div className="flex items-center gap-3 border-b border-line px-4">
-              <Search className="h-4 w-4 text-paper/40" />
+            <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 sm:gap-3 sm:px-4">
+              <Search className="h-4 w-4 shrink-0 text-paper/40" />
               <input
                 ref={inputRef}
                 value={query}
@@ -148,14 +157,19 @@ export function CommandPalette({
                 onKeyDown={onKeyDown}
                 placeholder="Search pages: journal, mocks, sleep…"
                 aria-label="Search pages"
-                className="h-14 flex-1 bg-transparent text-[0.95rem] text-paper placeholder:text-paper/35 focus:outline-none"
+                className="h-12 min-w-0 flex-1 bg-transparent text-[0.95rem] sm:h-14 text-paper placeholder:text-paper/35 focus:outline-none"
               />
-              <kbd className="rounded-md border border-line bg-paper/[0.04] px-1.5 py-0.5 text-[0.6rem] font-semibold text-paper/45">
-                ESC
-              </kbd>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close search"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-paper/60 hover:bg-paper/[0.06]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <div className="no-scrollbar max-h-[52vh] overflow-y-auto p-2">
+            <div className="no-scrollbar min-h-0 max-h-[52dvh] overflow-y-auto overscroll-contain p-2">
               {results.length === 0 && (
                 <p className="px-3 py-8 text-center text-sm text-paper/40">
                   No modules match “{query}”.
@@ -198,7 +212,7 @@ export function CommandPalette({
               })}
             </div>
 
-            <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-[0.65rem] text-paper/35">
+            <div className="hidden shrink-0 items-center gap-4 border-t border-line px-4 py-2.5 text-[0.65rem] text-paper/35 lg:flex [@media(pointer:coarse)]:hidden">
               <span className="flex items-center gap-1">
                 <ArrowUp className="h-3 w-3" />
                 <ArrowDown className="h-3 w-3" /> navigate

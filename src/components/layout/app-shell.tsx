@@ -12,7 +12,7 @@ import { QuickActionsDock } from "./bottom-nav";
 import { CaptureProvider } from "@/components/capture/capture-provider";
 import { EchoBusy, EchoProvider } from "@/components/echo/echo-provider";
 import { FocusBusy, FocusProvider } from "@/components/focus/focus-provider";
-import { hasOpenOverlay } from "@/components/ui/modal";
+import { hasOpenOverlay, useOverlayLayer } from "@/components/ui/modal";
 import { FileJanitor } from "@/components/attachments/file-janitor";
 import { NotificationsProvider } from "@/components/notifications/use-notifications";
 import { WalkthroughProvider } from "@/components/walkthrough/walkthrough-provider";
@@ -65,6 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const isTopDrawer = useOverlayLayer(!desktop && drawerOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   // Mounted from their first opening on, so they can animate closed afterwards.
@@ -135,6 +136,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
+  // Mobile keyboards can shrink just the visual viewport. Track it for
+  // fixed dialogs (including portals) without resizing the page underneath.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    let frame = 0;
+
+    const sync = () => {
+      const editor = document.activeElement?.matches(
+        'textarea, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"]), [contenteditable="true"]',
+      );
+      // Ignore pinch zoom and the small height changes from browser chrome.
+      if (editor && Math.abs(viewport.scale - 1) < 0.01 && root.clientHeight - viewport.height > 80) {
+        root.style.setProperty("--app-visible-top", `${viewport.offsetTop}px`);
+        root.style.setProperty("--app-visible-height", `${viewport.height}px`);
+      } else {
+        root.style.removeProperty("--app-visible-top");
+        root.style.removeProperty("--app-visible-height");
+      }
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(sync);
+    };
+    viewport.addEventListener("resize", schedule);
+    viewport.addEventListener("scroll", schedule);
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", schedule);
+      viewport.removeEventListener("scroll", schedule);
+      document.removeEventListener("focusin", schedule);
+      document.removeEventListener("focusout", schedule);
+      root.style.removeProperty("--app-visible-top");
+      root.style.removeProperty("--app-visible-height");
+    };
+  }, []);
+
   // Moving to another page closes anything opened over it.
   useEffect(() => {
     setDrawerOpen(false);
@@ -145,14 +186,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!flyoutOpen && !drawerOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setFlyoutOpen(false);
-        setDrawerOpen(false);
-      }
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (flyoutOpen) setFlyoutOpen(false);
+      if (isTopDrawer()) setDrawerOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flyoutOpen, drawerOpen]);
+  }, [flyoutOpen, drawerOpen, isTopDrawer]);
   useEffect(() => {
     if (wide) setFlyoutOpen(false);
     if (desktop) setDrawerOpen(false);
@@ -272,7 +312,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <>
                   <motion.div
                     key="drawer-scrim"
-                    className="fixed inset-0 z-40 bg-scrim/50 backdrop-blur-[2px]"
+                    className="fixed inset-0 z-[46] bg-scrim/50 backdrop-blur-[2px]"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -280,7 +320,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   />
                   <motion.div
                     key="drawer"
-                    className="fixed inset-y-0 left-0 z-50"
+                    className="fixed inset-y-0 left-0 z-[47] max-w-full"
                     initial={{ x: "-100%" }}
                     animate={{ x: 0 }}
                     exit={{ x: "-100%" }}
@@ -288,6 +328,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     <Sidebar
                       variant="drawer"
+                      onCollapse={() => setDrawerOpen(false)}
                       onNavigate={() => setDrawerOpen(false)}
                       onOpenPalette={openPalette}
                       onOpenAppearance={openAppearance}
@@ -299,8 +340,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* The page: the search bar, then the stage. */}
             <div className="flex min-w-0 flex-1 flex-col gap-3 lg:py-3 lg:pl-3 lg:pr-3">
-              <Topbar desktop={desktop} onOpenDrawer={() => setDrawerOpen(true)} onOpenPalette={openPalette} />
-              <main className="app-stage no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
+              <Topbar desktop={desktop} drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} onOpenPalette={openPalette} />
+              <main className="app-stage no-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
                 {/* Bottom padding clears the phone's dock. */}
                 <div className="mx-auto w-full max-w-[1480px] px-4 pb-[calc(var(--bottom-nav-h,0px)+1.5rem)] pt-3 sm:px-6 lg:px-8 lg:pb-[max(2.5rem,calc(var(--bottom-nav-h,0px)+1.5rem))] lg:pt-8 2xl:px-10">
                   {demo && <DemoBar />}

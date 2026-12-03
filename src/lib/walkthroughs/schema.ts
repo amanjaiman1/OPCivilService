@@ -248,14 +248,26 @@ const JOURNAL: ReplicaSchema = {
   ],
 };
 
+/**
+ * Short Term Goals (Project ASCEND): New goal, one sentence, how it will be
+ * tracked, Finish, the goal in focus, progress (by itself, or two presses
+ * for a goal you update), Mark complete, achievements, and the targets
+ * shared from the weekly Roadmap. The groups follow the page top to bottom.
+ */
 const GOALS: ReplicaSchema = {
-  title: "Create a goal",
-  subtitle: "Say what you want to achieve. DoOrDie handles the tracking.",
-  save: { demo: "goals.save", label: "Create goal" },
+  title: "Short Term Goals",
+  subtitle: "Decide. Begin. Progress. Achieve. Nothing in this example is saved.",
+  save: { demo: "goals.save", label: "Finish & create goal" },
   body: [
     {
+      id: "space",
+      heading: "Small victories. Extraordinary destinations.",
+      variant: "well",
+      fields: [{ demo: "goal.start", kind: "segmented", label: "Start", options: [{ value: "new", label: "New goal" }, { value: "example", label: "Start from an example" }] }],
+    },
+    {
       id: "intent",
-      heading: "What do you want to achieve?",
+      heading: "What would you like to achieve?",
       variant: "section",
       fields: [
         { demo: "goal.intent", kind: "text", placeholder: "e.g. Study 40 hours this week", required: true },
@@ -265,7 +277,7 @@ const GOALS: ReplicaSchema = {
     },
     {
       id: "suggested",
-      heading: "Suggested goal",
+      heading: "Here's how we'll track it",
       variant: "section",
       columns: true,
       fields: [
@@ -275,14 +287,50 @@ const GOALS: ReplicaSchema = {
     },
     { id: "tracking", heading: "Updates automatically", variant: "well", fields: [{ demo: "goal.tracking", kind: "readout", format: "text" }] },
     { id: "reading", heading: "Your current progress", variant: "well", fields: [{ demo: "goal.preview", kind: "readout", format: "text" }] },
+    {
+      id: "focus",
+      heading: "Your focus right now",
+      variant: "well",
+      fields: [
+        { demo: "goal.focus", kind: "readout", label: "In focus", format: "text" },
+        { demo: "goal.progress", kind: "readout", label: "Updates from Daily Journal", format: "percent" },
+      ],
+    },
+    {
+      id: "own",
+      heading: "Update progress",
+      hint: "For a goal you update yourself: a new total, or the plus button to add to it.",
+      variant: "well",
+      fields: [
+        { demo: "goal.own", kind: "stepper", label: "Your new total", unit: "chapters" },
+        { demo: "goal.reached", kind: "readout", label: "Then", format: "text" },
+      ],
+    },
+    {
+      id: "achieve",
+      heading: "Look how far you've come.",
+      variant: "well",
+      fields: [
+        { demo: "goal.complete", kind: "segmented", label: "When it's done", options: [{ value: "done", label: "Mark complete" }] },
+        { demo: "goal.achievements", kind: "chips", label: "Your achievements" },
+      ],
+    },
+    { id: "shared", heading: "From your weekly Roadmap", variant: "well", fields: [{ demo: "goal.shared", kind: "readout", label: "Shared, not copied", format: "text" }] },
   ],
 };
 
 const HABITS: ReplicaSchema = {
-  title: "Build a habit",
+  title: "Habit Studio",
   subtitle: "Say what you'd like to do consistently. DoOrDie checks it for you where it can.",
-  save: { demo: "habit.save", label: "Create habit" },
+  save: { demo: "habit.save", label: "Finish & build habit" },
   body: [
+    {
+      id: "start",
+      heading: "My Habits",
+      hint: "Find your rhythm. Small actions. Repeated with purpose.",
+      variant: "well",
+      fields: [{ demo: "habit.start", kind: "segmented", label: "Begin", options: [{ value: "new", label: "New habit" }] }],
+    },
     {
       id: "intent",
       heading: "What would you like to do consistently?",
@@ -294,10 +342,13 @@ const HABITS: ReplicaSchema = {
       ],
     },
     {
-      id: "habit",
-      heading: "Your habit",
+      id: "yours",
+      heading: "Here's your habit",
       variant: "section",
       fields: [
+        { demo: "habit.what", kind: "readout", label: "Your habit", format: "text" },
+        { demo: "habit.when", kind: "readout", label: "When", format: "text" },
+        { demo: "habit.progress", kind: "readout", label: "Progress", format: "text" },
         { demo: "habit.target", kind: "number", label: "Study at least", unit: "hours" },
         { demo: "habit.schedule", kind: "segmented", label: "How often?", options: [{ value: "daily", label: "Every day" }, { value: "weekdays", label: "Selected days" }, { value: "weekly", label: "A few days each week" }] },
       ],
@@ -312,32 +363,77 @@ const HABITS: ReplicaSchema = {
       ],
     },
     { id: "preview", heading: "How it would look today", variant: "well", fields: [{ demo: "habit.preview", kind: "readout", format: "text" }] },
-  ],
-};
-
-const ROADMAP: ReplicaSchema = {
-  title: "New weekly plan",
-  subtitle: "Only the period is needed. Everything else can wait.",
-  save: { demo: "roadmap.save", label: "Create plan" },
-  body: [
     {
-      id: "when",
-      heading: "When",
-      variant: "section",
+      id: "today",
+      heading: "Today's Rhythm",
+      variant: "well",
       fields: [
-        { demo: "plan.start", kind: "date", label: "First day of the week" },
-        { demo: "plan.window", kind: "readout", label: "Runs", format: "text" },
+        { demo: "habit.today", kind: "readout", label: "The Rhythm Ring", format: "text" },
+        { demo: "habit.check", kind: "checkbox", label: "Read the newspaper: done today" },
+        { demo: "habit.auto", kind: "readout", label: "Updates from Daily Journal", format: "text" },
       ],
     },
     {
-      id: "the-plan",
-      heading: "The plan",
+      id: "recover",
+      heading: "Your rhythm over time",
+      variant: "well",
+      fields: [
+        { demo: "habit.calendar", kind: "readout", label: "The Rhythm Calendar", format: "text" },
+        { demo: "habit.rest", kind: "readout", label: "Rest days and pauses", format: "text" },
+      ],
+    },
+  ],
+};
+
+/** The Roadmap (Project HORIZON): the next step, the Planning Studio's four steps, Finish, then the plan worked through and reviewed. */
+const ROADMAP: ReplicaSchema = {
+  title: "Roadmap",
+  subtitle: "Every destination begins with a direction. Nothing here is saved.",
+  save: { demo: "roadmap.finish", label: "Finish planning" },
+  body: [
+    {
+      id: "journey",
+      heading: "Your next step",
+      hint: "A new Roadmap starts empty. Nothing is planned for you.",
+      variant: "well",
+      fields: [
+        { demo: "roadmap.journey", kind: "readout", label: "Where you are now", format: "text" },
+        { demo: "roadmap.start", kind: "segmented", label: "Start", options: [{ value: "first", label: "Create my first plan" }, { value: "explore", label: "Explore how it works" }] },
+      ],
+    },
+    {
+      id: "direction",
+      heading: "How far ahead would you like to plan?",
       variant: "section",
       fields: [
-        { demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish Sociology Unit 1" },
-        { demo: "plan.focus", kind: "textarea", label: "Focus", placeholder: "What this week is mainly about" },
-        { demo: "plan.objectives", kind: "chips", label: "Objectives" },
-        { demo: "plan.milestones", kind: "chips", label: "Milestones" },
+        { demo: "plan.level", kind: "segmented", options: [{ value: "week", label: "The next 7 days" }, { value: "month", label: "A month" }, { value: "year", label: "A year" }] },
+        { demo: "plan.window", kind: "readout", label: "Which week?", format: "text" },
+      ],
+    },
+    {
+      id: "intention",
+      heading: "What would you like to achieve?",
+      variant: "section",
+      fields: [{ demo: "plan.title", kind: "text", label: "Title", placeholder: "e.g. Finish five chapters of Modern History" }],
+    },
+    {
+      id: "actions",
+      heading: "Make it actionable",
+      hint: "Activity: the work you will actually do.",
+      variant: "section",
+      fields: [
+        { demo: "plan.activities", kind: "chips", label: "Activities" },
+        { demo: "plan.status", kind: "readout", label: "Saving", format: "text" },
+      ],
+    },
+    {
+      id: "work",
+      heading: "My plans",
+      variant: "well",
+      fields: [
+        { demo: "plan.saved", kind: "readout", label: "Find a plan…", format: "text" },
+        { demo: "plan.progress", kind: "readout", label: "Planned work done", format: "percent" },
+        { demo: "plan.review", kind: "segmented", label: "Review this week", options: [{ value: "planned", label: "What you planned" }, { value: "completed", label: "What you completed" }, { value: "finish", label: "Finish review" }] },
       ],
     },
   ],
