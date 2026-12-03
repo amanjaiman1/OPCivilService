@@ -2056,6 +2056,27 @@ button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full).place-items-cent
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Theme changes need immediate input feedback on phones. Avoid animating
+   every shadow and backdrop filter in the long Settings page, or in the
+   appearance sheet, on touch devices. Desktop and the dock keep their
+   existing appearance transition. */
+@media (max-width: 767px), (pointer: coarse) {
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal),
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal) *,
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal) *::before,
+  [data-appearance-switching] :is(.settings-page, .settings-appearance-modal) *::after {
+    transition-duration: 0s;
+  }
+
+  /* iOS zooms a focused form field below 16px, which can displace the
+     application stage and leave nearby settings outside the viewport. */
+  :is(.settings-page, .settings-appearance-modal) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: max(16px, 1em);
+  }
+}
+
 /* Reduced motion respect */
 @media (prefers-reduced-motion: reduce) {
   *,
