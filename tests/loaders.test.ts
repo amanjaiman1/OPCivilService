@@ -238,15 +238,27 @@ test("a busy Button is disabled, marked busy, and shows Three-Body in its own co
 
 /* ── Nothing of the old loaders is left ─────────────────────────── */
 
+// Match the retired component's identifier, not unrelated helpers such as
+// Echo's consonantSkeleton(). Also catch JSX usage and whitespace before calls.
+const retiredSkeleton = /\bSkeleton\s*\(|<\s*Skeleton\b/;
+
+test("the retired Skeleton guard distinguishes UI loaders from language helpers", () => {
+  for (const source of ["Skeleton(", "Skeleton (", "<Skeleton />", "<Skeleton className=\"x\" />"]) {
+    assert.match(source, retiredSkeleton);
+  }
+  for (const source of ["consonantSkeleton(word)", "function consonantSkeleton(word: string) {}", "OtherSkeleton()"]) {
+    assert.doesNotMatch(source, retiredSkeleton);
+  }
+});
+
 test("no retired loader survives: ring, dots, bar, Lottie, spinning icons, pulses", () => {
   const files = sourceFiles("src");
   for (const file of files) {
     const text = read(file);
+    assert.doesNotMatch(text, retiredSkeleton, `${file} still has the retired Skeleton loader`);
     for (const banned of ["Loader2", "LoaderCircle", "animate-spin", "animate-pulse", "boot-ring", "loading-dots", "route-progress", "BootRing", ".lottie"]) {
       assert.ok(!text.includes(banned), `${file} still has ${banned}`);
     }
-    // The skeleton component, as a word: Echo's transliteration has a consonantSkeleton() of its own.
-    assert.ok(!/(?<![A-Za-z0-9_])Skeleton\(/.test(text), `${file} still has Skeleton(`);
   }
   assert.ok(!existsSync(join(root, "public/loading (1).lottie")) && !existsSync(join(root, "public/loading (2).lottie")));
   const pkg = JSON.parse(read("package.json"));

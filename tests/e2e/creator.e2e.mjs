@@ -84,9 +84,9 @@ async function playThrough(page, settle = 3200) {
   await page.waitForTimeout(settle);
 }
 
-/** Answers the analytics banner ("No thanks"), so it doesn't cover the evidence. */
+/** Answers the cookie banner ("Reject all"), so it doesn't cover the evidence. */
 async function dismissConsent(page) {
-  const no = page.getByRole("button", { name: "No thanks" });
+  const no = page.getByRole("button", { name: "Reject all" });
   if (await no.isVisible().catch(() => false)) await no.click();
 }
 

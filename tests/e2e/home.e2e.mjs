@@ -11,7 +11,9 @@
  *   - the screen tabs: ARIA tabs by keyboard, one screenshot fetched per screen wanted;
  *   - the demo, the sign-up links and the auth redirects of a full load of /;
  *   - no horizontal overflow at 320–1920px; reduced motion; no JavaScript;
- *   - no WCAG A/AA violations (axe) in all four themes.
+ *   - no WCAG A/AA violations (axe) in all four themes;
+ *   - cookie consent: nothing from Google before a choice, Reject all and Accept all
+ *     alike, Cookie settings from the footer, withdrawal that clears Google's cookies.
  *
  *     npx playwright install chromium        # once
  *     npm run test:e2e:home                   # builds, then runs
@@ -428,6 +430,155 @@ async function scenarios(browser, playback) {
   });
 }
 
+/* ── Cookie consent ─────────────────────────────────────────────────── */
+
+/** A first visit: nothing stored, and Google's servers answered here, counting what is asked of them. */
+async function firstVisit(browser, opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts });
+  const google = [];
+  await ctx.route(/^https:\/\/(www\.googletagmanager\.com|www\.google-analytics\.com|[a-z0-9-]+\.google-analytics\.com)\//, (route) => {
+    google.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "application/javascript", body: "" });
+  });
+  return { ctx, google };
+}
+
+const stored = (page) => page.evaluate(() => localStorage.getItem("doordie-analytics-consent"));
+
+async function consentScenarios(browser) {
+  await scenario("Cookie consent: asked first, nothing from Google before a choice; Reject all ends it, and is announced", async () => {
+    const { ctx, google } = await firstVisit(browser);
+    const page = await ctx.newPage();
+    await page.goto(`${APP}/`, { waitUntil: "load" });
+    const banner = page.getByRole("region", { name: "Cookies on DoOrDie" });
+    await banner.waitFor();
+    await page.waitForTimeout(1500);
+    check(google.length === 0, `Google asked before a choice: ${google.join(", ")}`);
+    // First in the page's order: the first Tab lands in the banner.
+    await page.keyboard.press("Tab");
+    check(await page.evaluate(() => Boolean(document.activeElement?.closest("[data-cookie-banner]"))), "the first Tab isn't in the banner");
+    // Reject all and Accept all: the same size and look.
+    const looks = await banner.getByRole("button", { name: /^(Reject all|Accept all)$/ }).evaluateAll((bs) =>
+      bs.map((b) => {
+        const s = getComputedStyle(b);
+        const r = b.getBoundingClientRect();
+        return [s.backgroundColor, s.color, s.fontSize, s.fontWeight, Math.round(r.height)].join("|");
+      }),
+    );
+    check(looks.length === 2 && looks[0] === looks[1], `the two choices look different: ${looks.join(" / ")}`);
+    await banner.getByRole("button", { name: "Reject all" }).click();
+    await banner.waitFor({ state: "detached" });
+    check((await stored(page)) === "denied", "the choice is stored");
+    check(/Analytics cookies rejected/.test(await page.getByRole("status").filter({ hasText: "Analytics cookies" }).textContent()), "announced");
+    await page.reload({ waitUntil: "load" });
+    await page.waitForTimeout(1200);
+    check((await banner.count()) === 0 && google.length === 0, "asked again, or Google loaded, after Reject all");
+    await ctx.close();
+  });
+
+  await scenario("Cookie consent: Cookie settings from the footer; switch on and save loads the tags; switch off clears Google's cookies and reloads without them", async () => {
+    const { ctx, google } = await firstVisit(browser);
+    const page = await ctx.newPage();
+    await page.goto(`${APP}/`, { waitUntil: "load" });
+    await page.getByRole("region", { name: "Cookies on DoOrDie" }).getByRole("button", { name: "Reject all" }).click();
+    const link = page.locator("footer").getByRole("link", { name: "Cookie settings" });
+    await link.click();
+    const dialog = page.getByRole("dialog", { name: "Cookie settings" });
+    await dialog.waitFor();
+    const toggle = dialog.getByRole("switch", { name: "Analytics" });
+    check((await toggle.getAttribute("aria-checked")) === "false", "the switch shows the choice made: off");
+    check(await toggle.evaluate((el) => el === document.activeElement), "opening the settings focuses the switch");
+    check(new URL(page.url()).hash === "", "the link navigated instead of opening the settings");
+    // Escape closes it, without a change, back where the visitor was.
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    check(await link.evaluate((el) => el === document.activeElement), "focus didn't return to Cookie settings");
+    check((await stored(page)) === "denied", "Escape changed the choice");
+    // Switch analytics on and save: the tags load now.
+    await link.click();
+    await toggle.click();
+    await dialog.getByRole("button", { name: "Save choices" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.waitForTimeout(800);
+    check((await stored(page)) === "granted", "granted is stored");
+    check(google.some((u) => u.includes("/gtm.js?id=GTM-")), `Tag Manager didn't load: ${google.join(", ")}`);
+    // Withdraw: Google's cookies go, the page loads again, and no tag comes back.
+    await ctx.addCookies([
+      { name: "_ga", value: "GA1.1.1.1", url: APP },
+      { name: "_ga_TEST123", value: "GS1.1.1", url: APP },
+      { name: "keep_me", value: "1", url: APP },
+    ]);
+    await link.click();
+    check((await toggle.getAttribute("aria-checked")) === "true", "the switch shows the choice made: on");
+    await toggle.click();
+    const before = google.length;
+    await Promise.all([page.waitForEvent("load"), dialog.getByRole("button", { name: "Save choices" }).click()]);
+    await page.waitForTimeout(1200);
+    check((await stored(page)) === "denied", "denied is stored");
+    const names = (await ctx.cookies(APP)).map((c) => c.name);
+    check(!names.includes("_ga") && !names.includes("_ga_TEST123") && names.includes("keep_me"), `cookies after withdrawal: ${names.join(", ")}`);
+    check(google.length === before, `Google asked again after withdrawal: ${google.slice(before).join(", ")}`);
+    await ctx.close();
+  });
+
+  await scenario("Cookie consent: Accept all loads the tags; Manage preferences on a phone; the 404 page's Cookie settings lead to the policy", async () => {
+    const { ctx, google } = await firstVisit(browser, { viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(`${APP}/`, { waitUntil: "load" });
+    const banner = page.getByRole("region", { name: "Cookies on DoOrDie" });
+    const box = await banner.evaluate((el) => el.getBoundingClientRect().toJSON());
+    check(box.left >= 0 && box.right <= 390 && box.bottom <= 844, `the banner leaves the screen: ${JSON.stringify(box)}`);
+    await banner.getByRole("button", { name: "Manage preferences" }).click();
+    const dialog = page.getByRole("dialog", { name: "Cookie settings" });
+    await dialog.waitFor();
+    const d = await dialog.evaluate((el) => el.getBoundingClientRect().toJSON());
+    check(d.left >= 0 && d.right <= 390 && d.top >= 0 && d.bottom <= 844, `the settings leave the screen: ${JSON.stringify(d)}`);
+    await dialog.getByRole("button", { name: "Close cookie settings" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    check((await stored(page)) === null && (await banner.count()) === 1, "closing the settings made a choice");
+    await banner.getByRole("button", { name: "Accept all" }).click();
+    await page.waitForTimeout(800);
+    check((await stored(page)) === "granted" && google.some((u) => u.includes("/gtm.js?id=GTM-")), "Accept all");
+    await page.goto(`${APP}/no-such-page`, { waitUntil: "load" });
+    const href = await page.locator("footer").getByRole("link", { name: "Cookie settings" }).getAttribute("href");
+    check(href === "/privacy-policy#analytics", `404 Cookie settings → ${href}`);
+    await page.goto(`${APP}/privacy-policy#analytics`, { waitUntil: "load" });
+    await page.getByRole("button", { name: "Change cookie settings" }).click();
+    await page.getByRole("dialog", { name: "Cookie settings" }).waitFor();
+    await ctx.close();
+  });
+
+  await scenario("Cookie consent: no WCAG A or AA violations in the banner or the settings, in Lavender, Dark, Light and Crimson", async () => {
+    const found = [];
+    for (const theme of ["lavender", "dark", "light", "crimson-liquid-glass"]) {
+      for (const width of [1440, 390]) {
+        const { ctx } = await firstVisit(browser, { viewport: { width, height: width > 500 ? 900 : 844 }, bypassCSP: true, reducedMotion: "reduce" });
+        // A saved look, with no consent choice stored.
+        await ctx.addInitScript((t) => {
+          localStorage.setItem("upsc-chronicle-auth", JSON.stringify({ user: { id: "e2e-consent" } }));
+          localStorage.setItem("upsc-chronicle-signing-out", "e2e-consent");
+          localStorage.setItem("upsc-chronicle-theme:e2e-consent", t);
+        }, theme);
+        const page = await ctx.newPage();
+        await page.goto(`${APP}/`, { waitUntil: "load" });
+        await page.getByRole("region", { name: "Cookies on DoOrDie" }).waitFor();
+        await page.addScriptTag({ path: AXE });
+        const run = (include) =>
+          page.evaluate(async (sel) => {
+            const r = await window.axe.run({ include: [sel] }, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
+            return r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`);
+          }, include);
+        for (const v of await run("[data-cookie-banner]")) found.push(`${theme} ${width}px banner ${v}`);
+        await page.getByRole("button", { name: "Manage preferences" }).click();
+        await page.getByRole("dialog", { name: "Cookie settings" }).waitFor();
+        for (const v of await run("dialog[open]")) found.push(`${theme} ${width}px settings ${v}`);
+        await ctx.close();
+      }
+    }
+    check(found.length === 0, `\n  ${found.join("\n  ")}`);
+  });
+}
+
 async function main() {
   console.log("Starting the mock Supabase…");
   await start("node", ["scripts/mock-supabase.mjs"], "Mock Supabase on");
@@ -442,6 +593,7 @@ async function main() {
     const playback = await probe.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "");
     await probe.close();
     await scenarios(browser, playback);
+    await consentScenarios(browser);
     console.log(`\nAll ${passed} scenarios passed.`);
   } catch (e) {
     console.log("✗");
