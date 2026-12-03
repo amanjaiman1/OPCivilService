@@ -6,9 +6,9 @@ import { Panel, Stage, StageHeading } from "@/components/flow/stage";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
-import { useChronicle } from "@/lib/store";
 import type { EchoController, EchoViewState } from "./controller";
 import { echoVoiceOffered } from "./availability";
+import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { ModelSettings } from "./echo-model";
 import { echoExamples } from "./examples";
 import styles from "./echo.module.css";
@@ -42,12 +42,13 @@ export function EchoSettings({
   /** A signed-in account: what saving sends is said, and voice may be off for it rather than for the build. */
   account?: boolean;
 }) {
+  const { sample } = useEchoInternals();
   // Re-read whenever the account's personal words change.
-  useChronicle((s) => s.profile.echo?.aliases);
+  useEchoRecords((s) => s.profile.echo?.aliases);
   const words = controller.aliases();
   const [confirmAll, setConfirmAll] = useState(false);
-  const subjects = useChronicle((s) => s.subjects);
-  const books = useChronicle((s) => s.books);
+  const subjects = useEchoRecords((s) => s.subjects);
+  const books = useEchoRecords((s) => s.books);
   const examples = useMemo(() => echoExamples({ subjects, books }), [subjects, books]);
   return (
     <Stage stageKey="settings" width="regular" testId="echo-settings">
@@ -168,7 +169,7 @@ export function EchoSettings({
         <Panel className="grid gap-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.84rem] text-paper/75">See Echo work on sample records. Nothing listens and nothing is saved.</p>
-            <FormWalkthroughButton id="echo" label="Watch the walkthrough" />
+            {!sample && <FormWalkthroughButton id="echo" label="Watch the walkthrough" />}
           </div>
           {examples.length > 0 && (
             <div>

@@ -12,7 +12,7 @@ import { useHasHydrated } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { deviceLabel } from "@/lib/sync/device";
 import type { AccountHostOptions } from "./account-host";
-import { echoAvailable, echoVoiceOffered } from "./availability";
+import { echoAvailable, echoRuntimeBase, echoVoiceOffered } from "./availability";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the provider
@@ -37,15 +37,30 @@ import { echoAvailable, echoVoiceOffered } from "./availability";
 const loadRuntime = () => import("./echo-runtime");
 const Runtime = lazy(() => loadRuntime().then((m) => ({ default: m.EchoRuntime })));
 
+/** What this build offers, from Echo's own switches (availability.ts), for pages that explain Echo without opening it. */
+export interface EchoOffer {
+  /** echoAvailable(mode): the build offers the workspace to this kind of account. */
+  workspace: boolean;
+  /** echoAvailable("cloud"): the build offers Echo to signed-in accounts at all. */
+  forAccounts: boolean;
+  /** echoAvailable("demo"): the build offers Echo on made-up sample records (the demo, Discover's sample). */
+  demo: boolean;
+  /** echoVoiceOffered(), with a speech runtime built. */
+  voice: boolean;
+}
+
 interface EchoContextValue {
   available: boolean;
   /** The workspace is open: in-app campaigns wait. */
   busy: boolean;
   open: () => void;
   prepare: () => void;
+  offer: EchoOffer;
 }
 
-const EchoContext = createContext<EchoContextValue>({ available: false, busy: false, open: () => {}, prepare: () => {} });
+const NO_OFFER: EchoOffer = { workspace: false, forAccounts: false, demo: false, voice: false };
+
+const EchoContext = createContext<EchoContextValue>({ available: false, busy: false, open: () => {}, prepare: () => {}, offer: NO_OFFER });
 
 export const useEcho = () => useContext(EchoContext);
 
@@ -109,7 +124,8 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
     if (!built) setOpened(null);
   }, [built]);
 
-  const value = useMemo<EchoContextValue>(() => ({ available, busy: available && opened !== null, open, prepare }), [available, opened, open, prepare]);
+  const offer = useMemo<EchoOffer>(() => ({ workspace: echoAvailable(mode), forAccounts: echoAvailable("cloud"), demo: echoAvailable("demo"), voice: echoVoiceOffered() && echoRuntimeBase() !== "" }), [mode]);
+  const value = useMemo<EchoContextValue>(() => ({ available, busy: available && opened !== null, open, prepare, offer }), [available, opened, open, prepare, offer]);
 
   return (
     <EchoContext.Provider value={value}>
