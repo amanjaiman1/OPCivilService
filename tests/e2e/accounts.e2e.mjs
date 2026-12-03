@@ -347,21 +347,27 @@ async function phaseOne(page, phone, student) {
   await page.getByText(/Updates from Revision/, { exact: false }).first().waitFor();
 
   await page.goto(`${APP}/goals`);
-  const studyGoals = page.getByRole("region", { name: "Study" });
-  await studyGoals.getByRole("link", { name: /Complete Federal practice drill/ }).waitFor();
-  await page.getByRole("button", { name: /^Completed ·/ }).click();
-  const milestone = studyGoals.getByRole("link", { name: /Finish the first practice set/ });
+  // Targets shared from the weekly Roadmap have their own section (Project ASCEND).
+  // With no goals of the student's own yet, the completed one shows beside the open one.
+  const shared = page.getByRole("region", { name: "From your weekly Roadmap" });
+  await shared.getByRole("link", { name: /Complete Federal practice drill/ }).waitFor();
+  const milestone = shared.getByRole("link", { name: /Finish the first practice set/ });
   await milestone.waitFor();
   await milestone.click();
   await page.waitForURL((url) => url.pathname === "/roadmap" && url.searchParams.get("plan") === first.id && url.searchParams.has("item"));
   await page.goto(`${APP}/goals`);
-  await page.getByRole("button", { name: "New goal", exact: true }).click();
-  const goal = page.getByRole("dialog", { name: "Create a goal" });
+  await page.getByRole("button", { name: "Set my first goal", exact: true }).click();
+  const goal = page.getByTestId("goal-studio");
   // Project INTENT: one sentence; the engine suggests study hours for this week.
-  await goal.getByLabel("What do you want to achieve?").fill("Study five hours this week");
+  await goal.getByLabel("What would you like to achieve?").fill("Study five hours this week");
   await goal.getByText("Updates automatically").waitFor();
-  await goal.getByRole("button", { name: "Create goal", exact: true }).click();
-  await page.getByRole("region", { name: "Study" }).getByText("Study five hours this week", { exact: true }).waitFor();
+  await goal.getByRole("button", { name: "Finish & create goal", exact: true }).click();
+  await goal.waitFor({ state: "detached" });
+  await page.locator("[data-goal-id]").filter({ has: page.getByRole("button", { name: "Open goal: Study five hours this week", exact: true }) }).first().waitFor();
+  // Now there is a list: the completed target waits under Completed.
+  check((await shared.getByRole("link", { name: /Finish the first practice set/ }).count()) === 0, "a completed Roadmap target shows with the open ones");
+  await page.getByRole("button", { name: /^Completed ·/ }).click();
+  await shared.getByRole("link", { name: /Finish the first practice set/ }).waitFor();
 }
 
 async function phaseTwo(page, student) {
@@ -970,14 +976,16 @@ async function main() {
 
       // Link the photo to a goal: a reference, not a copy.
       await p.goto(`${APP}/goals`);
-      await p.getByRole("button", { name: "New goal" }).first().click();
-      const form = p.getByRole("dialog", { name: "Create a goal" });
-      await form.getByLabel("What do you want to achieve?").fill("Finish Polity notes");
-      await form.getByRole("button", { name: "Create goal" }).click();
+      await p.getByTestId("goal-new").or(p.getByTestId("goal-first")).first().click();
+      const form = p.getByTestId("goal-studio");
+      await form.getByLabel("What would you like to achieve?").fill("Finish Polity notes");
+      await form.getByRole("button", { name: "Finish & create goal" }).click();
       await form.waitFor({ state: "detached" });
-      await p.getByRole("button", { name: "Open goal: Finish Polity notes" }).click();
-      const detail = p.getByRole("dialog", { name: "Finish Polity notes" });
-      await detail.getByRole("button", { name: /^Journal & files/ }).click();
+      await p.getByRole("button", { name: "Open goal: Finish Polity notes" }).first().click();
+      // The goal's workspace (Project ASCEND), where its links are kept.
+      const detail = p.getByTestId("goal-workspace");
+      await detail.getByRole("heading", { name: "Finish Polity notes" }).waitFor();
+      await detail.getByRole("button", { name: /^Journal days and files/ }).click();
       await detail.getByRole("button", { name: "Link a file from the journal" }).click();
       const picker = p.getByRole("dialog", { name: "Link files from your journal" });
       await picker.getByRole("button", { name: /map\.png/ }).click();
@@ -1329,12 +1337,12 @@ async function main() {
     await scenario("13. Roadmap work points at a goal and a journal day without changing either, and follows A to the phone", async () => {
       // A goal, made in Goals.
       await page.goto(`${APP}/goals?new=1`);
-      const goalForm = page.getByRole("dialog", { name: "Create a goal" });
-      await goalForm.getByLabel("What do you want to achieve?").fill("Four Prelims mocks");
+      const goalForm = page.getByTestId("goal-studio");
+      await goalForm.getByLabel("What would you like to achieve?").fill("Four Prelims mocks");
       // Mocks are counted over a period: say which.
       await goalForm.getByLabel("Time period").selectOption("thisMonth");
       await goalForm.getByLabel("Goal name").fill("Four Prelims mocks");
-      await goalForm.getByRole("button", { name: "Create goal" }).click();
+      await goalForm.getByRole("button", { name: "Finish & create goal" }).click();
       await goalForm.waitFor({ state: "detached" });
       const goalBefore = await waitFor("A's goal in the cloud", async () =>
         (await cloudOf(A.email))?.data?.goals?.find((g) => g.title === "Four Prelims mocks"),
