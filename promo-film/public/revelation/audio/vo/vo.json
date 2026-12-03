@@ -1,0 +1,1753 @@
+{
+ "voice": "af_heart",
+ "speed": 0.96,
+ "sr": 48000,
+ "engine": "kokoro-onnx 0.6.1 / Kokoro-82M v1.0",
+ "lines": [
+  {
+   "id": "R01",
+   "group": "A1",
+   "spoken": "Every great ambition begins with a decision.",
+   "caption": "Every great ambition begins with a decision.",
+   "duration": 2.49,
+   "heard": "Every great ambition begins with a decision.",
+   "words": [
+    {
+     "w": "Every",
+     "s": 0.0,
+     "e": 0.26,
+     "p": 0.818
+    },
+    {
+     "w": "great",
+     "s": 0.26,
+     "e": 0.6,
+     "p": 0.976
+    },
+    {
+     "w": "ambition",
+     "s": 0.6,
+     "e": 1.08,
+     "p": 0.995
+    },
+    {
+     "w": "begins",
+     "s": 1.08,
+     "e": 1.48,
+     "p": 0.995
+    },
+    {
+     "w": "with",
+     "s": 1.48,
+     "e": 1.8,
+     "p": 0.999
+    },
+    {
+     "w": "a",
+     "s": 1.8,
+     "e": 1.92,
+     "p": 0.99
+    },
+    {
+     "w": "decision.",
+     "s": 1.92,
+     "e": 2.22,
+     "p": 0.997
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R02",
+   "group": "A1",
+   "spoken": "But turning that ambition into reality takes more than motivation.",
+   "caption": "But turning that ambition into reality takes more than motivation.",
+   "duration": 3.7,
+   "heard": "But turning that ambition into reality takes more than motivation.",
+   "words": [
+    {
+     "w": "But",
+     "s": 0.0,
+     "e": 0.14,
+     "p": 0.724
+    },
+    {
+     "w": "turning",
+     "s": 0.14,
+     "e": 0.46,
+     "p": 0.993
+    },
+    {
+     "w": "that",
+     "s": 0.46,
+     "e": 0.68,
+     "p": 0.998
+    },
+    {
+     "w": "ambition",
+     "s": 0.68,
+     "e": 1.08,
+     "p": 0.999
+    },
+    {
+     "w": "into",
+     "s": 1.08,
+     "e": 1.44,
+     "p": 0.999
+    },
+    {
+     "w": "reality",
+     "s": 1.44,
+     "e": 1.94,
+     "p": 0.997
+    },
+    {
+     "w": "takes",
+     "s": 1.94,
+     "e": 2.36,
+     "p": 0.983
+    },
+    {
+     "w": "more",
+     "s": 2.36,
+     "e": 2.68,
+     "p": 1.0
+    },
+    {
+     "w": "than",
+     "s": 2.68,
+     "e": 2.86,
+     "p": 0.998
+    },
+    {
+     "w": "motivation.",
+     "s": 2.86,
+     "e": 3.32,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R03",
+   "group": "A1",
+   "spoken": "It takes direction.",
+   "caption": "It takes direction.",
+   "duration": 1.09,
+   "heard": "It takes direction.",
+   "words": [
+    {
+     "w": "It",
+     "s": 0.0,
+     "e": 0.14,
+     "p": 0.486
+    },
+    {
+     "w": "takes",
+     "s": 0.14,
+     "e": 0.36,
+     "p": 0.977
+    },
+    {
+     "w": "direction.",
+     "s": 0.36,
+     "e": 0.84,
+     "p": 0.991
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R04",
+   "group": "A2",
+   "spoken": "Introducing the next chapter of Do or Die.",
+   "caption": "Introducing the next chapter of DoOrDie.",
+   "duration": 2.325,
+   "heard": "Introducing the next chapter of Do or Die.",
+   "words": [
+    {
+     "w": "Introducing",
+     "s": 0.0,
+     "e": 0.56,
+     "p": 0.865
+    },
+    {
+     "w": "the",
+     "s": 0.56,
+     "e": 0.68,
+     "p": 0.998
+    },
+    {
+     "w": "next",
+     "s": 0.68,
+     "e": 0.9,
+     "p": 0.995
+    },
+    {
+     "w": "chapter",
+     "s": 0.9,
+     "e": 1.26,
+     "p": 0.995
+    },
+    {
+     "w": "of",
+     "s": 1.26,
+     "e": 1.46,
+     "p": 0.999
+    },
+    {
+     "w": "Do",
+     "s": 1.46,
+     "e": 1.62,
+     "p": 0.801
+    },
+    {
+     "w": "or",
+     "s": 1.62,
+     "e": 1.86,
+     "p": 0.895
+    },
+    {
+     "w": "Die.",
+     "s": 1.86,
+     "e": 2.12,
+     "p": 0.996
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R05",
+   "group": "A2",
+   "spoken": "Your entire U.P.S.C. preparation, brought together in one connected experience.",
+   "caption": "Your entire UPSC preparation, brought together in one connected experience.",
+   "duration": 6.025,
+   "heard": "your entire UPSC, preparation brought together in one connected experience.",
+   "words": [
+    {
+     "w": "your",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.555
+    },
+    {
+     "w": "entire",
+     "s": 0.16,
+     "e": 0.64,
+     "p": 0.995
+    },
+    {
+     "w": "UPSC,",
+     "s": 0.64,
+     "e": 2.24,
+     "p": 0.725
+    },
+    {
+     "w": "preparation",
+     "s": 2.56,
+     "e": 3.1,
+     "p": 0.95
+    },
+    {
+     "w": "brought",
+     "s": 3.1,
+     "e": 3.74,
+     "p": 0.842
+    },
+    {
+     "w": "together",
+     "s": 3.74,
+     "e": 4.1,
+     "p": 0.999
+    },
+    {
+     "w": "in",
+     "s": 4.1,
+     "e": 4.38,
+     "p": 0.997
+    },
+    {
+     "w": "one",
+     "s": 4.38,
+     "e": 4.62,
+     "p": 0.996
+    },
+    {
+     "w": "connected",
+     "s": 4.62,
+     "e": 5.06,
+     "p": 0.989
+    },
+    {
+     "w": "experience.",
+     "s": 5.06,
+     "e": 5.6,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R06",
+   "group": "A3",
+   "spoken": "See the bigger picture.",
+   "caption": "See the bigger picture.",
+   "duration": 1.16,
+   "heard": "See the bigger picture.",
+   "words": [
+    {
+     "w": "See",
+     "s": 0.0,
+     "e": 0.2,
+     "p": 0.825
+    },
+    {
+     "w": "the",
+     "s": 0.2,
+     "e": 0.32,
+     "p": 0.997
+    },
+    {
+     "w": "bigger",
+     "s": 0.32,
+     "e": 0.54,
+     "p": 0.996
+    },
+    {
+     "w": "picture.",
+     "s": 0.54,
+     "e": 0.94,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R07",
+   "group": "A3",
+   "spoken": "Shape your year, your month, your week.",
+   "caption": "Shape your year, your month, your week.",
+   "duration": 2.075,
+   "heard": "Shape your year, your month, your week.",
+   "words": [
+    {
+     "w": "Shape",
+     "s": 0.0,
+     "e": 0.28,
+     "p": 0.793
+    },
+    {
+     "w": "your",
+     "s": 0.28,
+     "e": 0.46,
+     "p": 0.961
+    },
+    {
+     "w": "year,",
+     "s": 0.46,
+     "e": 0.76,
+     "p": 0.966
+    },
+    {
+     "w": "your",
+     "s": 1.06,
+     "e": 1.12,
+     "p": 0.995
+    },
+    {
+     "w": "month,",
+     "s": 1.12,
+     "e": 1.4,
+     "p": 0.999
+    },
+    {
+     "w": "your",
+     "s": 1.62,
+     "e": 1.68,
+     "p": 0.995
+    },
+    {
+     "w": "week.",
+     "s": 1.68,
+     "e": 1.92,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R08",
+   "group": "A3",
+   "spoken": "Set meaningful goals in your own words, and build habits that move you forward.",
+   "caption": "Set meaningful goals in your own words, and build habits that move you forward.",
+   "duration": 3.865,
+   "heard": "Set meaningful goals in your own words and build habits that move you forward.",
+   "words": [
+    {
+     "w": "Set",
+     "s": 0.0,
+     "e": 0.24,
+     "p": 0.719
+    },
+    {
+     "w": "meaningful",
+     "s": 0.24,
+     "e": 0.62,
+     "p": 0.996
+    },
+    {
+     "w": "goals",
+     "s": 0.62,
+     "e": 1.08,
+     "p": 0.999
+    },
+    {
+     "w": "in",
+     "s": 1.08,
+     "e": 1.28,
+     "p": 0.984
+    },
+    {
+     "w": "your",
+     "s": 1.28,
+     "e": 1.4,
+     "p": 0.998
+    },
+    {
+     "w": "own",
+     "s": 1.4,
+     "e": 1.54,
+     "p": 0.99
+    },
+    {
+     "w": "words",
+     "s": 1.54,
+     "e": 1.9,
+     "p": 0.998
+    },
+    {
+     "w": "and",
+     "s": 1.9,
+     "e": 2.16,
+     "p": 0.629
+    },
+    {
+     "w": "build",
+     "s": 2.16,
+     "e": 2.34,
+     "p": 0.997
+    },
+    {
+     "w": "habits",
+     "s": 2.34,
+     "e": 2.7,
+     "p": 0.999
+    },
+    {
+     "w": "that",
+     "s": 2.7,
+     "e": 2.96,
+     "p": 0.998
+    },
+    {
+     "w": "move",
+     "s": 2.96,
+     "e": 3.16,
+     "p": 0.997
+    },
+    {
+     "w": "you",
+     "s": 3.16,
+     "e": 3.36,
+     "p": 0.999
+    },
+    {
+     "w": "forward.",
+     "s": 3.36,
+     "e": 3.64,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R09",
+   "group": "A3",
+   "spoken": "Your preparation finally has direction.",
+   "caption": "Your preparation finally has direction.",
+   "duration": 2.23,
+   "heard": "Your preparation finally has direction.",
+   "words": [
+    {
+     "w": "Your",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.593
+    },
+    {
+     "w": "preparation",
+     "s": 0.16,
+     "e": 0.64,
+     "p": 0.999
+    },
+    {
+     "w": "finally",
+     "s": 0.64,
+     "e": 1.18,
+     "p": 0.995
+    },
+    {
+     "w": "has",
+     "s": 1.18,
+     "e": 1.54,
+     "p": 0.998
+    },
+    {
+     "w": "direction.",
+     "s": 1.54,
+     "e": 1.96,
+     "p": 0.997
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R10",
+   "group": "A4",
+   "spoken": "Turn plans into action.",
+   "caption": "Turn plans into action.",
+   "duration": 1.565,
+   "heard": "turn plans into action.",
+   "words": [
+    {
+     "w": "turn",
+     "s": 0.0,
+     "e": 0.32,
+     "p": 0.542
+    },
+    {
+     "w": "plans",
+     "s": 0.32,
+     "e": 0.74,
+     "p": 0.99
+    },
+    {
+     "w": "into",
+     "s": 0.74,
+     "e": 0.98,
+     "p": 0.998
+    },
+    {
+     "w": "action.",
+     "s": 0.98,
+     "e": 1.36,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R11",
+   "group": "A4",
+   "spoken": "Capture your study day, record completed topics, and watch your progress connect across the platform.",
+   "caption": "Capture your study day, record completed topics, and watch your progress connect across the platform.",
+   "duration": 5.73,
+   "heard": "Capture your study day, record completed topics, and watch your progress connect across the platform.",
+   "words": [
+    {
+     "w": "Capture",
+     "s": 0.0,
+     "e": 0.32,
+     "p": 0.977
+    },
+    {
+     "w": "your",
+     "s": 0.32,
+     "e": 0.54,
+     "p": 0.997
+    },
+    {
+     "w": "study",
+     "s": 0.54,
+     "e": 0.8,
+     "p": 0.938
+    },
+    {
+     "w": "day,",
+     "s": 0.8,
+     "e": 1.16,
+     "p": 0.998
+    },
+    {
+     "w": "record",
+     "s": 1.58,
+     "e": 1.8,
+     "p": 0.999
+    },
+    {
+     "w": "completed",
+     "s": 1.8,
+     "e": 2.3,
+     "p": 0.966
+    },
+    {
+     "w": "topics,",
+     "s": 2.3,
+     "e": 2.8,
+     "p": 0.999
+    },
+    {
+     "w": "and",
+     "s": 3.18,
+     "e": 3.32,
+     "p": 0.999
+    },
+    {
+     "w": "watch",
+     "s": 3.32,
+     "e": 3.52,
+     "p": 0.999
+    },
+    {
+     "w": "your",
+     "s": 3.52,
+     "e": 3.72,
+     "p": 0.998
+    },
+    {
+     "w": "progress",
+     "s": 3.72,
+     "e": 4.08,
+     "p": 0.991
+    },
+    {
+     "w": "connect",
+     "s": 4.08,
+     "e": 4.46,
+     "p": 0.996
+    },
+    {
+     "w": "across",
+     "s": 4.46,
+     "e": 4.88,
+     "p": 0.999
+    },
+    {
+     "w": "the",
+     "s": 4.88,
+     "e": 5.12,
+     "p": 0.999
+    },
+    {
+     "w": "platform.",
+     "s": 5.12,
+     "e": 5.48,
+     "p": 0.989
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R12",
+   "group": "A4",
+   "spoken": "Spend less time managing preparation, and more time preparing.",
+   "caption": "Spend less time managing preparation, and more time preparing.",
+   "duration": 3.78,
+   "heard": "spend less time managing preparation, and more time preparing.",
+   "words": [
+    {
+     "w": "spend",
+     "s": 0.0,
+     "e": 0.22,
+     "p": 0.65
+    },
+    {
+     "w": "less",
+     "s": 0.22,
+     "e": 0.46,
+     "p": 0.999
+    },
+    {
+     "w": "time",
+     "s": 0.46,
+     "e": 0.82,
+     "p": 1.0
+    },
+    {
+     "w": "managing",
+     "s": 0.82,
+     "e": 1.28,
+     "p": 0.999
+    },
+    {
+     "w": "preparation,",
+     "s": 1.28,
+     "e": 1.82,
+     "p": 0.998
+    },
+    {
+     "w": "and",
+     "s": 2.32,
+     "e": 2.5,
+     "p": 0.999
+    },
+    {
+     "w": "more",
+     "s": 2.5,
+     "e": 2.68,
+     "p": 0.999
+    },
+    {
+     "w": "time",
+     "s": 2.68,
+     "e": 3.08,
+     "p": 0.999
+    },
+    {
+     "w": "preparing.",
+     "s": 3.08,
+     "e": 3.48,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R13",
+   "group": "A5",
+   "spoken": "Because learning is only the beginning.",
+   "caption": "Because learning is only the beginning.",
+   "duration": 2.035,
+   "heard": "Because learning is only the beginning.",
+   "words": [
+    {
+     "w": "Because",
+     "s": 0.0,
+     "e": 0.26,
+     "p": 0.657
+    },
+    {
+     "w": "learning",
+     "s": 0.26,
+     "e": 0.62,
+     "p": 0.977
+    },
+    {
+     "w": "is",
+     "s": 0.62,
+     "e": 0.96,
+     "p": 0.995
+    },
+    {
+     "w": "only",
+     "s": 0.96,
+     "e": 1.22,
+     "p": 0.998
+    },
+    {
+     "w": "the",
+     "s": 1.22,
+     "e": 1.46,
+     "p": 0.998
+    },
+    {
+     "w": "beginning.",
+     "s": 1.46,
+     "e": 1.78,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R14",
+   "group": "A5",
+   "spoken": "Revise at the right intervals.",
+   "caption": "Revise at the right intervals.",
+   "duration": 1.65,
+   "heard": "Revise at the right intervals.",
+   "words": [
+    {
+     "w": "Revise",
+     "s": 0.0,
+     "e": 0.54,
+     "p": 0.724
+    },
+    {
+     "w": "at",
+     "s": 0.54,
+     "e": 0.7,
+     "p": 0.998
+    },
+    {
+     "w": "the",
+     "s": 0.7,
+     "e": 0.8,
+     "p": 0.998
+    },
+    {
+     "w": "right",
+     "s": 0.8,
+     "e": 0.98,
+     "p": 0.999
+    },
+    {
+     "w": "intervals.",
+     "s": 0.98,
+     "e": 1.38,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R15",
+   "group": "A5",
+   "spoken": "Learn from mistakes.",
+   "caption": "Learn from mistakes.",
+   "duration": 1.145,
+   "heard": "Learn from mistakes.",
+   "words": [
+    {
+     "w": "Learn",
+     "s": 0.0,
+     "e": 0.24,
+     "p": 0.964
+    },
+    {
+     "w": "from",
+     "s": 0.24,
+     "e": 0.46,
+     "p": 0.981
+    },
+    {
+     "w": "mistakes.",
+     "s": 0.46,
+     "e": 0.82,
+     "p": 0.983
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R16",
+   "group": "A5",
+   "spoken": "Connect current affairs to your syllabus, and build knowledge that stays with you.",
+   "caption": "Connect current affairs to your syllabus, and build knowledge that stays with you.",
+   "duration": 4.24,
+   "heard": "Connect current affairs to your syllabus and build knowledge that stays with you.",
+   "words": [
+    {
+     "w": "Connect",
+     "s": 0.0,
+     "e": 0.34,
+     "p": 0.9
+    },
+    {
+     "w": "current",
+     "s": 0.34,
+     "e": 0.68,
+     "p": 0.976
+    },
+    {
+     "w": "affairs",
+     "s": 0.68,
+     "e": 1.04,
+     "p": 0.997
+    },
+    {
+     "w": "to",
+     "s": 1.04,
+     "e": 1.3,
+     "p": 0.998
+    },
+    {
+     "w": "your",
+     "s": 1.3,
+     "e": 1.42,
+     "p": 0.995
+    },
+    {
+     "w": "syllabus",
+     "s": 1.42,
+     "e": 1.88,
+     "p": 0.988
+    },
+    {
+     "w": "and",
+     "s": 1.88,
+     "e": 2.38,
+     "p": 0.721
+    },
+    {
+     "w": "build",
+     "s": 2.38,
+     "e": 2.6,
+     "p": 0.995
+    },
+    {
+     "w": "knowledge",
+     "s": 2.6,
+     "e": 3.06,
+     "p": 0.999
+    },
+    {
+     "w": "that",
+     "s": 3.06,
+     "e": 3.38,
+     "p": 0.999
+    },
+    {
+     "w": "stays",
+     "s": 3.38,
+     "e": 3.64,
+     "p": 0.992
+    },
+    {
+     "w": "with",
+     "s": 3.64,
+     "e": 3.92,
+     "p": 0.999
+    },
+    {
+     "w": "you.",
+     "s": 3.92,
+     "e": 4.14,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R17",
+   "group": "A6",
+   "spoken": "Understand more than your score.",
+   "caption": "Understand more than your score.",
+   "duration": 1.82,
+   "heard": "Understand more than your score.",
+   "words": [
+    {
+     "w": "Understand",
+     "s": 0.0,
+     "e": 0.56,
+     "p": 0.711
+    },
+    {
+     "w": "more",
+     "s": 0.56,
+     "e": 0.94,
+     "p": 0.996
+    },
+    {
+     "w": "than",
+     "s": 0.94,
+     "e": 1.16,
+     "p": 0.998
+    },
+    {
+     "w": "your",
+     "s": 1.16,
+     "e": 1.3,
+     "p": 0.998
+    },
+    {
+     "w": "score.",
+     "s": 1.3,
+     "e": 1.58,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R18",
+   "group": "A6",
+   "spoken": "Discover where marks are lost, where consistency grows, and what needs your attention.",
+   "caption": "Discover where marks are lost, where consistency grows, and what needs your attention.",
+   "duration": 5.12,
+   "heard": "Discover where marks are lost, where consistency grows, and what needs your attention.",
+   "words": [
+    {
+     "w": "Discover",
+     "s": 0.0,
+     "e": 0.36,
+     "p": 0.929
+    },
+    {
+     "w": "where",
+     "s": 0.36,
+     "e": 0.66,
+     "p": 0.997
+    },
+    {
+     "w": "marks",
+     "s": 0.66,
+     "e": 0.98,
+     "p": 0.986
+    },
+    {
+     "w": "are",
+     "s": 0.98,
+     "e": 1.2,
+     "p": 0.999
+    },
+    {
+     "w": "lost,",
+     "s": 1.2,
+     "e": 1.62,
+     "p": 0.998
+    },
+    {
+     "w": "where",
+     "s": 1.96,
+     "e": 2.18,
+     "p": 0.997
+    },
+    {
+     "w": "consistency",
+     "s": 2.18,
+     "e": 2.72,
+     "p": 0.997
+    },
+    {
+     "w": "grows,",
+     "s": 2.72,
+     "e": 3.22,
+     "p": 0.999
+    },
+    {
+     "w": "and",
+     "s": 3.68,
+     "e": 3.84,
+     "p": 0.999
+    },
+    {
+     "w": "what",
+     "s": 3.84,
+     "e": 4.0,
+     "p": 0.999
+    },
+    {
+     "w": "needs",
+     "s": 4.0,
+     "e": 4.28,
+     "p": 0.998
+    },
+    {
+     "w": "your",
+     "s": 4.28,
+     "e": 4.46,
+     "p": 0.998
+    },
+    {
+     "w": "attention.",
+     "s": 4.46,
+     "e": 4.82,
+     "p": 1.0
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R19",
+   "group": "A6",
+   "spoken": "With meaningful analytics and personalised study suggestions, every setback becomes an opportunity to improve.",
+   "caption": "With meaningful analytics and personalised study suggestions, every setback becomes an opportunity to improve.",
+   "duration": 6.55,
+   "heard": "With meaningful analytics and personalized study suggestions, every setback becomes an opportunity to improve.",
+   "words": [
+    {
+     "w": "With",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.946
+    },
+    {
+     "w": "meaningful",
+     "s": 0.16,
+     "e": 0.64,
+     "p": 0.991
+    },
+    {
+     "w": "analytics",
+     "s": 0.64,
+     "e": 1.18,
+     "p": 0.997
+    },
+    {
+     "w": "and",
+     "s": 1.18,
+     "e": 1.56,
+     "p": 0.983
+    },
+    {
+     "w": "personalized",
+     "s": 1.56,
+     "e": 2.06,
+     "p": 0.987
+    },
+    {
+     "w": "study",
+     "s": 2.06,
+     "e": 2.56,
+     "p": 0.983
+    },
+    {
+     "w": "suggestions,",
+     "s": 2.56,
+     "e": 3.22,
+     "p": 0.999
+    },
+    {
+     "w": "every",
+     "s": 3.84,
+     "e": 4.0,
+     "p": 0.998
+    },
+    {
+     "w": "setback",
+     "s": 4.0,
+     "e": 4.4,
+     "p": 0.928
+    },
+    {
+     "w": "becomes",
+     "s": 4.4,
+     "e": 4.84,
+     "p": 0.996
+    },
+    {
+     "w": "an",
+     "s": 4.84,
+     "e": 5.04,
+     "p": 0.997
+    },
+    {
+     "w": "opportunity",
+     "s": 5.04,
+     "e": 5.44,
+     "p": 0.999
+    },
+    {
+     "w": "to",
+     "s": 5.44,
+     "e": 5.88,
+     "p": 1.0
+    },
+    {
+     "w": "improve.",
+     "s": 5.88,
+     "e": 6.24,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R20",
+   "group": "A7",
+   "spoken": "And preparation is about more than studying.",
+   "caption": "And preparation is about more than studying.",
+   "duration": 2.385,
+   "heard": "and preparation is about more than studying.",
+   "words": [
+    {
+     "w": "and",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.748
+    },
+    {
+     "w": "preparation",
+     "s": 0.16,
+     "e": 0.6,
+     "p": 0.99
+    },
+    {
+     "w": "is",
+     "s": 0.6,
+     "e": 1.02,
+     "p": 0.997
+    },
+    {
+     "w": "about",
+     "s": 1.02,
+     "e": 1.28,
+     "p": 0.998
+    },
+    {
+     "w": "more",
+     "s": 1.28,
+     "e": 1.56,
+     "p": 0.996
+    },
+    {
+     "w": "than",
+     "s": 1.56,
+     "e": 1.76,
+     "p": 0.997
+    },
+    {
+     "w": "studying.",
+     "s": 1.76,
+     "e": 2.1,
+     "p": 0.996
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R21",
+   "group": "A7",
+   "spoken": "Understand your habits, look after your well-being, and make space for reflection.",
+   "caption": "Understand your habits, look after your well-being, and make space for reflection.",
+   "duration": 4.4,
+   "heard": "Understand your habits, look after your well-being, and make space for reflection.",
+   "words": [
+    {
+     "w": "Understand",
+     "s": 0.0,
+     "e": 0.48,
+     "p": 0.88
+    },
+    {
+     "w": "your",
+     "s": 0.48,
+     "e": 0.7,
+     "p": 0.999
+    },
+    {
+     "w": "habits,",
+     "s": 0.7,
+     "e": 1.1,
+     "p": 0.995
+    },
+    {
+     "w": "look",
+     "s": 1.4,
+     "e": 1.6,
+     "p": 0.997
+    },
+    {
+     "w": "after",
+     "s": 1.6,
+     "e": 1.9,
+     "p": 0.999
+    },
+    {
+     "w": "your",
+     "s": 1.9,
+     "e": 2.08,
+     "p": 0.998
+    },
+    {
+     "w": "well",
+     "s": 2.08,
+     "e": 2.28,
+     "p": 0.591
+    },
+    {
+     "w": "-being,",
+     "s": 2.28,
+     "e": 2.58,
+     "p": 0.937
+    },
+    {
+     "w": "and",
+     "s": 2.84,
+     "e": 2.9,
+     "p": 0.998
+    },
+    {
+     "w": "make",
+     "s": 2.9,
+     "e": 3.08,
+     "p": 0.993
+    },
+    {
+     "w": "space",
+     "s": 3.08,
+     "e": 3.42,
+     "p": 0.999
+    },
+    {
+     "w": "for",
+     "s": 3.42,
+     "e": 3.7,
+     "p": 0.999
+    },
+    {
+     "w": "reflection.",
+     "s": 3.7,
+     "e": 4.06,
+     "p": 0.995
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R22",
+   "group": "A7",
+   "spoken": "Beautifully designed around your life, your devices, and the way you work.",
+   "caption": "Beautifully designed around your life, your devices, and the way you work.",
+   "duration": 4.035,
+   "heard": "Beautifully designed around your life, your devices, and the way you work.",
+   "words": [
+    {
+     "w": "Beautifully",
+     "s": 0.0,
+     "e": 0.48,
+     "p": 0.709
+    },
+    {
+     "w": "designed",
+     "s": 0.48,
+     "e": 0.96,
+     "p": 0.99
+    },
+    {
+     "w": "around",
+     "s": 0.96,
+     "e": 1.22,
+     "p": 0.992
+    },
+    {
+     "w": "your",
+     "s": 1.22,
+     "e": 1.42,
+     "p": 0.997
+    },
+    {
+     "w": "life,",
+     "s": 1.42,
+     "e": 1.74,
+     "p": 0.999
+    },
+    {
+     "w": "your",
+     "s": 2.02,
+     "e": 2.06,
+     "p": 0.994
+    },
+    {
+     "w": "devices,",
+     "s": 2.06,
+     "e": 2.52,
+     "p": 0.998
+    },
+    {
+     "w": "and",
+     "s": 3.0,
+     "e": 3.16,
+     "p": 0.998
+    },
+    {
+     "w": "the",
+     "s": 3.16,
+     "e": 3.28,
+     "p": 0.998
+    },
+    {
+     "w": "way",
+     "s": 3.28,
+     "e": 3.4,
+     "p": 0.999
+    },
+    {
+     "w": "you",
+     "s": 3.4,
+     "e": 3.62,
+     "p": 0.998
+    },
+    {
+     "w": "work.",
+     "s": 3.62,
+     "e": 3.84,
+     "p": 1.0
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R23",
+   "group": "A8",
+   "spoken": "Plan with purpose.",
+   "caption": "Plan with purpose.",
+   "duration": 1.1,
+   "heard": "Plan with purpose.",
+   "words": [
+    {
+     "w": "Plan",
+     "s": 0.0,
+     "e": 0.28,
+     "p": 0.88
+    },
+    {
+     "w": "with",
+     "s": 0.28,
+     "e": 0.46,
+     "p": 0.929
+    },
+    {
+     "w": "purpose.",
+     "s": 0.46,
+     "e": 0.86,
+     "p": 0.747
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R24",
+   "group": "A8",
+   "spoken": "Execute with discipline.",
+   "caption": "Execute with discipline.",
+   "duration": 1.27,
+   "heard": "Execute with discipline.",
+   "words": [
+    {
+     "w": "Execute",
+     "s": 0.0,
+     "e": 0.46,
+     "p": 0.953
+    },
+    {
+     "w": "with",
+     "s": 0.46,
+     "e": 0.58,
+     "p": 0.996
+    },
+    {
+     "w": "discipline.",
+     "s": 0.58,
+     "e": 0.92,
+     "p": 0.867
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R25",
+   "group": "A8",
+   "spoken": "Strengthen what you know.",
+   "caption": "Strengthen what you know.",
+   "duration": 1.15,
+   "heard": "Strengthen what you know.",
+   "words": [
+    {
+     "w": "Strengthen",
+     "s": 0.0,
+     "e": 0.48,
+     "p": 0.936
+    },
+    {
+     "w": "what",
+     "s": 0.48,
+     "e": 0.62,
+     "p": 0.985
+    },
+    {
+     "w": "you",
+     "s": 0.62,
+     "e": 0.74,
+     "p": 0.996
+    },
+    {
+     "w": "know.",
+     "s": 0.74,
+     "e": 0.94,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R26",
+   "group": "A8",
+   "spoken": "Improve with clarity.",
+   "caption": "Improve with clarity.",
+   "duration": 1.215,
+   "heard": "Improve with clarity.",
+   "words": [
+    {
+     "w": "Improve",
+     "s": 0.0,
+     "e": 0.4,
+     "p": 0.641
+    },
+    {
+     "w": "with",
+     "s": 0.4,
+     "e": 0.6,
+     "p": 0.995
+    },
+    {
+     "w": "clarity.",
+     "s": 0.6,
+     "e": 0.88,
+     "p": 0.819
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R27",
+   "group": "A9",
+   "spoken": "Do or Die.",
+   "caption": "DoOrDie.",
+   "duration": 0.75,
+   "heard": "Do or Die",
+   "words": [
+    {
+     "w": "Do",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.8
+    },
+    {
+     "w": "or",
+     "s": 0.16,
+     "e": 0.28,
+     "p": 0.984
+    },
+    {
+     "w": "Die",
+     "s": 0.28,
+     "e": 0.54,
+     "p": 0.639
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R28",
+   "group": "A9",
+   "spoken": "Your ambition.",
+   "caption": "Your ambition.",
+   "duration": 0.765,
+   "heard": "Your Ambition",
+   "words": [
+    {
+     "w": "Your",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.576
+    },
+    {
+     "w": "Ambition",
+     "s": 0.16,
+     "e": 0.6,
+     "p": 0.661
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R28E",
+   "group": "A9",
+   "spoken": "Engineered.",
+   "caption": "Engineered.",
+   "duration": 0.68,
+   "heard": "Engineered",
+   "words": [
+    {
+     "w": "Engineered",
+     "s": 0.0,
+     "e": 0.62,
+     "p": 0.832
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R29",
+   "group": "A9",
+   "spoken": "Make every day count.",
+   "caption": "Make every day count.",
+   "duration": 1.215,
+   "heard": "make every day count.",
+   "words": [
+    {
+     "w": "make",
+     "s": 0.0,
+     "e": 0.18,
+     "p": 0.451
+    },
+    {
+     "w": "every",
+     "s": 0.18,
+     "e": 0.5,
+     "p": 0.635
+    },
+    {
+     "w": "day",
+     "s": 0.5,
+     "e": 0.72,
+     "p": 0.999
+    },
+    {
+     "w": "count.",
+     "s": 0.72,
+     "e": 1.0,
+     "p": 1.0
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "E01",
+   "group": "E1",
+   "spoken": "Your words. Meaningful action.",
+   "caption": "Your words. Meaningful action.",
+   "duration": 1.985,
+   "heard": "Your words, meaningful action.",
+   "words": [
+    {
+     "w": "Your",
+     "s": 0.0,
+     "e": 0.18,
+     "p": 0.886
+    },
+    {
+     "w": "words,",
+     "s": 0.18,
+     "e": 0.6,
+     "p": 0.582
+    },
+    {
+     "w": "meaningful",
+     "s": 0.98,
+     "e": 1.22,
+     "p": 0.991
+    },
+    {
+     "w": "action.",
+     "s": 1.22,
+     "e": 1.76,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "E02",
+   "group": "E1",
+   "spoken": "With Echo, turn what you want to record into a clear proposal, review it, and confirm the change.",
+   "caption": "With Echo, turn what you want to record into a clear proposal, review it, and confirm the change.",
+   "duration": 5.445,
+   "heard": "With Echo, turn what you want to record into a clear proposal, review it, and confirm the change.",
+   "words": [
+    {
+     "w": "With",
+     "s": 0.0,
+     "e": 0.16,
+     "p": 0.949
+    },
+    {
+     "w": "Echo,",
+     "s": 0.16,
+     "e": 0.48,
+     "p": 0.77
+    },
+    {
+     "w": "turn",
+     "s": 0.86,
+     "e": 1.04,
+     "p": 0.997
+    },
+    {
+     "w": "what",
+     "s": 1.04,
+     "e": 1.18,
+     "p": 0.997
+    },
+    {
+     "w": "you",
+     "s": 1.18,
+     "e": 1.3,
+     "p": 0.999
+    },
+    {
+     "w": "want",
+     "s": 1.3,
+     "e": 1.46,
+     "p": 0.998
+    },
+    {
+     "w": "to",
+     "s": 1.46,
+     "e": 1.6,
+     "p": 0.998
+    },
+    {
+     "w": "record",
+     "s": 1.6,
+     "e": 1.9,
+     "p": 0.999
+    },
+    {
+     "w": "into",
+     "s": 1.9,
+     "e": 2.2,
+     "p": 0.99
+    },
+    {
+     "w": "a",
+     "s": 2.2,
+     "e": 2.36,
+     "p": 0.998
+    },
+    {
+     "w": "clear",
+     "s": 2.36,
+     "e": 2.56,
+     "p": 0.997
+    },
+    {
+     "w": "proposal,",
+     "s": 2.56,
+     "e": 3.16,
+     "p": 0.991
+    },
+    {
+     "w": "review",
+     "s": 3.54,
+     "e": 3.8,
+     "p": 0.999
+    },
+    {
+     "w": "it,",
+     "s": 3.8,
+     "e": 4.06,
+     "p": 0.998
+    },
+    {
+     "w": "and",
+     "s": 4.22,
+     "e": 4.32,
+     "p": 0.999
+    },
+    {
+     "w": "confirm",
+     "s": 4.32,
+     "e": 4.7,
+     "p": 0.999
+    },
+    {
+     "w": "the",
+     "s": 4.7,
+     "e": 4.92,
+     "p": 0.999
+    },
+    {
+     "w": "change.",
+     "s": 4.92,
+     "e": 5.22,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  }
+ ],
+ "wer": 0.0
+}

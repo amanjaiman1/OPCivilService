@@ -11,3 +11,17 @@ public/audio/mix-*.wav
 exports/.video-*
 public/renders/tex/
 __pycache__/
+# Project REVELATION (DoOrDie 2.0): heavy, generated and reproducible.
+public/revelation/f/
+public/revelation/p/
+public/revelation/desk/
+public/revelation/tex/
+public/revelation/audio/mix-*.wav
+public/revelation/audio/stems/
+public/revelation/audio/vo/*.wav
+public/revelation/audio/samples/
+exports/revelation/*.mp4
+exports/revelation/*.png
+exports/revelation/web/*.mp4
+.work/
+public/revelation/m/
