@@ -491,10 +491,22 @@ async function checkCompleteness(entries, kinds) {
       }
       continue;
     }
+    // What's new (Project DISCOVER) is listed only while a release is published for the public. Until
+    // then it is a 404 (Discover off, as in production before Phase 04) or a noindex page.
+    if (path === "/whats-new") {
+      const r = await get(toTarget(`${SITE}${path}`));
+      const robots = r.status === 200 ? analyseHtml(r.body).robots : null;
+      if (r.status === 200 && !isNoindex(robots) && !isNoindex(xRobots(r))) {
+        f.fail("completeness", "/whats-new is left out of the sitemap but is indexable; with nothing published it must say noindex");
+      } else {
+        f.info("completeness", `/whats-new is not in the sitemap and answers ${robots ?? r.status} (expected while no release is published)`);
+      }
+      continue;
+    }
     (strict ? f.fail.bind(f) : f.warn.bind(f))("completeness", `${path} is a public page but is not in the sitemap${strict ? "" : " (not deployed yet?)"}`);
   }
   for (const path of listed) {
-    if (!kinds.has(path) && !/^\/(changelog|reviews)\/[a-z0-9-]+$/.test(path)) f.warn("completeness", `${path} is in the sitemap but not in the page registry`);
+    if (!kinds.has(path) && !/^\/(changelog|reviews|whats-new)\/[a-z0-9-]+$/.test(path)) f.warn("completeness", `${path} is in the sitemap but not in the page registry`);
   }
   f.ranCheck("completeness");
 }
