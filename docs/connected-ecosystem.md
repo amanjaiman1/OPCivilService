@@ -17,7 +17,7 @@ a deletion anywhere is reflected everywhere the next time the screen draws.
 | Performance Review (`/performance-review`) | What you wrote about a period, and the figures it was completed with | Journal, Roadmap, goals, revision, habits, life, mocks | Read the diary |
 | Personal Diary (`/diary`) | Your private entries | | Feed anything else |
 | Study Coach (`/coach`) | What you decided about its suggestions, and its daily briefings | Journal, syllabus, revision, mocks, Roadmap, goals, habits, life | Read the diary; change a plan, goal or the revision queue without your confirmation |
-| Home (`/dashboard`) | Nothing of its own | Everything above except the diary | |
+| Home (`/dashboard`) | Nothing of its own (only, on this device, the steps you put off and the moments already shown) | Everything above except the diary's text, through each module's own engine | Create, change or delete a record by itself; show health readings. Its two writes go through their owners: a habit check-in (My Habits' own row) and a coach suggestion dismissed (the Study Coach's own decision). See `docs/genesis/` |
 
 ## The shared activity layer
 

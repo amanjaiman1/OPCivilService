@@ -142,7 +142,7 @@ distinguished, and a conditional link always states its condition.
 | Always-loaded provider: first-use, progress, offer card, lazy loader | `src/components/walkthrough/walkthrough-provider.tsx` |
 | `useWalkthrough()` and `useOptionalWalkthrough()` handles | `src/components/walkthrough/walkthrough-context.ts` |
 | The page's How to fill button and the form's How to fill control | `src/components/walkthrough/walkthrough-button.tsx` |
-| Where the page's button sits: beside the title | `src/components/ui/page-header.tsx`; Home's welcome card (`src/components/dashboard/widgets.tsx`); a journal day (`src/app/(product)/(app)/journal/[date]/day-view.tsx`) |
+| Where the page's button sits: beside the title | `src/components/ui/page-header.tsx`; Home's Your World (`src/components/dashboard/genesis/genesis-world.tsx`); a journal day (`src/app/(product)/(app)/journal/[date]/day-view.tsx`) |
 | The How to fill mark: a form filling itself in on a loop | `src/components/walkthrough/htf-glyph.tsx` |
 | The player shell, timeline, controls, keyboard, focus trap | `src/components/walkthrough/player/player.tsx` |
 | The sandbox | `src/components/walkthrough/player/sandbox.tsx` |
@@ -183,8 +183,9 @@ the page's title. The words are spelled out on every screen size, since an
 abbreviation would leave people guessing. It opens the walkthrough for that
 page (Goals on Goals, Revision on Revision) and carries a dot until the
 walkthrough is watched. `PageHeader` places it first among the page's
-actions; Home has it in the welcome card, next to "Log today's study", and a
-journal day beside Edit. It is not in the shared top bar, so it reads as part
+actions; Home has it in Your World, beside its title, where it opens Home's
+own walkthrough (Project GENESIS; Daily Capture's is opened from Daily
+Capture), and a journal day beside Edit. It is not in the shared top bar, so it reads as part
 of the page it explains.
 
 A page with no walkthrough (Study Heatmap, Settings, Announcements) has no

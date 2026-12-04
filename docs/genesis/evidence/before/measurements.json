@@ -1,0 +1,774 @@
+{
+  "generated": "2026-12-03T23:58:17.553Z",
+  "commit": "24813ef",
+  "states": {
+    "01-new-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 2.7,
+      "height": 2037,
+      "surfaces": {
+        "total": 14,
+        "firstScreen": 7
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 4
+      },
+      "headingNames": [
+        "Home",
+        "Start your preparation record",
+        "Nothing logged yet",
+        "All caught up",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "No mocks yet",
+        "No active goals",
+        "0 of 3 done today"
+      ],
+      "actions": {
+        "total": 20,
+        "firstScreen": 6
+      },
+      "accentActions": {
+        "total": 4,
+        "firstScreen": 2
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "progressBars": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "figures": {
+        "total": 36,
+        "firstScreen": 15
+      },
+      "words": {
+        "total": 389,
+        "firstScreen": 148
+      },
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "02-partial-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 2.4,
+      "height": 1791,
+      "surfaces": {
+        "total": 14,
+        "firstScreen": 7
+      },
+      "headings": {
+        "total": 9,
+        "firstScreen": 3
+      },
+      "headingNames": [
+        "Home",
+        "Nothing logged yet",
+        "All caught up",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "No mocks yet",
+        "No active goals",
+        "No habits yet"
+      ],
+      "actions": {
+        "total": 14,
+        "firstScreen": 5
+      },
+      "accentActions": {
+        "total": 3,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 3,
+        "firstScreen": 3
+      },
+      "progressBars": {
+        "total": 2,
+        "firstScreen": 2
+      },
+      "figures": {
+        "total": 41,
+        "firstScreen": 17
+      },
+      "words": {
+        "total": 362,
+        "firstScreen": 140
+      },
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "03-established-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 3.2,
+      "height": 2373,
+      "surfaces": {
+        "total": 15,
+        "firstScreen": 7
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 3
+      },
+      "headingNames": [
+        "Home",
+        "3h 30m logged",
+        "7 due",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "Prelims GS",
+        "5 in motion",
+        "This week's plan",
+        "1 of 4 done today"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 5
+      },
+      "accentActions": {
+        "total": 2,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 4,
+        "firstScreen": 3
+      },
+      "progressBars": {
+        "total": 11,
+        "firstScreen": 5
+      },
+      "figures": {
+        "total": 95,
+        "firstScreen": 26
+      },
+      "words": {
+        "total": 530,
+        "firstScreen": 138
+      },
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "06-sidebar-collapsed-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 3,
+      "height": 2246,
+      "surfaces": {
+        "total": 15,
+        "firstScreen": 7
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 3
+      },
+      "headingNames": [
+        "Home",
+        "3h 30m logged",
+        "7 due",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "Prelims GS",
+        "5 in motion",
+        "This week's plan",
+        "1 of 4 done today"
+      ],
+      "actions": {
+        "total": 27,
+        "firstScreen": 5
+      },
+      "accentActions": {
+        "total": 2,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 4,
+        "firstScreen": 3
+      },
+      "progressBars": {
+        "total": 11,
+        "firstScreen": 5
+      },
+      "figures": {
+        "total": 95,
+        "firstScreen": 26
+      },
+      "words": {
+        "total": 537,
+        "firstScreen": 151
+      },
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "04-demo-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 3.3,
+      "height": 2453,
+      "surfaces": {
+        "total": 15,
+        "firstScreen": 7
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 3
+      },
+      "headingNames": [
+        "Home",
+        "3h 30m logged",
+        "7 due",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "Prelims GS",
+        "5 in motion",
+        "This week's plan",
+        "1 of 4 done today"
+      ],
+      "actions": {
+        "total": 29,
+        "firstScreen": 8
+      },
+      "accentActions": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "charts": {
+        "total": 4,
+        "firstScreen": 3
+      },
+      "progressBars": {
+        "total": 11,
+        "firstScreen": 4
+      },
+      "figures": {
+        "total": 95,
+        "firstScreen": 22
+      },
+      "words": {
+        "total": 556,
+        "firstScreen": 147
+      },
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "01-new-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 5,
+      "height": 3506,
+      "surfaces": {
+        "total": 14,
+        "firstScreen": 5
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 1
+      },
+      "headingNames": [
+        "Home",
+        "Start your preparation record",
+        "Nothing logged yet",
+        "All caught up",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "No mocks yet",
+        "No active goals",
+        "0 of 3 done today"
+      ],
+      "actions": {
+        "total": 20,
+        "firstScreen": 4
+      },
+      "accentActions": {
+        "total": 4,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 34,
+        "firstScreen": 12
+      },
+      "words": {
+        "total": 383,
+        "firstScreen": 74
+      },
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "02-partial-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 4.7,
+      "height": 3324,
+      "surfaces": {
+        "total": 14,
+        "firstScreen": 5
+      },
+      "headings": {
+        "total": 9,
+        "firstScreen": 1
+      },
+      "headingNames": [
+        "Home",
+        "Nothing logged yet",
+        "All caught up",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "No mocks yet",
+        "No active goals",
+        "No habits yet"
+      ],
+      "actions": {
+        "total": 14,
+        "firstScreen": 4
+      },
+      "accentActions": {
+        "total": 3,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 14
+      },
+      "words": {
+        "total": 358,
+        "firstScreen": 78
+      },
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "03-established-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 6.7,
+      "height": 4730,
+      "surfaces": {
+        "total": 15,
+        "firstScreen": 5
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 1
+      },
+      "headingNames": [
+        "Home",
+        "3h 30m logged",
+        "7 due",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "Prelims GS",
+        "5 in motion",
+        "This week's plan",
+        "1 of 4 done today"
+      ],
+      "actions": {
+        "total": 27,
+        "firstScreen": 4
+      },
+      "accentActions": {
+        "total": 2,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 9,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 93,
+        "firstScreen": 15
+      },
+      "words": {
+        "total": 531,
+        "firstScreen": 79
+      },
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "04-demo-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 6.9,
+      "height": 4895,
+      "surfaces": {
+        "total": 15,
+        "firstScreen": 3
+      },
+      "headings": {
+        "total": 10,
+        "firstScreen": 1
+      },
+      "headingNames": [
+        "Home",
+        "3h 30m logged",
+        "7 due",
+        "A year of preparation, day by day",
+        "Study hours per day",
+        "Where the hours went",
+        "Prelims GS",
+        "5 in motion",
+        "This week's plan",
+        "1 of 4 done today"
+      ],
+      "actions": {
+        "total": 30,
+        "firstScreen": 7
+      },
+      "accentActions": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 9,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 93,
+        "firstScreen": 9
+      },
+      "words": {
+        "total": 549,
+        "firstScreen": 79
+      },
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    }
+  },
+  "interactions": {
+    "established-desktop": {
+      "captureControlScreens": 0.4,
+      "captureMs": [
+        442,
+        167,
+        207
+      ],
+      "revisionLinkScreens": 1.61,
+      "revisionMs": 124,
+      "pressesToRecord": 1,
+      "pressesToRevision": 1,
+      "scrollToRevision": true
+    },
+    "established-phone": {
+      "captureControlScreens": 0.4,
+      "captureMs": [
+        442,
+        89,
+        86
+      ],
+      "revisionLinkScreens": 1.59,
+      "revisionMs": 108,
+      "pressesToRecord": 1,
+      "pressesToRevision": 1,
+      "scrollToRevision": true
+    }
+  },
+  "widths": {
+    "320": {
+      "fit": {
+        "ok": false,
+        "doc": 320,
+        "vw": 320,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 7.8
+    },
+    "360": {
+      "fit": {
+        "ok": false,
+        "doc": 360,
+        "vw": 360,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 7.3
+    },
+    "375": {
+      "fit": {
+        "ok": false,
+        "doc": 375,
+        "vw": 375,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 7.3
+    },
+    "390": {
+      "fit": {
+        "ok": false,
+        "doc": 390,
+        "vw": 390,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 7.1
+    },
+    "430": {
+      "fit": {
+        "ok": false,
+        "doc": 430,
+        "vw": 430,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 6.8
+    },
+    "768": {
+      "fit": {
+        "ok": false,
+        "doc": 768,
+        "vw": 768,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 4.4
+    },
+    "1024": {
+      "fit": {
+        "ok": false,
+        "doc": 1024,
+        "vw": 1024,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 4.3
+    },
+    "1280": {
+      "fit": {
+        "ok": false,
+        "doc": 1280,
+        "vw": 1280,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 4.4
+    },
+    "1440": {
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 3.2
+    },
+    "1920": {
+      "fit": {
+        "ok": false,
+        "doc": 1920,
+        "vw": 1920,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      },
+      "screens": 3
+    },
+    "844x390": {
+      "fit": {
+        "ok": false,
+        "doc": 844,
+        "vw": 844,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    }
+  },
+  "themes": {
+    "lavender-desktop": {
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "light-desktop": {
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "dark-desktop": {
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    },
+    "crimson-desktop": {
+      "fit": {
+        "ok": false,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": [
+          "div.min-w-0"
+        ]
+      }
+    }
+  },
+  "axe": {
+    "partial-desktop": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 64
+        }
+      ]
+    },
+    "established-desktop": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 74
+        }
+      ]
+    },
+    "partial-phone": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 31
+        }
+      ]
+    },
+    "established-phone": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 32
+        }
+      ]
+    }
+  }
+}
