@@ -154,8 +154,9 @@ closes it.
 - **Alt+N** opens Your day from anywhere (not from inside a text field or
   another dialog).
 - In Your day, **1** to **4** open the categories, the arrow keys move between
-  the category tabs, **Ctrl/⌘ + S** finishes, and **Escape** goes back to the
-  overview, then closes. Focus returns to whatever opened Your day.
+  the category tabs, **← Your day** goes back to the overview, **Ctrl/⌘ + S**
+  finishes, and **Escape** closes (asking first if anything is unsaved).
+  Focus returns to whatever opened Your day.
 - In the wheel, the arrow keys move the way they point, Enter opens, Escape
   closes and Tab moves on.
 

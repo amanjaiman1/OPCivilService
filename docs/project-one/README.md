@@ -50,7 +50,7 @@ screenshots in [`evidence/`](evidence/) are taken by the same run
 | K | A newer build waits in the top bar; Later quiets it; Update now reloads once and says "You're up to date." | [computer](evidence/k-update-ready-1440.jpg), [phone](evidence/k-update-banner-390.jpg), [after Later](evidence/k-update-later-390.jpg), [panel](evidence/k-update-panel-1440.jpg), [up to date](evidence/k-up-to-date-1440.jpg) |
 | L | The update waits for a goal being set up, keeps a diary entry and Your day's draft, then brings them back after it | [waits](evidence/l-update-waits-1440.jpg), [keeps](evidence/l-update-keeps-1440.jpg) |
 | M | A version that never takes over is reported after ten seconds with nothing lost; Try again works; another tab is told it was updated there | [failed](evidence/m-update-failed-1440.jpg), [elsewhere](evidence/m-updated-elsewhere-1440.jpg) |
-| N | The keyboard: Alt+N opens Your day, 1 to 4 open the categories, Escape goes back and closes, and focus comes home | [Goals by keyboard](evidence/n-keyboard-goals-1440.jpg) |
+| N | The keyboard: Enter on the Crown opens Your day and Escape closes it, focus back on the Crown; Alt+N opens it and 1 to 4 open the categories | [Goals by keyboard](evidence/n-keyboard-goals-1440.jpg) |
 | O | Lavender, Light, Dark and Crimson Liquid Glass at 320, 390, 768 and 1440 px: Your day fits and nothing scrolls sideways | [Lavender](evidence/o-lavender-390.jpg), [Light](evidence/o-light-390.jpg), [Dark](evidence/o-dark-390.jpg), [Crimson](evidence/o-crimson-390.jpg) (and `-1440`) |
 
 Phone screenshots are JPEG; the dock close-ups are PNG. The 37 files take

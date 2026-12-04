@@ -59,7 +59,7 @@ The scenarios and the code map: [`README.md`](README.md).
 - Drafts are kept per account and day in the tab's sessionStorage, so the
   Crown can say Continue entry, even after a reload.
 - Keyboard: Alt+N, 1 to 4, the arrow keys in the tab bar (focus survives the
-  switch), Ctrl/⌘ + S, Escape back then closed.
+  switch), Ctrl/⌘ + S to finish, Escape to close.
 - Details: [`../daily-capture.md`](../daily-capture.md).
 
 ## 5. The dock
@@ -153,16 +153,16 @@ these docs and 37 evidence images.
 
 ## 11. Static checks and unit tests
 
-Run in this sandbox on the final code:
+Run in this sandbox on the final code, with `main` merged in:
 
 | Check | Result |
 | --- | --- |
 | `npx tsc --noEmit` | Pass |
 | `npm run lint` | Clean |
-| `npm run check:classes` | Pass (798 files) |
-| `npm test` | 1314 of 1314 pass |
+| `npm run check:classes` | Pass (832 files) |
+| `npm test` | 1361 of 1361 pass (1314 before merging `main`) |
 | `npm run test:db` | Pass |
-| `npm run seo:audit:local` | No warnings |
+| `npm run seo:audit:local` | No warnings before merging `main`; CI runs it on the merged code (section 18) |
 
 New unit tests: `tests/project-one.test.ts` (20, including real Echo engine
 runs on the sample records), `tests/project-one-revel.test.ts` (15, a fake
@@ -173,30 +173,34 @@ service worker), and rewritten `tests/dock-today.test.ts` (16) and
 ## 12. Browser scenarios A to O
 
 `npm run test:e2e:project-one` (Chromium, the local mock Supabase, a build with
-`NEXT_PUBLIC_ECHO_MODE=on`): **15 of 15 pass**. The list is in
+`NEXT_PUBLIC_ECHO_MODE=on`): **15 of 15 pass** on the final code with `main`
+merged in, which is also the run that took the screenshots. The list is in
 [`README.md`](README.md#the-scenarios).
 
 ## 13. The other browser suites
 
-Run against builds of this branch, with `--no-build`. The last code change
-(Your day's views fading without travel under reduced motion) came after most
-of these runs; it touches a path none of them relies on, and scenarios A to O
-and the dock suite ran again after it.
+Run with `--no-build` against builds of this branch. The rows marked
+"merged" ran on the final code with `main` merged in. The rest ran before the
+merge and before the last small change (Your day's views fading without
+travel under reduced motion), which touches no path they rely on.
 
 | Suite | Result |
 | --- | --- |
-| `dock.e2e.mjs` (rewritten for Project ONE) | 24 of 24 |
+| `genesis.e2e.mjs` (Home, from `main`; its Daily Capture helper updated), merged | 36 of 36 |
+| `dock.e2e.mjs` (rewritten for Project ONE), merged | 24 of 24 |
+| `accounts.e2e.mjs`, merged | 24 of 24 |
+| `discover-one.e2e.mjs` (from `main`, a live Discover build), merged | 11 of 11 |
+| `release-studio.e2e.mjs` (a live Discover build), merged | The first 7 pass. The 8th, "publishing…", times out waiting for an open dashboard's card to appear without a reload, and the suite stops there. Current `main` (`3c67cbc`) fails at the same step in this sandbox, so this branch didn't cause it |
+| `accounts.e2e.mjs --phase-01` and `--phase-02` | Both pass |
 | `focus.e2e.mjs` | 15 of 15 |
 | `goals.e2e.mjs` | 34 of 34 |
 | `habits.e2e.mjs` | 35 of 35 |
 | `theme.e2e.mjs` | 18 of 18 |
-| `accounts.e2e.mjs`, with `--phase-01` and `--phase-02` | 24 of 24, and both phases pass |
 | `admin.e2e.mjs` | 37 of 37 |
 | `release.e2e.mjs` (Echo-on build) | 20 of 20 |
 | `discover.e2e.mjs` | 28 of 28 |
 | `echo.e2e.mjs` | 25 of 25 |
 | `loaders.e2e.mjs` | 22 of 23. "A quick page change shows nothing" fails on `main` too, in this sandbox |
-| `release-studio.e2e.mjs` | Not run: it needs a build with `NEXT_PUBLIC_DISCOVER_MODE=live`. Its dock steps (`quick-actions-plus`, then Help) still match |
 
 ## 14. Evidence
 
@@ -221,40 +225,43 @@ run with `--screenshots`: phone pages as JPEG, dock close-ups as PNG.
 ## 16. Performance
 
 First-load JavaScript per route, gzipped, from the bundle analyzer
-(`scripts/perf/bundle-report.mjs`) on production builds of `main` (`4b642f8`)
-and this branch:
+(`scripts/perf/bundle-report.mjs`) on production builds of current `main`
+(`3c67cbc`, with GENESIS and Discover ONE) and this branch with `main` merged
+in, both built the same way against the local mock:
 
 | Route | main (KB) | branch (KB) | Change |
 | --- | ---: | ---: | ---: |
-| `/` | 142.5 | 142.0 | −0.5 |
+| `/` | 142.5 | 142.1 | −0.4 |
 | `/welcome` | 312.1 | 311.4 | −0.7 |
-| `/login` | 312.2 | 311.4 | −0.8 |
-| `/admin` | 341.6 | 340.9 | −0.7 |
-| `/wellbeing` | 471.6 | 470.6 | −1.0 |
-| `/dashboard` | 452.1 | 460.2 | +8.1 |
-| `/journal` | 475.4 | 482.8 | +7.4 |
-| `/goals` | 498.3 | 505.6 | +7.3 |
-| `/diary` | 455.8 | 461.3 | +5.5 |
-| `/roadmap` | 487.3 | 492.1 | +4.8 |
-| `/habits` | 477.3 | 481.9 | +4.6 |
-| `/settings` | 462.2 | 466.8 | +4.6 |
-| `/revision` | 436.1 | 437.8 | +1.7 |
-| `/performance-review` | 443.0 | 444.7 | +1.7 |
-| `/coach` | 452.8 | 454.3 | +1.5 |
-| `/knowledge-graph` | 437.4 | 438.8 | +1.4 |
+| `/login` | 312.2 | 311.5 | −0.7 |
+| `/admin` | 341.6 | 340.3 | −1.3 |
+| `/dashboard` | 462.5 | 462.2 | −0.3 |
+| `/journal` | 478.3 | 486.9 | +8.6 |
+| `/goals` | 501.2 | 508.8 | +7.6 |
+| `/wellbeing` | 474.3 | 480.0 | +5.7 |
+| `/diary` | 459.1 | 464.5 | +5.4 |
+| `/settings` | 466.1 | 471.3 | +5.2 |
+| `/habits` | 480.1 | 485.2 | +5.1 |
+| `/roadmap` | 490.2 | 495.1 | +4.9 |
+| `/performance-review` | 444.8 | 447.6 | +2.8 |
+| `/revision` | 439.0 | 441.1 | +2.1 |
+| `/knowledge-graph` | 440.2 | 442.2 | +2.0 |
+| `/coach` | 455.5 | 457.0 | +1.5 |
 
-- REVEL's watcher loads once the page is idle, and its capsule only when an
-  update is waiting, so no page carries them up front. An earlier version
-  added about 30 KB to `/login` and `/admin`; making it lazy removed that.
-- Where a route grew (at most +8.1 KB, on `/dashboard`), measured module by
-  module: about 3 KB is new code in the app shell (Your day's provider, the
-  dock's draft tracking, REVEL's small entry, the work holds), and about 6 KB
-  is copies of small shared modules (`lib/push.ts`, `confirm-dialog`,
-  `feature-access`, `capture-provider`, `update-entry`) that webpack now
-  places in one more first-load chunk. `main` already carries about 34 KB of
-  such copies on these routes. Trimming them is a possible follow-up.
+- The public pages, sign-in and the Admin Center got slightly smaller. REVEL's
+  watcher loads once the page is idle, and its capsule only when an update is
+  waiting, so no page carries them up front. An earlier version added about
+  30 KB to `/login` and `/admin`; making it lazy removed that.
+- The largest growth is +8.6 KB (about 1.8%) on `/journal`. Measured module
+  by module on `/journal` and `/goals`, about 3 to 4 KB is new code in the
+  app shell (Your day's provider, the dock's draft tracking, REVEL's small
+  entry, the work holds), and about 6 KB is copies of small shared modules
+  (`lib/push.ts`, `confirm-dialog`, `feature-access`, `capture-provider`)
+  that webpack now places in one more first-load chunk. `main` already
+  carries about 40 KB of such copies on these routes. Trimming them is a
+  possible follow-up.
 - Your day itself still loads on demand, starting when the pointer reaches
-  the Crown. The numbers above were measured after the last code change.
+  the Crown. These numbers were measured on the final code.
 - No new polling: the registration checks are the same as before.
 
 ## 17. Security and privacy
@@ -290,15 +297,23 @@ and this branch:
 - The update handover was designed around a Chromium behaviour seen in
   headless runs (a waiting worker stuck while the page was busy). Other
   browsers may not need the handover page; it is harmless for them.
-- `release-studio.e2e.mjs` wasn't run (it needs a live Discover build), and
-  one loader scenario fails here on `main` as well.
+- Two browser checks fail here on `main` as well: `release-studio.e2e.mjs`
+  stops at "publishing…" (an open dashboard's card that should appear
+  without a reload), so its later scenarios didn't run on either, and one
+  loader scenario fails.
 - Continue entry knows only this tab's drafts. A draft in another tab or on
   another device isn't announced.
-- Home's own button still says "Log today's study". It opens Your day; its
+- A few calls to action elsewhere still say "Log today's study" (Study
+  Coach's suggestion, a walkthrough's last step). They open Your day; their
   words weren't part of this change.
-- Open PR #115 (`feat/project-genesis-living-home`) also changes
-  `src/lib/walkthroughs/*` and the dashboard. Expect merge conflicts in
-  whichever lands second.
+- `main` gained GENESIS (#115) and Discover ONE (#116) while this was built.
+  They are merged into this branch with no textual conflicts. Home's
+  walkthrough, the demo guide and `tests/e2e/genesis.e2e.mjs` were updated
+  to Your day's finish flow. The older evidence scripts
+  (`scripts/genesis/evidence.mjs`, `scripts/dock/diamond-crystal-evidence.mjs`,
+  `scripts/fluid/visual-evidence.mjs`, `scripts/intent/visual-evidence.mjs`)
+  still drive the old "Save All Changes" button; they record past releases
+  and aren't run by CI.
 
 **Recommendation:** merge after review, once CI and the Vercel preview are
 green and someone has tried Your day and an update on a real phone. Not merged

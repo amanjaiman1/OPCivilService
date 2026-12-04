@@ -762,7 +762,7 @@ async function scenarios(browser, { asha, ravi, meera, kiran, divya, arjun, nish
   await ctx.close();
 
   // N. The keyboard and names.
-  await scenario("N · the keyboard: Alt+N opens Your day, 1 to 4 open the categories, Escape goes back and closes, and focus comes home", async () => {
+  await scenario("N · the keyboard: Enter on the Crown opens Your day and Escape closes it, focus back on the Crown; Alt+N opens it and 1 to 4 open the categories", async () => {
     const c = await newContext(browser, { viewport: { width: 1440, height: 900 } });
     const p = await c.newPage();
     await signInUi(p, ravi);

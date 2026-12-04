@@ -588,8 +588,9 @@ captured by `scripts/dock/diamond-crystal-evidence.mjs`; and
 - The invitation plays on every page visited while today is empty: about
   four seconds each time, then still. Nothing switches it off apart from
   reduced motion, a waiting draft and logging the day.
-- Home's own button still says "Log today's study" (or "Update today's
-  entry"). It opens Your day as the Crown does; its words weren't changed.
+- A few calls to action elsewhere still say "Log today's study" (Study
+  Coach's suggestion, a walkthrough's last step). They open Your day as the
+  Crown does; their words weren't changed.
 - The reference images weren't available, as noted above.
 - Search (Ctrl+K) isn't on the overlay stack, so the wheel closes on the
   shortcut key rather than through `subscribeOverlays`. While the wheel is
