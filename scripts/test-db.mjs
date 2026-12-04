@@ -80,6 +80,7 @@ async function main() {
     ["supabase/tests/platform_help.sql", "All help checks passed"],
     ["supabase/tests/live_updates.sql", "All live update checks passed"],
     ["supabase/tests/presence.sql", "All presence checks passed"],
+    ["supabase/tests/admin_users_activity.sql", "All admin users activity checks passed"],
     ["supabase/tests/sync_safety.sql", "All sync safety checks passed"],
     ["supabase/tests/sleep_push_actions.sql", "All sleep push action checks passed"],
     ["supabase/tests/web_release.sql", "All web release checks passed"],
