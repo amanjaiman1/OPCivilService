@@ -81,6 +81,7 @@ export const PROFILE_AUDIT: Audit<Profile> = {
   onboardedAt: system("Set when first-run setup finishes."),
   tourSeenAt: system("Set when the feature tour was first closed."),
   walkthroughs: system("Walkthrough progress, written by the walkthrough provider."),
+  discover: system("Discover exploration progress, written by the Discover workspace (lib/discover/progress). Echo never writes it."),
   crashReports: context("A privacy setting; Echo never changes settings."),
   // Phase 03: Echo's own data for the account (personal words and receipts).
   echo: "profile.echo.aliases",

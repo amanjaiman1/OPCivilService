@@ -7,6 +7,7 @@ import { cardEnter } from "@/components/flow/motion";
 import { Panel, Stage, StageHeading } from "@/components/flow/stage";
 import { Button } from "@/components/ui/button";
 import type { EchoController, EchoViewState } from "./controller";
+import { useEchoInternals } from "./echo-runtime";
 import { outcomeView, type OutcomeRow } from "./presentation";
 import styles from "./echo.module.css";
 
@@ -80,6 +81,8 @@ function Rows({ rows, said }: { rows: OutcomeRow[]; said: ReadonlySet<string> })
 }
 
 export function DoneStage({ state, controller, demo, onClose }: { state: EchoViewState; controller: EchoController; demo: boolean; onClose: () => void }) {
+  // Discover's sample: its changes exist only in its copy, so no page of the app can show them.
+  const { sample } = useEchoInternals();
   const save = state.save!;
   const view = outcomeView(save, state.contract, demo);
   const status = save.phase === "failed" || !save.report ? "failed" : save.report.status;
@@ -152,7 +155,11 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
               ) : null}
               {/* Said once: in the reasons below when there are any, else here. */}
               {common && !view.reasons.includes(common) ? <span className="block text-[0.84rem] text-paper/55">{common}</span> : null}
-              {demo && (view.step === "success" || view.step === "partial") ? <span className="block text-[0.84rem] text-paper/55">Only this tab&apos;s sample records changed.</span> : null}
+              {demo && (view.step === "success" || view.step === "partial") ? (
+                <span className="block text-[0.84rem] text-paper/55" data-testid="echo-outcome-sample">
+                  {sample ? "Only the sample's copy changed. Nothing of yours was read or saved." : "Only this tab's sample records changed."}
+                </span>
+              ) : null}
             </>
           }
         />
@@ -190,7 +197,7 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
           )
         )}
 
-        {view.places.length > 0 && (
+        {!sample && view.places.length > 0 && (
           <p className={styles.places}>
             <span className="text-paper/55">See it in</span>
             {view.places.map((p) => (

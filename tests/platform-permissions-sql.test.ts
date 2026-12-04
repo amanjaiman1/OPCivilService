@@ -6,7 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PLATFORM_ROLES, permissionsFor } from "@/lib/platform/roles";
 
 /* The permission matrix in TypeScript (roles.ts) and in SQL
-   (platform_role_permissions, last redefined by the Popup Studio migration),
+   (platform_role_permissions, last redefined by the Release Studio migration),
    compared for every role and every combination of the three switches, in a
    throwaway Postgres with the real migrations. The admin e2e test does the
    same against the mock Supabase; this one needs no build. */

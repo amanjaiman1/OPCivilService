@@ -1,5 +1,6 @@
 import { hostMatcher, resolveSite } from "./src/lib/seo/site-origin.mjs";
 import { buildEchoRuntime, resolveEchoMode, resolveEchoVoice } from "./scripts/echo-runtime.mjs";
+import { resolveDiscoverMode } from "./scripts/discover-mode.mjs";
 
 /* ── The canonical address ─────────────────────────────────────────
    Resolved once per build from the environment (src/lib/seo/
@@ -146,9 +147,18 @@ const ECHO_WORKER_CSP = {
 };
 const IMMUTABLE = { key: "Cache-Control", value: "public, max-age=31536000, immutable" };
 
+/**
+ * Project DISCOVER (src/lib/discover/mode.ts): "preview" (the code catalog's
+ * draft, for the owner) on a Vercel Preview, local builds and the tests;
+ * "live" (only what Release Studio published) where it is set; production is
+ * off unless NEXT_PUBLIC_DISCOVER_MODE=live is set there, and never "preview".
+ */
+const { mode: discoverMode, warning: discoverWarning } = resolveDiscoverMode(process.env.NEXT_PUBLIC_DISCOVER_MODE, process.env.VERCEL_ENV);
+if (discoverWarning) console.warn(discoverWarning);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_VOICE: echoVoice, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime },
+  env: { NEXT_PUBLIC_FOCUS_MODE: focusMode, NEXT_PUBLIC_ECHO_MODE: echoMode, NEXT_PUBLIC_ECHO_VOICE: echoVoice, NEXT_PUBLIC_ECHO_RUNTIME: echoRuntime, NEXT_PUBLIC_DISCOVER_MODE: discoverMode },
   images: {
     // Use the patched image stack and keep WebP as the only generated format.
     formats: ["image/webp"],
@@ -197,6 +207,16 @@ const nextConfig = {
       // Public reviews lived at /testimonials for a short while.
       { source: "/testimonials", destination: "/reviews", permanent: true },
     ];
+  },
+  // Where Discover is off (production until the owner sets NEXT_PUBLIC_DISCOVER_MODE=live), its
+  // addresses are real 404s before any page runs: its pages sit inside the app's and the Admin
+  // Center's loading boundaries, where a page's own notFound() answers 200 with the not-found page.
+  // "/_discover-off" is no route at all (an underscore folder is private in the app directory).
+  async rewrites() {
+    if (discoverMode !== "off") return [];
+    return {
+      beforeFiles: ["/discover", "/discover/:path*", "/admin/releases", "/admin/releases/:path*", "/release-preview", "/whats-new", "/whats-new/:path*"].map((source) => ({ source, destination: "/_discover-off" })),
+    };
   },
   // Says nothing useful to a visitor, and tells a scanner which framework to probe.
   poweredByHeader: false,

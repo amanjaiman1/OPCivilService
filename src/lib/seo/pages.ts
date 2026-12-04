@@ -274,6 +274,17 @@ export const PAGES = {
     kind: "company",
     updated: "2026-11-19",
   },
+  whatsNew: {
+    // Project DISCOVER's public page. Listed in the sitemap only once a release is
+    // published for the public (lib/seo/sitemap.ts), and a 404 wherever Discover is off.
+    path: "/whats-new",
+    label: "What's new",
+    title: "What's New in DoOrDie: The Latest Release",
+    description:
+      "The latest release of DoOrDie, the free UPSC preparation app, chapter by chapter: what changed, why it helps your preparation and how to start using it.",
+    kind: "company",
+    updated: "2026-12-03",
+  },
   disclaimer: {
     path: "/disclaimer",
     label: "Disclaimer",

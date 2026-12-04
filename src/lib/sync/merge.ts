@@ -100,6 +100,34 @@ function walkthroughRecordOf(path: string, a: unknown, b: unknown): Obj | null {
 }
 
 /**
+ * One Discover release's exploration record (`profile.discover.<release>`,
+ * see lib/discover/progress.ts) changed on two devices. Not a clash worth
+ * showing anyone either, and the same rule as mergeDiscoverRecords there
+ * (tests/discover-merge.test.ts holds the two equal): the newer revision;
+ * every chapter either finished; completed if either side completed at
+ * that revision; the later resume point; the higher announcement seen.
+ */
+function discoverRecordOf(path: string, a: unknown, b: unknown): Obj | null {
+  if (!/^profile\.discover\.[^.[\]]+$/.test(path) || !isObj(a) || !isObj(b)) return null;
+  const va = Number(a.v) || 0;
+  const vb = Number(b.v) || 0;
+  const v = Math.max(va, vb);
+  const top = [a, b].filter((r) => (Number(r.v) || 0) === v);
+  const later = String(a.at ?? "") >= String(b.at ?? "") ? a : b;
+  const list = (r: Obj) => (Array.isArray(r.chapters) ? r.chapters.filter((c): c is string => typeof c === "string") : []);
+  const seen = Math.max(Number(a.seen) || 0, Number(b.seen) || 0);
+  const out: Obj = {
+    v,
+    status: top.some((r) => r.status === "completed") ? "completed" : "started",
+    at: later.at,
+    chapters: [...new Set([...list(a), ...list(b)])].sort().slice(0, 24),
+  };
+  if (typeof later.resume === "string") out.resume = later.resume;
+  if (seen) out.seen = seen;
+  return out;
+}
+
+/**
  * A journal day both devices changed, where one credited a Focus session the
  * other hasn't (lib/focus/credit.ts): the session's marker survives the merge
  * (markers are matched by id), and so must its minutes. Study rows have no
@@ -237,6 +265,8 @@ function m3(base: unknown, local: unknown, remote: unknown, path: string, out: M
   }
   const walkthrough = walkthroughRecordOf(path, local, remote);
   if (walkthrough) return walkthrough;
+  const discover = discoverRecordOf(path, local, remote);
+  if (discover) return discover;
   // Both changed it, differently. Merge inside when the shapes allow.
   if (isObj(local) && isObj(remote)) {
     const b = isObj(base) ? base : {};

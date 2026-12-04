@@ -1,9 +1,12 @@
 "use client";
 
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useStore, type StoreApi } from "zustand";
 import type { AccountMode } from "@/lib/account/session";
+import { useChronicle } from "@/lib/store";
 import type { AccountHostOptions } from "./account-host";
 import { EchoController, type EchoViewState } from "./controller";
+import type { SampleRecords } from "./sample-host";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the account's runtime in the page
@@ -30,7 +33,13 @@ interface EchoInternals {
   savePaused: boolean;
   /** The inputs offered now: the build's voice, and for a signed-in account the runtime controls. */
   inputs: { typed: boolean; voice: boolean };
+  /** Where the workspace reads records from: the app's store, or Discover's sample copy. */
+  records: StoreApi<RecordsState>;
+  /** Discover's sample: the workspace offers nothing that reaches beyond the copy (no walkthrough, which records the account's progress). */
+  sample: boolean;
 }
+
+type RecordsState = ReturnType<SampleRecords["getState"]>;
 
 const InternalContext = createContext<EchoInternals | null>(null);
 
@@ -38,6 +47,17 @@ export function useEchoInternals(): EchoInternals {
   const ctx = useContext(InternalContext);
   if (!ctx) throw new Error("The Echo workspace needs the Echo runtime");
   return ctx;
+}
+
+/**
+ * The workspace's records: the app's store for the demo and a signed-in
+ * account, Discover's sample copy for the sample. Every record the
+ * workspace shows comes through here, so the sample never shows the
+ * person's own subjects, books or journal.
+ */
+export function useEchoRecords<T>(selector: (s: RecordsState) => T): T {
+  const ctx = useContext(InternalContext);
+  return useStore(ctx?.records ?? (useChronicle as unknown as StoreApi<RecordsState>), selector);
 }
 
 export function useEchoState(controller: EchoController): EchoViewState {
@@ -53,6 +73,7 @@ export function EchoRuntime({
   paused = false,
   savePaused = false,
   inputs = { typed: true, voice: true },
+  sample,
 }: {
   mode: AccountMode;
   opened: { opener: HTMLElement | null } | null;
@@ -62,12 +83,22 @@ export function EchoRuntime({
   paused?: boolean;
   savePaused?: boolean;
   inputs?: { typed: boolean; voice: boolean };
+  /** Discover's sample (echo-sample.tsx): its own records, never the account's. */
+  sample?: { records: SampleRecords; alive: () => boolean; draft?: string };
 }) {
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  // One controller for the account session: a signed-in account's host, or the demo's.
-  const [controller] = useState(() => new EchoController({ mode: () => modeRef.current, ...(account ? { account } : {}) }));
+  // One controller for the account session: a signed-in account's host, the demo's, or Discover's sample.
+  const [controller] = useState(() => new EchoController({ mode: () => modeRef.current, ...(sample ? { sample } : account ? { account } : {}) }));
+  const records = (sample?.records ?? useChronicle) as unknown as StoreApi<RecordsState>;
   useEffect(() => () => controller.dispose(), [controller]);
+  // Discover's sample starts with its suggested words typed in, ready to review.
+  const sampleDraft = sample?.draft;
+  useEffect(() => {
+    if (!sampleDraft) return;
+    controller.choose("typed");
+    controller.edit(sampleDraft);
+  }, [controller, sampleDraft]);
 
   // No listening in the background: a hidden page pauses, a page going away cancels.
   useEffect(() => {
@@ -94,7 +125,7 @@ export function EchoRuntime({
   }, [opened, controller]);
 
   return (
-    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose, paused, savePaused, inputs }}>
+    <InternalContext.Provider value={{ controller, mode, focusActive, close: onClose, paused, savePaused, inputs, records, sample: Boolean(sample) }}>
       {opened && (
         <Suspense fallback={<p className="sr-only" role="status">Opening Echo</p>}>
           <Workspace returnFocus={opened.opener} />

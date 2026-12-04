@@ -12,6 +12,7 @@ import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
 import { createAccountHost, type AccountHostOptions } from "./account-host";
 import { createDemoHost } from "./demo-host";
+import { createSampleHost, type SampleRecords } from "./sample-host";
 import { unconfirmedSave } from "./labels";
 import { VoiceEngine, type VoicePlan } from "./voice-engine";
 
@@ -233,8 +234,18 @@ export class EchoController {
   private voiceKey = "";
   /** A signed-in account's server, when this controller serves one. */
   private readonly account: AccountAuthority | null;
+  /** The records this controller's workspace shows and changes: the app's store, or Discover's sample copy. */
+  private readonly records: { getState(): ReturnType<SampleRecords["getState"]> };
 
-  constructor(private readonly options: { mode: () => string; clock?: { now(): Date }; account?: Omit<AccountHostOptions, "mode" | "permissions" | "generation" | "clock"> }) {
+  constructor(
+    private readonly options: {
+      mode: () => string;
+      clock?: { now(): Date };
+      account?: Omit<AccountHostOptions, "mode" | "permissions" | "generation" | "clock">;
+      /** Discover's sample (sample-host.ts): its own records in memory, never the person's. */
+      sample?: { records: SampleRecords; alive: () => boolean };
+    },
+  ) {
     let introSeen = false;
     try {
       introSeen = window.sessionStorage.getItem(INTRO_KEY) === "1";
@@ -243,8 +254,13 @@ export class EchoController {
     }
     const permissions: EchoPermissions = { health: false, diary: false };
     const shared = { mode: options.mode, permissions: () => this.snapshot.permissions, generation: () => this.generationValue, clock: options.clock };
-    // A signed-in account gets its own host; the demo (and anything else) the demo's, which acts only on the sample.
-    const host = options.mode() === "cloud" && options.account ? createAccountHost({ ...options.account, ...shared }) : createDemoHost(shared);
+    // Discover's sample gets its own host over its own records; a signed-in account gets its own host; the demo (and anything else) the demo's, which acts only on the sample.
+    const host = options.sample
+      ? createSampleHost({ records: options.sample.records, alive: options.sample.alive, permissions: shared.permissions, generation: shared.generation, clock: options.clock })
+      : options.mode() === "cloud" && options.account
+        ? createAccountHost({ ...options.account, ...shared })
+        : createDemoHost(shared);
+    this.records = options.sample ? options.sample.records : useChronicle;
     this.account = host.account ?? null;
     this.runtime = new EchoAccountRuntime(host);
     const runtime = this.runtime;
@@ -381,10 +397,13 @@ export class EchoController {
   /* ── first use and input mode ────────────────────────────── */
 
   choose(mode: InputMode) {
-    try {
-      window.sessionStorage.setItem(INTRO_KEY, "1");
-    } catch {
-      // Storage blocked: the intro shows again next time.
+    // Discover's sample leaves no trace in the tab: the real Echo still shows its intro the first time.
+    if (!this.options.sample) {
+      try {
+        window.sessionStorage.setItem(INTRO_KEY, "1");
+      } catch {
+        // Storage blocked: the intro shows again next time.
+      }
     }
     // Typing instead in the middle of a recording: the microphone goes off, and what was said is written out to type over.
     if (mode === "typed" && (this.session.state === "recording" || this.session.state === "paused")) void this.session.stop();
@@ -740,7 +759,7 @@ export class EchoController {
 
   /** This account's personal words, as the store keeps them. */
   aliases(): { id: string; phrase: string; label: string }[] {
-    const s = useChronicle.getState() as unknown as ChronicleData;
+    const s = this.records.getState() as unknown as ChronicleData;
     const labels = new Map<string, string>();
     for (const b of s.books) labels.set(b.id, b.title);
     for (const sub of s.subjects) {
@@ -753,7 +772,7 @@ export class EchoController {
   }
 
   removeAlias(id: string | null) {
-    useChronicle.getState().removeEchoAliases(id);
+    this.records.getState().removeEchoAliases(id);
     this.announce(id ? "Personal word removed." : "Every personal word removed.");
     this.update({});
   }
