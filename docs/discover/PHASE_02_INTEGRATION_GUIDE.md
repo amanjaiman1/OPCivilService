@@ -1,5 +1,7 @@
 # Phase 02 integration guide
 
+> **Superseded** Phase 03 implemented what it asked for ([PHASE_03_REPORT.md](PHASE_03_REPORT.md)). Kept as a record.
+
 > **Status: implemented in Phase 02** (`PHASE_02_REPORT.md`). Where the build differs from this plan, it says why there:
 > - the switch is `NEXT_PUBLIC_DISCOVER_MODE` (`preview` or `off`), resolved in `next.config.mjs`, not `NEXT_PUBLIC_DISCOVER_PREVIEW`;
 > - there is no provider in the app shell: the workspace builds its context with hooks (`components/discover/use-discover.ts`), and its stores live beside the page, because the app remounts a page on every navigation;

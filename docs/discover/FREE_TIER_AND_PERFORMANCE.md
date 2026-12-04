@@ -1,5 +1,7 @@
 # Free tier and performance
 
+> **Superseded** by [FINAL_PERFORMANCE_REPORT.md](FINAL_PERFORMANCE_REPORT.md) and [FINAL_FREE_TIER_REPORT.md](FINAL_FREE_TIER_REPORT.md). Phase 01's design figures below (for example "one Platform setting" in Phase 03) describe plans that Phase 03 replaced with Release Studio's tables. Kept as a record.
+
 These figures come from builds and measurements in this sandbox on 3 December 2026. Estimates multiply measurements by stated assumptions. None of this promises that any level of use fits a free plan.
 
 ## Plan limits used

@@ -1,5 +1,7 @@
 # Backup and recovery (Phase 03)
 
+> The final record is [FINAL_BACKUP_COMPATIBILITY.md](FINAL_BACKUP_COMPATIBILITY.md); the steps below still hold.
+
 ## What Data Guardian covers
 
 Data Guardian backs up students' preparation snapshots (`chronicle_state`).

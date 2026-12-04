@@ -1,5 +1,7 @@
 # Project DISCOVER: feature coverage
 
+> **Superseded** as the final record by [FINAL_FEATURE_COVERAGE.md](FINAL_FEATURE_COVERAGE.md), which adds the per-PR table and how #112 to #114 are handled. The chapter-by-chapter view below is still accurate.
+
 What The Next Chapter shows, chapter by chapter, and where each released pull request appears. Generated from the catalog (`releases/the-next-chapter.ts`, `inventory.ts`, `release-notes.ts`) and the page model (`view.ts`), so it matches what the workspace draws. The audit behind it is `MERGED_PR_AUDIT.md`: 26 pull requests inspected from #86 to #111, 24 released, #90 and #109 excluded.
 
 **In short:** 7 chapters with 48 features (15 leads, 33 supporting), 3 more features listed only in All changes (51 in all), 20 smaller fixes for students, 11 samples, 5 before-and-after comparisons from the repository's own evidence, and 10 gallery exhibits. Every one of the 24 released pull requests appears somewhere a student can see it.

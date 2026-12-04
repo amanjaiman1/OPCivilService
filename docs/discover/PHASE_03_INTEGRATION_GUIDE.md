@@ -1,5 +1,7 @@
 # Phase 03 integration guide
 
+> **Superseded** Phase 03 implemented it ([PHASE_03_REPORT.md](PHASE_03_REPORT.md)); deployment is in [OWNER_DEPLOYMENT_GUIDE.md](OWNER_DEPLOYMENT_GUIDE.md). Kept as a record.
+
 Phase 03 publishes releases: Release Studio, the publication record, the entry points and the public page. Phase 02 built the workspace they lead to. This guide lists what exists, what Phase 03 must change, and in what order.
 
 ## 1. What you have

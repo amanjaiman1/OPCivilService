@@ -1,8 +1,10 @@
 # Database and row-level security (Phase 03)
 
 Migration: `supabase/migrations/20261228120000_discover_release_studio.sql`.
-**Not applied to any project.** Phase 04 applies it
-([PHASE_04_INTEGRATION_GUIDE.md](PHASE_04_INTEGRATION_GUIDE.md)).
+**Not applied to any project yet.** The owner applies it between read-only
+checks ([OWNER_DEPLOYMENT_GUIDE.md](OWNER_DEPLOYMENT_GUIDE.md) steps 3 to 7);
+`supabase/rollback/discover_release_studio_down.sql` removes it. The final
+review is [FINAL_SECURITY_REVIEW.md](FINAL_SECURITY_REVIEW.md).
 
 ## Permissions
 

@@ -1,5 +1,7 @@
 # Privacy and security
 
+> Phase 01's review. The final review, with the database audit and the hosted checks, is [FINAL_SECURITY_REVIEW.md](FINAL_SECURITY_REVIEW.md).
+
 This review covers what Discover stores, reads and shows, and what it is built to refuse. Phase 01 stores nothing and sends nothing; the findings below also cover the designs Phase 02 and 03 will implement.
 
 ## Data handled

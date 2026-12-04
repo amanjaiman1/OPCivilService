@@ -1,7 +1,8 @@
 # Owner's publication guide
 
-How to publish a release once Phase 04 has applied the migration and turned
-Discover on. Until then, try it locally (below).
+How to publish a release once the migration is applied and Discover is set to
+`live` in production ([OWNER_DEPLOYMENT_GUIDE.md](OWNER_DEPLOYMENT_GUIDE.md)
+steps 1 to 10). Until then, try it locally (below).
 
 ## Publishing The Next Chapter
 
@@ -31,7 +32,10 @@ Discover on. Until then, try it locally (below).
 - Something went wrong: Publication → an earlier revision → **Roll back to
   this**, with a reason. It becomes a new revision; nobody is told again.
 - The release is over: **Archive the release**, with a reason. End its
-  campaign in Popup Studio too (the overview reminds you).
+  campaign in Popup Studio too (the overview reminds you). Archiving is
+  final: the release can't be published again and no later release can
+  include its pull requests. To hide it for a while, see
+  [EMERGENCY_DISABLEMENT.md](EMERGENCY_DISABLEMENT.md).
 
 ## The next release
 

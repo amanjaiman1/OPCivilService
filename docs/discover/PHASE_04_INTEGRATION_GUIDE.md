@@ -1,5 +1,7 @@
 # Phase 04 integration guide
 
+> **Superseded** by [OWNER_DEPLOYMENT_GUIDE.md](OWNER_DEPLOYMENT_GUIDE.md). Step 2 below was done in Phase 04 (production now honours `NEXT_PUBLIC_DISCOVER_MODE=live`), and its undo note was wrong: re-running Data Guardian's `platform_role_permissions` would remove Popup Studio's permissions. Use `supabase/rollback/discover_release_studio_down.sql` instead. Kept as a record.
+
 Phase 03 built Release Studio, the publication lifecycle and the entry
 points, and left production untouched. Phase 04 turns them on. Do these in
 order; each step can be undone.

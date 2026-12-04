@@ -8,9 +8,9 @@ beside Popup Studio and the Changelog. The journey reads
 primary action: **Create a release**.
 
 Nothing here is active in production. Production builds resolve
-`NEXT_PUBLIC_DISCOVER_MODE` to `off` whatever is set
-(`scripts/discover-mode.mjs`), and the migration has not been applied to any
-project. See [PHASE_04_INTEGRATION_GUIDE.md](PHASE_04_INTEGRATION_GUIDE.md).
+`NEXT_PUBLIC_DISCOVER_MODE` to `off` unless it is exactly `live`
+(`scripts/discover-mode.mjs`, Phase 04), and the migration has not been
+applied to any project. See [OWNER_DEPLOYMENT_GUIDE.md](OWNER_DEPLOYMENT_GUIDE.md).
 
 ## Modes
 
@@ -18,7 +18,7 @@ project. See [PHASE_04_INTEGRATION_GUIDE.md](PHASE_04_INTEGRATION_GUIDE.md).
 
 | Mode | Where | What students see | Release Studio |
 | --- | --- | --- | --- |
-| `off` | Production (forced until Phase 04), or set explicitly | Nothing: `/discover`, `/whats-new`, `/admin/releases` and `/release-preview` are 404s; no entry point draws; the Admin API has no `releases` routes | No page, no menu entry |
+| `off` | Production unless `NEXT_PUBLIC_DISCOVER_MODE=live` is set there, or set explicitly | Nothing: `/discover`, `/whats-new`, `/admin/releases` and `/release-preview` are 404s; no entry point draws; the Admin API has no `releases` routes | No page, no menu entry |
 | `preview` | Vercel Previews, local builds, development, the tests (the default outside production) | The code catalog's draft (The Next Chapter), marked **Preview**, kept out of search; the announcement never shows | Present; works once the migration is applied to that project |
 | `live` | Set explicitly outside production | Only releases published in Release Studio, read from the database | Present |
 
