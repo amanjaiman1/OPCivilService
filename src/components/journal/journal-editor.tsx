@@ -117,6 +117,20 @@ function PlainCard({
   );
 }
 
+/** One part of the day's entry, in Daily Capture: a small step name, a heading and what it holds. */
+function Part({ step, title, hint, children }: { step: string; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-[1.5rem] border border-line bg-card p-4 shadow-soft sm:p-6" aria-label={title}>
+      <header className="mb-5">
+        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-accent">{step}</p>
+        <h3 className="mt-1 text-[1.1rem] font-semibold tracking-snugg text-paper">{title}</h3>
+        <p className="mt-0.5 text-[0.78rem] text-paper/60">{hint}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
 /** Shades of the accent for each subject's share of the day, in row order. */
 const SHADES = ["bg-accent", "bg-accent/70", "bg-accent/50", "bg-accent/35", "bg-accent/25", "bg-accent/15"];
 
@@ -312,6 +326,13 @@ export interface JournalEditor {
   /** The entry itself changed (goal links are reported separately). */
   dirty: boolean;
   reset: (initial: JournalEntry, restore?: JournalDraftSnapshot) => void;
+  /**
+   * Moves the edit onto a newer saved record (`base`) with `draft` as the
+   * edit on top of it, keeping everything else the edit holds (its files,
+   * goal links, weekly targets). Daily Capture uses it after Echo saves to
+   * the same day (lib/project-one/reconcile.ts).
+   */
+  rebase: (base: JournalEntry, draft: JournalEntry) => void;
   snapshot: () => JournalDraftSnapshot;
   onBusyChange: (busy: boolean) => void;
   onSessionFile: (f: SessionFile) => void;
@@ -347,6 +368,12 @@ export function useJournalEditor(initial: JournalEntry): JournalEditor {
     setScheduleRevision(restore?.scheduleRevision ?? true);
     setWeeklyTargets(restore?.weeklyTargets ?? []);
     setMore(hasMore(d));
+    setError(null);
+  }, []);
+
+  const rebase = useCallback((nextBase: JournalEntry, next: JournalEntry) => {
+    setBase(nextBase);
+    setDraft(next);
     setError(null);
   }, []);
 
@@ -403,13 +430,14 @@ export function useJournalEditor(initial: JournalEntry): JournalEditor {
       setError,
       dirty,
       reset,
+      rebase,
       snapshot,
       onBusyChange,
       onSessionFile,
       onReplace,
       discardUploads,
     }),
-    [base, draft, patch, sessionFiles, replaced, uploading, goalIds, scheduleRevision, weeklyTargets, entryDirty, more, error, dirty, reset, snapshot, onBusyChange, onSessionFile, onReplace, discardUploads],
+    [base, draft, patch, sessionFiles, replaced, uploading, goalIds, scheduleRevision, weeklyTargets, entryDirty, more, error, dirty, reset, rebase, snapshot, onBusyChange, onSessionFile, onReplace, discardUploads],
   );
 }
 
@@ -461,8 +489,14 @@ export function commitJournalEntry(
 
 /**
  * The form itself. `dialog` is the single column the entry dialog has always
- * shown; `page` lays the same fields out as a writing page, for Daily Capture,
- * where the date and the goal links live elsewhere in the workspace.
+ * shown (History's composer, unchanged). `page` is Daily Capture's (Project
+ * ONE): the same fields in the order a day is thought about, in four parts.
+ * Essentials (study time by subject, topics completed, revision), then
+ * Reflection (how the day felt, the highlight and notes), then Connected
+ * progress (this week's targets and the goals the day served), then the
+ * rest behind one labelled door: files, the morning check-in, wins,
+ * setbacks, lessons, books, current affairs, mocks and tags. The date lives
+ * in Daily Capture's own header.
  */
 export function JournalFields({
   editor,
@@ -765,104 +799,183 @@ export function JournalFields({
     </section>
   );
 
-  const planning = <WeeklyTargets className={cn(page && "border-t border-line p-4 sm:p-6", outline("weekly", !page))} entry={draft} changes={editor.weeklyTargets} onChange={editor.setWeeklyTargets} />;
+  const planning = <WeeklyTargets className={cn(page && "p-0", outline("weekly", !page))} entry={draft} changes={editor.weeklyTargets} onChange={editor.setWeeklyTargets} />;
   if (page) {
     const topicCount = draft.completedTopics?.length ?? 0;
-    const pad = "p-4 sm:p-6";
+    const revisions = draft.revisionSessions?.length ?? 0;
+    const extras = [
+      draft.fileIds?.length ? `${draft.fileIds.length} ${draft.fileIds.length === 1 ? "file" : "files"}` : null,
+      draft.wins?.length ? `${draft.wins.length} ${draft.wins.length === 1 ? "win" : "wins"}` : null,
+      draft.failures?.length ? `${draft.failures.length} ${draft.failures.length === 1 ? "setback" : "setbacks"}` : null,
+      draft.lessons?.length ? `${draft.lessons.length} ${draft.lessons.length === 1 ? "lesson" : "lessons"}` : null,
+      draft.booksStudied?.length ? `${draft.booksStudied.length} ${draft.booksStudied.length === 1 ? "book" : "books"}` : null,
+      draft.tags?.length ? `${draft.tags.length} ${draft.tags.length === 1 ? "tag" : "tags"}` : null,
+    ].filter(Boolean);
     return (
-      <div className="overflow-hidden rounded-2xl border border-line bg-card">
-        {/* What the day was mostly about, first and largest. */}
-        <div className="grid divide-y divide-line xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] xl:divide-x xl:divide-y-0">
-          <StudyCard className={cn(pad, outline("study"))} draft={draft} patch={patch} subjects={subjects} target={profile.dailyHourTarget} onStudySubject={selectStudySubject} />
-          <HeroCard
-            className={cn(pad, outline("topics"))}
-            icon={BookOpenCheck}
-            title="Topics completed"
-            hint="Choose a subject, then find or add a topic."
-            aside={
-              <span className="text-right">
-                <span className="tabular block text-xl font-semibold leading-none tracking-[-0.03em] text-paper">{topicCount}</span>
-                <span className="text-[0.7rem] text-paper/55">{topicCount === 1 ? "topic" : "topics"}</span>
-              </span>
-            }
-          >
-            <TopicPicker
-              value={draft.completedTopics ?? []}
-              onChange={(completedTopics) => patch({ completedTopics })}
-              subjects={subjects}
-              journal={journal}
-              prefer={studiedSubjects}
-              defaultSubjectId={lastStudySubject}
-              key={topicPickerKey}
-            />
-            {newSyllabusTopics > 0 && (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-accent/[0.07] px-3.5 py-3 text-xs text-paper/75">
-                <input
-                  type="checkbox"
-                  checked={editor.scheduleRevision}
-                  onChange={(e) => editor.setScheduleRevision(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]"
-                />
-                <span>
-                  Put {newSyllabusTopics === 1 ? "this topic" : `these ${newSyllabusTopics} topics`} on the revision queue.
+      // Project ONE: the day in the order it's thought about. What was studied first and largest,
+      // then how it felt, then what it moved forward, then everything else behind one labelled door.
+      <div className="space-y-4" data-testid="journal-capture">
+        <Part step="Essentials" title="What you studied" hint="Subjects and time, the topics you finished and what you revised.">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+            <StudyCard className={outline("study")} draft={draft} patch={patch} subjects={subjects} target={profile.dailyHourTarget} onStudySubject={selectStudySubject} />
+            <HeroCard
+              className={outline("topics")}
+              icon={BookOpenCheck}
+              title="Topics completed"
+              hint="Choose a subject, then find or add a topic."
+              aside={
+                <span className="text-right">
+                  <span className="tabular block text-xl font-semibold leading-none tracking-[-0.03em] text-paper">{topicCount}</span>
+                  <span className="text-[0.7rem] text-paper/55">{topicCount === 1 ? "topic" : "topics"}</span>
                 </span>
-              </label>
-            )}
-          </HeroCard>
-        </div>
-
-        {planning}
-
-        {/* Then the rest of the day, each in its own bay of the same sheet. */}
-        <div className="grid divide-y divide-line border-t border-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-          <PlainCard className={cn(pad, outline("revision"))} icon={RotateCcw} title="Revision" aside={draft.revisionSessions?.length ? `${draft.revisionSessions.length} done` : undefined}>
-            <RevisionPicker date={draft.date} sessions={draft.revisionSessions ?? []} onChange={(revisionSessions) => patch({ revisionSessions })} />
-          </PlainCard>
-          <PlainCard className={cn(pad, outline("feelings"))} icon={Smile} title="How the day felt">
-            <FeelingSliders values={draft} onChange={patch} />
-          </PlainCard>
-        </div>
-
-        <PlainCard className={cn(pad, "border-t border-line", outline("notes"))} icon={PenLine} title="Reflection">
-          <div className="space-y-2.5">
-            <Input
-              value={draft.highlights ?? ""}
-              onChange={(e) => patch({ highlights: e.target.value })}
-              placeholder="One line that captures the day"
-              aria-label="Highlight of the day"
-              maxLength={200}
-              className="font-medium"
-            />
-            <Textarea
-              value={draft.reflection ?? ""}
-              onChange={(e) => patch({ reflection: e.target.value })}
-              placeholder="How did today really go?"
-              aria-label="Reflection"
-              className="min-h-[140px] leading-relaxed"
-            />
+              }
+            >
+              <TopicPicker
+                value={draft.completedTopics ?? []}
+                onChange={(completedTopics) => patch({ completedTopics })}
+                subjects={subjects}
+                journal={journal}
+                prefer={studiedSubjects}
+                defaultSubjectId={lastStudySubject}
+                key={topicPickerKey}
+              />
+              {newSyllabusTopics > 0 && (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-accent/[0.07] px-3.5 py-3 text-xs text-paper/75">
+                  <input
+                    type="checkbox"
+                    checked={editor.scheduleRevision}
+                    onChange={(e) => editor.setScheduleRevision(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]"
+                  />
+                  <span>
+                    Put {newSyllabusTopics === 1 ? "this topic" : `these ${newSyllabusTopics} topics`} on the revision queue.
+                  </span>
+                </label>
+              )}
+            </HeroCard>
           </div>
-        </PlainCard>
+          <div className="mt-6 border-t border-line pt-5">
+            <PlainCard className={outline("revision")} icon={RotateCcw} title="Revision" aside={revisions ? `${revisions} done` : undefined}>
+              <RevisionPicker date={draft.date} sessions={draft.revisionSessions ?? []} onChange={(revisionSessions) => patch({ revisionSessions })} />
+            </PlainCard>
+          </div>
+        </Part>
 
-        <div className="grid divide-y divide-line border-t border-line lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:divide-x lg:divide-y-0">
-          <PlainCard className={cn(pad, outline("files"))} icon={Paperclip} title="Files" aside={draft.fileIds?.length ? `${draft.fileIds.length}` : undefined}>
-            <AttachmentTray
-              entryDate={draft.date}
-              otherDates={isEdit && draft.date !== base.date ? [base.date] : undefined}
-              fileIds={draft.fileIds ?? []}
-              onChange={(fileIds) => patch({ fileIds })}
-              sessionFiles={editor.sessionFiles}
-              onSessionFile={editor.onSessionFile}
-              onReplace={editor.onReplace}
-              onBusyChange={editor.onBusyChange}
-            />
-          </PlainCard>
-          <PlainCard className={pad} icon={Sunrise} title="Morning check-in">
-            {sleepLine}
-            <p className="mt-2 text-[0.7rem] text-paper/45">Wake-up and bedtime are recorded in the Life tab.</p>
-          </PlainCard>
-        </div>
+        <Part step="Reflection" title="How the day went" hint="How it felt, the one line that sums it up, and as much as you'd like to say.">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <PlainCard className={outline("feelings")} icon={Smile} title="How the day felt">
+              <FeelingSliders values={draft} onChange={patch} />
+            </PlainCard>
+            <PlainCard className={outline("notes")} icon={PenLine} title="Highlight and notes">
+              <div className="space-y-2.5">
+                <Input
+                  value={draft.highlights ?? ""}
+                  onChange={(e) => patch({ highlights: e.target.value })}
+                  placeholder="One line that captures the day"
+                  aria-label="Highlight of the day"
+                  maxLength={200}
+                  className="font-medium"
+                />
+                <Textarea
+                  value={draft.reflection ?? ""}
+                  onChange={(e) => patch({ reflection: e.target.value })}
+                  placeholder="How did today really go?"
+                  aria-label="Reflection"
+                  className="min-h-[140px] leading-relaxed"
+                />
+              </div>
+            </PlainCard>
+          </div>
+        </Part>
 
-        <div className="border-t border-line">{moreDetails}</div>
+        <Part step="Connected progress" title="What it moved forward" hint="This week's targets from your Roadmap, and the goals this day served. Tick only what you finished.">
+          <div className="space-y-5">
+            {planning}
+            {goalLinks || (
+              <p className="text-[0.78rem] text-paper/55">No active goals to link. Goals you create on Short Term Goals show up here.</p>
+            )}
+          </div>
+        </Part>
+
+        <section className="overflow-hidden rounded-[1.5rem] border border-line bg-card">
+          <button
+            type="button"
+            onClick={() => setMore((m) => !m)}
+            aria-expanded={more}
+            className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-paper/[0.03] sm:px-6"
+          >
+            <span className="min-w-0">
+              <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-paper/50">Additional details</span>
+              <span className="mt-0.5 block text-[0.95rem] font-semibold text-paper">Files, wins, setbacks, lessons, books and more</span>
+              <span className="mt-0.5 block text-[0.74rem] text-paper/55">
+                {extras.length ? extras.join(" · ") : "Wins, setbacks, lessons, books, current affairs, mock tests, tags, files and the morning check-in"}
+              </span>
+            </span>
+            <ChevronDown className={cn("h-4 w-4 shrink-0 text-paper/45 transition-transform", more && "rotate-180")} aria-hidden />
+          </button>
+          {more && (
+            <div className="space-y-6 border-t border-line px-4 pb-6 pt-5 sm:px-6">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
+                <PlainCard className={outline("files")} icon={Paperclip} title="Files" aside={draft.fileIds?.length ? `${draft.fileIds.length}` : undefined}>
+                  <AttachmentTray
+                    entryDate={draft.date}
+                    otherDates={isEdit && draft.date !== base.date ? [base.date] : undefined}
+                    fileIds={draft.fileIds ?? []}
+                    onChange={(fileIds) => patch({ fileIds })}
+                    sessionFiles={editor.sessionFiles}
+                    onSessionFile={editor.onSessionFile}
+                    onReplace={editor.onReplace}
+                    onBusyChange={editor.onBusyChange}
+                  />
+                </PlainCard>
+                <PlainCard icon={Sunrise} title="Morning check-in">
+                  {sleepLine}
+                  <p className="mt-2 text-[0.7rem] text-paper/45">Wake-up and bedtime are recorded in Life.</p>
+                </PlainCard>
+              </div>
+              <div className="space-y-6">
+                <Section className={outline("wins", true)} title="Wins">
+                  <ListEditor items={draft.wins ?? []} onChange={(wins) => patch({ wins })} placeholder="What went well?" />
+                </Section>
+                <Section className={outline("setbacks", true)} title="Setbacks">
+                  <ListEditor items={draft.failures ?? []} onChange={(failures) => patch({ failures })} placeholder="What slipped?" />
+                </Section>
+                <Section className={outline("lessons", true)} title="Lessons">
+                  <ListEditor items={draft.lessons ?? []} onChange={(lessons) => patch({ lessons })} placeholder="What will you carry into tomorrow?" />
+                </Section>
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <Section className={outline("books", true)} title="Books">
+                    <ListEditor
+                      variant="chips"
+                      items={(draft.booksStudied ?? []).map((b) => b.title)}
+                      onChange={(items) => patch({ booksStudied: mergeByKey(items, draft.booksStudied ?? [], "title") })}
+                      placeholder="Book title"
+                    />
+                  </Section>
+                  <Section className={outline("affairs", true)} title="Current affairs">
+                    <ListEditor
+                      variant="chips"
+                      items={(draft.currentAffairs ?? []).map((c) => c.title)}
+                      onChange={(items) => patch({ currentAffairs: mergeByKey(items, draft.currentAffairs ?? [], "title") })}
+                      placeholder="Headline or topic"
+                    />
+                  </Section>
+                  <Section className={outline("mocks", true)} title="Mocks attempted">
+                    <ListEditor
+                      variant="chips"
+                      items={(draft.mocksAttempted ?? []).map((m) => m.name)}
+                      onChange={(items) => patch({ mocksAttempted: mergeByKey(items, draft.mocksAttempted ?? [], "name") })}
+                      placeholder="Mock name"
+                    />
+                  </Section>
+                  <Section className={outline("tags", true)} title="Tags">
+                    <ListEditor variant="chips" items={draft.tags ?? []} onChange={(tags) => patch({ tags })} placeholder="deep-work, revision…" />
+                  </Section>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
     );
   }

@@ -2,24 +2,26 @@
 
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { RefreshCw, WifiOff } from "lucide-react";
-import { useServiceWorker } from "@/lib/pwa";
+import { WifiOff } from "lucide-react";
+import { useOffline } from "@/lib/pwa";
 import { retryPushRelease } from "@/lib/push";
 import { InstallPrompt } from "./install-prompt";
 import { ThemeColorSync } from "./theme-color-sync";
 import { ThemeModeSync } from "./theme-mode-sync";
+import { UpdateFallback } from "./update-entry";
 
 /**
  * Everything the installed app needs on top of the normal page tree:
- *   • the service worker registration,
- *   • a nudge when a newer build is waiting, and
+ *   • the service worker registration and a newer version waiting (REVEL:
+ *     the top bar shows it, components/pwa/update-entry.tsx; this layer
+ *     shows it only where there's no top bar, the sign-in screens), and
  *   • an offline indicator (the app keeps working — data lives locally).
  *
  * Rendered once, from `(product)/layout.tsx`, outside the auth gate so it is
  * present on the sign-in screen too. The public marketing pages don't load it.
  */
 export function PwaLayer() {
-  const { updateReady, applyUpdate, offline } = useServiceWorker();
+  const offline = useOffline();
 
   // A sign-out on this device that couldn't end its push subscription (the
   // browser was offline, or closed straight after) finishes the job now, once
@@ -34,6 +36,7 @@ export function PwaLayer() {
       <ThemeModeSync />
       <ThemeColorSync />
       <InstallPrompt />
+      <UpdateFallback />
 
       <AnimatePresence>
         {offline && (
@@ -48,32 +51,6 @@ export function PwaLayer() {
               <WifiOff className="h-3.5 w-3.5 text-paper/45" />
               Offline — saved on this device
             </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {updateReady && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed bottom-[calc(var(--bottom-nav-h,0px)+0.75rem)] left-1/2 z-[65] -translate-x-1/2"
-            role="status"
-          >
-            <div className="flex items-center gap-3 rounded-full border border-line bg-card/95 py-1.5 pl-4 pr-1.5 shadow-lift backdrop-blur-xl">
-              <span className="text-xs text-paper/70">
-                A new version is ready
-              </span>
-              <button
-                onClick={applyUpdate}
-                className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90"
-              >
-                <RefreshCw className="h-3 w-3" />
-                Reload
-              </button>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>

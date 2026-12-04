@@ -233,10 +233,24 @@ async function pickTheme(page, name) {
   await dialog.waitFor({ state: "detached" });
 }
 
-/** Study hours for today through Daily Capture, as a student records them. */
+/** Your day's Review & finish, then Finish my entry and Done (Project ONE); with nothing changed, it just closes. */
+async function finishDay(capture) {
+  const review = capture.getByTestId("day-review-button");
+  if (await review.isDisabled()) {
+    await capture.getByRole("button", { name: "Close", exact: true }).first().click();
+  } else {
+    await review.click();
+    await capture.getByTestId("day-finish").click();
+    await capture.getByTestId("day-done").waitFor({ timeout: 15_000 });
+    await capture.getByTestId("day-done-button").click();
+  }
+  await capture.waitFor({ state: "detached", timeout: 15_000 });
+}
+
+/** Study hours for today through Your day (Daily Capture), as a student records them. */
 async function recordStudy(p, hours) {
   await p.goto(`${APP}/journal?new=1`);
-  const capture = p.getByRole("dialog", { name: "Daily Capture", exact: true });
+  const capture = p.getByRole("dialog", { name: "Your day", exact: true });
   await capture.waitFor({ timeout: 20_000 });
   const field = capture.getByLabel("Hours for subject 1", { exact: true });
   if (!(await field.isVisible().catch(() => false))) await capture.getByRole("button", { name: /Add a subject/ }).click();
@@ -244,8 +258,7 @@ async function recordStudy(p, hours) {
   const subject = capture.getByLabel("Subject 1", { exact: true });
   if (!(await subject.inputValue())) await subject.selectOption({ label: "Polity & Governance" });
   await field.fill(String(hours));
-  await capture.getByRole("button", { name: "Save All Changes", exact: true }).click();
-  await capture.waitFor({ state: "detached", timeout: 15_000 });
+  await finishDay(capture);
 }
 
 /* ── the scenarios ─────────────────────────────────────────────── */
@@ -576,15 +589,14 @@ async function accountScenarios(browser, { meera, ravi }) {
     await other.close();
   });
 
-  await scenario("Daily Capture's check-off is the same check-in: ticked there, it's done here, with nothing entered twice", async () => {
+  await scenario("Your day's check-off is the same check-in: ticked there, it's done here, with nothing entered twice", async () => {
     const name = "Read the paper every morning";
     await page.goto(`${APP}/journal?new=1`);
-    const capture = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+    const capture = page.getByRole("dialog", { name: "Your day", exact: true });
     await capture.waitFor({ timeout: 20_000 });
-    await capture.getByRole("tab", { name: /^Habits/ }).or(capture.getByRole("button", { name: /^Habits/ })).first().click();
+    await capture.getByRole("tab", { name: /^Habits/ }).click();
     await capture.getByRole("checkbox", { name: `Mark ${name} done` }).click();
-    await capture.getByRole("button", { name: "Save All Changes", exact: true }).click();
-    await capture.waitFor({ state: "detached", timeout: 15_000 });
+    await finishDay(capture);
     await openHabits(page);
     await page.getByTestId("rhythm-done").getByRole("button", { name: `Open habit: ${name}`, exact: true }).waitFor();
     const [h] = await storedNamed(page, name, meera.id);

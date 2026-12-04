@@ -28,7 +28,7 @@ export const DEMO_STEPS: DemoStep[] = [
     page: "Daily Journal",
     title: "Write the day down in a minute",
     body: "One form a day, in four tabs: the journal (hours by subject, topics finished, revision, mood and notes), life readings, goals and habits. The dashboard, the heatmap and the habits all read from it.",
-    tryIt: "Press Capture today, add an hour of a subject and press Save All Changes.",
+    tryIt: "Press Capture today, open Daily Journal, add an hour of a subject, then Review & finish and Finish my entry.",
   },
   {
     path: "/subjects",

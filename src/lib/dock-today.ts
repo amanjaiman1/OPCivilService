@@ -1,13 +1,15 @@
 /* ════════════════════════════════════════════════════════════════
    THE DOCK'S CENTRAL CONTROL, THE CROWN — the pure parts
    The dock's main control says what it's for. A dark glass orb rises
-   out of the capsule carrying a small copy of the command wheel it opens
-   (a pen inside a ring cut by the same X), and a glass nameplate under
-   it says what pressing it does: "Log today", "Logged" once today has an
-   entry, "Close" while the wheel is open. Its look and motion are in
-   components/layout/dock-today.tsx; this holds what they're built from:
-   the day's state, the words and the name, which controls the dock has,
-   the ring's geometry and the timings.
+   out of the capsule carrying the pen inside a ring of four arcs, and a
+   glass nameplate under it says what pressing it does. Since Project
+   ONE, pressing it opens Daily Capture ("Your day") at once: "Add
+   entry", "Update today" once today's journal has an entry, "Continue
+   entry" while an unfinished draft waits. The command wheel opens from
+   its own quick-actions button beside the dock. Its look and motion are
+   in components/layout/dock-today.tsx; this holds what they're built
+   from: the day's state, the words and the names, which controls the
+   dock has, the ring's geometry and the timings.
 
    While today's entry is missing, the ring invites: a comet of light
    sweeps it twice, the pen writes its line, a ripple goes out. It plays
@@ -15,7 +17,7 @@
    Pause, Stop, Hide), then rests with a dot parked on the ring. When
    today's entry appears, the ring closes once, segment by segment, a
    check settles on it, a reflection crosses the nameplate and its words
-   become "Logged". With reduced motion every state is still.
+   become "Update today". With reduced motion every state is still.
    ════════════════════════════════════════════════════════════════ */
 
 /** Today's entry, as the button shows it. `unknown` until the store has loaded. */
@@ -26,34 +28,65 @@ export function todayState(hydrated: boolean, logged: boolean): TodayState {
   return logged ? "done" : "waiting";
 }
 
-/** The words on the nameplate while today has no entry (and before the account has loaded). */
-export const TODAY_LABEL = "Log today";
-/** The words once today has a journal entry. Only that: not that every target was met. */
-export const LOGGED_LABEL = "Logged";
-/** The words while the wheel is open: pressing it closes the wheel. */
-export const CLOSE_LABEL = "Close";
+/* ── Project ONE: the Crown opens Daily Capture itself ──────────
+   The Crown used to say "Log today" and open the command wheel, so the
+   one button a beginner was sure about did something else. It now opens
+   Daily Capture ("Your day") in one press, and says what that press
+   finds: a new entry, today's entry to update, or a draft to continue.
+   The wheel has a button of its own beside the dock (quick actions). */
 
-/** Which words the nameplate shows. */
-export function todayLabel(open: boolean, state: TodayState): string {
-  if (open) return CLOSE_LABEL;
-  return state === "done" ? LOGGED_LABEL : TODAY_LABEL;
+/** The nameplate when nothing is waiting: pressing it starts the day's entry. */
+export const ADD_LABEL = "Add entry";
+/** Today's journal already has an entry. It says there is something to update, not that the day is complete. */
+export const UPDATE_LABEL = "Update today";
+/** An unfinished draft is kept in this tab: pressing it opens that day with the draft restored. */
+export const CONTINUE_LABEL = "Continue entry";
+/** Every word the nameplate can show, in one place on it, so the plate never changes size. */
+export const ENTRY_LABELS = [ADD_LABEL, UPDATE_LABEL, CONTINUE_LABEL] as const;
+export type EntryLabel = (typeof ENTRY_LABELS)[number];
+
+/** What the Crown's press will open, as its words say it. */
+export function entryLabel(state: TodayState, draft: boolean): EntryLabel {
+  if (draft) return CONTINUE_LABEL;
+  return state === "done" ? UPDATE_LABEL : ADD_LABEL;
 }
 
 /**
- * The button's accessible name: it starts with the words on screen (WCAG
- * 2.5.3), then says how today stands, then anything waiting in the wheel.
- * Logged, it still says the quick actions are there: pressing it opens
- * the wheel as before.
+ * The Crown's accessible name: it starts with the words on screen (WCAG
+ * 2.5.3), then says what the press finds. "Update today" only says that
+ * today's journal has an entry; it never claims the day is complete.
  */
-export function todayButtonName({ open, state, waiting = [] }: { open: boolean; state: TodayState; waiting?: readonly string[] }): string {
-  if (open) return `${CLOSE_LABEL} quick actions`;
-  const head =
-    state === "done"
-      ? `${LOGGED_LABEL}, today's entry is saved. Open quick actions`
-      : state === "waiting"
-        ? `${TODAY_LABEL}, nothing logged yet`
-        : TODAY_LABEL;
-  return [head, ...waiting].join(". ");
+export function entryButtonName({ state, draft, draftDay }: { state: TodayState; draft: boolean; draftDay?: string | null }): string {
+  if (draft) return `${CONTINUE_LABEL}. Your unfinished entry${draftDay ? ` for ${draftDay}` : ""} is kept on this device`;
+  if (state === "done") return `${UPDATE_LABEL}. Today's journal has an entry; open your day to add to it`;
+  if (state === "waiting") return `${ADD_LABEL}. Nothing recorded in today's journal yet`;
+  return ADD_LABEL;
+}
+
+/** The quick-actions button's name: what it opens, then anything waiting in the wheel (Help's answers). */
+export function quickActionsName({ open, waiting = [] }: { open: boolean; waiting?: readonly string[] }): string {
+  if (open) return "Close quick actions";
+  return ["Quick actions", ...waiting].join(". ");
+}
+
+/* ── the words before Project ONE ────────────────────────────────
+   Kept because Discover's demonstration of The Next Chapter (#86 to
+   #111) shows the dock as that release shipped it: the Crown said "Log
+   today", "Logged" or "Close" and opened the wheel. The app's own dock no
+   longer uses them. */
+
+/** The words on the nameplate while today had no entry, in The Next Chapter. */
+export const TODAY_LABEL = "Log today";
+/** The words once today had a journal entry, in The Next Chapter. */
+export const LOGGED_LABEL = "Logged";
+/** The words while the wheel was open, in The Next Chapter. */
+export const CLOSE_LABEL = "Close";
+export const LEGACY_LABELS = [TODAY_LABEL, LOGGED_LABEL, CLOSE_LABEL] as const;
+
+/** Which words The Next Chapter's nameplate showed. */
+export function todayLabel(open: boolean, state: TodayState): string {
+  if (open) return CLOSE_LABEL;
+  return state === "done" ? LOGGED_LABEL : TODAY_LABEL;
 }
 
 /* ── which controls the dock has ─────────────────────────────── */
@@ -61,7 +94,7 @@ export function todayButtonName({ open, state, waiting = [] }: { open: boolean; 
 export type DockControl = "home" | "crown" | "plus" | "note";
 
 export interface DockLayout {
-  /** In order, left to right. The middle is the Crown when the wheel's centre is Daily Capture, else the plain Plus. */
+  /** In order, left to right. The middle is the Crown when the account has Daily Capture, else the plain Plus. */
   controls: DockControl[];
   /** Space-separated, for `data-layout` on the dock and `data-quick-actions-dock` on <html>. */
   key: string;
@@ -69,21 +102,29 @@ export interface DockLayout {
   single: boolean;
   /** The Crown is there: its orb stands above the capsule. */
   crown: boolean;
+  /**
+   * The quick-actions button beside the capsule, on its left (Focus's
+   * minimized session sits on its right): with the Crown, it opens the
+   * wheel. Without the Crown, the plain Plus in the capsule does.
+   */
+  quick: boolean;
 }
 
 /**
- * The dock for what this account has: Home, the wheel's button and
- * Personal note, each only when the account may use it, with no space
- * kept for what it can't. The wheel's button is the Crown when the wheel
- * opens Daily Capture at its centre, and the plain Plus otherwise (an
- * account without Daily Capture: its wheel holds only the other actions).
+ * The dock for what this account has: Home, the Crown and Personal note,
+ * each only when the account may use it, with no space kept for what it
+ * can't. The Crown opens Daily Capture; the wheel then has its own button
+ * beside the dock. An account without Daily Capture keeps the plain Plus,
+ * which opens the wheel with whatever else it holds.
  */
 export function dockLayout({ home, wheel, capture, note }: { home: boolean; wheel: boolean; capture: boolean; note: boolean }): DockLayout {
   const controls: DockControl[] = [];
   if (home) controls.push("home");
-  if (wheel) controls.push(capture ? "crown" : "plus");
+  if (capture) controls.push("crown");
+  else if (wheel) controls.push("plus");
   if (note) controls.push("note");
-  return { controls, key: controls.join(" "), single: controls.length === 1, crown: controls.includes("crown") };
+  const crown = controls.includes("crown");
+  return { controls, key: [...controls, ...(crown && wheel ? ["quick"] : [])].join(" "), single: controls.length === 1, crown, quick: crown && wheel };
 }
 
 /* ── the ring ─────────────────────────────────────────────────── */
@@ -151,7 +192,7 @@ export const MOTION_LIMIT = 5;
  * from the form that just closed, then each arc draws in turn, clockwise
  * from twelve o'clock, and the check settles. As the check lands, one
  * reflection crosses the nameplate, and halfway across it the words become
- * "Logged". About 1.5 s in all, then nothing moves.
+ * "Update today". About 1.5 s in all, then nothing moves.
  */
 export const CLOSE_RING = {
   delay: 0.3,

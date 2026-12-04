@@ -224,12 +224,12 @@ async function scenarios(browser, { student, other }) {
   page.on("pageerror", (e) => errors.push(e.message));
   await signInUi(page, student);
 
-  await scenario("the wheel has Focus in its right sector, named Focus Mode, beside Log entry and Help", async () => {
+  await scenario("the wheel has Focus in its right sector, named Focus Mode, beside Add entry, My day and Help", async () => {
     await openWheel(page);
     const items = await wheel(page).getByRole("menuitem").evaluateAll((els) => els.map((e) => [e.getAttribute("data-wheel-position"), e.getAttribute("aria-label")]));
     const at = Object.fromEntries(items);
-    check(JSON.stringify(Object.keys(at).sort()) === JSON.stringify(["bottom", "center", "right"]), `positions: ${JSON.stringify(items)}`);
-    check(at.right === "Focus Mode" && at.center === "Log entry" && at.bottom.startsWith("Help & feedback"), `the sectors: ${JSON.stringify(at)}`);
+    check(JSON.stringify(Object.keys(at).sort()) === JSON.stringify(["bottom", "center", "right", "top"]), `positions: ${JSON.stringify(items)}`);
+    check(at.right === "Focus Mode" && at.center === "Add entry" && at.top === "My day — Daily Journal" && at.bottom.startsWith("Help & feedback"), `the sectors: ${JSON.stringify(at)}`);
     check((await focusItem(page).innerText()).trim() === "Focus", "its label isn't Focus");
     // The whole quarter presses it: points near its corners of the ring, not just the icon.
     const w = await wheel(page).boundingBox();
@@ -246,7 +246,7 @@ async function scenarios(browser, { student, other }) {
   await scenario("the keyboard reaches Focus with the Right arrow, and Enter opens it with the wheel gone", async () => {
     await plus(page).focus();
     await page.keyboard.press("Enter");
-    await waitFor("focus on Log entry", () => page.evaluate(() => document.activeElement?.getAttribute("data-testid") === "wheel-log-entry"));
+    await waitFor("focus on Add entry", () => page.evaluate(() => document.activeElement?.getAttribute("data-testid") === "wheel-log-entry"));
     await page.keyboard.press("ArrowRight");
     check(await page.evaluate(() => document.activeElement?.getAttribute("data-testid") === "wheel-focus"), "Right didn't reach Focus");
     check(await page.getByTestId("wheel-focus").evaluate((el) => el.matches(":focus-visible")), "Focus isn't focus-visible from the keyboard");
@@ -276,7 +276,7 @@ async function scenarios(browser, { student, other }) {
     // Escape with nothing running closes it, and focus goes back to the dock's button.
     await page.keyboard.press("Escape");
     await workspace(page).waitFor({ state: "detached" });
-    await waitFor("focus back on the Plus", () => page.evaluate(() => document.activeElement?.getAttribute("data-testid") === "quick-actions-plus"));
+    await waitFor("focus back on the quick-actions button", () => page.evaluate(() => document.activeElement?.getAttribute("data-testid") === "quick-actions-plus"));
   });
 
   let subjectName = "";
@@ -410,10 +410,10 @@ async function scenarios(browser, { student, other }) {
     await page.getByTestId("focus-minimize").click();
   });
 
-  await scenario("Daily Capture, Help & feedback, Escape and Alt+N still work as before", async () => {
+  await scenario("Your day (Daily Capture), Help & feedback, Escape and Alt+N still work beside a session", async () => {
     await openWheel(page);
-    await wheel(page).getByRole("menuitem", { name: "Log entry" }).click();
-    const capture = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+    await wheel(page).getByRole("menuitem", { name: "Add entry" }).click();
+    const capture = page.getByRole("dialog", { name: "Your day", exact: true });
     await capture.waitFor();
     await page.keyboard.press("Escape");
     await capture.waitFor({ state: "detached" });
@@ -530,9 +530,9 @@ async function previewScenarios(browser, { student }) {
     const page = await ctx.newPage();
     await signInUi(page, student);
     await plus(page).click();
-    await wheel(page).getByRole("menuitem", { name: "Log entry" }).waitFor();
+    await wheel(page).getByRole("menuitem", { name: "Add entry" }).waitFor();
     check(!(await focusItem(page).count()), "Focus is offered to a cloud account on a preview");
-    check((await wheel(page).getByRole("menuitem").count()) === 2, "the wheel isn't Log entry and Help only");
+    check((await wheel(page).getByRole("menuitem").count()) === 3, "the wheel isn't Add entry, My day and Help only");
     await shot(page, "preview-cloud-account-wheel.png", wheel(page));
     await ctx.close();
   });

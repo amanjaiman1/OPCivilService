@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, type CSSProperties, type Ref } from "react";
-import { CLOSE_LABEL, CLOSE_RING, INVITE, LOGGED_LABEL, RING, TODAY_LABEL, ringArcs, ringMask, todayLabel, type TodayState } from "@/lib/dock-today";
+import { ADD_LABEL, CLOSE_RING, ENTRY_LABELS, INVITE, RING, UPDATE_LABEL, ringArcs, ringMask, type TodayState } from "@/lib/dock-today";
 import { badgeText } from "@/lib/radial-wheel";
 import { cn } from "@/lib/utils";
 import styles from "./dock-today.module.css";
@@ -9,29 +9,33 @@ import styles from "./dock-today.module.css";
 /* ════════════════════════════════════════════════════════════════
    THE DOCK'S CENTRAL CONTROL — THE CROWN (Diamond Crystal)
    What sits inside the dock's main button (bottom-nav.tsx keeps the
-   button itself, its keys and its wheel). Two parts of one object:
+   button itself and what it opens). Two parts of one object:
 
    The orb      a medallion of dark glass rising out of the capsule,
                 lit from the upper left: a polished rim, a soft
-                highlight, light gathering in its lower curve. On it, a
-                small copy of the command wheel it opens: the pen inside
-                a ring of four arcs cut by the wheel's X. It is about the
-                size of the wheel's own centre, and the wheel rises out
-                of it and falls back into it.
+                highlight, light gathering in its lower curve. On it,
+                the pen inside a ring of four arcs cut by an X.
    The plate    a thin rectangle of cut glass under the orb, covering its
                 lower edge, that says what pressing it does.
 
-   Waiting   "Log today". The ring is faint and a dot of light is parked
-             on it. On arriving at a page a comet of light sweeps the
-             ring twice, the pen writes its line and a ripple goes out:
-             four seconds, then it rests (lib/dock-today.ts has why).
-   Done      "Logged". The ring is lit and a check sits on the orb's
-             edge. When today's entry has just been saved, the ring
-             closes arc by arc, the check settles, a reflection crosses
-             the plate once and its words become "Logged".
-   Open      "Close". The orb shows a × and the ring steps back.
-   Unknown   (the account still loading) "Log today", the ring faint,
-             nothing parked on it and nothing moving.
+   Since Project ONE pressing the Crown opens Your day (Daily Capture)
+   directly, and its words say what that finds: "Add entry", "Update
+   today" once today's journal has an entry, "Continue entry" while a
+   draft waits. The command wheel has its own button beside the dock.
+
+   Waiting   The ring is faint and a dot of light is parked on it. On
+             arriving at a page a comet of light sweeps the ring twice,
+             the pen writes its line and a ripple goes out: four
+             seconds, then it rests (lib/dock-today.ts has why).
+   Done      The ring is lit and a check sits on the orb's edge. When
+             today's entry has just been saved, the ring closes arc by
+             arc, the check settles, a reflection crosses the plate once
+             and its words change ("Add entry" becomes "Update today").
+   Unknown   (the account still loading) the ring faint, nothing parked
+             on it and nothing moving.
+
+   `open` is for Discover's copy of the dock as The Next Chapter shipped
+   it, when the Crown still opened the wheel: the orb shows a ×.
 
    The whole Crown is the one button: the orb and the plate are drawn,
    not controls. Motion is CSS on transform, opacity and stroke offsets
@@ -43,25 +47,35 @@ const H = RING.box / 2;
 
 export function DockTodayFace({
   state,
-  open,
+  open = false,
   inviting,
   inviteKey,
   celebrating,
-  badge,
+  badge = 0,
   orbRef,
+  words = ADD_LABEL,
+  wordSet = ENTRY_LABELS,
+  celebrate = { from: ADD_LABEL, to: UPDATE_LABEL },
 }: {
   state: TodayState;
-  open: boolean;
-  /** The invitation is playing (it stops by itself, or when the wheel opens). */
+  /** Discover's copy of The Next Chapter's dock: the wheel is open over it. */
+  open?: boolean;
+  /** The invitation is playing (it stops by itself). */
   inviting: boolean;
   /** Changes to play the invitation again from the start. */
   inviteKey: number;
   /** Today's entry has just been saved: the ring closes. */
   celebrating: boolean;
-  /** What the wheel's actions have waiting, while it's closed. */
-  badge: number;
-  /** The orb: the wheel rises from its centre (bottom-nav.tsx measures it). */
+  /** A count to show on the orb (The Next Chapter's dock showed Help's unread answers there). */
+  badge?: number;
+  /** The orb, for whoever needs to measure it. */
   orbRef?: Ref<HTMLSpanElement>;
+  /** The words on the plate now. */
+  words?: string;
+  /** Every word the plate can show: they share one place on it, so it never changes size. */
+  wordSet?: readonly string[];
+  /** The words the ring's closing turns from and into. */
+  celebrate?: { from: string; to: string };
 }) {
   const arcs = useMemo(() => ringArcs(), []);
   const mask = useMemo(() => ringMask(), []);
@@ -78,7 +92,9 @@ export function DockTodayFace({
     "--label-delay": `${CLOSE_RING.label.delay}s`,
     "--label-duration": `${CLOSE_RING.label.duration}s`,
   } as CSSProperties;
-  const words = todayLabel(open, state);
+  const all = wordSet.includes(words) ? wordSet : [...wordSet, words];
+  // The words change with the ring only when they really do: a draft still waiting keeps "Continue entry".
+  const swap = celebrate.from !== celebrate.to;
 
   return (
     <span
@@ -136,19 +152,20 @@ export function DockTodayFace({
         )}
       </span>
 
-      {/* The nameplate. Its three words share one place, so it never changes size as they swap. */}
+      {/* The nameplate. Its words share one place, so it never changes size as they swap. */}
       <span aria-hidden className={styles.plate} data-dock-part="plate" data-words={words}>
         <span className={styles.sheen} data-dock-part="sheen" />
         <span className={styles.labels}>
-          <span className={cn(styles.label, styles.wordsToday)} data-dock-part="label" data-shown={words === TODAY_LABEL ? "true" : undefined}>
-            {TODAY_LABEL}
-          </span>
-          <span className={cn(styles.label, styles.wordsLogged)} data-dock-part="logged-label" data-shown={words === LOGGED_LABEL ? "true" : undefined}>
-            {LOGGED_LABEL}
-          </span>
-          <span className={styles.label} data-dock-part="close-label" data-shown={words === CLOSE_LABEL ? "true" : undefined}>
-            {CLOSE_LABEL}
-          </span>
+          {all.map((w) => (
+            <span
+              key={w}
+              className={cn(styles.label, swap && w === celebrate.from && styles.wordsFrom, swap && w === celebrate.to && styles.wordsTo)}
+              data-dock-part="label"
+              data-shown={w === words ? "true" : undefined}
+            >
+              {w}
+            </span>
+          ))}
         </span>
       </span>
     </span>

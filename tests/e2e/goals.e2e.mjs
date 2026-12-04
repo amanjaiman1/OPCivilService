@@ -540,16 +540,20 @@ async function accountScenarios(browser, { meera, ravi }) {
     await other.close();
   });
 
-  await scenario("automatic progress comes from records: study hours logged in Daily Capture move the goal, with no box to type into", async () => {
+  await scenario("automatic progress comes from records: study hours logged in Your day move the goal, with no box to type into", async () => {
     const el = goalOn(page, "Study 40 hours this week");
     check((await el.getByRole("button", { name: "Update progress" }).count()) === 0, "an automatic goal offers a manual override");
     await page.goto(`${APP}/journal?new=1`);
-    const capture = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+    const capture = page.getByRole("dialog", { name: "Your day", exact: true });
     await capture.waitFor({ timeout: 20_000 });
     await capture.getByRole("button", { name: /Add a subject/ }).click();
     await capture.getByLabel("Subject 1", { exact: true }).selectOption({ label: "Polity & Governance" });
     await capture.getByLabel("Hours for subject 1", { exact: true }).fill("2.5");
-    await capture.getByRole("button", { name: "Save All Changes", exact: true }).click();
+    // Project ONE: Review & finish, then Finish my entry, then Done.
+    await capture.getByTestId("day-review-button").click();
+    await capture.getByTestId("day-finish").click();
+    await capture.getByTestId("day-done").waitFor({ timeout: 15_000 });
+    await capture.getByTestId("day-done-button").click();
     await capture.waitFor({ state: "detached", timeout: 15_000 });
     await openGoals(page);
     await goalOn(page, "Study 40 hours this week").getByText("37.5 hours remaining").waitFor();
@@ -557,9 +561,9 @@ async function accountScenarios(browser, { meera, ravi }) {
     check(!g.progressLog, "recording hours wrote a reading into the goal");
   });
 
-  await scenario("Daily Capture's own goal dialog: Finish & create goal keeps you in Daily Capture, twice in a row, typed key by key", async () => {
+  await scenario("Your day's own goal dialog: Finish & create goal keeps you in Your day, twice in a row, typed key by key", async () => {
     await page.goto(`${APP}/journal?new=1&section=goals`);
-    const capture = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+    const capture = page.getByRole("dialog", { name: "Your day", exact: true });
     await capture.waitFor({ timeout: 20_000 });
     for (const text of ["Revise 15 topics this week", "Finish a book this month"]) {
       await capture.getByRole("button", { name: /New goal|Create a goal/ }).first().click();
@@ -567,7 +571,7 @@ async function accountScenarios(browser, { meera, ravi }) {
       await form.getByLabel("What would you like to achieve?").pressSequentially(text, { delay: 12 });
       await form.getByRole("button", { name: "Finish & create goal" }).click();
       await form.waitFor({ state: "detached", timeout: 3000 });
-      check(await capture.isVisible(), "Daily Capture closed with the goal dialog");
+      check(await capture.isVisible(), "Your day closed with the goal dialog");
       await capture.getByRole("button", { name: /New goal|Create a goal/ }).first().click({ trial: true, timeout: 3000 });
       check((await storedTitled(page, text, meera.id)).length === 1, `${text} wasn't saved once`);
     }

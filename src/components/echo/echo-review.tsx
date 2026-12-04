@@ -701,7 +701,7 @@ function ExcludedCard({ item, today, controller, onAnswer }: { item: Confirmatio
 
 function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoViewState; controller: EchoController; contract: ConfirmationContract; demo: boolean }) {
   // A signed-in account's controls: Echo, or only its saving, paused just now.
-  const { paused: echoPaused, savePaused } = useEchoInternals();
+  const { paused: echoPaused, savePaused, gate } = useEchoInternals();
   const paused = echoPaused || savePaused;
   const ids = withPrerequisites(state.selected, c);
   const n = ids.length;
@@ -710,7 +710,8 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
   const u = state.voice.utterance;
   const repeat = Boolean(u?.repeatOf && !u.repeatConfirmed);
   const sensitive = ids.filter((id) => c.items.find((i) => i.proposalId === id)?.sensitive).length;
-  const disabled = !n || saving || expired || repeat || paused || state.voice.state !== "proposed";
+  // Your day (Project ONE) can hold the one yes back, saying why: a change for another day than the one open.
+  const disabled = !n || saving || expired || repeat || paused || Boolean(gate) || state.voice.state !== "proposed";
   const failed = state.save?.phase === "failed" ? state.save : null;
   const out = excludedCount(c, n);
   return (
@@ -755,6 +756,11 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
         </Button>
       )}
       {repeat && !expired && <p className={styles.confirmWarn}>Say whether it&apos;s a separate change (above) before saving.</p>}
+      {gate && !saving && !expired && (
+        <p className={styles.confirmWarn} data-testid="echo-save-gated">
+          {gate.reason}
+        </p>
+      )}
       {paused && !saving && (
         <p className={styles.confirmWarn} data-testid="echo-save-paused">
           Saving with Echo is paused for your account just now. Nothing has been saved.

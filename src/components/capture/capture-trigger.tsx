@@ -5,9 +5,11 @@ import { cn } from "@/lib/utils";
 import type { CaptureTarget } from "@/lib/capture-routing";
 
 /**
- * A page's own way into Daily Capture, at one of its sections ("Log today's
- * study" on Home, say). The dock's way in is the centre of its command wheel
- * (components/layout/bottom-nav.tsx), and Alt+N opens it from anywhere.
+ * A page's own way into Daily Capture (Your day), at one of its sections
+ * (a goal's "Write today's journal entry", say). The dock's way in is its Crown, which
+ * says Add entry, Update today or Continue entry and opens Your day in one
+ * press; the command wheel's centre (Add entry) does the same, and Alt+N
+ * opens it from anywhere (components/layout/bottom-nav.tsx).
  */
 export function CaptureSectionButton({ target, className, children, nested }: {
   target: CaptureTarget;

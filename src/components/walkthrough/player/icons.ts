@@ -1,5 +1,6 @@
 import {
   Activity,
+  AudioLines,
   BarChart3,
   BookLock,
   BookOpen,
@@ -34,6 +35,7 @@ import {
 
 const ICONS: Record<string, LucideIcon> = {
   Activity,
+  AudioLines,
   BarChart3,
   BookLock,
   BookOpen,

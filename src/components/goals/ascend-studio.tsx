@@ -74,7 +74,7 @@ export function AscendStudio({
 
   dirtyRef.current = draft.dirty && !leaving.current;
   // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
-  useUnsavedWork("ascend-studio", draft.dirty);
+  useUnsavedWork("ascend-studio", draft.dirty, "The goal you're setting up");
 
   // The account changed under the Studio: nothing more is saved here.
   useEffect(() => {

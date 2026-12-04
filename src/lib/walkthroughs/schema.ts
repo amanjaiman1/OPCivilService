@@ -134,20 +134,70 @@ const topicsGroup: Group = {
   ],
 };
 
+/**
+ * Daily Capture as Project ONE shows it: Your day, opened by the dock's Add
+ * entry. Its overview (the question, Echo, Quick log and the four
+ * categories), then each category, then Review & finish.
+ */
 const DAILY_CAPTURE: ReplicaSchema = {
-  title: "Daily Capture",
+  title: "Your day",
+  subtitle: "Daily Capture",
   tabs: {
     demo: "capture.section",
     items: [
-      { id: "day", label: "Study", icon: "NotebookPen" },
+      { id: "overview", label: "Your day", icon: "Sparkles" },
+      { id: "day", label: "Daily Journal", icon: "NotebookPen" },
       { id: "life", label: "Life", icon: "Activity" },
       { id: "goals", label: "Goals", icon: "Target" },
       { id: "habit", label: "Habits", icon: "CircleCheck" },
     ],
   },
   sectionField: "capture.section",
-  save: { demo: "capture.save", label: "Save All Changes" },
+  save: { demo: "capture.save", label: "Review & finish" },
   body: {
+    overview: [
+      {
+        id: "ask",
+        heading: "What did you do today?",
+        hint: "Speak, type or enter your progress manually.",
+        variant: "bare",
+        fields: [],
+      },
+      {
+        id: "echo",
+        heading: "Tell Echo about your day.",
+        hint: "Describe what you studied, how you felt and what you accomplished.",
+        icon: "AudioLines",
+        variant: "hero",
+        fields: [
+          {
+            demo: "echo.input",
+            kind: "segmented",
+            label: "How to tell Echo",
+            options: [
+              { value: "voice", label: "Speak" },
+              { value: "typed", label: "Type" },
+            ],
+          },
+          { demo: "echo.words", kind: "textarea", label: "What you did", placeholder: "For example: I studied Polity for two hours and revised Parliament." },
+          { demo: "echo.review", kind: "readout", label: "What Echo would change" },
+        ],
+      },
+      {
+        id: "quick",
+        heading: "Quick log",
+        hint: "One tap adds to your entry. Nothing is saved until you finish.",
+        variant: "section",
+        fields: [{ demo: "quick.items", kind: "chips", label: "Quick log" }],
+      },
+      {
+        id: "manual",
+        heading: "Prefer to enter it yourself?",
+        hint: "Open any of them. None has to be filled.",
+        variant: "section",
+        fields: [{ demo: "capture.categories", kind: "chips", label: "Categories" }],
+      },
+    ],
     day: [
       studyGroup,
       topicsGroup,
@@ -245,7 +295,7 @@ const HOME: ReplicaSchema = {
     ],
   },
   sectionField: "home.zone",
-  save: { demo: "home.save", label: "Save All Changes" },
+  save: { demo: "home.save", label: "Finish my entry" },
   body: {
     world: [
       {

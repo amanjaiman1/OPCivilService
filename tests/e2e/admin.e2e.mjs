@@ -1254,14 +1254,14 @@ async function helpScenarios(browser, people) {
     await visitor.waitForURL(`${APP}/dashboard`);
     await visitor.getByRole("button", { name: "Account: Meera. Demo." }).waitFor();
     await visitor.waitForTimeout(1_500);
-    // The demo's command wheel has Daily Capture at its centre and, at the bottom, the demo's own help:
+    // The demo's command wheel has Daily Capture (Add entry) at its centre and, at the bottom, the demo's own help:
     // how it works, the walkthroughs and an invitation, with no feedback form, no messages and no request.
     const sentFromDemo = [];
     visitor.on("request", (r) => {
       if (/\/api\/feedback|\/rest\/v1\//.test(r.url())) sentFromDemo.push(r.url());
     });
     await visitor.getByTestId("quick-actions-plus").click();
-    await visitor.getByRole("menuitem", { name: "Log entry", exact: true }).waitFor();
+    await visitor.getByRole("menuitem", { name: "Add entry", exact: true }).waitFor();
     check((await visitor.getByTestId("help-feedback-button").getAttribute("aria-label")) === "Help & feedback", "the demo's help counts something");
     await visitor.getByTestId("help-feedback-button").click();
     await visitor.getByTestId("demo-help").waitFor();
@@ -1272,7 +1272,8 @@ async function helpScenarios(browser, people) {
     await visitor.close();
 
     // A signed-in student reaches Home from the mobile dock, and Daily Capture
-    // and Help & feedback from the command wheel its Plus opens.
+    // and Help & feedback from the command wheel its quick-actions button opens
+    // (Project ONE: the Crown opens Your day itself).
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await signInUi(page, s4.email, "/dashboard");
@@ -1287,16 +1288,17 @@ async function helpScenarios(browser, people) {
       await button.click();
     };
     await plus.waitFor();
-    // Home, the Crown and Personal note (since the dock gained Personal note: three controls, not two).
+    // Home, the Crown and Personal note in the capsule, and the quick-actions button beside it on the left.
     const note = dock.getByRole("link", { name: "Personal note", exact: true });
-    const [left, right, capsule, third] = await Promise.all([home.boundingBox(), plus.boundingBox(), dock.locator("> div").last().boundingBox(), note.boundingBox()]);
-    check(left && right && capsule && third && left.x >= 0 && third.x + third.width <= 390 && left.x + left.width <= right.x + 1 && right.x + right.width <= third.x + 1 &&
-      Math.abs(capsule.x + capsule.width / 2 - 195) <= 1 && (await dock.locator("a, button").count()) === 3,
-      `dock layout: ${JSON.stringify({ left, right, third, capsule })}`);
+    const crown = dock.getByTestId("dock-add-entry");
+    const [left, right, capsule, third, bead] = await Promise.all([home.boundingBox(), crown.boundingBox(), dock.locator("> div").last().boundingBox(), note.boundingBox(), plus.boundingBox()]);
+    check(left && right && capsule && third && bead && bead.x >= 0 && bead.x + bead.width <= capsule.x && left.x >= 0 && third.x + third.width <= 390 && left.x + left.width <= right.x + 1 && right.x + right.width <= third.x + 1 &&
+      Math.abs(capsule.x + capsule.width / 2 - 195) <= 1 && (await dock.locator("a, button").count()) === 4,
+      `dock layout: ${JSON.stringify({ bead, left, right, third, capsule })}`);
     await plus.click();
     // Measured once it has risen into place.
     await page.locator('[role="menu"][data-rest="open"]').waitFor();
-    const entry = page.getByRole("menuitem", { name: "Log entry", exact: true });
+    const entry = page.getByRole("menuitem", { name: "Add entry", exact: true });
     const [center, help1] = await Promise.all([entry.boundingBox(), button.boundingBox()]);
     check(center && help1 && Math.abs(center.x + center.width / 2 - 195) <= 1 && center.y + center.height <= capsule.y,
       `wheel layout: ${JSON.stringify({ center, help1 })}`);
@@ -1337,11 +1339,11 @@ async function helpScenarios(browser, people) {
     await help.waitFor({ state: "detached" });
 
     // The team answers in the Admin Center. The open app shows it on the dock's
-    // Plus while the wheel is closed, then on Help once it's open, and the
-    // panel opens on the answer.
+    // quick-actions button while the wheel is closed, then on Help once it's
+    // open, and the panel opens on the answer.
     check((await api(owner.token, "PUT", `/api/admin/feedback/${mine.id}/response`, { response: HELP_REPLY })).status === 200, "answering");
-    // The button is the Crown ("Log today", or "Logged"); what's waiting comes after how today stands.
-    const waiting = page.getByRole("button", { name: /^(Log today[^.]*|Logged, today's entry is saved\. Open quick actions)\. Help & feedback: the team answered/ });
+    // What's waiting is said after what the button opens.
+    const waiting = page.getByRole("button", { name: /^Quick actions\. Help & feedback: the team answered/ });
     await waiting.waitFor({ timeout: 15_000 });
     const count = async () => (await plus.innerText()).match(/\d+/)?.[0] ?? "";
     check((await count()) === "1", `the Plus shows "${await plus.innerText()}"`);
@@ -1354,7 +1356,7 @@ async function helpScenarios(browser, people) {
     await waitFor("the answer marked as read", async () => (await rpcAs(s4.token, "platform_my_announcements")).body.unseenResponses === 0);
     await page.keyboard.press("Escape");
     await help.waitFor({ state: "detached" });
-    await waitFor("the count gone from the Plus", async () => /^(Log today(, nothing logged yet)?|Logged, today's entry is saved\. Open quick actions)$/.test(await plus.getAttribute("aria-label")) && !(await count()));
+    await waitFor("the count gone from the quick-actions button", async () => (await plus.getAttribute("aria-label")) === "Quick actions" && !(await count()));
     await ctx.close();
 
     // A laptop: the wider dock sits at the bottom centre, and its wheel opens the same feedback panel.
@@ -1368,9 +1370,9 @@ async function helpScenarios(browser, people) {
     const desktopPlus = desktopDock.getByTestId("quick-actions-plus");
     const desktopHelp = lap.getByTestId("help-feedback-button");
     await desktopPlus.waitFor();
-    const [l, r, m] = await Promise.all([desktopHome.boundingBox(), desktopPlus.boundingBox(), desktopDock.locator("> div").last().boundingBox()]);
-    check(l && r && m && m.height > capsule.height && l.x + l.width <= r.x + 1 && Math.abs(m.x + m.width / 2 - 720) <= 1,
-      `desktop dock layout: ${JSON.stringify({ l, r, m })}`);
+    const [l, r, m, q] = await Promise.all([desktopHome.boundingBox(), desktopDock.getByTestId("dock-add-entry").boundingBox(), desktopDock.locator("> div").last().boundingBox(), desktopPlus.boundingBox()]);
+    check(l && r && m && q && m.height > capsule.height && l.x + l.width <= r.x + 1 && q.x + q.width <= m.x && Math.abs(m.x + m.width / 2 - 720) <= 1,
+      `desktop dock layout: ${JSON.stringify({ l, r, m, q })}`);
     await desktopPlus.click();
     await desktopHelp.click();
     const panel = lap.getByRole("dialog", { name: "Help & feedback" });
@@ -1379,7 +1381,7 @@ async function helpScenarios(browser, people) {
     await panel.getByRole("button", { name: "Close", exact: true }).click();
     await panel.waitFor({ state: "detached" });
     check((await desktopPlus.getAttribute("aria-expanded")) === "false" && (await desktopPlus.evaluate((el) => document.activeElement === el)),
-      "the dock's Plus reflects that feedback closed, and has focus back");
+      "the dock's quick-actions button reflects that feedback closed, and has focus back");
     await wide.close();
 
     // The Admin Center has no button; its Feedback page has the message and the crash reports.

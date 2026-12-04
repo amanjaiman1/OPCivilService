@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useChronicle } from "@/lib/store";
+import { useWorkHold } from "@/lib/work-in-progress";
 import {
   HABIT_TEMPLATES,
   defaultSetup,
@@ -30,6 +31,8 @@ const STEPS = ["You", "Your exam", "Your routine"] as const;
 
 function Onboarding() {
   const { user, mode } = useAccount();
+  // First-run setup isn't saved until it's finished: an app update waits for it (lib/work-in-progress.ts).
+  useWorkHold("onboarding", { kind: "unsaved", label: "Setting up your account" });
   const auth = useAuth();
   const completeOnboarding = useChronicle((s) => s.completeOnboarding);
   const [step, setStep] = useState(0);

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { hostMatcher, resolveSite } from "./src/lib/seo/site-origin.mjs";
 import { buildEchoRuntime, resolveEchoMode, resolveEchoVoice } from "./scripts/echo-runtime.mjs";
 import { resolveDiscoverMode } from "./scripts/discover-mode.mjs";
@@ -97,6 +99,25 @@ function contentSecurityPolicy() {
   return Object.entries(directives)
     .map(([name, sources]) => `${name} ${[...new Set(sources)].join(" ")}`)
     .join("; ");
+}
+
+function updatePagePolicy() {
+  const html = readFileSync(new URL("./public/updating.html", import.meta.url), "utf8").replace(/\r\n?/g, "\n");
+  const hash = (content) => `sha256-${createHash("sha256").update(content).digest("base64")}`;
+  const moduleHash = hash(readFileSync(new URL("./public/revel-handover.mjs", import.meta.url)));
+  if (!html.includes(`src="/revel-handover.mjs" integrity="${moduleHash}"`)) {
+    throw new Error("Refresh the integrity hash for revel-handover.mjs in updating.html.");
+  }
+  const inline = (tag) => [...html.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map(([, body]) => `'${hash(body)}'`);
+  return [
+    "default-src 'none'",
+    `script-src '${moduleHash}' ${inline("script").join(" ")}`,
+    `style-src ${inline("style").join(" ")}`,
+    "img-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
 }
 
 /**
@@ -284,6 +305,16 @@ const nextConfig = {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",
           },
+        ],
+      },
+      {
+        source: "/updating.html",
+        headers: [
+          { key: "Content-Security-Policy", value: updatePagePolicy() },
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
         ],
       },
       // Project Echo's speech runtime. After the site-wide rule, so each worker's

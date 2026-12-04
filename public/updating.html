@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-surface="lavender">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f6fc" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Updating · DoOrDie</title>
+    <link rel="icon" href="/icons/icon-192.png?v=2" type="image/png" />
+    <!--
+      REVEL: where a newer version takes over (lib/app-update.ts).
+
+      Chromium lets a waiting service worker take over only once the current
+      one has finished every request it's handling. A page of the app is
+      rarely that quiet (the account syncing, images, prefetches), and asking
+      in the middle of one can leave the new version waiting indefinitely,
+      with the page's next navigation waiting on it too. So "Update now",
+      once the student's work is kept, comes here: a standalone document
+      that loads nothing else (styles inline, no app JavaScript, no build
+      chunks), asks the waiting worker to take over, and goes back to the
+      page it came from when it has, or after ten seconds either way. The
+      app then says whether the update finished ("You're up to date") or
+      not. The theme tokens are the offline page's (public/offline.html).
+    -->
+    <style>
+      :root,
+      [data-surface="white"] {
+        --ink: 214 238 251;
+        --paper: 22 49 71;
+        --accent: 14 107 196;
+        --accent-fg: 255 255 255;
+        --shadow: 32 88 132;
+        --pane: rgb(255 255 255 / 0.62);
+        --pane-edge: rgb(255 255 255 / 0.85);
+        --quiet: 0.72;
+        --backdrop:
+          radial-gradient(64% 54% at 22% -12%, rgb(255 255 255 / 0.95), transparent 68%),
+          radial-gradient(38% 62% at -6% 58%, rgb(100 188 235 / 0.62), transparent 72%),
+          radial-gradient(44% 44% at 104% 6%, rgb(186 226 250 / 0.9), transparent 70%),
+          radial-gradient(56% 50% at 94% 106%, rgb(122 196 240 / 0.46), transparent 72%),
+          linear-gradient(165deg, rgb(226 243 253) 0%, rgb(211 236 251) 55%, rgb(198 230 249) 100%);
+        color-scheme: light;
+      }
+      [data-surface="black"] {
+        --ink: 0 0 0;
+        --paper: 237 237 237;
+        --accent: 245 245 245;
+        --accent-fg: 10 10 10;
+        --shadow: 0 0 0;
+        --pane: rgb(20 20 22);
+        --pane-edge: rgb(255 255 255 / 0.09);
+        --quiet: 0.62;
+        --backdrop: none;
+        color-scheme: dark;
+      }
+      [data-surface="lavender"] {
+        --ink: 247 246 252;
+        --paper: 24 24 40;
+        --accent: 108 92 231;
+        --accent-fg: 255 255 255;
+        --shadow: 76 60 160;
+        --pane: rgb(255 255 255 / 0.92);
+        --pane-edge: rgb(234 231 244);
+        --quiet: 0.68;
+        --backdrop:
+          radial-gradient(42% 46% at 50% 16%, rgb(186 160 255 / 0.42), transparent 70%),
+          radial-gradient(34% 40% at 22% 30%, rgb(255 196 168 / 0.45), transparent 70%),
+          radial-gradient(40% 44% at 6% 94%, rgb(120 226 212 / 0.32), transparent 70%),
+          linear-gradient(180deg, rgb(252 251 255) 0%, rgb(247 246 252) 60%, rgb(243 241 250) 100%);
+        color-scheme: light;
+      }
+      /* Crimson Liquid Glass: a blush-white canvas under rose, peach and pink
+         glows, a clear white pane with a bright rim, obsidian text and the
+         crimson the app uses behind white text. */
+      [data-surface="crimson"] {
+        --ink: 255 247 248;
+        --paper: 17 17 17;
+        --accent: 214 39 64;
+        --accent-fg: 255 255 255;
+        --shadow: 128 24 48;
+        --pane: rgb(255 255 255 / 0.88);
+        --pane-edge: rgb(255 255 255 / 0.85);
+        --quiet: 0.66;
+        --backdrop:
+          radial-gradient(42% 46% at 50% 14%, rgb(255 150 172 / 0.42), transparent 70%),
+          radial-gradient(34% 40% at 20% 30%, rgb(255 190 160 / 0.5), transparent 70%),
+          radial-gradient(40% 44% at 6% 94%, rgb(255 170 182 / 0.4), transparent 70%),
+          radial-gradient(40% 44% at 96% 96%, rgb(255 182 160 / 0.38), transparent 70%),
+          linear-gradient(180deg, rgb(255 251 252) 0%, rgb(255 246 248) 60%, rgb(255 241 244) 100%);
+        color-scheme: light;
+      }
+      [data-surface="crimson"] .card {
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255),
+          0 0 0 1px rgb(128 24 48 / 0.05),
+          0 24px 56px -28px rgb(128 24 48 / 0.4);
+      }
+      [data-surface="crimson"] button {
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 102 125 / 0.55) 9%, rgb(230 50 73 / 0.55) 20%, rgb(230 50 73 / 0) 34%, rgb(189 23 50 / 0) 64%, rgb(189 23 50 / 0.5) 86%, rgb(255 102 125 / 0.42) 100%), rgb(214 39 64);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.62),
+          inset 0 -8px 14px -10px rgb(255 140 160 / 0.6),
+          0 10px 24px -14px rgb(189 23 50 / 0.7);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background-color: rgb(var(--ink));
+        background-image: var(--backdrop);
+        background-attachment: fixed;
+        color: rgb(var(--paper));
+        /* The app's Poppins is served by the bundler, which this standalone
+           document can't reference — so it asks for Poppins (used if the OS has
+           it) and otherwise falls back to the closest system face. */
+        font-family:
+          Poppins, ui-rounded, "SF Pro Rounded", "Segoe UI Variable",
+          ui-sans-serif, system-ui, -apple-system, Roboto, Arial, sans-serif;
+        letter-spacing: -0.011em;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        width: 100%;
+        max-width: 27rem;
+        padding: 2rem;
+        border: 1px solid var(--pane-edge);
+        border-radius: 1.75rem;
+        background: var(--pane);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.5),
+          0 24px 56px -28px rgb(var(--shadow) / 0.45);
+        text-align: center;
+      }
+      [data-surface="black"] .card {
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.08),
+          0 24px 56px -28px rgb(0 0 0 / 0.7);
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 3.25rem;
+        height: 3.25rem;
+        margin: 0 auto;
+        border-radius: 1rem;
+        border: 1px solid var(--pane-edge);
+        background: var(--pane);
+      }
+      h1 {
+        margin: 1.35rem 0 0;
+        font-size: 1.45rem;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        line-height: 1.15;
+      }
+      p {
+        margin: 0.7rem 0 0;
+        font-size: 0.9rem;
+        line-height: 1.65;
+        color: rgb(var(--paper) / var(--quiet));
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin-top: 1.6rem;
+      }
+      button,
+      a.btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.8rem 1rem;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          filter 0.2s ease,
+          transform 0.2s ease,
+          border-color 0.2s ease,
+          color 0.2s ease;
+      }
+      button {
+        border: 0;
+        background: rgb(var(--accent));
+        color: rgb(var(--accent-fg));
+        box-shadow: 0 10px 26px -12px rgb(var(--accent) / 0.6);
+      }
+      [data-surface="black"] button {
+        box-shadow: 0 10px 26px -14px rgb(var(--accent) / 0.12);
+      }
+      button:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
+      a.btn {
+        border: 1px solid rgb(var(--paper) / 0.16);
+        background: transparent;
+        color: rgb(var(--paper) / 0.8);
+      }
+      a.btn:hover {
+        border-color: rgb(var(--paper) / 0.32);
+        color: rgb(var(--paper));
+        transform: translateY(-1px);
+      }
+      .note {
+        margin-top: 1.4rem;
+        font-size: 0.75rem;
+      }
+      :focus-visible {
+        outline: 2px solid rgb(var(--accent) / 0.6);
+        outline-offset: 2px;
+      }
+      svg {
+        display: block;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    
+      .ring {
+        width: 1.6rem;
+        height: 1.6rem;
+        margin: 1.4rem auto 0;
+        border-radius: 50%;
+        border: 2px solid rgb(var(--paper) / 0.14);
+        border-top-color: rgb(var(--accent));
+        animation: turn 0.9s linear infinite;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ring {
+          animation: none;
+          border-color: rgb(var(--accent) / 0.5);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="status" aria-live="polite">
+      <!-- The DoOrDie mark: the cycle of days, with today lit up. -->
+      <span class="mark">
+        <svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="12.5" stroke="rgb(var(--paper) / 0.3)" stroke-width="1.6" />
+          <circle cx="16" cy="16" r="7" stroke="rgb(var(--paper) / 0.15)" stroke-width="1.6" />
+          <line x1="16" y1="3.5" x2="16" y2="9" stroke="rgb(var(--accent) / 0.55)" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="16" cy="3.5" r="2.4" fill="rgb(var(--accent))" />
+        </svg>
+      </span>
+      <h1>Updating DoOrDie…</h1>
+      <p>Your work is kept on this device. You'll be back where you were in a moment.</p>
+      <div class="ring" aria-hidden="true"></div>
+    </main>
+
+    <script>
+      // Match the theme the signed-in account chose (appearance is saved per
+      // account, under keys ending in its id), and retry automatically the
+      // moment the connection returns. Values older versions saved still
+      // paint the theme they now mean, as in app/layout.tsx.
+      try {
+        var session = JSON.parse(localStorage.getItem("upsc-chronicle-auth") || "null");
+        var id = session && session.user && session.user.id ? session.user.id : "local";
+        var mode = localStorage.getItem("upsc-chronicle-theme:" + id) || "";
+        if (!mode) {
+          var old = localStorage.getItem("upsc-chronicle-surface:" + id) || "";
+          mode = old ? (old === "white" ? "light" : "dark") : "lavender";
+        }
+        if (mode === "system") {
+          mode = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        if (mode === "blue") mode = "light";
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (mode === "dark") {
+          document.documentElement.setAttribute("data-surface", "black");
+          meta.setAttribute("content", "#000000");
+        } else if (mode === "light") {
+          document.documentElement.setAttribute("data-surface", "white");
+          meta.setAttribute("content", "#d6eefb");
+        } else if (mode === "crimson-liquid-glass") {
+          document.documentElement.setAttribute("data-surface", "crimson");
+          meta.setAttribute("content", "#fff7f8");
+        }
+        // Anything else, including the four retired themes, stays Lavender.
+      } catch (e) {}
+      // Recover if the integrity-pinned module cannot load during a deploy or
+      // a connection drop. The normal handover returns within ten seconds.
+      window.setTimeout(function () {
+        try {
+          sessionStorage.removeItem("doordie-update-handover");
+          sessionStorage.removeItem("doordie-update-reload");
+        } catch (e) {}
+        location.replace("/dashboard");
+      }, 15000);
+    </script>
+    <script type="module" src="/revel-handover.mjs" integrity="sha256-SB8M87aAF1Egus325lovg5QweIAgAeeC48+qdYELHZ8="></script>
+  </body>
+</html>

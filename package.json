@@ -24,6 +24,7 @@
     "test:e2e": "node tests/e2e/accounts.e2e.mjs",
     "test:e2e:admin": "node --import tsx tests/e2e/admin.e2e.mjs",
     "test:e2e:dock": "node tests/e2e/dock.e2e.mjs",
+    "test:e2e:project-one": "node tests/e2e/project-one.e2e.mjs",
     "test:e2e:theme": "node tests/e2e/theme.e2e.mjs",
     "test:e2e:popups": "node tests/e2e/popups.e2e.mjs",
     "test:e2e:focus": "node tests/e2e/focus.e2e.mjs",

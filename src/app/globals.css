@@ -2149,7 +2149,12 @@ button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full).place-items-cent
   --quick-actions-height: 3.125rem;
   --quick-actions-bottom: max(0.5rem, env(safe-area-inset-bottom));
   --crown-orb: 3.5rem;
-  --crown-plate-w: 5.25rem;
+  /* Project ONE: wide enough for the longest of its words, "Continue entry" (about 96 px
+     in Poppins at 11 px), with 7 px either side. */
+  --crown-plate-w: 6.875rem;
+  --crown-label: 0.6875rem;
+  /* The quick-actions button beside the dock, the size of Focus's minimized capsule on the other side. */
+  --quick-button: 2.75rem;
   --crown-plate-h: 1.3125rem;
   /* Between the nameplate and the capsule's bottom edge. */
   --crown-plate-gap: 0.3125rem;
@@ -2166,10 +2171,13 @@ html[data-quick-actions-dock~="crown"] {
   --dock-rise: var(--crown-rise);
 }
 
-/* The narrowest phones: a slightly shorter nameplate, so the dock and Focus's capsule fit. */
+/* The narrowest phones: a slightly shorter nameplate and smaller words, so the dock, the
+   quick-actions button and Focus's capsule all fit. */
 @media (max-width: 359px) {
   :root {
-    --crown-plate-w: 5rem;
+    --crown-plate-w: 6.5rem;
+    --crown-label: 0.65625rem;
+    --quick-button: 2.5rem;
   }
 }
 
@@ -2178,7 +2186,9 @@ html[data-quick-actions-dock~="crown"] {
     --quick-actions-height: 3.625rem;
     --quick-actions-bottom: max(1rem, env(safe-area-inset-bottom));
     --crown-orb: 4rem;
-    --crown-plate-w: 5.875rem;
+    --crown-plate-w: 7rem;
+    --crown-label: 0.75rem;
+    --quick-button: 3rem;
     --crown-plate-h: 1.5rem;
     --crown-plate-gap: 0.375rem;
     --crown-overlap: 0.375rem;

@@ -63,7 +63,12 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
   const hours = hoursGoalShift(w);
 
   const initial: DemoValues = {
-    "capture.section": "day",
+    "capture.section": "overview",
+    "echo.input": "",
+    "echo.words": "",
+    "echo.review": "Nothing yet: Echo reads your words only when you ask it to.",
+    "quick.items": ["+30 min study", "+250 ml water", "Sleep", "Mood"],
+    "capture.categories": ["Daily Journal · Nothing recorded yet", "Life · Nothing recorded yet", "Goals · No updates yet", "Habits · 0 of 2 checked in"],
     "study.rows": [],
     "topics.subject": "",
     "topics.search": "",
@@ -87,17 +92,57 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
   const chapters: Chapter[] = [
     {
       id: "understand",
-      label: "Understand",
+      label: "Your day",
       scenes: [
         {
           kind: "form",
-          title: "One entry for the whole day",
-          text: "Daily Capture records your study, your wellbeing, your goals and your habits together — in one place, saved once. Four sections across the top hold them.",
+          title: "Add entry opens your day",
+          text: "The Add entry button in the middle of your dock opens this page in one press: Your day, where study, wellbeing, goals and habits are recorded together and connected.",
           camera: "fit",
-          set: { "capture.section": "day" },
+          set: { "capture.section": "overview" },
           actions: [
-            { do: "point", at: "capture.section", say: "Study, Life, Goals and Habits." },
+            { do: "point", at: "capture.section", say: "Your day, then Daily Journal, Life, Goals and Habits." },
             { do: "wait", ms: 500 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "echo",
+      label: "Echo",
+      scenes: [
+        {
+          kind: "form",
+          title: "Tell Echo about your day",
+          text: "Speak or type it the way you'd say it. Echo works out what it would record and shows every change for you to check. Speaking asks for the microphone first, only when you choose it; this demonstration types.",
+          tags: ["Your choice", "Simulated"],
+          camera: "focus",
+          set: { "capture.section": "overview", "echo.input": "", "echo.words": "" },
+          actions: [
+            { do: "tap", at: "echo.input", patch: { "echo.input": "typed" }, say: "Type, this time." },
+            { do: "type", at: "echo.words", text: "I studied Polity for two hours and revised Parliament.", say: "In your own words." },
+            {
+              do: "tap",
+              at: "echo.review",
+              patch: { "echo.review": "Study time · Polity & Governance: 2h · Revision · Parliament. Nothing is saved until you confirm." },
+              say: "Every change, before it's saved.",
+            },
+            { do: "wait", ms: 600 },
+          ],
+          hold: 2,
+        },
+        {
+          kind: "form",
+          title: "Or enter it yourself",
+          text: "Quick log adds the things you record most in one tap, and the four categories hold everything else. None of them has to be filled.",
+          tags: ["Your choice"],
+          camera: "focus",
+          set: { "capture.section": "overview" },
+          actions: [
+            { do: "point", at: "quick.items", say: "One tap: thirty minutes, a glass of water." },
+            { do: "point", at: "capture.categories", say: "Daily Journal, Life, Goals and Habits." },
+            { do: "wait", ms: 400 },
           ],
           hold: 2,
         },
@@ -224,17 +269,17 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
     },
     {
       id: "save",
-      label: "Save",
+      label: "Finish",
       scenes: [
         {
           kind: "form",
-          title: "Save it all together",
-          text: "One button saves every section at once. This is a demonstration, so nothing is written.",
+          title: "Review, then finish",
+          text: "Review & finish lists every change before it's saved, grouped where it goes, and Finish my entry saves them together. What Echo already saved isn't saved twice. This is a demonstration, so nothing is written.",
           tags: ["Simulated"],
           camera: "fit",
-          set: { "capture.section": "day" },
+          set: { "capture.section": "overview" },
           actions: [
-            { do: "save", at: "capture.save", result: {}, say: "Save All Changes." },
+            { do: "save", at: "capture.save", result: {}, say: "Review & finish." },
             { do: "wait", ms: 700 },
           ],
           hold: 1.5,
@@ -255,10 +300,11 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
         {
           kind: "finale",
           title: "Ready to record your day",
-          text: "That's Daily Capture. Your own entry is waiting, untouched.",
+          text: "That's Your day. Your own entry is waiting, untouched.",
           recap: [
-            "One entry holds study, life, goals and habits.",
-            "Finished topics feed Subject Progress and Revision.",
+            "Add entry opens your day: Echo, Quick log and four categories.",
+            "Echo takes what you say or type, and shows every change before it's saved.",
+            "Daily Journal, Life, Goals and Habits are connected: finished topics feed Subject Progress and Revision.",
             `Hours move your goals: Study 40 hours a week went from ${hours.before}% to ${hours.after}%.`,
           ],
         },
@@ -390,14 +436,14 @@ function home(w: DemoWorld): Definition {
         {
           kind: "form",
           title: "Record the day in Daily Capture",
-          text: "Recording opens Daily Capture over Home: the subjects and hours, then Save All Changes. This is a demonstration, so nothing is saved.",
+          text: "Recording opens Your day over Home: the subjects and hours, then Review & finish and Finish my entry. This is a demonstration, so nothing is saved.",
           tags: ["Simulated"],
           camera: "focus",
           set: { "home.zone": "capture", "study.rows": [] },
           actions: [
             { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }] }, say: "History, four hours." },
             { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }, { subjectId: "demo-polity", hours: "2" }] } },
-            { do: "save", at: "home.save", result: { "home.study": today(ex.after.todayHours) }, say: "Save All Changes." },
+            { do: "save", at: "home.save", result: { "home.study": today(ex.after.todayHours) }, say: "Finish my entry." },
             { do: "wait", ms: 600 },
           ],
           hold: 1.5,

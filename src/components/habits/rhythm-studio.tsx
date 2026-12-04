@@ -90,7 +90,7 @@ export function RhythmStudio({
 
   dirtyRef.current = d.dirty && !leaving.current;
   // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
-  useUnsavedWork("rhythm-studio", d.dirty);
+  useUnsavedWork("rhythm-studio", d.dirty, "The habit you're building");
 
   useEffect(() => {
     if (opened.current !== accountId) setAccountGone(true);

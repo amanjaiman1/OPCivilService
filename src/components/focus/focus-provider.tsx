@@ -6,6 +6,7 @@ import { useFeatureAccess } from "@/components/features/feature-access";
 import { useRuntimeFeatures } from "@/components/features/runtime-features";
 import { hasOpenOverlay } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { useWorkHold } from "@/lib/work-in-progress";
 import { readKey } from "@/lib/account/scope";
 import { canAccessFeature } from "@/lib/features";
 import { focusAvailable } from "@/lib/focus/availability";
@@ -109,6 +110,12 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   }, [offered]);
 
   const value = useMemo<FocusContextValue>(() => ({ available: offered, status: shown, busy: available && (opened !== null || shown !== null), open, prepare }), [offered, available, shown, opened, open, prepare]);
+  // An app update doesn't interrupt a session (it's kept on this device and carries on after a
+  // reload); the demo keeps nothing, so there it waits for the session to end.
+  useWorkHold(
+    "focus",
+    value.busy ? { kind: mode === "demo" ? "busy" : "active", label: shown !== null ? "Your Focus session" : "Focus Mode is open" } : null,
+  );
 
   return (
     <FocusContext.Provider value={value}>

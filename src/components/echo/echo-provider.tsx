@@ -12,16 +12,26 @@ import { useHasHydrated } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { deviceLabel } from "@/lib/sync/device";
 import type { AccountHostOptions } from "./account-host";
+import type { EchoRuntimeHandle } from "./echo-runtime";
 import { echoAvailable, echoRuntimeBase, echoVoiceOffered } from "./availability";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the provider
    One per account (the app shell keys it by account), above every page.
    This part is all that every page loads: whether Echo is offered here,
-   and the way the dock's left sector opens it. Echo's engine, the
+   and the way the wheel's left sector opens it. Echo's engine, the
    workspace and anything to do with speech load only when it's opened,
    and the speech runtime only when the person chooses voice; the
    microphone and the model download only on their own buttons.
+
+   Project ONE: Echo is shown in one of two places, never both, on the
+   account's one runtime (one controller, one draft): its own dialog
+   (`open`), or inside Your day, Daily Capture's workspace (`embed`,
+   with the runtime's handle in `runtime` for Your day to show its
+   stages). Wherever Daily Capture is offered, the wheel's Echo opens
+   Your day with Echo in front; `inputs` says what the account may use
+   (typing, voice) before anything of Echo has loaded, so Your day only
+   offers Speak where voice really is on for it.
 
    Echo and Focus are independent: nothing here reads, starts or
    changes a Focus session. The shell tells Echo whether one is going
@@ -51,16 +61,38 @@ export interface EchoOffer {
 
 interface EchoContextValue {
   available: boolean;
-  /** The workspace is open: in-app campaigns wait. */
+  /** The workspace is open, on its own or inside Your day: in-app campaigns wait. */
   busy: boolean;
   open: () => void;
   prepare: () => void;
   offer: EchoOffer;
+  /**
+   * Project ONE: Echo can be shown inside Your day (Daily Capture) instead of
+   * its own dialog. Inside it, Echo is the same runtime, controller and draft:
+   * one Echo per account, wherever it's shown.
+   */
+  embeddable: boolean;
+  /** Shows Echo inside the caller (true) or stops (false). Never starts the microphone or a download. */
+  embed: (on: boolean) => void;
+  /** The account's Echo runtime once it has loaded, for the caller that shows it. Null until then. */
+  runtime: EchoRuntimeHandle | null;
+  /** What this account may use now (typing, voice), before anything of Echo has loaded: the build's offer and the account's controls. */
+  inputs: { typed: boolean; voice: boolean };
 }
 
 const NO_OFFER: EchoOffer = { workspace: false, forAccounts: false, demo: false, voice: false };
 
-const EchoContext = createContext<EchoContextValue>({ available: false, busy: false, open: () => {}, prepare: () => {}, offer: NO_OFFER });
+const EchoContext = createContext<EchoContextValue>({
+  available: false,
+  busy: false,
+  open: () => {},
+  prepare: () => {},
+  offer: NO_OFFER,
+  embeddable: false,
+  embed: () => {},
+  runtime: null,
+  inputs: { typed: false, voice: false },
+});
 
 export const useEcho = () => useContext(EchoContext);
 
@@ -103,29 +135,54 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
   const pathname = usePathname();
 
   const [opened, setOpened] = useState<{ opener: HTMLElement | null } | null>(null);
+  // Shown inside Your day (Project ONE), rather than in its own dialog.
+  const [embedded, setEmbedded] = useState(false);
   // Mounted from the first opening on, so a draft survives closing and opening again.
   const [wanted, setWanted] = useState(false);
+  const [handle, setHandle] = useState<EchoRuntimeHandle | null>(null);
   const openedRef = useRef(opened);
   openedRef.current = opened;
+  const embeddedRef = useRef(embedded);
+  embeddedRef.current = embedded;
 
   const prepare = useCallback(() => void loadRuntime().catch(() => undefined), []);
   const open = useCallback(() => {
-    if (!available || openedRef.current || walkthroughOpen || hasOpenOverlay()) return;
+    if (!available || openedRef.current || embeddedRef.current || walkthroughOpen || hasOpenOverlay()) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setWanted(true);
     setOpened({ opener });
     // The controls as they are now, each time it opens (the review then shows what's paused).
     if (mode === "cloud") void featuresRef.current.refresh({ force: true });
   }, [available, walkthroughOpen, mode]);
+  const embed = useCallback(
+    (on: boolean) => {
+      if (!on) return setEmbedded(false);
+      // Never both: Echo's own dialog and Echo inside Your day.
+      if (!available || openedRef.current) return;
+      setWanted(true);
+      setEmbedded(true);
+      if (mode === "cloud") void featuresRef.current.refresh({ force: true });
+    },
+    [available, mode],
+  );
   const close = useCallback(() => setOpened(null), []);
   // Another page closes it (and with it any recording); so does the build or the account no longer offering it.
-  useEffect(() => setOpened(null), [pathname]);
   useEffect(() => {
-    if (!built) setOpened(null);
+    setOpened(null);
+    setEmbedded(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!built) {
+      setOpened(null);
+      setEmbedded(false);
+    }
   }, [built]);
 
   const offer = useMemo<EchoOffer>(() => ({ workspace: echoAvailable(mode), forAccounts: echoAvailable("cloud"), demo: echoAvailable("demo"), voice: echoVoiceOffered() && echoRuntimeBase() !== "" }), [mode]);
-  const value = useMemo<EchoContextValue>(() => ({ available, busy: available && opened !== null, open, prepare, offer }), [available, opened, open, prepare, offer]);
+  const value = useMemo<EchoContextValue>(
+    () => ({ available, busy: available && (opened !== null || embedded), open, prepare, offer, embeddable: available, embed, runtime: built && wanted ? handle : null, inputs }),
+    [available, opened, embedded, open, prepare, offer, embed, handle, built, wanted, inputs],
+  );
 
   return (
     <EchoContext.Provider value={value}>
@@ -135,6 +192,8 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
           <Runtime
             mode={mode}
             opened={opened}
+            embedded={embedded}
+            onHandle={setHandle}
             onClose={close}
             focusActive={focusActive}
             account={account}

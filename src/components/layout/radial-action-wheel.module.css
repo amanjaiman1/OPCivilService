@@ -221,15 +221,20 @@
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85), 0 0 0 2px #121214;
 }
 
-/* ── the central button ──────────────────────────────────────── */
+/* ── the central button: Add entry ───────────────────────────────
+   Project ONE: a crystal of the dock's black glass, wider than before
+   (30% of the wheel, from 26%) so its words fit under its plus. Lit from
+   the upper left like the Crown's orb: a polished rim, a window of light,
+   a brighter edge where the glass curves away. It says "Add entry" in
+   words; the tooltip only adds the shortcut. */
 
 .hubSlot {
   position: absolute;
   z-index: 2;
-  top: 37%;
-  left: 37%;
-  width: 26%;
-  height: 26%;
+  top: 35%;
+  left: 35%;
+  width: 30%;
+  height: 30%;
 }
 
 .hub {
@@ -238,14 +243,28 @@
   place-items: center;
   width: 100%;
   height: 100%;
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 24%, #3d3d43 0%, #202024 40%, #0f0f11 76%, #08080a 100%);
+  background:
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / 0.04) 82%, rgb(255 255 255 / 0.09) 98%) padding-box,
+    radial-gradient(circle at 32% 22%, #45454c 0%, #26262b 22%, #141417 48%, #08080a 76%, #030304 100%) padding-box,
+    conic-gradient(
+        from 285deg,
+        rgb(255 255 255 / 0.24) 0%,
+        rgb(255 255 255 / 0.8) 8%,
+        rgb(255 255 255 / 0.4) 16%,
+        rgb(255 255 255 / 0.1) 28%,
+        rgb(255 255 255 / 0.04) 45%,
+        rgb(255 255 255 / 0.06) 66%,
+        rgb(255 255 255 / 0.16) 84%,
+        rgb(255 255 255 / 0.24) 100%
+      )
+      border-box;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    inset 0 -3px 7px rgb(0 0 0 / 0.55),
-    0 0 0 1px rgb(255 255 255 / 0.11),
-    0 8px 16px -5px rgb(0 0 0 / 0.75),
-    0 2px 5px rgb(0 0 0 / 0.5);
+    inset 0 -0.4rem 0.7rem -0.3rem rgb(0 0 0 / 0.75),
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 10px 20px -6px rgb(0 0 0 / 0.8),
+    0 3px 6px rgb(0 0 0 / 0.5);
   color: #fff;
   cursor: pointer;
   touch-action: manipulation;
@@ -254,41 +273,69 @@
   transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease;
 }
 
+/* The window of light at the upper left, and a fine crescent along the rim. */
+.hub::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 42% 26% at 36% 16%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.08) 58%, rgb(255 255 255 / 0) 82%),
+    radial-gradient(ellipse 50% 30% at 62% 88%, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 72%);
+  box-shadow: inset 0.125rem 0.15625rem 0 -0.09375rem rgb(255 255 255 / 0.26);
+  pointer-events: none;
+  content: "";
+}
+
+.hubFace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14em;
+  font-size: clamp(0.625rem, calc(var(--wheel-d, 15.625rem) * 0.043), 0.8125rem);
+}
+
 .hubIcon {
-  width: 38%;
-  height: 38%;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55));
+  width: 1.75em;
+  height: 1.75em;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+}
+
+.hubLabel {
+  color: rgb(255 255 255 / 0.96);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.75);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hub:hover {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      inset 0 -3px 7px rgb(0 0 0 / 0.5),
+      inset 0 -0.4rem 0.7rem -0.3rem rgb(0 0 0 / 0.7),
       0 0 0 1px rgb(255 255 255 / 0.16),
-      0 12px 22px -6px rgb(0 0 0 / 0.8),
-      0 3px 7px rgb(0 0 0 / 0.5);
-    transform: translateY(-1.5px) scale(1.035);
+      0 14px 26px -6px rgb(0 0 0 / 0.85),
+      0 4px 8px rgb(0 0 0 / 0.5);
+    transform: translateY(-1.5px) scale(1.03);
   }
 }
 
 .hub:active {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    inset 0 -1px 4px rgb(0 0 0 / 0.6),
+    inset 0 -0.2rem 0.4rem -0.2rem rgb(0 0 0 / 0.8),
     0 0 0 1px rgb(255 255 255 / 0.1),
-    0 3px 7px -2px rgb(0 0 0 / 0.7);
-  transform: scale(0.93);
+    0 4px 8px -2px rgb(0 0 0 / 0.7);
+  transform: scale(0.94);
   transition-duration: 90ms;
 }
 
 .hub:focus-visible {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    inset 0 -3px 7px rgb(0 0 0 / 0.55),
+    inset 0 -0.4rem 0.7rem -0.3rem rgb(0 0 0 / 0.75),
     0 0 0 2px #0a0a0b,
     0 0 0 4px #fff,
-    0 8px 16px -5px rgb(0 0 0 / 0.75);
+    0 10px 20px -6px rgb(0 0 0 / 0.8);
 }
 
 /* The wheel draws its own focus rings, in its own shapes, so the site-wide focus outline stays off its controls. */
@@ -305,12 +352,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lift, .hub, .sector::before { transition: none; }
+  .hub:hover { transform: none; }
 }
+
+:global(html[data-graphics="lite"]) .hub::before { display: none; }
 
 /* Forced colours drop shadows, and with them the centre's drawn ring: outline it, and the sectors' ring in the system colour. */
 @media (forced-colors: active) {
   .shadow { box-shadow: none; border: 1px solid CanvasText; }
-  .hub { border: 1px solid CanvasText; }
+  .hub { border: 1px solid CanvasText; background: Canvas; }
+  .hub::before { display: none; }
+  .hubLabel { color: CanvasText; text-shadow: none; }
   :global(html[data-surface]) .wheel .hub:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 3px;

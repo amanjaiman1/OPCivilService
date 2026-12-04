@@ -373,9 +373,10 @@
 .label {
   grid-area: 1 / 1;
   color: rgb(255 255 255 / 0.96);
-  font-size: 0.6875rem;
+  /* Sized so the longest of its words ("Continue entry") fits with a margin either side. */
+  font-size: var(--crown-label, 0.6875rem);
   font-weight: 600;
-  letter-spacing: 0.015em;
+  letter-spacing: 0.005em;
   line-height: 1;
   white-space: nowrap;
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.75);
@@ -521,10 +522,10 @@
 .crown[data-closing] .doneRipple { animation: ripple-once 0.6s ease-out calc(var(--close-delay) + 0.34s) both; }
 .crown[data-closing] .hub { animation: hub-lift-once 0.5s ease-out calc(var(--close-delay) + 0.3s) both; }
 
-/* As the check lands, the reflection crosses the plate, and halfway across it the words become "Logged". */
+/* As the check lands, the reflection crosses the plate, and halfway across it the words change ("Add entry" becomes "Update today"). */
 .crown[data-closing] .sheen { animation: plate-sheen var(--plate-duration) cubic-bezier(0.45, 0, 0.4, 1) var(--plate-delay) both; }
-.crown[data-closing]:not([data-open]) .wordsToday { animation: label-out calc(var(--label-duration) * 0.6) ease-in var(--label-delay) both; }
-.crown[data-closing]:not([data-open]) .wordsLogged { animation: label-in var(--label-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--label-delay) both; }
+.crown[data-closing]:not([data-open]) .wordsFrom { animation: label-out calc(var(--label-duration) * 0.6) ease-in var(--label-delay) both; }
+.crown[data-closing]:not([data-open]) .wordsTo { animation: label-in var(--label-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--label-delay) both; }
 
 @keyframes arc-draw {
   from { stroke-dashoffset: 1; }
@@ -561,7 +562,6 @@
 
 @media (min-width: 1024px) {
   .plate { border-radius: 0.4375rem; }
-  .label { font-size: 0.75rem; }
   .check { width: 1rem; height: 1rem; }
 }
 

@@ -202,7 +202,8 @@ const next = (page) => page.locator("[data-genesis-next]");
 const nextId = (page) => next(page).getAttribute("data-genesis-next");
 const primary = (page) => page.locator("main [data-genesis-primary]");
 const row = (page, kind) => page.locator(`main [data-genesis-row="${kind}"]`);
-const capture = (page) => page.getByRole("dialog", { name: "Daily Capture", exact: true });
+// Daily Capture opens as Your day (Project ONE).
+const capture = (page) => page.getByRole("dialog", { name: "Your day", exact: true });
 const stored = (page, id) => page.evaluate((id) => JSON.parse(localStorage.getItem(`upsc-chronicle-store:${id}`) ?? "null")?.state ?? null, id);
 const memory = (page, id) => page.evaluate((id) => JSON.parse(localStorage.getItem(`upsc-chronicle-home:${id}`) ?? "null"), id);
 const greetingText = (page) => page.locator("main p").filter({ hasText: /^Good (morning|afternoon|evening|night), / }).first().innerText();
@@ -212,11 +213,18 @@ const stageOf = (page) => page.locator("[data-genesis]").getAttribute("data-stag
 async function recordStudy(page, opener, hours = "2.5") {
   await opener.click();
   await capture(page).waitFor();
+  // Your day opens on its overview unless the opener chose a category: then the Daily Journal.
+  const journalTab = capture(page).getByRole("tab", { name: "Daily Journal", exact: true });
+  await capture(page).getByTestId("day-overview").or(journalTab).first().waitFor();
+  if (!(await journalTab.isVisible())) await capture(page).getByTestId("day-category-day").click();
   const add = capture(page).getByRole("button", { name: /Add a subject/ });
   if (await add.count()) await add.first().click();
   await capture(page).getByLabel("Subject 1", { exact: true }).selectOption({ label: "Polity & Governance" });
   await capture(page).getByLabel("Hours for subject 1", { exact: true }).fill(hours);
-  await capture(page).getByRole("button", { name: "Save All Changes", exact: true }).click();
+  await capture(page).getByTestId("day-review-button").click();
+  await capture(page).getByTestId("day-finish").click();
+  await capture(page).getByTestId("day-done").waitFor({ timeout: 15_000 });
+  await capture(page).getByTestId("day-done-button").click();
   await capture(page).waitFor({ state: "detached", timeout: 15_000 });
   const party = page.getByRole("dialog", { name: "Day accomplished" });
   if (await party.waitFor({ timeout: 2500 }).then(() => true, () => false)) {

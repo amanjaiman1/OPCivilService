@@ -290,11 +290,9 @@ export function useInstall(): InstallState {
   };
 }
 
-/** Registers the service worker and reports when a new build is waiting. */
-export function useServiceWorker() {
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+/** Whether the browser says it's offline, for the app's offline pill. */
+export function useOffline(): boolean {
   const [offline, setOffline] = useState(false);
-
   useEffect(() => {
     const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);
@@ -306,83 +304,51 @@ export function useServiceWorker() {
       window.removeEventListener("offline", onOffline);
     };
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let reg: ServiceWorkerRegistration | undefined;
-
-    const track = (r: ServiceWorkerRegistration) => {
-      if (r.waiting && navigator.serviceWorker.controller) setWaiting(r.waiting);
-      r.addEventListener("updatefound", () => {
-        const incoming = r.installing;
-        if (!incoming) return;
-        incoming.addEventListener("statechange", () => {
-          if (
-            incoming.state === "installed" &&
-            navigator.serviceWorker.controller
-          ) {
-            if (!cancelled) setWaiting(incoming);
-          }
-        });
-      });
-    };
-
-    void registerServiceWorker().then((r) => {
-      if (!r || cancelled) return;
-      reg = r;
-      track(r);
-      // Look for a fresh build on load and hourly thereafter.
-      r.update().catch(() => {});
-    });
-
-    const interval = window.setInterval(
-      () => reg?.update().catch(() => {}),
-      60 * 60 * 1000,
-    );
-    const onFocus = () => reg?.update().catch(() => {});
-    window.addEventListener("focus", onFocus);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, []);
-
-  const applyUpdate = useCallback(() => {
-    if (!waiting) return;
-    const worker = waiting;
-    setWaiting(null);
-    // Give the signed-in account a moment to push what it has (it is saved on
-    // this device either way, and the new version picks it up from there).
-    void settleBeforeUpdate().then(() => {
-      // Reload once the new worker takes over.
-      const onControllerChange = () => window.location.reload();
-      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
-      worker.postMessage({ type: "SKIP_WAITING" });
-    });
-  }, [waiting]);
-
-  return { updateReady: Boolean(waiting), applyUpdate, offline };
+  return offline;
 }
+
+/* The waiting worker, "Update now" and its safety checks are REVEL's
+   (lib/app-update.ts): only the app loads them, never the public site. */
 
 /* ── before an update reloads the app ───────────────────────────
    The account session registers a last save here. An update never clears
    anything stored on the device (the worker only manages its own caches),
    so this is about getting changes to the cloud sooner, not about keeping
-   them: waiting is bounded, and the reload goes ahead regardless. */
+   them: waiting is bounded, and the reload goes ahead regardless. Work
+   that a reload would lose is a different matter: REVEL waits for it
+   (lib/work-in-progress.ts, lib/update-plan.ts). */
 
 let beforeUpdate: (() => Promise<unknown>) | null = null;
+let pendingProbe: (() => boolean) | null = null;
 const BEFORE_UPDATE_WAIT_MS = 2_500;
 
-export function registerBeforeUpdate(fn: () => Promise<unknown>): () => void {
+/**
+ * `fn` sends what the account has; `pending` says whether it has anything
+ * to send right now, so the update says "Saving your changes" only when a
+ * save really runs.
+ */
+export function registerBeforeUpdate(fn: () => Promise<unknown>, pending?: () => boolean): () => void {
   beforeUpdate = fn;
+  pendingProbe = pending ?? null;
   return () => {
-    if (beforeUpdate === fn) beforeUpdate = null;
+    if (beforeUpdate === fn) {
+      beforeUpdate = null;
+      pendingProbe = null;
+    }
   };
 }
 
-function settleBeforeUpdate(): Promise<void> {
+/** Whether the account has changes on their way to the cloud now. */
+export function beforeUpdatePending(): boolean {
+  try {
+    return Boolean(beforeUpdate && pendingProbe?.());
+  } catch {
+    return false;
+  }
+}
+
+/** Up to 2.5 s for the account to send what it has; it never fails and never waits longer. */
+export function settleBeforeUpdate(): Promise<void> {
   const fn = beforeUpdate;
   if (!fn) return Promise.resolve();
   return new Promise<void>((resolve) => {

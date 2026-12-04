@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { dockEngine, type DockDemoAction, type DockDemoState } from "@/lib/discover/demos/dock";
-import { WHEEL_LAYOUT } from "@/lib/radial-actions";
+import { NEXT_CHAPTER_WHEEL } from "@/lib/radial-actions";
 import type { WheelPosition } from "@/lib/radial-wheel";
 import { cn } from "@/lib/utils";
 import { DockReplica } from "../art";
@@ -14,7 +14,12 @@ import { useDemoSession } from "./use-session";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — "The dock and its wheel", "Personal note"
-   A copy of the dock, drawn with the dock's own faces and capsule:
+   The dock as The Next Chapter (#86 to #111) shipped it, which is what
+   this release demonstrates: since Project ONE the real Crown opens
+   Daily Capture itself and the wheel has its own button, so the copy
+   keeps that release's words and wheel (lib/dock-today.ts
+   `todayLabel`, lib/radial-actions.ts `NEXT_CHAPTER_WHEEL`) and says
+   what changed since. A copy of the dock, drawn with the dock's own faces and capsule:
    Home, the Crown (Log today, and Logged once the sample's day is
    recorded) and Personal note, each playing its own arrival. The Crown
    opens a copy of the command wheel, laid out as the real one is (the
@@ -53,7 +58,7 @@ function Wheel({ id, onChoose, onClose }: { id: string; onChoose: (a: "capture" 
         <circle cy="-82" r="3" className={styles.wheelReserved} />
       </svg>
       {SPOTS.map((spot) => {
-        const def = WHEEL_LAYOUT[spot];
+        const def = NEXT_CHAPTER_WHEEL[spot];
         if (!def) return null;
         const Icon = def.icon;
         return (
@@ -102,6 +107,9 @@ function DockSample({ id, owner, focus }: DemoProps & { focus: "wheel" | "note" 
       </div>
       <p className={styles.notice} role="status" data-testid="discover-dock-message">
         {s.message ?? (s.today === "done" ? "The sample's day is logged: the Crown reads Logged." : "The Crown reads Log today until the day's entry is saved.")}
+      </p>
+      <p className={styles.small} data-testid="discover-dock-since">
+        Since this release, the Crown opens Daily Capture in one press (Add entry), and the wheel opens from its own button beside the dock.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => dispatch({ type: "go", to: "elsewhere" })} data-testid="discover-dock-elsewhere">

@@ -481,9 +481,9 @@ async function scenarios(browser) {
     await out.close();
   });
 
-  await scenario("Daily Capture's save shows one loader", async () => {
+  await scenario("Your day's save shows one loader", async () => {
     await page.goto(`${APP}/journal?new=1`);
-    const workspace = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+    const workspace = page.getByRole("dialog", { name: "Your day", exact: true });
     await workspace.waitFor({ timeout: 30_000 });
     await workspace.getByRole("button", { name: /Add a subject/ }).click();
     await workspace.getByLabel("Subject 1", { exact: true }).selectOption({ label: "Polity & Governance" });
@@ -493,25 +493,31 @@ async function scenarios(browser) {
       await sleep(1500);
       await route.continue();
     });
+    // Project ONE: Review & finish first; the save is Finish my entry.
+    await workspace.getByTestId("day-review-button").click();
+    await workspace.getByTestId("day-finish").waitFor();
     await clearLog(page);
-    await workspace.getByRole("button", { name: "Save All Changes", exact: true }).click();
+    await workspace.getByTestId("day-finish").click();
     await sleep(2500);
     await page.unroute(/rpc\/chronicle_save/);
     const log = await loaderLog(page);
     check(log.some((e) => e.orbits.length), `no loader while saving: ${JSON.stringify(log)}`);
     check(mostAtOnce(log) === 1, `more than one loader for one save: ${JSON.stringify(log)}`);
-    await workspace.getByRole("button", { name: "Close", exact: true }).first().click().catch(() => {});
+    await workspace.getByTestId("day-done").waitFor({ timeout: 15_000 });
+    await workspace.getByTestId("day-done-button").click().catch(() => {});
   });
 
   await scenario("an attachment shows Three-Body while it's prepared, then its real upload percentage", async () => {
     await page.goto(`${APP}/journal?new=1`);
-    const workspace = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+    const workspace = page.getByRole("dialog", { name: "Your day", exact: true });
     await workspace.waitFor({ timeout: 30_000 });
     const seen = [];
     await page.route(/\/storage\/v1\/object\//, async (route) => {
       if (route.request().method() !== "GET") await sleep(1500);
       await route.continue().catch(() => {});
     });
+    // Project ONE: files are with the day's other details, opened on request.
+    if (!(await workspace.locator('input[type="file"]').count())) await workspace.getByRole("button", { name: /^Additional details/ }).click();
     await clearLog(page);
     await workspace.locator('input[type="file"]').first().setInputFiles({ name: "fluid-notes.txt", mimeType: "text/plain", buffer: Buffer.from("Project FLUID test notes\n") });
     const row = workspace.getByText("fluid-notes.txt").first();

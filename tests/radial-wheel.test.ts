@@ -31,6 +31,7 @@ import {
 } from "@/lib/radial-wheel";
 import {
   CAPTURE_ACTION,
+  DAY_ACTION,
   ECHO_ACTION,
   FOCUS_ACTION,
   HELP_ACTION,
@@ -61,9 +62,12 @@ test("the wheel is four equal outer sectors between the arms of an X, round a ce
   });
   // The centre button, the groove, the icons, the face, the rim and the edge, from the middle out.
   assert.ok(RADIUS.hub < RADIUS.well && RADIUS.well < RADIUS.anchor && RADIUS.anchor < RADIUS.face && RADIUS.face < RADIUS.rim && RADIUS.rim <= RADIUS.edge);
-  // The sizes the design asked for: a 76 px centre in a 290 px wheel, 64 in 250.
-  assert.ok(Math.abs(290 * HUB_SHARE - 76) <= 2, `desktop centre ${290 * HUB_SHARE}px`);
-  assert.ok(Math.abs(250 * HUB_SHARE - 64) <= 2, `phone centre ${250 * HUB_SHARE}px`);
+  // The sizes the design asked for: since Project ONE an 87 px centre in a 290 px wheel, 75 in 250,
+  // so "Add entry" fits under its plus in words.
+  assert.ok(Math.abs(290 * HUB_SHARE - 87) <= 2, `desktop centre ${290 * HUB_SHARE}px`);
+  assert.ok(Math.abs(250 * HUB_SHARE - 75) <= 2, `phone centre ${250 * HUB_SHARE}px`);
+  // Each sector keeps a wide band of ring from the groove to the face.
+  assert.ok(RADIUS.face - RADIUS.well >= 60, `the sectors are ${RADIUS.face - RADIUS.well} units deep`);
 });
 
 /** A point given in percentages of a sector's box, back in the drawing space, as a radius and an angle. */
@@ -112,8 +116,8 @@ test("a sector's button is the box round its quarter, and the middle of that box
   for (const p of OUTER_POSITIONS) {
     const { box, anchor, viewBox } = sectorLayout(p);
     assert.ok(box.left >= 0 && box.top >= 0 && box.left + box.width <= 100.001 && box.top + box.height <= 100.001, `${p}: ${JSON.stringify(box)}`);
-    // Not the whole wheel: about 71% by 39%, a quarter of the ring's bounds.
-    assert.ok(Math.abs(Math.max(box.width, box.height) - 70.711) < 0.01 && Math.abs(Math.min(box.width, box.height) - 39.039) < 0.01, `${p}: ${JSON.stringify(box)}`);
+    // Not the whole wheel: about 71% by 38%, a quarter of the ring's bounds.
+    assert.ok(Math.abs(Math.max(box.width, box.height) - 70.711) < 0.01 && Math.abs(Math.min(box.width, box.height) - 37.626) < 0.01, `${p}: ${JSON.stringify(box)}`);
     // Where a tool presses "the button": on the sector, past the groove, so never the centre's.
     const middle = fromBox(box, 50, 50);
     assert.ok(within(middle.deg, sectorBounds(p)) && middle.r > RADIUS.well + 5 && middle.r < RADIUS.edge, `${p}: its middle is ${JSON.stringify(middle)}`);
@@ -139,7 +143,7 @@ test("each sector's icon sits in its middle, and its outline runs from the groov
     assert.ok(d.includes(`A${RADIUS.face} ${RADIUS.face} 0 0 1`), "the outer arc, clockwise");
     assert.ok(d.includes(`A${RADIUS.well} ${RADIUS.well} 0 0 0`), "the groove, back");
   }
-  assert.deepEqual(sectorAnchor("bottom"), { left: 50, top: 81.625 });
+  assert.deepEqual(sectorAnchor("bottom"), { left: 50, top: 82.625 });
   assert.deepEqual(polar(10, 90), { x: 10, y: 0 });
   assert.deepEqual(polar(10, 180), { x: 0, y: 10 });
 });
@@ -157,6 +161,8 @@ test("the X's arms stop short of the groove and the rim", () => {
 
 const both: RadialActionBindings = {
   capture: { available: true, run: () => {} },
+  // My day not offered here (it is wherever Daily Capture is): the top sector stays empty.
+  day: { available: false, run: () => {} },
   help: { available: true, run: () => {}, unread: 2, ariaLabel: "Help & feedback: the team answered 2 messages" },
   // Focus Mode not offered (the default here): the right sector stays empty, as before it existed.
   focus: { available: false, run: () => {} },
@@ -165,14 +171,19 @@ const both: RadialActionBindings = {
 };
 const everything = () => true;
 
-test("the centre logs an entry, the right sector opens Focus Mode, the left Echo, the bottom Help & feedback, and the top is reserved", () => {
+test("the centre adds an entry, the top opens My day, the right Focus Mode, the left Echo, the bottom Help & feedback", () => {
   assert.equal(WHEEL_LAYOUT.center, CAPTURE_ACTION);
+  assert.equal(WHEEL_LAYOUT.top, DAY_ACTION);
   assert.equal(WHEEL_LAYOUT.right, FOCUS_ACTION);
   assert.equal(WHEEL_LAYOUT.bottom, HELP_ACTION);
   assert.equal(WHEEL_LAYOUT.left, ECHO_ACTION);
-  // The top is kept for later.
-  assert.deepEqual(reservedPositions(), ["top"]);
-  assert.equal(WHEEL_LAYOUT.top, RESERVED);
+  // Since Project ONE every position holds an action.
+  assert.deepEqual(reservedPositions(), []);
+  assert.notEqual(WHEEL_LAYOUT.top, RESERVED);
+  // The centre says what it does in words, under a plus.
+  assert.deepEqual([CAPTURE_ACTION.label, CAPTURE_ACTION.ariaLabel], ["Add entry", "Add entry"]);
+  // My day: the Daily Journal's own pages, for accounts with the journal.
+  assert.deepEqual([DAY_ACTION.label, DAY_ACTION.ariaLabel, DAY_ACTION.feature], ["My day", "My day — Daily Journal", "journal"]);
   // Focus: "Focus" on the sector, "Focus Mode" to a screen reader, for accounts with the feature.
   assert.deepEqual([FOCUS_ACTION.label, FOCUS_ACTION.ariaLabel, FOCUS_ACTION.feature], ["Focus", "Focus Mode", "focus"]);
   // Echo: "Echo" on the sector, its purpose to a screen reader, for accounts with the feature.
@@ -198,13 +209,27 @@ test("only actions that are available, and that the account may use, become cont
   const help = placeActions(both, everything).find((a) => a.id === "help")!;
   assert.equal(help.ariaLabel, "Help & feedback: the team answered 2 messages");
   assert.equal(help.unread, 2);
-  assert.equal(placeActions(both, everything)[0].ariaLabel, "Log entry");
+  assert.equal(placeActions(both, everything)[0].ariaLabel, "Add entry");
+});
+
+test("My day takes the top sector wherever Daily Capture is, and the keys reach it", () => {
+  const withDay: RadialActionBindings = { ...both, day: { available: true, run: () => {} } };
+  const placed = placeActions(withDay, everything);
+  assert.deepEqual(placed.map((a) => a.position), ["center", "top", "bottom"]);
+  const day = placed.find((a) => a.id === "day")!;
+  assert.deepEqual([day.label, day.ariaLabel, day.indicator, day.unread], ["My day", "My day — Daily Journal", null, 0]);
+  // No journal: neither the centre nor My day.
+  assert.deepEqual(placeActions(withDay, (f) => f !== "journal").map((a) => a.id), ["help"]);
+  const keys = new Set<WheelPosition>(placed.map((a) => a.position));
+  assert.equal(wheelFocusTarget("center", "ArrowUp", keys), "top");
+  assert.equal(wheelFocusTarget("top", "ArrowDown", keys), "center");
+  assert.equal(wheelFocusTarget("top", "ArrowUp", keys), null);
 });
 
 test("a future action needs only a definition in a reserved position", () => {
   const future = { ...HELP_ACTION, id: "help", label: "Later" } as const;
   const layout = { ...WHEEL_LAYOUT, top: future, bottom: RESERVED };
-  assert.deepEqual(placeActions(both, everything, layout).map((a) => [a.position, a.label]), [["center", "Log entry"], ["top", "Later"]]);
+  assert.deepEqual(placeActions(both, everything, layout).map((a) => [a.position, a.label]), [["center", "Add entry"], ["top", "Later"]]);
   assert.deepEqual(reservedPositions(layout), ["bottom"]);
 });
 

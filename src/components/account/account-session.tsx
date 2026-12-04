@@ -20,6 +20,10 @@ import { chronicleStoreAdapter } from "@/lib/sync/store-adapter";
 import { deviceLabel } from "@/lib/sync/device";
 import { isBlankSnapshot } from "@/lib/sync/integrity";
 import { registerBeforeUpdate } from "@/lib/pwa";
+import { heldWork, holdWork, useWorkHold } from "@/lib/work-in-progress";
+import { draftDates, eraseDrafts, pruneDrafts } from "@/components/capture/draft-store";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getActiveAccountId } from "@/lib/account/scope";
 import {
   startCoordinator,
   type Coordinator,
@@ -177,16 +181,28 @@ export function AccountSession({
 }) {
   const auth = useAuth();
   const router = useRouter();
+  const confirm = useConfirm();
   const [phase, setPhase] = useState<Phase>("loading");
   const [sync, setSync] = useState<SyncView>(IDLE);
   const [conflicts, setConflicts] = useState<ConflictRecord[]>([]);
   const coordinator = useRef<Coordinator | null>(null);
+  // For an app update (REVEL): whether a last save before reloading would send anything.
+  const pendingRef = useRef(false);
+  pendingRef.current = Boolean(sync.pending);
+  // Signing in, switching account, restoring or signing out: an app update waits until it's settled.
+  useWorkHold(
+    "account-session",
+    phase === "loading" || phase === "recovery" || phase === "leaving"
+      ? { kind: "busy", label: phase === "leaving" ? "Signing out" : phase === "recovery" ? "Restoring your account" : "Opening your account" }
+      : null,
+  );
 
   useEffect(() => {
     let cancelled = false;
     let coord: Coordinator | null = null;
     const cleanups: (() => void)[] = [];
     setPhase("loading");
+    pruneDrafts();
 
     void (async () => {
       const activation = await activateAccount(accountId, mode);
@@ -260,7 +276,7 @@ export function AccountSession({
       coordinator.current = coord;
       if (canOpenNow) setPhase("ready");
       // An app update first gives pending changes a moment to reach the cloud.
-      cleanups.push(registerBeforeUpdate(() => coord?.flush(2_000) ?? Promise.resolve(false)));
+      cleanups.push(registerBeforeUpdate(() => coord?.flush(2_000) ?? Promise.resolve(false), () => pendingRef.current));
 
       // The moment another device saves this account, look (a live update; the
       // version says when it's this device's own save). A suspension or deletion
@@ -341,6 +357,21 @@ export function AccountSession({
   const signOut = useCallback(async () => {
     if (leaving.current) return;
     leaving.current = true;
+    holdWork("account-sign-out", { kind: "busy", label: "Signing out" });
+    const capture = heldWork().find((work) => work.key === "daily-capture");
+    const liveDraft = capture?.keep?.();
+    const draftCount = draftDates(accountId).length;
+    const warning = capture && liveDraft !== true
+      ? "Your open entry may have unsaved work that this device cannot keep."
+      : draftCount
+        ? "Your unfinished entries stay in this tab for up to 7 days. You can recover them here by signing back in to this account."
+        : null;
+    if ((warning && !await confirm({ title: "Sign out?", description: warning, tone: "default", confirmLabel: "Sign out" })) ||
+        getActiveAccountId() !== accountId) {
+      holdWork("account-sign-out", null);
+      leaving.current = false;
+      return;
+    }
     setPhase("leaving");
     router.prefetch("/welcome");
     const startedAt = Date.now();
@@ -351,6 +382,10 @@ export function AccountSession({
     // (already under way) still ends this device's notifications.
     const pushed = await saving;
     await within(push.told, Math.max(0, SIGN_OUT_SYNC_WAIT_MS - (Date.now() - startedAt)), undefined);
+    if (getActiveAccountId() !== accountId) {
+      holdWork("account-sign-out", null);
+      return;
+    }
     // Nothing left to send counts as synced, but only when this tab's own
     // engine can say so: a tab that follows another can't, and keeps its copy.
     const synced = pushed || coordinator.current?.hasUnsyncedChanges() === false;
@@ -363,8 +398,12 @@ export function AccountSession({
     // The remembered Admin Center role goes either way; unsynced data stays.
     forgetRole(accountId);
     if (synced) await within(eraseAccountFromDevice(accountId), SIGN_OUT_ERASE_WAIT_MS, undefined);
-    await auth.signOut({ landing: synced ? "/welcome" : "/welcome?unsynced=1", waitMs: slow ? 300 : undefined });
-  }, [accountId, auth, flush, router]);
+    try {
+      await auth.signOut({ landing: synced ? "/welcome" : "/welcome?unsynced=1", waitMs: slow ? 300 : undefined, expectedAccountId: accountId });
+    } finally {
+      holdWork("account-sign-out", null);
+    }
+  }, [accountId, auth, confirm, flush, router]);
 
   const endAfterDeletion = useCallback(async () => {
     leaving.current = true;
@@ -374,7 +413,8 @@ export function AccountSession({
     deactivateAccount();
     await eraseAccountFromDevice(accountId);
     discardSafetyCopies(accountId);
-    await auth.signOut();
+    eraseDrafts(accountId);
+    await auth.signOut({ expectedAccountId: accountId });
   }, [accountId, auth]);
 
   const dismissConflicts = useCallback(() => {
@@ -408,7 +448,7 @@ export function AccountSession({
       <UnverifiedScreen
         error={sync.error}
         onRetry={() => act({ kind: "retry" })}
-        onSignOut={mode === "cloud" ? () => void auth.signOut() : undefined}
+        onSignOut={mode === "cloud" ? () => void signOut() : undefined}
       />
     );
   }

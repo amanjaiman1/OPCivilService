@@ -70,7 +70,7 @@ interface AuthContextValue {
    * Resolves once this device is signed out, within SIGN_OUT_WAIT_MS however
    * slow the server is; telling the server may finish afterwards.
    */
-  signOut: (options?: { landing?: string; waitMs?: number }) => Promise<void>;
+  signOut: (options?: { landing?: string; waitMs?: number; expectedAccountId?: string }) => Promise<void>;
 }
 
 /**
@@ -351,8 +351,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * Calling it again while it runs returns the same sign-out.
    */
   const signOutRun = useRef<Promise<void> | null>(null);
-  const signOut = useCallback(async ({ landing, waitMs = SIGN_OUT_WAIT_MS }: { landing?: string; waitMs?: number } = {}) => {
-    if (!supabase) return;
+  const signOut = useCallback(async ({ landing, waitMs = SIGN_OUT_WAIT_MS, expectedAccountId }: {
+    landing?: string;
+    waitMs?: number;
+    expectedAccountId?: string;
+  } = {}) => {
+    if (!supabase || (expectedAccountId && userRef.current?.id !== expectedAccountId)) return;
     if (signOutRun.current) return signOutRun.current;
     const run = (async () => {
       signingOut.current = true;

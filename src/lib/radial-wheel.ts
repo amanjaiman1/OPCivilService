@@ -1,6 +1,7 @@
 /* ════════════════════════════════════════════════════════════════
    THE RADIAL COMMAND WHEEL — geometry, keyboard and choreography
-   The wheel the dock's Plus opens: one circle, a central button, and
+   The wheel the dock's quick-actions button opens (the plain Plus, for
+   an account without Daily Capture): one circle, a central button, and
    four outer sectors between the arms of an X (top, right, bottom,
    left). Everything here is pure, so the shape, the arrow keys and the
    motion can be tested apart from React (tests/radial-wheel.test.ts).
@@ -59,12 +60,17 @@ export const RADIUS = {
   rim: 99.2,
   /** The outer edge of the sector faces, inside the rim's bevel. */
   face: 95.5,
-  /** The groove the central button sits in; the sectors start here. */
-  well: 31,
+  /**
+   * The groove the central button sits in; the sectors start here. Project
+   * ONE widened the centre (26 → 30) so "Add entry" fits under its plus in
+   * words, and the groove with it (31 → 35): each sector keeps 60 units of
+   * ring, still far wider than a finger.
+   */
+  well: 35,
   /** The central button. */
-  hub: 26,
+  hub: 30,
   /** Where an outer sector's icon and label sit: halfway across the face. */
-  anchor: 63.25,
+  anchor: 65.25,
 } as const;
 
 /** The central button's diameter as a share of the wheel's. */
