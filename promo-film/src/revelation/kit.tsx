@@ -95,8 +95,10 @@ export const Shot: React.FC<{
   // Three sizes of every frame: the capture (f), half its width (m) and a quarter (p). Each surface
   // reads the smallest one that is still at least as sharp as it is drawn.
   const shown = m.cssW * k * dpr;
-  const proxyW = m.w >= 4800 ? 1200 : m.w >= 3840 ? 960 : 585;
-  const midW = m.w >= 3840 ? m.w / 2 : 0;
+  // Proxies are a quarter of a desktop capture's width (half of a phone's); mid copies are half (desktop takes of 3200 px or more).
+  const phoneTake = m.w < m.h;
+  const proxyW = phoneTake ? m.w / 2 : m.w / 4;
+  const midW = !phoneTake && m.w >= 3200 ? m.w / 2 : 0;
   const dir = PROXY || shown <= proxyW * 1.08 ? "p" : midW && shown <= midW * 1.08 ? "m" : "f";
   return (
     <div style={{ position: "relative", width, height, overflow: "hidden", borderRadius: radius, ...style }}>

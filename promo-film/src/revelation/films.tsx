@@ -1,7 +1,7 @@
 /*
  * PROJECT REVELATION — the DoOrDie 2.0 deliverables.
  *
- *   RevelationHero        the film, 132 s, designed at 1920 × 1080 (4K master: --scale=2)
+ *   RevelationHero        the film, 171.8 s (version 2, on main after PRs #104–#112), at 1920 × 1080
  *   Revelation30          a 30 s commercial edited from the film's moments, with its own end card
  *   RevelationVertical15  a 15 s teaser composed for 9:16 (1080 × 1920)
  *   RevelationThumbnail   thumbnails A (primary), B and C, for owner review
@@ -15,7 +15,7 @@ import { CRIMSON, LILAC, PAPER_INK, VIOLET } from "./look";
 import { Aura, around, Desk, Floor, Ink, INK_GRADIENT, Iris, Line, Mark, Obsidian, Place, Shot, Slab, Stage3, VIOLET_GRADIENT, Wordmark2 } from "./kit";
 import { EndCard, HERO_END, HeroFrame } from "./scenes";
 
-export const REVELATION_FRAMES = 3960;
+export const REVELATION_FRAMES = 5154;
 export const R30_FRAMES = 900;
 export const V15_FRAMES = 450;
 
@@ -32,10 +32,10 @@ export const CUT30: [number, number, number][] = [
   [80, 134, 246], // down onto the ringed date: DIRECTION.
   [128, 244, 312], // the ring becomes the mark, the Liquid Ripple, DoOrDie 2.0
   [238, 410, 432], // the dashboard, the countdown, YOUR ENTIRE PREPARATION. CONNECTED.
-  [404, 560, 904], // "Study 40 hours this week": typed, understood, created
-  [554, 610, 1254], // the dock and the command wheel
-  [604, 674, 1596], // one save: what it changed. ONE ACTION. CONNECTED PROGRESS.
-  [668, 744, 2352], // Mock Analytics: BEYOND THE SCORE.
+  [404, 560, 1100], // "Study 40 hours this week": typed, understood, then Finish in the Goal Studio
+  [554, 610, 1476], // the Crown and its command wheel (Echo, Focus, Help, Daily Capture)
+  [604, 674, 1848], // one save: what it changed. ONE ACTION. CONNECTED PROGRESS.
+  [668, 744, 3256], // Mock Analytics: BEYOND THE SCORE.
 ];
 export const END30 = { mark: 722, word: 734, ambition: 772, engineered: 796, count: 816, cta: 824, fade: 894 };
 
@@ -89,7 +89,7 @@ export const RevelationVertical15: React.FC = () => {
   const screens = [
     { take: "ph-lav-dash", a: 150, b: 232, time: [[150, 0]] as [number, number][] },
     { take: "ph-crimson-scroll", a: 226, b: 286, time: [[226, 20], [286, 120]] as [number, number][] },
-    { take: "ph-dark-mocks", a: 280, b: 312, time: [[280, 40]] as [number, number][] },
+    { take: "ph-lav-wheel", a: 280, b: 312, time: [[280, 40]] as [number, number][] },
   ];
   return (
     <AbsoluteFill style={{ background: "#000", width: VW, height: VH }}>

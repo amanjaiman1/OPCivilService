@@ -1,13 +1,17 @@
 /*
- * PROJECT REVELATION — the eight acts of DoOrDie 2.0 (132 s at 30 fps).
+ * PROJECT REVELATION — the eight acts of DoOrDie 2.0 (171.8 s at 30 fps).
  *
- * Every act is a pure function of the film's frame `f` (absolute, 0–3959), so
+ * Version 2 (on main after PRs #104–#112): Acts III, IV and VII are new; Acts
+ * V and VI play as edited for the first version, 904 frames (30.13 s) later,
+ * and Act VIII 1,194 frames (39.8 s) later (HeroFrame shifts their frame).
+ *
+ * Every act is a pure function of the film's frame `f` (absolute, 0–5153), so
  * the cut-downs can re-use any stretch of it. Frame numbers below are the
  * film's; `time` maps give the captured take's frame for each film frame
  * (the take plays, holds, or is sped up, but every frame shown is one the
  * recorder captured from the app). Event frames come from
- * scripts/qc/events.py run over the takes (e.g. goal-intent: dialog opens at
- * take frame 36, typing 82–154, saved at 222).
+ * scripts/qc/events.py run over the takes (e.g. goal-intent: the Goal Studio
+ * opens at take frame 36, typing 78–150, Finish at 232).
  */
 import React from "react";
 import { AbsoluteFill } from "remotion";
@@ -271,28 +275,29 @@ export const ActII: React.FC<P> = ({ f }) => {
   );
 };
 
-/* ── Act III · Plan with purpose (21.4–40.8 s) ────────────────── */
+/* ── Act III · Plan with purpose (21.4–48.2 s) ────────────────── */
 
 const DEPTH = 1500;
 export const ActIII: React.FC<P> = ({ f }) => {
-  if (f < 642 || f >= 1246) return null;
+  if (f < 642 || f >= 1470) return null;
   const iris = ramp(f, 642, 666, EASE.inOut);
   const cam = track([[642, -180], [700, 0], [732, DEPTH], [750, 2 * DEPTH], [768, 3 * DEPTH], [850, 3 * DEPTH + 160]], f);
+  // The Roadmap's Journey, then the year's plan, every plan, and this week's, travelled through in depth.
   const levels = [
-    { take: "roadmap-overview", base: 0, start: 642 },
-    { take: "roadmap-year", base: -DEPTH, start: 700 },
-    { take: "roadmap-month", base: -2 * DEPTH, start: 722 },
-    { take: "roadmap-week", base: -3 * DEPTH, start: 742 },
+    { take: "horizon-journey", base: 0, start: 642, from: 14 },
+    { take: "horizon-year", base: -DEPTH, start: 700, from: 44 },
+    { take: "horizon-plans", base: -2 * DEPTH, start: 722, from: 30 },
+    { take: "horizon-week", base: -3 * DEPTH, start: 742, from: 24 },
   ];
   const planOut = ramp(f, 834, 856, EASE.inOut);
-  const ask = vis(f, 852, 862, 888, 900);
-  const goalO = ramp(f, 880, 896, EASE.soft) * (1 - ramp(f, 1058, 1068, EASE.soft));
-  const habitO = ramp(f, 1058, 1068, EASE.soft) * (1 - ramp(f, 1184, 1196, EASE.soft));
-  const split = ramp(f, 1186, 1206, EASE.out);
+  const studioO = ramp(f, 838, 858, EASE.soft) * (1 - ramp(f, 1046, 1060, EASE.soft));
+  const ask = vis(f, 1050, 1060, 1088, 1100);
+  const goalO = ramp(f, 1078, 1094, EASE.soft) * (1 - ramp(f, 1254, 1264, EASE.soft));
+  const habitO = ramp(f, 1254, 1264, EASE.soft) * (1 - ramp(f, 1382, 1394, EASE.soft));
+  const split = ramp(f, 1384, 1404, EASE.out);
   return (
     <Iris p={iris} rim="190,210,255">
       <Aura f={f} tone="light" />
-      {/* The Roadmap, from the year to the week, travelled through in depth. */}
       {planOut < 1 && (
         <AbsoluteFill style={{ opacity: 1 - planOut }}>
           <Stage3 perspective={2200} origin="58% 50%">
@@ -305,7 +310,7 @@ export const ActIII: React.FC<P> = ({ f }) => {
                 return (
                   <Place key={i} x={i === 0 ? 0 : 250} y={i === 0 ? 10 : 20} z={Math.min(z, 1600)} rx={i === 0 ? lerp(10, 3, ramp(f, 642, 700)) : 2} ry={i === 0 ? 0 : -6} o={o}>
                     <Slab width={i === 0 ? 1400 : 1300} height={i === 0 ? 875 : 812.5} radius={24} sweep={i === 0 ? ramp(f, 660, 720, EASE.inOut) : -1}>
-                      <Shot take={lv.take} f={f} time={[[lv.start, i === 0 ? 0 : 40]]} width={i === 0 ? 1400 : 1300} height={i === 0 ? 875 : 812.5} />
+                      <Shot take={lv.take} f={f} time={[[lv.start, lv.from]]} width={i === 0 ? 1400 : 1300} height={i === 0 ? 875 : 812.5} />
                     </Slab>
                   </Place>
                 );
@@ -320,25 +325,45 @@ export const ActIII: React.FC<P> = ({ f }) => {
           </div>
         </AbsoluteFill>
       )}
+      {/* Next week planned in the Planning Studio: Direction, Intention, Actions, Review. */}
+      <Full
+        take="horizon-studio"
+        f={f}
+        o={studioO}
+        time={[[838, 22], [862, 36], [880, 80], [896, 120], [912, 162], [924, 200], [950, 252], [962, 300], [994, 392], [1004, 452], [1010, 472], [1026, 484], [1046, 526], [1060, 536]]}
+        view={[
+          [838, around(800, 500, 1600, 900)],
+          [868, around(960, 440, 1250, 703)],
+          [914, around(960, 440, 1250, 703)],
+          [930, around(960, 330, 1000, 563)],
+          [954, around(960, 330, 1000, 563)],
+          [970, around(960, 470, 1150, 647)],
+          [1004, around(960, 470, 1150, 647)],
+          [1022, around(980, 470, 1250, 703)],
+          [1046, around(1130, 560, 1100, 619)],
+        ]}
+      />
+      {studioO > 0 && <Tag f={f} at={868} out={1040} label="Planning Studio" x={1860} y={1012} anchor="right" />}
       {ask > 0 && (
         <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: ask }}>
-          <Line text="Just say what you want" f={f} at={852} out={1e9} size={72} align="center" color={PAPER_INK} />
+          <Line text="Just say what you want" f={f} at={1050} out={1e9} size={72} align="center" color={PAPER_INK} />
           <div style={{ height: 8 }} />
-          <Line text="to achieve." f={f} at={858} out={1e9} size={72} weight={700} align="center" gradient={INK_GRADIENT} />
+          <Line text="to achieve." f={f} at={1056} out={1e9} size={72} weight={700} align="center" gradient={INK_GRADIENT} />
         </AbsoluteFill>
       )}
-      {/* "Study 40 hours this week": typed, understood, created. */}
+      {/* "Study 40 hours this week": typed, understood, then the Goal Studio's Finish. */}
       <Full
         take="goal-intent"
         f={f}
         o={goalO}
-        time={[[880, 30], [932, 82], [1004, 154], [1034, 214], [1060, 240]]}
+        time={[[1078, 30], [1092, 44], [1126, 78], [1198, 150], [1218, 200], [1232, 232], [1264, 264]]}
         view={[
-          [880, around(800, 470, 1600, 900)],
-          [920, around(800, 330, 960, 540)],
-          [1004, around(800, 520, 960, 540)],
-          [1030, around(820, 690, 1080, 608)],
-          [1046, around(980, 610, 1400, 788)],
+          [1078, around(800, 470, 1600, 900)],
+          [1104, around(983, 300, 960, 540)],
+          [1170, around(983, 330, 960, 540)],
+          [1200, around(983, 450, 1100, 619)],
+          [1222, around(1150, 690, 1000, 563)],
+          [1240, around(960, 470, 1400, 788)],
         ]}
       />
       {/* "Wake up before 6 AM": a habit that checks itself from My Health. */}
@@ -346,12 +371,13 @@ export const ActIII: React.FC<P> = ({ f }) => {
         take="habit-intent"
         f={f}
         o={habitO}
-        time={[[1060, 72], [1070, 82], [1127, 139], [1155, 209], [1186, 240]]}
+        time={[[1254, 66], [1266, 78], [1323, 135], [1344, 196], [1356, 219], [1394, 257]]}
         view={[
-          [1060, around(800, 330, 960, 540)],
-          [1127, around(800, 360, 960, 540)],
-          [1150, around(820, 660, 1080, 608)],
-          [1168, around(978, 500, 1400, 788)],
+          [1254, around(980, 340, 1250, 703)],
+          [1323, around(980, 360, 1250, 703)],
+          [1336, around(980, 470, 1250, 703)],
+          [1350, around(1200, 700, 1100, 619)],
+          [1362, around(980, 520, 1400, 788)],
         ]}
       />
       {split > 0 && (
@@ -360,97 +386,162 @@ export const ActIII: React.FC<P> = ({ f }) => {
           <Stage3 perspective={2400}>
             <Place x={lerp(-380, -455, split)} y={36} rx={3} ry={9} z={lerp(-200, 0, split)}>
               <Slab width={860} height={538} radius={22}>
-                <Shot take="goal-intent" f={f} time={304} view={around(860, 640, 1180, 738)} width={860} height={538} />
+                <Shot take="goal-intent" f={f} time={336} view={around(905, 500, 1180, 738)} width={860} height={538} />
               </Slab>
             </Place>
             <Place x={lerp(380, 455, split)} y={36} rx={3} ry={-9} z={lerp(-200, 0, split)}>
               <Slab width={860} height={538} radius={22}>
-                <Shot take="habit-intent" f={f} time={311} view={around(978, 520, 1180, 738)} width={860} height={538} />
+                <Shot take="habit-intent" f={f} time={321} view={around(1000, 470, 1180, 738)} width={860} height={538} />
               </Slab>
             </Place>
           </Stage3>
-          <Tag f={f} at={1196} label="Short Term Goals" x={505} y={232} anchor="center" />
-          <Tag f={f} at={1200} label="My Habits" x={1415} y={232} anchor="center" />
+          <Tag f={f} at={1394} label="Short Term Goals" x={505} y={232} anchor="center" />
+          <Tag f={f} at={1398} label="My Habits" x={1415} y={232} anchor="center" />
         </AbsoluteFill>
       )}
-      <Chapter f={f} at={650} out={1232} n="III" title="Plan with purpose" />
+      <Chapter f={f} at={650} out={1456} n="III" title="Plan with purpose" />
     </Iris>
   );
 };
 
-/* ── Act IV · Execute without friction (40.8–60.8 s) ──────────── */
+/* ── Act IV · Execute without friction (48.2–90.9 s) ──────────── */
+
+/** The 2.0 tools that open from the Crown's wheel, each on its own glass stage. */
+const ToolStage: React.FC<{ f: number; a: number; b: number; children: React.ReactNode }> = ({ f, a, b, children }) => {
+  const o = vis(f, a, a + 14, b - 14, b);
+  if (o <= 0) return null;
+  return (
+    <AbsoluteFill style={{ opacity: o }}>
+      <Obsidian f={f} violet={0.45} />
+      {children}
+    </AbsoluteFill>
+  );
+};
 
 export const ActIV: React.FC<P> = ({ f }) => {
-  if (f < 1224 || f >= 1846) return null;
-  const iris = ramp(f, 1224, 1248, EASE.inOut);
-  const a = 1 - ramp(f, 1394, 1404, EASE.soft);
-  const b = ramp(f, 1394, 1404, EASE.soft);
-  const capO = 1 - ramp(f, 1676, 1692, EASE.soft);
+  if (f < 1446 || f >= 2752) return null;
+  const iris = ramp(f, 1446, 1470, EASE.inOut);
+  const a = 1 - ramp(f, 1616, 1626, EASE.soft);
+  const b = ramp(f, 1616, 1626, EASE.soft);
+  const capO = 1 - ramp(f, 1924, 1940, EASE.soft);
   const big: Rect = { x: 960, y: 560, w: 1200, h: 675 };
   const slot = (i: number): Rect => ({ x: 960 + (i % 2 ? 1 : -1) * 440, y: 560 + (i < 2 ? -232 : 232), w: 790, h: 444 });
+  const gatherOut = ramp(f, 2076, 2096, EASE.inOut);
+  const tools = f >= 2080;
   return (
     <Iris p={iris} rim="190,210,255">
       <Aura f={f} tone="light" />
       {capO > 0 && (
         <AbsoluteFill style={{ opacity: capO }}>
-          {/* The dock, the command wheel, Daily Capture at its centre, and one save. */}
+          {/* The Crown, the command wheel, Daily Capture at its centre, and one save. */}
           <Full
             take="capture-flow"
             f={f}
             o={a}
-            time={[[1224, 0], [1260, 36], [1300, 76], [1336, 112], [1372, 166], [1404, 214]]}
+            time={[[1446, 0], [1482, 36], [1522, 76], [1558, 112], [1594, 166], [1626, 214]]}
             view={[
-              [1224, around(800, 560, 1600, 900)],
-              [1252, around(800, 780, 960, 540)],
-              [1300, around(800, 760, 960, 540)],
-              [1336, around(800, 500, 1100, 619)],
-              [1362, around(565, 530, 960, 540)],
+              [1446, around(800, 550, 1600, 900)],
+              [1474, around(800, 730, 960, 540)],
+              [1522, around(800, 720, 960, 540)],
+              [1558, around(800, 500, 1100, 619)],
+              [1584, around(565, 530, 960, 540)],
             ]}
           />
           <Full
             take="capture-flow"
             f={f}
             o={b}
-            time={[[1394, 331], [1426, 371], [1470, 437], [1494, 467], [1520, 495], [1578, 553], [1680, 669]]}
+            time={[[1616, 331], [1648, 371], [1692, 437], [1716, 467], [1742, 495], [1790, 543], [1846, 599], [1934, 669]]}
             view={[
-              [1394, around(565, 540, 960, 540)],
-              [1420, around(1056, 470, 960, 540)],
-              [1468, around(1056, 480, 960, 540)],
-              [1486, around(800, 640, 1100, 619)],
-              [1512, around(960, 700, 1100, 619)],
-              [1560, around(1130, 660, 1000, 563)],
-              [1596, around(1290, 720, 960, 540)],
+              [1616, around(565, 540, 960, 540)],
+              [1642, around(1056, 470, 960, 540)],
+              [1690, around(1056, 480, 960, 540)],
+              [1708, around(800, 640, 1100, 619)],
+              [1734, around(960, 700, 1100, 619)],
+              [1772, around(880, 720, 1000, 563)],
+              [1794, around(800, 840, 560, 315)],
+              [1838, around(800, 840, 560, 315)],
+              [1862, around(1290, 720, 960, 540)],
             ]}
           />
-          <Scrim side="left" o={ramp(f, 1584, 1600) * (1 - ramp(f, 1672, 1688))} reach={50} />
+          {/* The Crown closes its ring and reads "Logged". */}
+          {f >= 1796 && f < 1846 && <Tag f={f} at={1814} out={1840} label="The Crown" x={960} y={170} anchor="center" />}
+          <Scrim side="left" o={ramp(f, 1852, 1868) * (1 - ramp(f, 1918, 1934))} reach={50} />
           <div style={{ position: "absolute", left: 110, top: 380 }}>
-            <Line text="One action." f={f} at={1590} out={1674} size={78} color={PAPER_INK} />
+            <Line text="One action." f={f} at={1858} out={1920} size={78} color={PAPER_INK} />
             <div style={{ height: 16 }} />
-            <Line text="Connected" f={f} at={1636} out={1674} size={78} weight={700} gradient={INK_GRADIENT} />
-            <Line text="progress." f={f} at={1640} out={1674} size={78} weight={700} gradient={INK_GRADIENT} />
+            <Line text="Connected" f={f} at={1886} out={1920} size={78} weight={700} gradient={INK_GRADIENT} />
+            <Line text="progress." f={f} at={1890} out={1920} size={78} weight={700} gradient={INK_GRADIENT} />
           </div>
         </AbsoluteFill>
       )}
       {/* What that one save changed, in four places the app keeps. */}
-      {f >= 1676 && (
-        <Gather
-          f={f}
-          big={big}
-          out={1830}
-          items={[
-            { take: "after-journal", at: 1680, view: { x: 395, y: 96, w: 1170, h: 658 }, label: "Daily Journal", slot: slot(0) },
-            { take: "after-subjects", at: 1712, view: { x: 395, y: 96, w: 1170, h: 658 }, label: "Subject Progress", slot: slot(1) },
-            { take: "after-goals", at: 1744, view: { x: 395, y: 236, w: 1170, h: 658 }, label: "Short Term Goals", slot: slot(2) },
-            { take: "after-habits", at: 1776, view: { x: 395, y: 232, w: 1170, h: 658 }, label: "My Habits", slot: slot(3) },
-          ]}
-        />
+      {f >= 1924 && gatherOut < 1 && (
+        <AbsoluteFill style={{ opacity: 1 - gatherOut }}>
+          <Gather
+            f={f}
+            big={big}
+            items={[
+              { take: "after-journal", at: 1928, view: { x: 395, y: 96, w: 1170, h: 658 }, label: "Daily Journal", slot: slot(0) },
+              { take: "after-subjects", at: 1960, view: { x: 395, y: 96, w: 1170, h: 658 }, label: "Subject Progress", slot: slot(1) },
+              { take: "after-goals", at: 1992, view: { x: 395, y: 236, w: 1170, h: 658 }, label: "Short Term Goals", slot: slot(2), time: [[1992, 20]] },
+              { take: "after-habits", at: 2024, view: { x: 395, y: 236, w: 1170, h: 658 }, label: "My Habits", slot: slot(3), time: [[2024, 20]] },
+            ]}
+          />
+        </AbsoluteFill>
       )}
-      <Chapter f={f} at={1232} out={1836} n="IV" title="Execute without friction" />
+      {/* Focus Mode: Choose, Focus (45 minutes as a time-lapse), Accomplish, into the journal. */}
+      {tools && (
+        <ToolStage f={f} a={2082} b={2392}>
+          <Full
+            take="focus-flow"
+            f={f}
+            time={[[2082, 56], [2094, 90], [2112, 112], [2150, 200], [2172, 252], [2200, 304], [2244, 348], [2266, 378], [2282, 400], [2302, 436], [2322, 470], [2350, 534], [2392, 592]]}
+            view={[
+              [2082, around(800, 660, 1200, 675)],
+              [2100, around(800, 660, 1200, 675)],
+              [2118, around(800, 480, 1180, 664)],
+              [2168, around(800, 480, 1180, 664)],
+              [2186, around(800, 440, 900, 506)],
+              [2270, around(800, 450, 940, 529)],
+              [2300, around(800, 500, 1180, 664)],
+              [2330, around(800, 560, 1050, 591)],
+              [2372, around(800, 470, 1180, 664)],
+            ]}
+          />
+          <Tag f={f} at={2120} out={2380} label="Focus Mode" x={1860} y={60} anchor="right" dark />
+          {f >= 2200 && f < 2272 && <Tag f={f} at={2206} out={2266} label="45 minutes, as a time-lapse" x={1860} y={1012} anchor="right" dark />}
+        </ToolStage>
+      )}
+      {/* Echo, typed: Tell, Review (a permission, then four changes), Done. */}
+      {f >= 2378 && (
+        <ToolStage f={f} a={2378} b={2752}>
+          <Full
+            take="echo-flow"
+            f={f}
+            time={[[2378, 60], [2390, 96], [2402, 122], [2410, 148], [2468, 289], [2488, 335], [2518, 370], [2538, 405], [2596, 470], [2616, 502], [2700, 596], [2752, 606]]}
+            view={[
+              [2378, around(800, 660, 1200, 675)],
+              [2396, around(800, 480, 1100, 619)],
+              [2408, around(800, 330, 900, 506)],
+              [2470, around(800, 330, 900, 506)],
+              [2492, around(800, 450, 1000, 563)],
+              [2540, around(800, 450, 1000, 563)],
+              [2560, around(800, 470, 1100, 619)],
+              [2600, around(820, 560, 1000, 563)],
+              [2626, around(800, 480, 1100, 619)],
+            ]}
+          />
+          <Tag f={f} at={2398} out={2720} label="Echo · typed" x={1860} y={60} anchor="right" dark />
+        </ToolStage>
+      )}
+      <Chapter f={f} at={1454} out={2090} n="IV" title="Execute without friction" />
+      <Chapter f={f} at={2096} out={2740} n="IV" title="Execute without friction" dark />
     </Iris>
   );
 };
 
-/* ── Act V · Make knowledge last (60.8–78.2 s) ────────────────── */
+/* ── Act V · Make knowledge last (first version's 60.8–78.2 s; here 90.9–108.3 s) ── */
 
 const GAPS = [0, 1, 3, 7, 14, 30, 60];
 const gapX = (d: number) => 260 + (1400 * Math.log(1 + d)) / Math.log(61);
@@ -576,7 +667,7 @@ export const ActV: React.FC<P> = ({ f }) => {
   );
 };
 
-/* ── Act VI · Turn effort into intelligence (78.2–97.8 s) ─────── */
+/* ── Act VI · Turn effort into intelligence (first version's 78.2–97.8 s; here 108.3–127.9 s) ── */
 
 /** A dark pane that dissolves in with a slight push. */
 const DPane: React.FC<{ f: number; take: string; a: number; b: number; time: Key<number>[]; view: Key<Box>[] | Box; rx?: Key<number>[]; ry?: Key<number>[]; first?: boolean }> = ({ f, take, a, b, time, view, rx, ry, first }) => {
@@ -643,26 +734,28 @@ export const ActVI: React.FC<P> = ({ f }) => {
   );
 };
 
-/* ── Act VII · Designed around you (97.8–115.2 s) ─────────────── */
+/* ── Act VII · Designed around you (127.9–155 s) ──────────────── */
 
+/** Theme switches in theme-cycle, at film frames. */
 const THEME_NAMES: [number, string][] = [
-  [3147, "Lavender"],
-  [3154, "Light"],
-  [3180, "Dark"],
-  [3207, "Crimson Liquid Glass"],
+  [4201, "Lavender"],
+  [4208, "Light"],
+  [4234, "Dark"],
+  [4261, "Crimson Liquid Glass"],
 ];
+const WALL = { x: [264, 612, 960, 1308, 1656], y: 540, w: 470, h: 294 };
+const wallSlot = (i: number): Rect => ({ x: WALL.x[i], y: WALL.y, w: WALL.w, h: WALL.h });
 
 export const ActVII: React.FC<P> = ({ f }) => {
-  if (f < 2934 || f >= 3484) return null;
-  const iris = ramp(f, 2934, 2960, EASE.inOut);
-  const left = 1 - ramp(f, 3136, 3150, EASE.in);
-  const themeIn = ramp(f, 3142, 3162, EASE.out);
-  const devices = ramp(f, 3282, 3312, EASE.inOut);
-  const montage = f >= 3344;
-  const bgDark = vis(f, 3178, 3186, 3204, 3212);
-  const bgCrimson = ramp(f, 3204, 3214, EASE.soft);
+  if (f < 3838 || f >= 4678) return null;
+  const iris = ramp(f, 3838, 3864, EASE.inOut);
+  const left = 1 - ramp(f, 4190, 4204, EASE.in);
+  const themeIn = ramp(f, 4196, 4216, EASE.out);
+  const devices = ramp(f, 4336, 4366, EASE.inOut);
+  const bgDark = vis(f, 4232, 4240, 4258, 4266);
+  const bgCrimson = ramp(f, 4258, 4268, EASE.soft);
   const theme = THEME_NAMES.filter(([t]) => f >= t).pop();
-  // The pane for health, sleep and the diary: on the right, beside the words.
+  // The pane for habits, health, sleep and the diary: on the right, beside the words.
   const pane = (take: string, a: number, b: number, time: Key<number>[], view: Key<Box>[] | Box, warm = false) => {
     const o = vis(f, a, a + 12, b - 12, b);
     if (o <= 0) return null;
@@ -685,41 +778,47 @@ export const ActVII: React.FC<P> = ({ f }) => {
           <Obsidian f={f} violet={0.3} />
         </AbsoluteFill>
       )}
-      {bgCrimson > 0 && f < 3360 && (
-        <AbsoluteFill style={{ opacity: bgCrimson * (1 - ramp(f, 3340, 3360)) }}>
+      {bgCrimson > 0 && f < 4414 && (
+        <AbsoluteFill style={{ opacity: bgCrimson * (1 - ramp(f, 4394, 4414)) }}>
           <Aura f={f} tone="crimson" />
         </AbsoluteFill>
       )}
       {left > 0 && (
         <AbsoluteFill style={{ opacity: left }}>
-          {pane("health-build", 2934, 3046, [[2934, 0], [3044, 110]], around(978, 480, 1260, 709))}
-          {pane("sleep-build", 3030, 3074, [[3016, 30]], around(978, 560, 1260, 709))}
-          {pane("diary-write", 3062, 3150, [[3062, 50], [3150, 186]], around(1164, 440, 860, 484), true)}
+          {/* My Habits: two check-ins on Today's Rhythm, then a habit's month on the Rhythm Calendar. */}
+          {pane("habit-check", 3838, 3930, [[3838, 34], [3930, 214]], around(978, 470, 1260, 709))}
+          {pane("habit-journey", 3916, 3990, [[3916, 46], [3990, 140]], around(978, 560, 1260, 709))}
+          {/* My Health and Sleep. */}
+          {pane("health-build", 3976, 4046, [[3976, 20], [4046, 100]], around(978, 480, 1260, 709))}
+          {pane("sleep-build", 4032, 4076, [[4032, 40]], around(978, 560, 1260, 709))}
+          {/* The dock's Personal note opens the diary; a new entry, finished and marked. */}
+          {pane("diary-note", 4062, 4136, [[4062, 30], [4136, 150]], [[4062, around(800, 600, 1400, 788)], [4090, around(978, 430, 1260, 709)]])}
+          {pane("diary-write", 4122, 4204, [[4122, 120], [4142, 188], [4152, 300], [4162, 338], [4204, 424]], [[4122, around(978, 400, 1100, 619)], [4160, around(978, 520, 1260, 709)]], true)}
           <div style={{ position: "absolute", left: 110, top: 400 }}>
-            <Line text="Your preparation." f={f} at={2960} out={1e9} size={54} color={PAPER_INK} />
+            <Line text="Your rhythm." f={f} at={3870} out={1e9} size={54} color={PAPER_INK} />
             <div style={{ height: 12 }} />
-            <Line text="Your rhythm." f={f} at={3012} out={1e9} size={54} color={PAPER_INK} />
+            <Line text="Your well-being." f={f} at={3990} out={1e9} size={54} color={PAPER_INK} />
             <div style={{ height: 12 }} />
-            <Line text="Your space." f={f} at={3072} out={1e9} size={54} weight={700} gradient={INK_GRADIENT} />
+            <Line text="Your space." f={f} at={4084} out={1e9} size={54} weight={700} gradient={INK_GRADIENT} />
           </div>
         </AbsoluteFill>
       )}
       {/* The real Appearance control, four themes, then Crimson Liquid Glass close. */}
-      {themeIn > 0 && f < 3420 && (
+      {themeIn > 0 && f < 4474 && (
         <Stage3 perspective={2400}>
           <Place
             x={lerp(0, -330, devices)}
             y={lerp(10, 70, devices)}
-            z={lerp(lerp(-220, 0, themeIn), -620, devices) + 140 * ramp(f, 3226, 3290, EASE.inOut) * (1 - devices)}
-            rx={lerp(4, 4, devices)}
+            z={lerp(lerp(-220, 0, themeIn), -620, devices) + 140 * ramp(f, 4280, 4344, EASE.inOut) * (1 - devices)}
+            rx={4}
             ry={lerp(0, 14, devices)}
-            o={themeIn * (1 - ramp(f, 3344, 3362, EASE.soft))}
+            o={themeIn * (1 - ramp(f, 4398, 4416, EASE.soft))}
           >
-            <Slab width={1500} height={937.5} radius={26} sweep={ramp(f, 3236, 3284, EASE.inOut)} reflect={0.14}>
-              <Shot take="theme-cycle" f={f} time={[[3147, 12], [3246, 185]]} width={1500} height={937.5} />
-              {f >= 3226 && (
-                <div style={{ position: "absolute", inset: 0, opacity: ramp(f, 3226, 3242, EASE.soft) }}>
-                  <Shot take="dash-crimson-scroll" f={f} time={[[3226, 0], [3396, 170]]} width={1500} height={937.5} />
+            <Slab width={1500} height={937.5} radius={26} sweep={ramp(f, 4290, 4338, EASE.inOut)} reflect={0.14}>
+              <Shot take="theme-cycle" f={f} time={[[4201, 12], [4300, 185]]} width={1500} height={937.5} />
+              {f >= 4280 && (
+                <div style={{ position: "absolute", inset: 0, opacity: ramp(f, 4280, 4296, EASE.soft) }}>
+                  <Shot take="dash-crimson-scroll" f={f} time={[[4280, 0], [4450, 170]]} width={1500} height={937.5} />
                 </div>
               )}
             </Slab>
@@ -727,13 +826,13 @@ export const ActVII: React.FC<P> = ({ f }) => {
           {/* The same app on phones: the responsive web layouts, in three themes. */}
           {devices > 0 &&
             [
-              { take: "ph-lav-scroll", x: 260, z: 0, rz: -4, at: 3286 },
-              { take: "ph-crimson-scroll", x: 560, z: 160, rz: 0, at: 3294 },
-              { take: "ph-dark-scroll", x: 860, z: 0, rz: 4, at: 3302 },
+              { take: "ph-lav-scroll", x: 260, z: 0, rz: -4, at: 4340 },
+              { take: "ph-crimson-scroll", x: 560, z: 160, rz: 0, at: 4348 },
+              { take: "ph-dark-scroll", x: 860, z: 0, rz: 4, at: 4356 },
             ].map((p) => {
               const q = ramp(f, p.at, p.at + 26, EASE.out);
               return (
-                <Place key={p.take} x={p.x} y={lerp(760, 100, q)} z={p.z} rz={p.rz} ry={-8} o={q * (1 - ramp(f, 3344, 3362, EASE.soft))}>
+                <Place key={p.take} x={p.x} y={lerp(760, 100, q)} z={p.z} rz={p.rz} ry={-8} o={q * (1 - ramp(f, 4398, 4416, EASE.soft))}>
                   <Phone height={640} dark={p.take.includes("dark")}>
                     <Shot take={p.take} f={f} time={[[p.at, 20]]} width={640 * (390 / 844)} height={640} />
                   </Phone>
@@ -742,44 +841,62 @@ export const ActVII: React.FC<P> = ({ f }) => {
             })}
         </Stage3>
       )}
-      {theme && f < 3290 && <Tag f={f} at={3147} out={3284} label={theme[1]} x={960} y={44} anchor="center" dark={theme[1] === "Dark"} />}
+      {theme && f < 4344 && <Tag f={f} at={4201} out={4338} label={theme[1]} x={960} y={44} anchor="center" dark={theme[1] === "Dark"} />}
       <div style={{ position: "absolute", left: 0, right: 0, top: 46 }}>
-        <Line text="Beautifully connected." f={f} at={3290} out={3342} size={58} weight={700} align="center" gradient={INK_GRADIENT} />
+        <Line text="Beautifully connected." f={f} at={4344} out={4396} size={58} weight={700} align="center" gradient={INK_GRADIENT} />
       </div>
-      {/* Guides, settings, announcements, help, and saving while offline. */}
-      {montage && (
+      {/* Everything else, in two rows of the app's own screens. */}
+      {f >= 4398 && f < 4540 && (
         <Gather
           f={f}
           hold={8}
           move={12}
           big={{ x: 960, y: 540, w: 1000, h: 625 }}
           items={[
-            { take: "walkthrough-play", at: 3348, view: around(800, 500, 1600, 1000), label: "Interactive guides", slot: { x: 264, y: 540, w: 470, h: 294 }, time: [[3348, 70]] },
-            { take: "settings-build", at: 3366, view: { x: 395, y: 96, w: 1170, h: 731 }, label: "Settings", slot: { x: 612, y: 540, w: 470, h: 294 } },
-            { take: "announcements", at: 3384, view: { x: 395, y: 96, w: 1170, h: 731 }, label: "Announcements", slot: { x: 960, y: 540, w: 470, h: 294 } },
-            { take: "help-feedback", at: 3402, view: around(1100, 480, 1000, 625), label: "Help & feedback", slot: { x: 1308, y: 540, w: 470, h: 294 }, time: [[3402, 86]] },
-            { take: "offline-pill", at: 3420, view: around(800, 330, 1170, 731), label: "Works offline", slot: { x: 1656, y: 540, w: 470, h: 294 }, time: [[3420, 40]] },
+            { take: "palette", at: 4402, view: around(800, 330, 1170, 731), label: "Search every page", slot: wallSlot(0), time: [[4402, 34]] },
+            { take: "notifications", at: 4420, view: around(800, 500, 1600, 1000), label: "Notifications", slot: wallSlot(1), time: [[4420, 56]] },
+            { take: "account-sync", at: 4440, view: around(640, 360, 1170, 731), label: "Synced", slot: wallSlot(2), time: [[4440, 56]] },
+            { take: "settings-data", at: 4460, view: around(850, 330, 900, 562.5), label: "Data & privacy", slot: wallSlot(3) },
+            { take: "offline-pill", at: 4480, view: around(800, 330, 1170, 731), label: "Works offline", slot: wallSlot(4), time: [[4480, 40]] },
           ]}
-          out={3466}
+          out={4520}
         />
       )}
-      <Chapter f={f} at={2942} out={3470} n="VII" title="Designed around you" dark={bgDark > 0.5} />
+      {f >= 4516 && (
+        <Gather
+          f={f}
+          hold={8}
+          move={12}
+          big={{ x: 960, y: 540, w: 1000, h: 625 }}
+          items={[
+            { take: "walkthrough-play", at: 4520, view: around(800, 500, 1600, 1000), label: "Interactive guides", slot: wallSlot(0), time: [[4520, 70]] },
+            { take: "announcements", at: 4538, view: { x: 395, y: 96, w: 1170, h: 731 }, label: "Announcements", slot: wallSlot(1) },
+            { take: "help-feedback", at: 4556, view: around(1100, 480, 1000, 625), label: "Help & feedback", slot: wallSlot(2), time: [[4556, 86]] },
+            { take: "goal-complete", at: 4574, view: around(978, 470, 1260, 788), label: "Goals achieved", slot: wallSlot(3), time: [[4574, 150]] },
+            { take: "site-consent", at: 4592, view: around(800, 560, 1600, 1000), label: "Cookie choices", slot: wallSlot(4), time: [[4592, 60]] },
+          ]}
+          out={4640}
+        />
+      )}
+      <Chapter f={f} at={3846} out={4650} n="VII" title="Designed around you" dark={bgDark > 0.5} />
     </Iris>
   );
 };
 
-/* ── Act VIII · The final statement (115.2–132 s) ─────────────── */
+/* ── Act VIII · The final statement (first version's 115.2–132 s; here 155–171.8 s) ── */
 
 const ORBIT = [
   { take: "dash-lav-build", time: 149, view: undefined as Box | undefined, group: "execute" },
-  { take: "roadmap-year", time: 109, view: undefined, group: "plan" },
-  { take: "after-goals", time: 99, view: undefined, group: "plan" },
+  { take: "horizon-journey", time: 180, view: undefined, group: "plan" },
+  { take: "after-goals", time: 110, view: undefined, group: "plan" },
   { take: "after-journal", time: 99, view: undefined, group: "execute" },
+  { take: "focus-flow", time: [[0, 330], [1e6, 330]] as Key<number>[], view: around(800, 470, 1200, 750) as Box, group: "execute" },
   { take: "revision-recall", time: 160, view: undefined, group: "strengthen" },
   { take: "mocks-dark-build", time: 119, view: undefined, group: "improve" },
+  { take: "echo-flow", time: 596, view: around(800, 500, 1200, 750) as Box, group: "execute" },
   { take: "heatmap-dark-build", time: 129, view: undefined, group: "improve" },
   { take: "graph-settle", time: 200, view: { x: 400, y: 90, w: 1160, h: 725 } as Box, group: "strengthen" },
-  { take: "ph-lav-dash", time: 109, view: undefined, group: "all" },
+  { take: "ph-lav-wheel", time: 119, view: undefined, group: "all" },
 ];
 const PHRASES: [string, string, number, number][] = [
   ["Plan with purpose.", "plan", 3468, 3512],
@@ -881,8 +998,8 @@ export const ActVIII: React.FC<P> = ({ f }) => {
               const y = 540 + Math.sin(th) * 290 * r;
               const appear = ramp(f, 3462 + i * 5, 3490 + i * 5, EASE.out);
               const phone = it.take.startsWith("ph-");
-              const w = (phone ? 148 : 400) * lerp(0.78, 1.12, depth) * lerp(1, 0.25, conv);
-              const h = (phone ? 320 : 250) * lerp(0.78, 1.12, depth) * lerp(1, 0.25, conv);
+              const w = (phone ? 140 : 372) * lerp(0.78, 1.12, depth) * lerp(1, 0.25, conv);
+              const h = (phone ? 303 : 232.5) * lerp(0.78, 1.12, depth) * lerp(1, 0.25, conv);
               const on = !phrase || it.group === "all" || it.group === phrase[1];
               const lift = phrase && on && it.group !== "all" ? 1 : 0;
               const o = appear * lerp(0.55, 1, depth) * (phrase && !on ? 0.42 : 1) * (1 - ramp(f, 3684, 3702));
@@ -910,6 +1027,12 @@ export const ActVIII: React.FC<P> = ({ f }) => {
   );
 };
 
+/** Frames by which the first version's Acts V and VI, and VIII, play later in this one. */
+export const SHIFT_V = 904;
+export const SHIFT_VIII = 1194;
+/** The hero's end card, in the film's own frames (Act VIII's are the first version's). */
+export const HERO_END_FILM: EndTimes = Object.fromEntries(Object.entries(HERO_END).map(([k, v]) => [k, (v as number) + SHIFT_VIII])) as EndTimes;
+
 /** Every act, layered in order: the film at frame `f`. */
 export const HeroFrame: React.FC<P> = ({ f }) => (
   <AbsoluteFill style={{ background: "#000" }}>
@@ -917,10 +1040,10 @@ export const HeroFrame: React.FC<P> = ({ f }) => (
     <ActII f={f} />
     <ActIII f={f} />
     <ActIV f={f} />
-    <ActV f={f} />
-    <ActVI f={f} />
+    <ActV f={f - SHIFT_V} />
+    <ActVI f={f - SHIFT_V} />
     <ActVII f={f} />
-    <ActVIII f={f} />
+    <ActVIII f={f - SHIFT_VIII} />
   </AbsoluteFill>
 );
 

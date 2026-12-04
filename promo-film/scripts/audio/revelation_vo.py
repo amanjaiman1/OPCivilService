@@ -1,7 +1,8 @@
 """PROJECT REVELATION — the narration of DoOrDie 2.0, generated line by line.
 
-    python revelation_vo.py            all lines
-    python revelation_vo.py R05 R19    just these (the others are kept)
+    python revelation_vo.py                   all lines
+    python revelation_vo.py R05 R19           just these (the others are kept)
+    python revelation_vo.py --groups=A4F,A7W  just these breath groups (the others are kept)
 
 Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT), voice af_heart: the voice
 Kokoro grades highest, chosen by measurement (scripts/audio/revelation_voices.py,
@@ -56,6 +57,12 @@ GROUPS = [
         ("R11", "Capture your study day, record completed topics, and watch your progress connect across the platform.", "Capture your study day, record completed topics, and watch your progress connect across the platform."),
         ("R12", "Spend less time managing preparation, and more time preparing.", "Spend less time managing preparation, and more time preparing."),
     ]),
+    # Added after the other groups were recorded, as groups of their own, so that
+    # recording them (--groups=A4F,A7W) speaks no recorded line again.
+    ("A4F", [
+        ("R11F", "Study in Focus Mode, then add the time to your journal in a single step.", "Study in Focus Mode, then add the time to your journal in a single step."),
+        ("R11E", "Or simply tell Echo about your study day. Review each change, and confirm once.", "Or simply tell Echo about your study day. Review each change, and confirm once."),
+    ]),
     ("A5", [
         ("R13", "Because learning is only the beginning.", "Because learning is only the beginning."),
         ("R14", "Revise at the right intervals.", "Revise at the right intervals."),
@@ -71,6 +78,10 @@ GROUPS = [
         ("R20", "And preparation is about more than studying.", "And preparation is about more than studying."),
         ("R21", "Understand your habits, look after your well-being, and make space for reflection.", "Understand your habits, look after your well-being, and make space for reflection."),
         ("R22", "Beautifully designed around your life, your devices, and the way you work.", "Beautifully designed around your life, your devices, and the way you work."),
+    ]),
+    # Added later too (see A4F).
+    ("A7W", [
+        ("R22W", "Reach any page in a keystroke, stay in sync, and keep working offline.", "Reach any page in a keystroke, stay in sync, and keep working offline."),
     ]),
     ("A8", [
         ("R23", "Plan with purpose.", "Plan with purpose."),
@@ -190,8 +201,25 @@ def wer(ref, hyp):
     return d[len(r), len(h)] / max(1, len(r))
 
 
+def picked(argv):
+    """The groups to speak: those named with --groups=A4F,A7W, and those holding a named line; with neither, all."""
+    ids = [gid for gid, _ in GROUPS]
+    named, only = set(), set()
+    for arg in argv:
+        if arg.startswith("--groups"):
+            these = {g for g in arg.partition("=")[2].split(",") if g}
+            if not arg.startswith("--groups=") or not these or these - set(ids):
+                sys.exit(f"{arg}: use --groups=<id>,<id>... with ids from {', '.join(ids)}")
+            named |= these
+        else:
+            only.add(arg)
+    if not named and not only:
+        return ids
+    return [gid for gid, group in GROUPS if gid in named or any(lid in only for lid, _, _ in group)]
+
+
 def main():
-    only = set(sys.argv[1:])
+    todo = picked(sys.argv[1:])
     os.makedirs(OUT, exist_ok=True)
     from kokoro_onnx import Kokoro
     from faster_whisper import WhisperModel
@@ -207,7 +235,7 @@ def main():
             previous = {line["id"]: line for line in json.load(f).get("lines", [])}
     lines = []
     for gid, group in GROUPS:
-        if only and not any(lid in only for lid, _, _ in group):
+        if gid not in todo:
             lines += [previous[lid] for lid, _, _ in group if lid in previous]
             continue
         text = " ".join(spoken for _, spoken, _ in group)

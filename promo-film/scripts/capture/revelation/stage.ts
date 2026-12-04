@@ -21,7 +21,7 @@ import { join } from "node:path";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { APP, FILM_ROOT, newContext } from "../session";
 import { Recorder, type SequenceMeta } from "../recorder";
-import { revelationData, type Variant } from "./data";
+import { FILM_NOW, revelationData, type Variant } from "./data";
 import type { ThemeMode } from "../../../../src/lib/types";
 
 export const PASSWORD = "revelationDemo2026";
@@ -42,26 +42,46 @@ export const THEME_LABEL: Record<Theme, string> = {
 export const DESKTOP = { width: 1600, height: 1000 };
 export const PHONE = { width: 390, height: 844 };
 
-/** A browser time zone where it is about 18:54 now: the day's study is done. */
-export function eveningZone(): string {
-  const now = new Date();
-  const hour = now.getUTCHours() + now.getUTCMinutes() / 60;
-  const offset = Math.max(-11, Math.min(14, Math.round(18.9 - hour)));
-  return offset === 0 ? "Etc/GMT" : `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`;
-}
-
-export async function stageContext(browser: Browser, opts: { phone?: boolean; scale: number }): Promise<BrowserContext> {
+/**
+ * Every browser starts at the film's moment (data.ts FILM_NOW: Thursday
+ * 3 December 2026, 18:54 in India) and runs on from there, so a take filmed
+ * hours after another still shows the same day, the same countdown and the
+ * same figures. `consent: false` leaves the cookie choice unmade, for the one
+ * take that films the public site's cookie banner.
+ */
+export async function stageContext(browser: Browser, opts: { phone?: boolean; scale: number; consent?: boolean }): Promise<BrowserContext> {
   const ctx = await newContext(browser, {
     ...(opts.phone ? PHONE : DESKTOP),
     scale: opts.scale,
     mobile: opts.phone,
-    timezoneId: eveningZone(),
+    timezoneId: "Asia/Kolkata",
   });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((consent) => {
     localStorage.setItem("doordie:walkthrough:auto", "off");
-  });
-  await ctx.clock.install();
+    if (consent) localStorage.setItem("doordie-analytics-consent", "denied");
+  }, opts.consent !== false);
+  await ctx.clock.install({ time: FILM_NOW });
   return ctx;
+}
+
+/** SQL run as the database owner on the local mock (its test-only endpoint). Never a hosted database. */
+export async function mockSql(sql: string) {
+  const res = await fetch("http://localhost:54321/__mock/sql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sql }) });
+  if (!res.ok) throw new Error(`mock SQL failed (${res.status}): ${await res.text()}`);
+  return res.json();
+}
+
+/**
+ * The Admin Center's runtime controls for Focus Mode and Echo, switched on in
+ * the local mock as an owner switches them on in production (all start off):
+ * Focus Mode on; Echo for everyone, typed, saving to accounts. English voice
+ * stays off, so the film shows typed Echo only.
+ */
+export async function switchOnFocusAndEcho() {
+  await mockSql(`insert into public.platform_settings (key, value) values
+    ('focus_enabled', 'true'::jsonb), ('echo_audience', '"everyone"'::jsonb), ('echo_typed', 'true'::jsonb),
+    ('echo_voice', 'false'::jsonb), ('echo_execution', 'true'::jsonb)
+    on conflict (key) do update set value = excluded.value`);
 }
 
 export async function settle(page: Page, ms = 1400) {
@@ -190,6 +210,20 @@ export class Take {
 
   skip(n: number) {
     return this.rec.skip(n);
+  }
+
+  /**
+   * A time-lapse: each frame moves the page's clock on by `ms` (the app's
+   * timers and clocks see that much time pass) while animations advance one
+   * ordinary frame. Used once, for a 45-minute Focus session.
+   */
+  async lapse(n: number, ms: number) {
+    const rec = this.rec as unknown as { shoot(): Promise<void> };
+    for (let i = 0; i < n; i++) {
+      await this.page.clock.runFor(ms);
+      await this.page.evaluate(() => (window as unknown as { __film: { advance(d: number): void } }).__film.advance(33));
+      await rec.shoot();
+    }
   }
 
   /** The page's cards rise in, the way the first film's shots open. */

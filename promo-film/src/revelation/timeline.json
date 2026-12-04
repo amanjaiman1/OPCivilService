@@ -1,268 +1,294 @@
 {
-  "film": "DoOrDie 2.0 \u2014 Your ambition. Engineered.",
-  "fps": 30,
-  "duration": 132.0,
-  "acts": [
-    {
-      "id": "I",
-      "title": "The ambition",
-      "from": 0.0,
-      "to": 10.0
-    },
-    {
-      "id": "II",
-      "title": "The revelation",
-      "from": 10.0,
-      "to": 21.4
-    },
-    {
-      "id": "III",
-      "title": "Plan with purpose",
-      "from": 21.4,
-      "to": 40.8
-    },
-    {
-      "id": "IV",
-      "title": "Execute without friction",
-      "from": 40.8,
-      "to": 60.8
-    },
-    {
-      "id": "V",
-      "title": "Make knowledge last",
-      "from": 60.8,
-      "to": 78.2
-    },
-    {
-      "id": "VI",
-      "title": "Turn effort into intelligence",
-      "from": 78.2,
-      "to": 97.8
-    },
-    {
-      "id": "VII",
-      "title": "Designed around you",
-      "from": 97.8,
-      "to": 115.2
-    },
-    {
-      "id": "VIII",
-      "title": "The final statement",
-      "from": 115.2,
-      "to": 132.0
-    }
-  ],
-  "vo": [
-    [
-      "R01",
-      1.4
-    ],
-    [
-      "R02",
-      4.3
-    ],
-    [
-      "R03",
-      8.3
-    ],
-    [
-      "R04",
-      11.0
-    ],
-    [
-      "R05",
-      14.6
-    ],
-    [
-      "R06",
-      21.8
-    ],
-    [
-      "R07",
-      23.8
-    ],
-    [
-      "R08",
-      29.2
-    ],
-    [
-      "R09",
-      38.6
-    ],
-    [
-      "R10",
-      41.2
-    ],
-    [
-      "R11",
-      44.0
-    ],
-    [
-      "R12",
-      56.6
-    ],
-    [
-      "R13",
-      61.2
-    ],
-    [
-      "R14",
-      64.0
-    ],
-    [
-      "R15",
-      67.4
-    ],
-    [
-      "R16",
-      70.3
-    ],
-    [
-      "R17",
-      78.6
-    ],
-    [
-      "R18",
-      81.6
-    ],
-    [
-      "R19",
-      89.2
-    ],
-    [
-      "R20",
-      98.2
-    ],
-    [
-      "R21",
-      100.9
-    ],
-    [
-      "R22",
-      107.8
-    ],
-    [
-      "R23",
-      115.6
-    ],
-    [
-      "R24",
-      117.2
-    ],
-    [
-      "R25",
-      118.9
-    ],
-    [
-      "R26",
-      120.5
-    ],
-    [
-      "R27",
-      123.4
-    ],
-    [
-      "R28",
-      124.8
-    ],
-    [
-      "R28E",
-      125.9
-    ],
-    [
-      "R29",
-      127.2
-    ]
-  ],
-  "events": {
-    "lampOn": 1.13,
-    "ringLit": 10.0,
-    "markDrawn": 10.6,
-    "irisRipple": 11.0,
-    "title": 12.67,
-    "dashboard": 14.4,
-    "countdown": 15.6,
-    "roadmap": 21.4,
-    "year": 24.4,
-    "month": 25.0,
-    "week": 25.6,
-    "justSay": 28.4,
-    "goalTyping": [
-      31.07,
-      33.47
-    ],
-    "goalSaved": 34.67,
-    "habitTyping": [
-      35.67,
-      37.57
-    ],
-    "habitSaved": 38.83,
-    "goalsAndHabits": 39.53,
-    "plus": 42.2,
-    "wheel": 42.4,
-    "dailyCapture": 44.53,
-    "topic": [
-      47.5,
-      48.9
-    ],
-    "weeklyTarget": 50.2,
-    "save": 50.77,
-    "saved": 52.3,
-    "toast": 52.6,
-    "connected": [
-      56.0,
-      57.07,
-      58.13,
-      59.2
-    ],
-    "intervals": 61.07,
-    "revision": 63.2,
-    "recalled": 65.0,
-    "mistakes": 66.8,
-    "answer": 68.87,
-    "currentAffairs": 69.53,
-    "note": 71.17,
-    "library": 72.4,
-    "graph": 74.2,
-    "graphFocus": 76.4,
-    "dark": 78.2,
-    "mocks": 78.2,
-    "marksLost": 82.0,
-    "heatmap": 85.07,
-    "review": 88.4,
-    "reviewOpen": 89.37,
-    "coach": 91.67,
-    "coachApply": 94.07,
-    "coachApplied": 96.2,
-    "clarity": 96.27,
-    "light": 97.8,
-    "health": 97.8,
-    "sleep": 101.0,
-    "diary": 102.07,
-    "themes": {
-      "light": 105.13,
-      "dark": 106.0,
-      "crimson": 106.9
-    },
-    "crimsonClose": 107.53,
-    "devices": 109.53,
-    "montage": [
-      111.6,
-      112.2,
-      112.8,
-      113.4,
-      114.0
-    ],
-    "orbit": 115.2,
-    "words": [
-      115.6,
-      117.2,
-      118.9,
-      120.5
-    ],
-    "converge": 122.0,
-    "mark": 123.0,
-    "wordmark": 123.6,
-    "cta": 127.8
+ "film": "DoOrDie 2.0 — Your ambition. Engineered.",
+ "fps": 30,
+ "duration": 171.8,
+ "acts": [
+  {
+   "id": "I",
+   "title": "The ambition",
+   "from": 0.0,
+   "to": 10.0
+  },
+  {
+   "id": "II",
+   "title": "The revelation",
+   "from": 10.0,
+   "to": 21.4
+  },
+  {
+   "id": "III",
+   "title": "Plan with purpose",
+   "from": 21.4,
+   "to": 48.2
+  },
+  {
+   "id": "IV",
+   "title": "Execute without friction",
+   "from": 48.2,
+   "to": 90.93
+  },
+  {
+   "id": "V",
+   "title": "Make knowledge last",
+   "from": 90.93,
+   "to": 108.33
+  },
+  {
+   "id": "VI",
+   "title": "Turn effort into intelligence",
+   "from": 108.33,
+   "to": 127.93
+  },
+  {
+   "id": "VII",
+   "title": "Designed around you",
+   "from": 127.93,
+   "to": 155.0
+  },
+  {
+   "id": "VIII",
+   "title": "The final statement",
+   "from": 155.0,
+   "to": 171.8
   }
+ ],
+ "vo": [
+  [
+   "R01",
+   1.4
+  ],
+  [
+   "R02",
+   4.3
+  ],
+  [
+   "R03",
+   8.3
+  ],
+  [
+   "R04",
+   11.0
+  ],
+  [
+   "R05",
+   14.6
+  ],
+  [
+   "R06",
+   21.8
+  ],
+  [
+   "R07",
+   28.9
+  ],
+  [
+   "R08",
+   35.8
+  ],
+  [
+   "R09",
+   45.2
+  ],
+  [
+   "R10",
+   48.6
+  ],
+  [
+   "R11",
+   51.4
+  ],
+  [
+   "R12",
+   64.6
+  ],
+  [
+   "R11F",
+   71.0
+  ],
+  [
+   "R11E",
+   80.1
+  ],
+  [
+   "R13",
+   91.33
+  ],
+  [
+   "R14",
+   94.13
+  ],
+  [
+   "R15",
+   97.53
+  ],
+  [
+   "R16",
+   100.43
+  ],
+  [
+   "R17",
+   108.73
+  ],
+  [
+   "R18",
+   111.73
+  ],
+  [
+   "R19",
+   119.33
+  ],
+  [
+   "R20",
+   128.33
+  ],
+  [
+   "R21",
+   131.67
+  ],
+  [
+   "R22",
+   142.33
+  ],
+  [
+   "R22W",
+   147.0
+  ],
+  [
+   "R23",
+   155.4
+  ],
+  [
+   "R24",
+   157.0
+  ],
+  [
+   "R25",
+   158.7
+  ],
+  [
+   "R26",
+   160.3
+  ],
+  [
+   "R27",
+   163.2
+  ],
+  [
+   "R28",
+   164.6
+  ],
+  [
+   "R28E",
+   165.7
+  ],
+  [
+   "R29",
+   167.0
+  ]
+ ],
+ "events": {
+  "lampOn": 1.13,
+  "ringLit": 10.0,
+  "markDrawn": 10.6,
+  "irisRipple": 11.0,
+  "title": 12.67,
+  "dashboard": 14.4,
+  "countdown": 15.6,
+  "roadmapJourney": 21.4,
+  "yearPlan": 24.4,
+  "allPlans": 25.0,
+  "weekPlan": 25.6,
+  "planningStudio": 28.73,
+  "studioTitleTyped": [
+   30.8,
+   31.67
+  ],
+  "studioActivities": [
+   32.2,
+   33.13
+  ],
+  "studioReview": 33.6,
+  "finishPlanning": 34.8,
+  "justSay": 35.0,
+  "goalTyping": [
+   37.53,
+   39.93
+  ],
+  "goalFinish": 41.07,
+  "habitTyping": [
+   42.2,
+   44.1
+  ],
+  "habitFinish": 45.2,
+  "goalsAndHabits": 46.13,
+  "crown": 49.6,
+  "wheel": 49.8,
+  "dailyCapture": 51.93,
+  "save": 58.17,
+  "saved": 59.7,
+  "crownLogged": [
+   59.97,
+   61.2
+  ],
+  "toast": 62.07,
+  "connected": [
+   64.27,
+   65.33,
+   66.4,
+   67.47
+  ],
+  "focusMode": 69.8,
+  "focusStart": 72.4,
+  "focusTimeLapse": [
+   73.33,
+   75.53
+  ],
+  "focusSummary": 77.4,
+  "focusToJournal": 78.33,
+  "echo": 79.67,
+  "echoTyping": [
+   80.33,
+   82.27
+  ],
+  "echoPermission": 83.93,
+  "echoReview": 85.33,
+  "echoSave": 87.2,
+  "echoDone": 87.67,
+  "habitsAct7": 127.93,
+  "diaryNote": 135.57,
+  "diaryFinish": 138.67,
+  "themes": [
+   140.27,
+   141.13,
+   142.03
+  ],
+  "phones": 144.67,
+  "wall1": 146.73,
+  "wall2": 150.67,
+  "finalAct": 155.0,
+  "endCard": 162.8,
+  "intervals": 91.2,
+  "revision": 93.33,
+  "recalled": 95.13,
+  "mistakes": 96.93,
+  "answer": 99.0,
+  "currentAffairs": 99.66,
+  "note": 101.3,
+  "library": 102.53,
+  "graph": 104.33,
+  "graphFocus": 106.53,
+  "mocks": 108.33,
+  "marksLost": 112.13,
+  "heatmap": 115.2,
+  "review": 118.53,
+  "coach": 121.8,
+  "clarity": 126.4,
+  "topic": [
+   54.9,
+   56.3
+  ],
+  "weeklyTarget": 57.6
+ },
+ "version": 2,
+ "base": "main eccea9f (PRs #104–#112 merged)"
 }

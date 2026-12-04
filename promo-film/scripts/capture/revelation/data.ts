@@ -32,6 +32,7 @@
 import { buildBooks, buildHabits, buildSyllabus, buildTopicLinks } from "../../../../src/lib/seed";
 import { sleepDayKey, toISODate } from "../../../../src/lib/utils";
 import { SR_INTERVALS } from "../../../../src/lib/revision";
+import { WALKTHROUGHS as REGISTRY } from "../../../../src/lib/walkthroughs/registry";
 import type {
   Book,
   ChronicleData,
@@ -58,8 +59,11 @@ import type {
  * captured  after them, before Daily Capture: the goal and habit exist (as the app
  *           made them on camera), today not logged
  * showcase  after Daily Capture too
+ * focused   after Focus Mode too: the film's 45-minute Polity session added to
+ *           today's journal, as Focus's "Add 45 min to Journal" adds it (the
+ *           Echo take starts from this day)
  */
-export type Variant = "story" | "captured" | "showcase";
+export type Variant = "story" | "captured" | "showcase" | "focused";
 
 /* ── deterministic randomness ─────────────────────────────────── */
 
@@ -77,7 +81,13 @@ const pick = <T,>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
 const half = (n: number) => Math.round(n * 2) / 2;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-const today = new Date();
+/**
+ * The moment the film is set: Thursday 3 December 2026, 18:54 in India. The
+ * browser's clock is installed at this instant (stage.ts), and every date here
+ * is counted from it, so takes filmed hours apart still show the same day.
+ */
+export const FILM_NOW = new Date(process.env.FILM_NOW ?? "2026-12-03T13:24:00.000Z");
+const today = new Date(FILM_NOW);
 today.setHours(12, 0, 0, 0);
 export const daysAgo = (n: number): string => {
   const d = new Date(today);
@@ -129,16 +139,38 @@ export const CAPTURE = {
 export const INTENT_GOAL = "Study 40 hours this week";
 export const INTENT_HABIT = "Wake up before 6 AM";
 
-/** Today, as Daily Capture saves what the film types. */
-function todayEntry(): JournalEntry {
+/** Next week's plan, made in the Roadmap's Planning Studio on camera. */
+export const HORIZON = {
+  title: "Ethics and a CSAT mock",
+  activities: ["Ethics: two case studies a day", "CSAT Mock 06, with analysis"],
+  /** This week's activity ticked off in the Execution Workspace. */
+  tick: "Ten GS Paper II answers, timed",
+} as const;
+
+/** The diary entry written on camera (made up). */
+export const DIARY = {
+  title: "Up before six",
+  body: "Finished Parliament today, and the committees finally make sense. Up before six again.",
+} as const;
+
+/** What the film types into Echo: four changes across three modules, from Meera's own records. */
+export const ECHO_SENTENCE =
+  "Today I studied two more hours of Polity, revised Fundamental Rights, drank another litre of water and read thirty more pages of Indian Economy.";
+
+/** The Focus session the film runs, in minutes of Polity & Governance. */
+export const FOCUS_MINUTES = 45;
+
+/** Today, as Daily Capture saves what the film types (and, `focused`, with Focus's 45 minutes added). */
+function todayEntry(focused = false): JournalEntry {
   const date = daysAgo(0);
+  const extra = (id: string) => (focused && id === "polity" ? FOCUS_MINUTES / 60 : 0);
   return {
     id: `j-${date}`,
     date,
     wakeTime: "05:11",
     sleepTime: "22:41",
-    blocks: CAPTURE.blocks.map((b) => ({ subjectId: b.subjectId, hours: b.hours, topics: [] })),
-    totalHours: CAPTURE.blocks.reduce((a, b) => a + b.hours, 0),
+    blocks: CAPTURE.blocks.map((b) => ({ subjectId: b.subjectId, hours: b.hours + extra(b.subjectId), topics: [] })),
+    totalHours: CAPTURE.blocks.reduce((a, b) => a + b.hours + extra(b.subjectId), 0),
     completedTopics: [{ id: `tc-${date}`, name: CAPTURE.topic.name, subjectId: CAPTURE.topic.subjectId, topicId: CAPTURE.topic.topicId }],
     booksStudied: [],
     revisionSessions: [],
@@ -193,17 +225,18 @@ function intentHabit(): Habit {
   } as Habit;
 }
 
-/** Every interactive walkthrough already watched: none opens over a shot. */
-const WALKTHROUGHS: Record<string, number> = {
-  "daily-capture": 1, focus: 1, echo: 1, journal: 1, goals: 2, habits: 2, roadmap: 1, subjects: 1, revision: 1, life: 1,
-  sleep: 1, mocks: 1, "current-affairs": 1, library: 1, mistakes: 1, diary: 1, "performance-review": 1, coach: 1,
-  "knowledge-graph": 1, feedback: 1, "product-review": 1,
-};
+/**
+ * Every interactive walkthrough already watched, at its current version (an
+ * older version reads as "updated" and puts a dot on How to fill): none opens
+ * over a shot, and no button carries the dot.
+ */
+const WATCHED: Record<string, number> = Object.fromEntries(REGISTRY.map((w) => [w.id, w.version]));
 
 export function revelationData(themeMode: ThemeMode, variant: Variant): ChronicleData & Record<string, unknown> {
   seed = 20261203;
   // `story`: today isn't logged yet. `intent`: the film's goal and habit exist.
-  const story = variant !== "showcase";
+  // `story` and `captured`: today isn't logged yet. `showcase` and `focused`: it is.
+  const story = variant === "story" || variant === "captured";
   const intent = variant !== "story";
   const subjects = buildSyllabus("Sociology");
   const progress: Record<string, TopicStatus[]> = {
@@ -261,12 +294,13 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
   const journal: JournalEntry[] = [];
   const accomplished: string[] = [];
   for (let i = START - 2; i >= 1; i--) {
-    // The last three days are always logged: the week the film is set in.
-    if (BREAK.has(i) || (i > 3 && rand() < 0.09)) continue;
+    // The last two weeks are always logged, and fixed: this week so far (Monday
+    // to Wednesday, 20.5 h before today) and a last week of 44 h, up on the one before.
+    if (BREAK.has(i) || (i > 13 && rand() < 0.09)) continue;
     const date = daysAgo(i);
     const weekday = new Date(`${date}T12:00:00`).getDay();
     const ramp = 4 + ((START - i) / START) * 3.4;
-    const fixed: Record<number, number> = { 3: 7.5, 2: 6, 1: 7 };
+    const fixed: Record<number, number> = { 13: 5, 12: 6, 11: 5.5, 10: 6.5, 9: 5, 8: 6, 7: 5.5, 6: 7.5, 5: 6.5, 4: 7, 3: 7.5, 2: 6, 1: 7 };
     const hours = fixed[i] ?? Math.max(2.5, Math.min(10, half(ramp + between(-1.2, 1.3) - (weekday === 0 ? 1.5 : 0))));
     const subjectsToday = [...new Set(Array.from({ length: int(2, 4) }, () => pick(pool)))];
     let left = hours;
@@ -312,7 +346,7 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
     });
     if (good && rand() < 0.45) accomplished.push(date);
   }
-  if (!story) journal.push(todayEntry());
+  if (!story) journal.push(todayEntry(variant === "focused"));
 
   /* mocks across the year: fourteen Prelims GS, five CSAT, three Mains answer-writing tests */
   const mocks: MockTest[] = [];
@@ -468,17 +502,69 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
   const habits = buildHabits(["study", "news", "answer", "revise"], daysAgo(START - 5), 6);
   const habitOdds: Record<string, number> = { news: 0.84, answer: 0.58 };
   for (const h of habits) {
+    // The festival days were a planned break: paused, so they break no streak.
+    h.pauses = [{ from: daysAgo(Math.max(...BREAK)), to: daysAgo(Math.min(...BREAK)) }];
     const odds = habitOdds[h.id];
     if (!odds) continue;
-    for (let i = START - 6; i >= 1; i--) if (rand() < odds) h.log[daysAgo(i)] = true;
+    for (let i = START - 6; i >= 1; i--) if (!BREAK.has(i) && rand() < odds) h.log[daysAgo(i)] = true;
+    // Yesterday was kept, so today opens on the day's rhythm rather than a missed day.
+    h.log[daysAgo(1)] = true;
+    // The newspaper every day since the festival: a long streak the pause didn't break.
+    if (h.id === "news") for (let i = 1; i <= 34; i++) if (!BREAK.has(i)) h.log[daysAgo(i)] = true;
   }
+  // A practice set three days a week (today, a Thursday, is a rest day for it).
+  const csat: Habit = {
+    id: "csat",
+    name: "CSAT practice set",
+    icon: "target",
+    category: "Study",
+    cadence: "daily",
+    schedule: { kind: "weekdays", days: [1, 3, 5] },
+    createdOn: daysAgo(150),
+    log: {},
+  };
+  for (let i = 150; i >= 1; i--) {
+    const wd = new Date(`${daysAgo(i)}T12:00:00`).getDay();
+    if ([1, 3, 5].includes(wd) && !BREAK.has(i) && (i <= 3 || rand() < 0.8)) csat.log[daysAgo(i)] = true;
+  }
+  // Two runs a week, read from My Health; an evening walk paused for now.
+  const run: Habit = {
+    id: "run",
+    name: "Run 3 km",
+    icon: "footprints",
+    category: "Health",
+    cadence: "weekly",
+    schedule: { kind: "weekly", timesPerWeek: 2 },
+    source: "life",
+    metric: "runKm",
+    target: 3,
+    createdOn: daysAgo(150),
+    countFrom: daysAgo(150),
+    log: {},
+  };
+  const walk: Habit = {
+    id: "walk",
+    name: "Evening walk",
+    icon: "heart",
+    category: "Health",
+    cadence: "daily",
+    schedule: { kind: "daily" },
+    source: "life",
+    metric: "walkKm",
+    target: 2,
+    createdOn: daysAgo(90),
+    countFrom: daysAgo(90),
+    pauses: [{ from: daysAgo(4) }],
+    log: {},
+  };
+  habits.push(csat, run, walk);
   if (intent) habits.push(intentHabit());
 
   /* My Health: a year of nights; the routine settles earlier over the year */
   const lifeLog: LifeEntry[] = [];
   for (let i = START - 2; i >= 0; i--) {
     const date = daysAgo(i);
-    const study = i === 0 ? (story ? 0 : 6.5) : journal.find((e) => e.date === date)?.totalHours ?? 0;
+    const study = i === 0 ? (story ? 0 : variant === "focused" ? 6.5 + FOCUS_MINUTES / 60 : 6.5) : journal.find((e) => e.date === date)?.totalHours ?? 0;
     const settle = Math.min(1, (START - i) / START);
     let bedMins = 23 * 60 + 40 - settle * 55 + between(-22, 22);
     let sleepHours = Math.round(between(6.3, 7.4) * 10) / 10;
@@ -487,9 +573,12 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
       sleepHours = 6.5;
     }
     lifeLog.push({
-      id: `l-${date}`,
+      // As the app's own day writer saves a day (store.ts upsertLifeEntry, life-entry.ts).
+      id: `life-${date}`,
       date,
       sleepHours,
+      sleepHoursSource: "reported",
+      sleepTimezone: "Asia/Kolkata",
       sleepQuality: Math.min(5, Math.max(2, Math.round(sleepHours - 2.6 + between(-0.6, 0.6)))),
       bedtime: clock(bedMins),
       wakeTime: clock(bedMins + sleepHours * 60),
@@ -508,10 +597,72 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
   /* goals, books, reviews, reflections, current affairs */
   const goals: Goal[] = [
     ...(intent ? [intentGoal()] : []),
-    { id: "g2", title: "Take four Prelims mocks this month", horizon: "Monthly", metric: "mocksTaken", target: 4, unit: "mocks", status: "Active", createdOn: daysAgo(2) },
-    { id: "g3", title: "Bring Polity to 80% mastery", horizon: "Quarterly", metric: "subjectMastery", linkedSubjectId: "polity", target: 80, unit: "%", deadline: daysAgo(-28), status: "Active", createdOn: daysAgo(60) },
-    { id: "g4", title: "Finish three standard books", horizon: "Long-term", metric: "booksCompleted", target: 3, unit: "books", deadline: daysAgo(-120), status: "Active", createdOn: daysAgo(200) },
-    { id: "g5", title: "Ninety revision passes this quarter", horizon: "Quarterly", metric: "revisionPasses", target: 90, unit: "passes", status: "Active", createdOn: daysAgo(60) },
+    { id: "g2", title: "Take four Prelims mocks this month", horizon: "Monthly", metric: "mocksTaken", target: 4, unit: "mocks", status: "Active", createdOn: daysAgo(2), category: "Mock tests", priority: "High" },
+    {
+      id: "g3",
+      title: "Bring Polity to 80% mastery",
+      horizon: "Quarterly",
+      metric: "subjectMastery",
+      linkedSubjectId: "polity",
+      target: 80,
+      unit: "%",
+      deadline: daysAgo(-28),
+      status: "Active",
+      createdOn: daysAgo(60),
+      category: "Syllabus",
+      priority: "High",
+      notes: [
+        { id: "gn-1", date: daysAgo(30), text: "Start with the chapters the last mock exposed: Parliament, then the Judiciary." },
+        { id: "gn-2", date: daysAgo(9), text: "Revise from my own notes, not the book. It is twice as fast." },
+      ],
+    },
+    { id: "g4", title: "Finish three standard books", horizon: "Long-term", metric: "booksCompleted", target: 3, unit: "books", deadline: daysAgo(-120), status: "Active", createdOn: daysAgo(200), category: "Study", priority: "Medium" },
+    { id: "g5", title: "Ninety revision passes this quarter", horizon: "Quarterly", metric: "revisionPasses", target: 90, unit: "passes", status: "Active", createdOn: daysAgo(60), category: "Revision", priority: "Medium" },
+    {
+      id: "g6",
+      title: "Write 100 timed answers",
+      horizon: "Long-term",
+      metric: "manual",
+      target: 100,
+      current: 63,
+      unit: "answers",
+      deadline: daysAgo(-45),
+      status: "Active",
+      createdOn: daysAgo(70),
+      category: "Study",
+      priority: "Medium",
+      progressLog: [
+        { id: "gp-1", date: daysAgo(63), value: 8 },
+        { id: "gp-2", date: daysAgo(49), value: 19 },
+        { id: "gp-3", date: daysAgo(35), value: 31, note: "First week with an answer every day" },
+        { id: "gp-4", date: daysAgo(21), value: 44 },
+        { id: "gp-5", date: daysAgo(9), value: 56 },
+        { id: "gp-6", date: daysAgo(2), value: 63, note: "Seven GS Paper II answers this week, all under eight minutes" },
+      ],
+    },
+    {
+      id: "g7",
+      title: "Finish the Ethics case-study module",
+      horizon: "Monthly",
+      metric: "milestones",
+      target: 4,
+      status: "Active",
+      createdOn: daysAgo(18),
+      deadline: daysAgo(-12),
+      category: "Syllabus",
+      priority: "Medium",
+      milestones: [
+        { id: "gm-1", title: "Read the module notes", doneOn: daysAgo(15) },
+        { id: "gm-2", title: "Ten case studies, timed", doneOn: daysAgo(8) },
+        { id: "gm-3", title: "Compare with the model answers", doneOn: daysAgo(3) },
+        { id: "gm-4", title: "Write the last two cases", dueOn: daysAgo(-5) },
+      ],
+    },
+    { id: "g8", title: "Learn 200 map locations", horizon: "Long-term", metric: "manual", target: 200, current: 74, unit: "places", status: "Paused", createdOn: daysAgo(120), category: "Syllabus", priority: "Low" },
+    // Achievements: goals already reached and marked complete.
+    { id: "g9", title: "First reading of Modern History", horizon: "Quarterly", metric: "manual", target: 8, current: 8, unit: "chapters", status: "Completed", createdOn: daysAgo(150), completedOn: daysAgo(96), category: "Syllabus", priority: "High" },
+    { id: "g10", title: "Ten Prelims mocks with analysis", horizon: "Long-term", metric: "manual", target: 10, current: 10, unit: "mocks", status: "Completed", createdOn: daysAgo(180), completedOn: daysAgo(44), category: "Mock tests", priority: "High" },
+    { id: "g11", title: "Thirty days of answer writing", horizon: "Monthly", metric: "manual", target: 30, current: 30, unit: "days", status: "Completed", createdOn: daysAgo(45), completedOn: daysAgo(12), category: "Study", priority: "Medium" },
   ];
   const books: Book[] = buildBooks("Sociology").map((b, i) => {
     const plan: [Book["status"], number][] = [["Completed", 1], ["Reading", 0.62], ["Reading", 0.71], ["Completed", 1], ["Reading", 0.44], ["To Read", 0], ["Reading", 0.28], ["Reading", 0.19], ["To Read", 0], ["Reading", 0.41]];
@@ -542,20 +693,67 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
       nextFocus: ["Start Science & Tech basics", "One full CSAT mock"],
     };
   });
-  const reflectionTexts = [
-    "The mock result stung, but the review showed most marks were lost to careless reading, which is fixable.",
-    "A good week. Waking up early made the mornings mine again.",
-    "Felt behind on GS3. Writing it down helped: it is two weeks of work, not a crisis.",
-    "Answer writing is slower than I want, but the structure is finally there.",
-    "Took the festival days off without guilt. Back with a plan.",
+  /* the Personal Diary: private entries, made up for the film */
+  const diaryDefs: { d: number; title: string; category: string; tags: string[]; content: string; pinned?: boolean; important?: boolean; prompt?: string }[] = [
+    {
+      d: 2, title: "The mock that stung", category: "Reflection", tags: ["mocks", "mindset"], important: true,
+      prompt: "What would I tell a friend who had my day?",
+      content: "Mock 14 stung. Then the review showed most of the marks went on careless reading, not on what I don't know.\n\nThat is fixable. Read every statement to the end, and mark only after.",
+    },
+    {
+      d: 6, title: "A letter to May", category: "Letter to myself", tags: ["prelims", "mindset"], pinned: true,
+      content: "Dear Meera,\n\nBy the time you read this you will be a few days from the exam hall. You have done the work: the mornings, the mocks, the revision that nobody saw.\n\nBreathe. Read slowly. Trust the year.",
+    },
+    {
+      d: 9, title: "Mornings are mine again", category: "Gratitude", tags: ["mornings", "sleep"],
+      content: "Third week of waking before six. The first two hours are the quietest of the day, and the best.\n\nGrateful for an early night and a cup of tea before anyone else is up.",
+    },
+    {
+      d: 15, title: "Two weeks of work, not a crisis", category: "Worry", tags: ["gs3", "planning"], important: true,
+      content: "Felt far behind on GS Paper III today. Writing it down helped: it is two weeks of steady work, not a crisis.\n\nOne chapter a day, revised on Sunday.",
+    },
+    {
+      d: 24, title: "Festival days", category: "Daily note", tags: ["rest", "family"],
+      content: "Took three days off for the festival, without guilt. Lamps on the balcony, food with everyone, no books.\n\nBack tomorrow with a plan.",
+    },
+    {
+      d: 33, title: "What the model answers do differently", category: "Idea", tags: ["answer writing"],
+      content: "They answer the question in the first line, then prove it. Mine circle around it for a paragraph first.\n\nTry it on every answer this week: the conclusion first.",
+    },
+    {
+      d: 47, title: "Slow, but the structure is there", category: "Reflection", tags: ["answer writing", "progress"],
+      content: "Answer writing is still slower than I want. But the introduction, body and conclusion are finally there without thinking about them.",
+    },
+    {
+      d: 64, title: "Small things that went right", category: "Gratitude", tags: ["gratitude", "family"], pinned: true,
+      prompt: "What is one thing I'm grateful for right now?",
+      content: "A friend who calls every Sunday to ask how it is going.\n\nA quiet desk by the window.\n\nThe day the Economy chapter finally clicked.",
+    },
+    {
+      d: 92, title: "Halfway through the syllabus", category: "Reflection", tags: ["progress", "planning"], important: true,
+      content: "The first reading is half done. It felt endless in March; now it feels like a road with markers on it.",
+    },
+    {
+      d: 130, title: "Why I started", category: "Letter to myself", tags: ["why"],
+      content: "To serve, and to do it well. Read this on the days it feels too long.",
+    },
+    {
+      d: 171, title: "First week of the timetable", category: "Daily note", tags: ["planning"],
+      content: "Kept to the timetable five days out of seven. Not perfect. A beginning.",
+    },
   ];
-  const reflections: Reflection[] = [2, 8, 15, 24, 33, 47].map((d, i) => ({
+  const reflections: Reflection[] = diaryDefs.map((e, i) => ({
     id: `rf-${i}`,
-    date: daysAgo(d),
-    prompt: "What drained you this week, and what gave you energy?",
-    content: reflectionTexts[i % reflectionTexts.length],
-    mood: int(3, 5),
-    gratitude: ["A quiet morning", "Friends who ask how it is going"],
+    date: daysAgo(e.d),
+    title: e.title,
+    content: e.content,
+    category: e.category,
+    tags: e.tags,
+    ...(e.pinned ? { pinned: true } : {}),
+    ...(e.important ? { important: true } : {}),
+    ...(e.prompt ? { prompt: e.prompt } : {}),
+    createdAt: stampAgo(e.d, 21),
+    updatedAt: stampAgo(e.d, 21),
   }));
   const caTitles: [string, CurrentAffair["category"], string, string, string[]][] = [
     ["Monetary policy review: key points", "Economy", "RBI", "economy", ["monetary policy", "repo rate"]],
@@ -581,7 +779,7 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
     bookmarked: i < 2,
   }));
 
-  const walkthroughs = Object.fromEntries(Object.entries(WALKTHROUGHS).map(([id, v]) => [id, { status: "completed", v, at: stampAgo(START - 1) }]));
+  const walkthroughs = Object.fromEntries(Object.entries(WATCHED).map(([id, v]) => [id, { status: "completed", v, at: stampAgo(START - 1) }]));
 
   return {
     profile: {
@@ -592,6 +790,7 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
       optionalSubject: "Sociology",
       startDate: daysAgo(START - 2),
       dailyHourTarget: 8,
+      weekStart: 1,
       timezone: "Asia/Kolkata",
       lifeFields: ["sleep", "exercise", "walk", "run", "water", "meditation", "screen", "weight", "deepWork"],
       sleepTarget: { bedtime: "22:45", wakeTime: "05:45" },
@@ -622,21 +821,49 @@ export function revelationData(themeMode: ThemeMode, variant: Variant): Chronicl
     plans: roadmap(story, intent),
     themeMode,
     reduceTransparency: false,
-    lastSleepPrompt: sleepDayKey(new Date()),
+    lastSleepPrompt: sleepDayKey(FILM_NOW),
   };
 }
 
-/* ── the Roadmap: this year, this month, last week and this week ── */
+/* ── the Roadmap: the year, a plan for every month, the last weeks and this week ── */
+
+/** The months before this one: a title, a focus and what was done. */
+const MONTHS: { title: string; focus: string; items: [PlanItem["kind"], string][]; review?: [string, string, string] }[] = [
+  { title: "A beginning", focus: "Start the habit: Polity and Modern History every day.", items: [["activity", "Polity: the Constitution and Fundamental Rights"], ["activity", "Modern History: 1857 to 1905"], ["milestone", "A timetable kept for three weeks"]] },
+  { title: "Polity, first reading", focus: "Finish Polity once, and keep Modern History moving.", items: [["activity", "Polity: Parliament and the Executive"], ["activity", "Modern History: the Gandhian era"], ["milestone", "A month of newspaper notes"]] },
+  { title: "Geography from the ground up", focus: "Physical and Indian geography, with maps every week.", items: [["activity", "Landforms and climate"], ["activity", "Rivers, soils and agriculture"], ["activity", "Maps every Sunday"]] },
+  { title: "Economy foundations", focus: "Growth, inflation and money, then ecology.", items: [["activity", "Economy: growth, inflation and money"], ["activity", "Environment: ecology basics"], ["milestone", "The first full-length mock"]] },
+  { title: "Sociology, paper one", focus: "The optional begins: thinkers and theories.", items: [["activity", "Sociology: thinkers and theories"], ["activity", "Ten answers a week"]] },
+  { title: "Sociology, paper two", focus: "Indian society, and the first look at Ethics.", items: [["activity", "Sociology: Indian society"], ["activity", "Ethics: thinkers and terms"]] },
+  { title: "The halfway mark", focus: "Art and Culture, and half the syllabus read once.", items: [["activity", "Art and Culture: architecture"], ["activity", "International Relations: India and its neighbours"], ["milestone", "Half the syllabus read once"]] },
+  { title: "First reading complete", focus: "Close the first reading of GS.", items: [["milestone", "First reading of Polity, Economy and Modern History"], ["activity", "Governance and social justice"]] },
+  {
+    title: "Answer writing begins", focus: "One answer every day, reviewed against a model.", items: [["activity", "One answer every day"], ["activity", "GS Paper II: governance"]],
+    review: ["An answer on 27 of 30 days.", "Introductions run too long.", "Start the Prelims test series."],
+  },
+  {
+    title: "Prelims test series", focus: "Five full-length GS mocks, each analysed.", items: [["activity", "Five full-length GS mocks"], ["activity", "A mistake log after every mock"]],
+    review: ["All five mocks taken and analysed.", "Science and Technology is still the weakest section.", "Revise Economy and Environment."],
+  },
+  {
+    title: "Economy and Environment, revised", focus: "Revise Economy and Environment; two CSAT mocks.", items: [["activity", "Economy: the budget and banking"], ["activity", "Environment: conventions and protected areas"], ["activity", "Two CSAT mocks"]],
+    review: ["Economy finally feels connected.", "Three late nights in the festival week.", "Polity to 80% mastery, and four mocks in December."],
+  },
+];
 
 function roadmap(story: boolean, intent: boolean): RoadmapPlan[] {
   const year = today.getFullYear();
-  const monthKey = `${year}-${pad2(today.getMonth() + 1)}`;
-  const monthEnd = toISODate(new Date(year, today.getMonth() + 1, 0, 12));
-  const lastWk = (n: number) => {
+  const month = today.getMonth();
+  const monthKey = `${year}-${pad2(month + 1)}`;
+  const endOf = (m: number) => toISODate(new Date(year, m + 1, 0, 12));
+  const startOf = (m: number) => `${year}-${pad2(m + 1)}-01`;
+  /** Day `n` of the week `k` weeks from this one (k = -1 is last week). */
+  const week = (k: number, n = 0) => {
     const d = new Date(WEEK);
-    d.setDate(d.getDate() - 7 + n);
+    d.setDate(d.getDate() + 7 * k + n);
     return toISODate(d);
   };
+  const at = (date: string, hour = 18) => new Date(`${date}T${pad2(hour)}:00:00`).toISOString();
   const created = stampAgo(20);
   let n = 0;
   const item = (kind: PlanItem["kind"], title: string, status: PlanItem["status"], extra: Partial<PlanItem> = {}): PlanItem => ({
@@ -645,7 +872,7 @@ function roadmap(story: boolean, intent: boolean): RoadmapPlan[] {
     title,
     status,
     createdAt: created,
-    ...(status === "completed" ? { completedAt: stampAgo(2, 18) } : {}),
+    ...(status === "completed" && extra.completedOn ? { completedAt: at(extra.completedOn) } : status === "completed" ? { completedAt: stampAgo(2, 18) } : {}),
     ...extra,
   });
 
@@ -660,20 +887,41 @@ function roadmap(story: boolean, intent: boolean): RoadmapPlan[] {
     objectives: ["Cover every GS paper once", "Fourteen full-length Prelims mocks", "Daily answer writing from September"],
     goalIds: ["g3", "g4"],
     items: [
-      item("milestone", "First reading of Polity, Economy and Modern History", "completed", { targetDate: `${year}-08-31` }),
-      item("activity", "Prelims test series: fourteen full-length GS mocks", "completed", { priority: "High", category: "Mocks" }),
+      item("milestone", "First reading of Polity, Economy and Modern History", "completed", { targetDate: `${year}-08-31`, completedOn: `${year}-08-28` }),
+      item("activity", "Prelims test series: fourteen full-length GS mocks", "completed", { priority: "High", category: "Mocks", completedOn: daysAgo(2) }),
       item("activity", "Sociology optional: both papers once", "inProgress", { priority: "High", subjectId: "sociology" }),
       item("milestone", "Begin the Prelims-only phase", "notStarted", { targetDate: `${year}-12-31` }),
     ],
     createdAt: stampAgo(START - 2),
     updatedAt: created,
   };
+
+  // A plan for every month so far, each done and the last three reviewed.
+  const pastMonths: RoadmapPlan[] = MONTHS.slice(0, month).map((m, i) => {
+    const end = endOf(i);
+    const done = toISODate(new Date(year, i, 24, 12));
+    return {
+      id: `mo-${pad2(i + 1)}`,
+      level: "month",
+      parentId: yearPlan.id,
+      title: m.title,
+      start: startOf(i),
+      end,
+      focus: m.focus,
+      items: m.items.map(([kind, title], k) => item(kind, title, "completed", { completedOn: toISODate(new Date(year, i, 8 + k * 7, 12)), ...(kind === "milestone" ? { targetDate: end } : { priority: k === 0 ? "High" : "Medium" }) })),
+      ...(m.review ? { review: { wentWell: m.review[0], improve: m.review[1], nextPriorities: m.review[2], reviewedAt: at(end, 20) } } : {}),
+      createdAt: at(startOf(i), 9),
+      updatedAt: at(done),
+    };
+  });
+
   const monthPlan: RoadmapPlan = {
     id: "mo-demo",
     level: "month",
     parentId: yearPlan.id,
+    title: "Consolidate Prelims GS",
     start: `${monthKey}-01`,
-    end: monthEnd,
+    end: endOf(month),
     focus: "Consolidate Prelims GS: revision first, then new topics.",
     objectives: ["Four Prelims mocks with full analysis", "Polity to 80% mastery", "Start Science & Tech basics"],
     goalIds: ["g2", "g3", "g5"],
@@ -681,24 +929,48 @@ function roadmap(story: boolean, intent: boolean): RoadmapPlan[] {
       item("activity", "Four Prelims GS mocks, each analysed", "inProgress", { priority: "High", category: "Mocks", goalId: "g2" }),
       item("activity", "Economy: inflation, banking and the budget", "inProgress", { priority: "High", subjectId: "economy" }),
       item("activity", "Environment: conventions and protected areas", "notStarted", { priority: "Medium", subjectId: "environment" }),
-      item("milestone", "Polity at 80% mastery", "notStarted", { targetDate: monthEnd, goalId: "g3" }),
+      item("milestone", "Polity at 80% mastery", "notStarted", { targetDate: endOf(month), goalId: "g3" }),
     ],
     createdAt: stampAgo(3),
     updatedAt: created,
   };
+
+  // The weeks before last: done, two of them reviewed.
+  const monthOf = (date: string) => {
+    const m = Number(date.slice(5, 7)) - 1;
+    return m === month ? monthPlan.id : `mo-${pad2(m + 1)}`;
+  };
+  const pastWeeks: RoadmapPlan[] = [
+    { k: -4, title: "Mock week", items: ["Prelims GS Mock 12, with analysis", "CSAT comprehension: three sets", "Revise Modern History"] },
+    { k: -3, title: "Back after the festival", items: ["Economy: the budget chapter, first half", "Two editorials summarised a day"], review: ["Back to full days by Thursday.", "Mornings slipped after the break.", "Economy and Environment next week."] },
+    { k: -2, title: "Economy, then Environment", items: ["Economy: banking and money", "Environment: biodiversity and hotspots", "Prelims GS Mock 13, with analysis"], review: ["Mock 13 was the best so far.", "Revision skipped on two days.", "Finish Economy; wetlands and Ramsar sites."] },
+  ].map((w) => ({
+    id: `wk${w.k}`,
+    level: "week" as const,
+    parentId: monthOf(week(w.k)),
+    title: w.title,
+    start: week(w.k),
+    end: week(w.k, 6),
+    items: w.items.map((title, k) => item("activity", title, "completed", { priority: k === 0 ? "High" : "Medium", targetDate: week(w.k, 1 + k * 2), completedOn: week(w.k, 1 + k * 2) })),
+    ...(w.review ? { review: { wentWell: w.review[0], improve: w.review[1], nextPriorities: w.review[2], reviewedAt: at(week(w.k, 6), 20) } } : {}),
+    createdAt: at(week(w.k - 1, 6), 19),
+    updatedAt: at(week(w.k, 6)),
+  }));
+
   // Last week's plan, with two things left open: the Study Coach offers to carry them.
   const lastWeekPlan: RoadmapPlan = {
     id: "wk-last",
     level: "week",
-    parentId: undefined,
-    start: lastWk(0),
-    end: lastWk(6),
+    parentId: monthOf(week(-1)),
+    title: "Economy and Environment",
+    start: week(-1),
+    end: week(-1, 6),
     focus: "Economy and Environment, one CSAT set a day.",
-    objectives: ["Forty hours of study"],
     items: [
-      item("activity", "Economy: the budget chapter", "completed", { priority: "High", subjectId: "economy", targetDate: lastWk(1), completedOn: lastWk(1) }),
-      item("activity", "Environment: wetlands and Ramsar sites", "notStarted", { priority: "Medium", subjectId: "environment", targetDate: lastWk(4) }),
-      item("activity", "Two CSAT comprehension sets", "inProgress", { priority: "Medium", subjectId: "csat", targetDate: lastWk(5) }),
+      item("objective", "Forty hours of study", "completed", { completedOn: week(-1, 6) }),
+      item("activity", "Economy: the budget chapter", "completed", { priority: "High", subjectId: "economy", targetDate: week(-1, 1), completedOn: week(-1, 1) }),
+      item("activity", "Environment: wetlands and Ramsar sites", "notStarted", { priority: "Medium", subjectId: "environment", targetDate: week(-1, 4) }),
+      item("activity", "Two CSAT comprehension sets", "inProgress", { priority: "Medium", subjectId: "csat", targetDate: week(-1, 5) }),
     ],
     createdAt: stampAgo(10),
     updatedAt: stampAgo(4),
@@ -708,12 +980,14 @@ function roadmap(story: boolean, intent: boolean): RoadmapPlan[] {
     id: "wk-demo",
     level: "week",
     parentId: monthPlan.id,
-    start: wkDay(0),
-    end: wkDay(6),
+    title: "Polity and a full mock",
+    start: week(0),
+    end: week(0, 6),
     focus: "Polity, one full mock, and ten timed answers.",
-    objectives: ["Forty hours of study", "Clear the revision queue every day"],
     goalIds: intent ? ["g-week"] : [],
     items: [
+      item("objective", "Forty hours of study", "inProgress"),
+      item("objective", "Clear the revision queue every day", "inProgress"),
       // Matches the topic the film logs today (roadmap.ts suggestsWeeklyTarget).
       item("objective", "Complete Parliament", story ? "notStarted" : "completed", {
         priority: "High",
@@ -721,14 +995,14 @@ function roadmap(story: boolean, intent: boolean): RoadmapPlan[] {
         targetDate: today0,
         ...(story ? {} : { completedOn: today0, journalDates: [today0] }),
       }),
-      item("activity", "Prelims GS Mock 14, with analysis", "completed", { priority: "High", category: "Mocks", targetDate: wkDay(1), completedOn: wkDay(1) }),
-      item("activity", "Ten GS Paper II answers, timed", "inProgress", { priority: "High", category: "Answer writing", targetDate: wkDay(5) }),
-      item("activity", "Sociology: Durkheim and Weber compared", "notStarted", { priority: "Medium", subjectId: "sociology", targetDate: wkDay(4) }),
-      item("activity", "Monetary policy notes from the RBI review", "completed", { priority: "Medium", subjectId: "economy", targetDate: wkDay(1), completedOn: wkDay(1) }),
-      item("milestone", "Revision queue empty on Sunday", "notStarted", { targetDate: wkDay(6) }),
+      item("activity", "Prelims GS Mock 14, with analysis", "completed", { priority: "High", category: "Mocks", targetDate: week(0, 1), completedOn: week(0, 1) }),
+      item("activity", "Ten GS Paper II answers, timed", "inProgress", { priority: "High", category: "Answer writing", targetDate: week(0, 5) }),
+      item("activity", "Sociology: Durkheim and Weber compared", "notStarted", { priority: "Medium", subjectId: "sociology", targetDate: week(0, 4) }),
+      item("activity", "Monetary policy notes from the RBI review", "completed", { priority: "Medium", subjectId: "economy", targetDate: week(0, 1), completedOn: week(0, 1) }),
+      item("milestone", "Revision queue empty on Sunday", "notStarted", { targetDate: week(0, 6) }),
     ],
     createdAt: stampAgo(3),
     updatedAt: stampAgo(1),
   };
-  return [yearPlan, monthPlan, lastWeekPlan, weekPlan];
+  return [yearPlan, ...pastMonths, monthPlan, ...pastWeeks, lastWeekPlan, weekPlan];
 }

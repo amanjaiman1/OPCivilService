@@ -16,16 +16,20 @@ Production credit line:
   `scripts/blender/revelation_textures.py`, which draws every texture in code.
 - **All typography and motion**: `src/revelation/`. The mark is drawn from the
   app's own geometry (`src/components/layout/logo.tsx`).
-- **The narration script.**
+- **The narration script**: 35 lines, of which the film uses 33. Three of them
+  (R11F, R11E, R22W) were written for version 2.
+- **The made-up account and the words typed on camera**:
+  `scripts/capture/revelation/data.ts`.
 - No stock footage, paid service or AI image generation was used. The narration
   is synthetic speech, generated on this machine with the open Kokoro-82M model
-  (below). Whisper was used only to cut and check the narration.
+  (below); version 2's three lines use the same voice and settings as the
+  others. Whisper was used only to cut and check the narration.
 
 ## Picture
 
 | Item | Author or source | Licence | Use in the film |
 | --- | --- | --- | --- |
-| DoOrDie, the app (latest `main`, commit acbbcf2) | Aman Jaiman | The app's own code is MIT (`LICENSE`, as `THIRD_PARTY_NOTICES.md` states) | Every frame of the app |
+| DoOrDie, the app (`main` at eccea9f; every take filmed again for version 2) | Aman Jaiman | The app's own code is MIT (`LICENSE`, as `THIRD_PARTY_NOTICES.md` states) | Every frame of the app: 58 takes, 51 of them used |
 | Liquid Ripple loader ("tricky-turtle-16") | Smit-Prajapati, on Uiverse.io (https://uiverse.io/Smit-Prajapati/tricky-turtle-16) | MIT, as credited in `src/components/ui/loaders/liquid-ripple.tsx` and `THIRD_PARTY_NOTICES.md` | Part of the app's start-up screen: Act II and the vertical teaser |
 | Poppins | The Poppins Project Authors (github.com/itfoundry/Poppins) | SIL Open Font License 1.1 | Campaign lines, act labels, tags, "2.0", the end card; the clock face and printed sheets on the desk |
 | Comfortaa | The Comfortaa Project Authors (github.com/alexeiva/comfortaa) | SIL Open Font License 1.1 | The DoOrDie wordmark, as the app sets it |
@@ -42,7 +46,7 @@ doing.
 
 | Item | Author or source | Licence | Use in the film |
 | --- | --- | --- | --- |
-| Kokoro-82M v1.0 | hexgrad | Apache-2.0 | The narration, voice `af_heart` |
+| Kokoro-82M v1.0 | hexgrad | Apache-2.0 | The narration, voice `af_heart`, all 35 lines |
 | kokoro-onnx 0.6.1 | thewh1teagle | MIT | Runs Kokoro |
 | ONNX Runtime 1.32.0 | Microsoft | MIT | Used by kokoro-onnx |
 | Salamander Grand Piano | Alexander Holm | CC BY 3.0 | The piano notes in the score (19 sampled notes, re-pitched) |
@@ -63,7 +67,8 @@ The samples are not committed (`public/audio/samples/` is ignored).
 
 ## Tools
 
-The tools' licences cover the software, not what was made with it.
+The tools are the same as for the first version. Their licences cover the
+software, not what was made with it.
 
 | Tool | Author | Licence | Use |
 | --- | --- | --- | --- |
@@ -81,7 +86,7 @@ The tools' licences cover the software, not what was made with it.
 | SciPy 1.17.1 | — | BSD-3-Clause | Filters, resampling, reverb |
 | soundfile 0.14.0 | — | BSD-3-Clause | Reads and writes WAV and FLAC |
 | pyloudnorm 0.2.0 | — | MIT | Loudness (LUFS) |
-| Pillow 13.0.0 | — | MIT-CMU | The desk's textures, the desk's upscale, the proxies |
+| Pillow 13.0.0 | — | MIT-CMU | The desk's textures, the desk's upscale, the proxies, the key-frame grids |
 
 **Remotion.** If the company behind DoOrDie grows past three employees, it
 needs a Remotion Company License before it renders with Remotion again.

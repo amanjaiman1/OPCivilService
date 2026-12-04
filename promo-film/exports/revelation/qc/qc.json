@@ -2,28 +2,28 @@
  "videos": [
   {
    "file": "doordie-2.0-revelation-1080p.mp4",
-   "bytes": 171247137,
-   "duration_s": 132.0,
-   "bit_rate_kbps": 10379,
+   "bytes": 217626024,
+   "duration_s": 171.8,
+   "bit_rate_kbps": 10134,
    "video": "h264 High, 1920\u00d71080, 30/1, yuv420p",
-   "frames": 3960,
-   "frames_expected": 3960,
+   "frames": 5154,
+   "frames_expected": 5154,
    "size_ok": true,
    "colour": "bt709/bt709/bt709, tv",
-   "audio": "aac, 48000 Hz, 2 ch, 338 kb/s",
+   "audio": "aac, 48000 Hz, 2 ch, 339 kb/s",
    "black": [],
    "loudness": {
-    "integrated_lufs": -14.2,
+    "integrated_lufs": -14.0,
     "lra_lu": 3.8,
     "true_peak_dbtp": -1.3
    },
-   "sha256": "f322fda3c70319e5610f1d4df054fddd97570d8ee85e36e3062f877d5075cfe4"
+   "sha256": "f34a027435afe450df5241501f6012853d4256140d66828d818e3208fab9bdd5"
   },
   {
    "file": "doordie-2.0-commercial-30s.mp4",
-   "bytes": 38841738,
+   "bytes": 38584158,
    "duration_s": 30.0,
-   "bit_rate_kbps": 10358,
+   "bit_rate_kbps": 10289,
    "video": "h264 High, 1920\u00d71080, 30/1, yuv420p",
    "frames": 900,
    "frames_expected": 900,
@@ -33,57 +33,57 @@
    "black": [],
    "loudness": {
     "integrated_lufs": -14.0,
-    "lra_lu": 4.1,
+    "lra_lu": 4.5,
     "true_peak_dbtp": -1.3
    },
-   "sha256": "3b187336ddd93e277239c86622d058d83b859fdd934abb5fd3cbce480ab2d18f"
+   "sha256": "ab6228c24dc3b5637f930e673b9f5d560da214efbf583d2a17979f0d23aafcc2"
   },
   {
    "file": "doordie-2.0-teaser-15s-vertical.mp4",
-   "bytes": 13387435,
+   "bytes": 13556074,
    "duration_s": 15.0,
-   "bit_rate_kbps": 7140,
+   "bit_rate_kbps": 7230,
    "video": "h264 High, 1080\u00d71920, 30/1, yuv420p",
    "frames": 450,
    "frames_expected": 450,
    "size_ok": true,
    "colour": "bt709/bt709/bt709, tv",
-   "audio": "aac, 48000 Hz, 2 ch, 267 kb/s",
+   "audio": "aac, 48000 Hz, 2 ch, 266 kb/s",
    "black": [],
    "loudness": {
     "integrated_lufs": -14.0,
-    "lra_lu": 3.0,
-    "true_peak_dbtp": -2.1
+    "lra_lu": 2.9,
+    "true_peak_dbtp": -2.0
    },
-   "sha256": "fbf29f8d571675ca4ea524ad6a1b08d41a757812d8002f90d345ed7951d33370"
+   "sha256": "6a34ff297b10939db7e64a5e9d2aac862ee405de73e1ec6cc42193f35961a365"
   },
   {
    "file": "web/doordie-2.0-film-1080p.mp4",
-   "bytes": 43402949,
-   "duration_s": 132.0,
-   "bit_rate_kbps": 2630,
+   "bytes": 54432076,
+   "duration_s": 171.8,
+   "bit_rate_kbps": 2535,
    "video": "h264 High, 1920\u00d71080, 30/1, yuv420p",
-   "frames": 3960,
-   "frames_expected": 3960,
+   "frames": 5154,
+   "frames_expected": 5154,
    "size_ok": true,
    "colour": "bt709/bt709/bt709, tv",
    "audio": "aac, 48000 Hz, 2 ch, 171 kb/s",
    "black": [],
    "loudness": {
-    "integrated_lufs": -14.2,
+    "integrated_lufs": -14.0,
     "lra_lu": 3.8,
-    "true_peak_dbtp": -1.3
+    "true_peak_dbtp": -1.5
    },
-   "sha256": "02233f5d7d3edd5c659d8da2d837f2c58b7ded2b4ff7d47c28a80c06c971f87c"
+   "sha256": "3074fe3993005ce1351e241d5155e502ef69f60c02f4271ceed48df1a9a588ff"
   },
   {
    "file": "web/doordie-2.0-film-720p.mp4",
-   "bytes": 18334145,
-   "duration_s": 132.0,
-   "bit_rate_kbps": 1111,
+   "bytes": 23431007,
+   "duration_s": 171.8,
+   "bit_rate_kbps": 1091,
    "video": "h264 High, 1280\u00d7720, 30/1, yuv420p",
-   "frames": 3960,
-   "frames_expected": 3960,
+   "frames": 5154,
+   "frames_expected": 5154,
    "size_ok": true,
    "colour": "bt709/bt709/bt709, tv",
    "audio": "aac, 48000 Hz, 2 ch, 135 kb/s",
@@ -94,11 +94,11 @@
     ]
    ],
    "loudness": {
-    "integrated_lufs": -14.3,
+    "integrated_lufs": -14.1,
     "lra_lu": 3.8,
     "true_peak_dbtp": -1.4
    },
-   "sha256": "cfcd1cd276d715b9f9df814dc509b8bc05106c59e7cd66b3683d9733e7d31ebf"
+   "sha256": "5f0f50245e5b9fdd8070ee281de3c44416f4c39a9345fcfd8a4c03d0afa5613c"
   }
  ],
  "stills": [
@@ -118,36 +118,61 @@
    "file": "qc/still-act-III.jpg"
   },
   {
+   "act": "III-goal",
+   "time_s": 40.5,
+   "file": "qc/still-act-III-goal.jpg"
+  },
+  {
    "act": "IV",
-   "time_s": 53.6,
+   "time_s": 60.0,
    "file": "qc/still-act-IV.jpg"
   },
   {
+   "act": "IV-focus",
+   "time_s": 74.0,
+   "file": "qc/still-act-IV-focus.jpg"
+  },
+  {
+   "act": "IV-echo",
+   "time_s": 88.0,
+   "file": "qc/still-act-IV-echo.jpg"
+  },
+  {
    "act": "V",
-   "time_s": 76.0,
+   "time_s": 106.1,
    "file": "qc/still-act-V.jpg"
   },
   {
    "act": "VI",
-   "time_s": 94.4,
+   "time_s": 124.5,
    "file": "qc/still-act-VI.jpg"
   },
   {
    "act": "VII",
-   "time_s": 107.6,
+   "time_s": 137.5,
    "file": "qc/still-act-VII.jpg"
   },
   {
+   "act": "VII-themes",
+   "time_s": 145.5,
+   "file": "qc/still-act-VII-themes.jpg"
+  },
+  {
+   "act": "VII-wall",
+   "time_s": 152.0,
+   "file": "qc/still-act-VII-wall.jpg"
+  },
+  {
    "act": "VIII",
-   "time_s": 129.5,
+   "time_s": 169.3,
    "file": "qc/still-act-VIII.jpg"
   }
  ],
  "files": [
   {
    "file": "doordie-2.0-commercial-30s.mp4",
-   "bytes": 38841738,
-   "sha256": "3b187336ddd93e277239c86622d058d83b859fdd934abb5fd3cbce480ab2d18f"
+   "bytes": 38584158,
+   "sha256": "ab6228c24dc3b5637f930e673b9f5d560da214efbf583d2a17979f0d23aafcc2"
   },
   {
    "file": "doordie-2.0-commercial-30s.srt",
@@ -156,18 +181,18 @@
   },
   {
    "file": "doordie-2.0-revelation-1080p.mp4",
-   "bytes": 171247137,
-   "sha256": "f322fda3c70319e5610f1d4df054fddd97570d8ee85e36e3062f877d5075cfe4"
+   "bytes": 217626024,
+   "sha256": "f34a027435afe450df5241501f6012853d4256140d66828d818e3208fab9bdd5"
   },
   {
    "file": "doordie-2.0-revelation.srt",
-   "bytes": 2664,
-   "sha256": "cfa7935dbfbad6d00eedad0b4c6c8cfddc24dd4597057384a50aa59d73244f81"
+   "bytes": 3092,
+   "sha256": "4a00a1610169e1bb972f3c09e4c5b2a28e96f4ead80a33c0199a9e4ce02b66ef"
   },
   {
    "file": "doordie-2.0-teaser-15s-vertical.mp4",
-   "bytes": 13387435,
-   "sha256": "fbf29f8d571675ca4ea524ad6a1b08d41a757812d8002f90d345ed7951d33370"
+   "bytes": 13556074,
+   "sha256": "6a34ff297b10939db7e64a5e9d2aac862ee405de73e1ec6cc42193f35961a365"
   },
   {
    "file": "doordie-2.0-teaser-15s.srt",
@@ -176,33 +201,33 @@
   },
   {
    "file": "doordie-2.0-thumbnail-1280.jpg",
-   "bytes": 89608,
-   "sha256": "74eed81633e78974d6cf6cc0aed2090d76d7380d01042fafb386e852f18ad6aa"
+   "bytes": 90221,
+   "sha256": "1ec03da676a3eabc9c9cdd8a4cd270f3192658f20d61c94bed0f3e672bf7b048"
   },
   {
    "file": "doordie-2.0-thumbnail-B-1280.jpg",
-   "bytes": 79353,
-   "sha256": "634ad15424fa2fdc144d9583988f6a828fa92d0db89e7aacd054b9ffb9ac0430"
+   "bytes": 80285,
+   "sha256": "a5a3d19636a0d031a9d861dd12cf60ac663278db8617d69229868b630bea21f0"
   },
   {
    "file": "doordie-2.0-thumbnail-C-1280.jpg",
-   "bytes": 102963,
-   "sha256": "74ef69cf3d5d82554e91b16d4a7b1eae2b84514b4d259aa8ac4d6acde8fa545a"
+   "bytes": 103457,
+   "sha256": "e997efc009160104d8baf54b299a5b31f078b28b9d9aec009838e113ec0ff128"
   },
   {
    "file": "doordie-2.0-thumbnail.png",
-   "bytes": 2743505,
-   "sha256": "06ae7ebc79e71d54b9e009134a0f14d3537db616ac15f8434706611de7b5d25b"
+   "bytes": 2792859,
+   "sha256": "0cda7cf5658ad452348871e54ab8a4c7684cc664552c75e0b32dd22657108ff3"
   },
   {
    "file": "web/doordie-2.0-film-1080p.mp4",
-   "bytes": 43402949,
-   "sha256": "02233f5d7d3edd5c659d8da2d837f2c58b7ded2b4ff7d47c28a80c06c971f87c"
+   "bytes": 54432076,
+   "sha256": "3074fe3993005ce1351e241d5155e502ef69f60c02f4271ceed48df1a9a588ff"
   },
   {
    "file": "web/doordie-2.0-film-720p.mp4",
-   "bytes": 18334145,
-   "sha256": "cfcd1cd276d715b9f9df814dc509b8bc05106c59e7cd66b3683d9733e7d31ebf"
+   "bytes": 23431007,
+   "sha256": "5f0f50245e5b9fdd8070ee281de3c44416f4c39a9345fcfd8a4c03d0afa5613c"
   },
   {
    "file": "web/doordie-2.0-film-poster.jpg",
@@ -211,18 +236,18 @@
   },
   {
    "file": "web/doordie-2.0-film.vtt",
-   "bytes": 2672,
-   "sha256": "7c470104aa90f916b3020ba523a99aa6fb34207fc986455e137242b896879ef9"
+   "bytes": 3100,
+   "sha256": "83ca909566b16c60db8014dd4bda2ef413cdd534c6e16dbb51f7c0a725d16c18"
   }
  ],
  "contact_sheets": {
-  "hero": 66,
+  "hero": 86,
   "c30": 30,
   "v15": 15
  },
  "captions": {
   "doordie-2.0-revelation.srt": {
-   "captions": 38,
+   "captions": 44,
    "problems": []
   },
   "doordie-2.0-commercial-30s.srt": {
@@ -235,9 +260,9 @@
   }
  },
  "whisper_master": {
-  "words_in_script": 209,
-  "edit_distance": 1,
-  "wer": 0.0048,
-  "heard": "Every great ambition begins with a decision, but turning that ambition into reality takes more than motivation. It takes direction, introducing the next chapter of Do or Die, your entire UPSC, preparation brought together in one connected experience. See the bigger picture, shape your year, your month, your week. Get meaningful goals in your own words and build habits that move you forward. Your preparation finally has direction. Turn plans into action. Capture your study day, record completed topics, and watch your progress connect across the platform. Spend less time managing preparation and more time preparing. Because learning is only the beginning. Revise at the right intervals. Learn from mistakes. Connect current affairs to your syllabus and build knowledge that stays with you. Understand more than your score. Discover where marks are lost, where consistency grows, and what needs your attention. With meaningful analytics and personalized study suggestions, every setback becomes an opportunity to improve. And preparation is about more than studying. Understand your habits, look after your well-being, and make space for reflection. Beautifully designed around your life, your devices, and the way you work. Plan with purpose, execute with discipline, strengthen what you know, improve with clarity. Do or Die, your ambition, engineered, make every day count."
+  "words_in_script": 251,
+  "edit_distance": 0,
+  "wer": 0.0,
+  "heard": "Every great ambition begins with a decision, but turning that ambition into reality takes more than motivation. It takes direction. Introducing the next chapter of Do or Die. Your entire UPSC. Preparation brought together in one connected experience. See the bigger picture. Shape your year, your month, your week. Set meaningful goals in your own words and build habits that move you forward. Your preparation finally has direction. Turn plans into action. Capture your study day, record completed topics and watch your progress connect across the platform. Spend less time managing preparation and more time preparing. Study in focus mode, then add the time to your journal in a single step. Or simply tell Echo about your study day. Review each change and confirm once. Because learning is only the beginning. Revise at the right intervals. Learn from mistakes. Connect current affairs to your syllabus and build knowledge that stays with you. Understand more than your score. Discover where marks are lost, where consistency grows and what needs your attention. With meaningful analytics and personalized study suggestions, every setback becomes an opportunity to improve. And preparation is about more than studying. Understand your habits, look after your well-being and make space for reflection. Beautifully designed around your life, your devices and the way you work. Reach any page in a keystroke. Stay in sync and keep working offline. Plan with purpose. Execute with discipline. Strengthen what you know. Improve with clarity. Do or die. Your ambition. Engineered. Make every day count."
  }
 }

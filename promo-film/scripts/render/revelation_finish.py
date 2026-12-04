@@ -37,7 +37,7 @@ WEB = os.path.join(OUT, "web")
 FPS = 30
 
 CUTS = {
-    "master": {"frames": "hero", "n": 3960, "mix": "hero", "out": "doordie-2.0-revelation-1080p.mp4", "w": 1920, "h": 1080, "grain": 2,
+    "master": {"frames": "hero", "n": 5154, "mix": "hero", "out": "doordie-2.0-revelation-1080p.mp4", "w": 1920, "h": 1080, "grain": 2,
                "video": ["-crf", "16", "-maxrate", "24M", "-bufsize", "48M", "-tune", "film"], "audio": "320k", "srt": "doordie-2.0-revelation.srt"},
     "c30": {"frames": "c30", "n": 900, "mix": "c30", "out": "doordie-2.0-commercial-30s.mp4", "w": 1920, "h": 1080, "grain": 2,
             "video": ["-crf", "16", "-maxrate", "30M", "-bufsize", "60M", "-tune", "film"], "audio": "320k", "srt": "doordie-2.0-commercial-30s.srt"},
@@ -76,14 +76,20 @@ def encode(key):
          "-movflags", "+faststart", "-t", f"{c['n'] / FPS:.3f}", os.path.join(OUT, c["out"])])
 
 
+# AAC at 160 or 128 kb/s lets the mix's inter-sample peaks rise above 0 dBTP (measured +0.7 dBTP at
+# 128 kb/s without this); a 4x-oversampled limiter at -2 dBFS before encoding keeps the web files
+# under -1 dBTP. It touches only the peaks: loudness stays at -14 LUFS.
+WEB_AUDIO = "aresample=192000,alimiter=limit=0.79:attack=0.5:release=40:level=false,aresample=48000"
+
+
 def web():
     os.makedirs(WEB, exist_ok=True)
-    src = frames_in("hero", 3960)
+    src = frames_in("hero", 5154)
     mix = os.path.join(AUD, "mix-hero.wav")
     for name, w, h, crf, maxrate, buf, level, ab in [("doordie-2.0-film-1080p.mp4", 1920, 1080, "21", "4500k", "9000k", "4.1", "160k"), ("doordie-2.0-film-720p.mp4", 1280, 720, "23", "2200k", "4400k", "3.1", "128k")]:
         run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", src, "-i", mix, "-vf", vf(w, h, 0), "-c:v", "libx264", "-preset", "slow",
              "-profile:v", "high", "-level", level, "-crf", crf, "-maxrate", maxrate, "-bufsize", buf, "-g", "60", "-pix_fmt", "yuv420p", *COLOUR,
-             "-c:a", "aac", "-b:a", ab, "-ar", "48000", "-ac", "2", "-movflags", "+faststart", "-t", "132.000", os.path.join(WEB, name)])
+             "-af", WEB_AUDIO, "-c:a", "aac", "-b:a", ab, "-ar", "48000", "-ac", "2", "-movflags", "+faststart", "-t", "171.800", os.path.join(WEB, name)])
 
 
 def still(comp, scale, out, props=None):

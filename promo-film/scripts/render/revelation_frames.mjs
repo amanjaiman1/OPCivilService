@@ -24,7 +24,9 @@ const binariesDirectory = join(ROOT, "node_modules", "@remotion", "compositor-li
 const props = { ...(opt("--props") ? JSON.parse(opt("--props")) : {}), ...(flag("--proxy") ? { proxy: true } : {}) };
 
 // The public folder holds gigabytes of frames: link it into the bundle rather than copying it.
-const serveUrl = await bundle({ entryPoint: join(ROOT, "src", "index.ts"), publicDir: join(ROOT, "public"), symlinkPublicDir: true, outDir: join(ROOT, ".work", "bundle", String(process.pid)) });
+// One folder per run: PIDs are reused in the sandbox, so the PID alone can collide with an old run.
+const BUNDLE = join(ROOT, ".work", "bundle", `${process.pid}-${Date.now()}`);
+const serveUrl = await bundle({ entryPoint: join(ROOT, "src", "index.ts"), publicDir: join(ROOT, "public"), symlinkPublicDir: true, outDir: BUNDLE });
 const browser = await openBrowser("chrome", { browserExecutable: process.env.REMOTION_BROWSER || null, chromiumOptions: { gl: "swangle" } });
 
 try {
@@ -102,5 +104,5 @@ try {
   }
 } finally {
   await browser.close({ silent: true }).catch(() => {});
-  rmSync(join(ROOT, ".work", "bundle", String(process.pid)), { recursive: true, force: true });
+  rmSync(BUNDLE, { recursive: true, force: true });
 }

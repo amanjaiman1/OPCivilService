@@ -2,7 +2,7 @@
 
     python revelation_prep.py desk      the Blender desk: 16-bit PNG → 3840×2160 JPEG (Lanczos)
     python revelation_prep.py proxies   small copies of every take, for the draft render
-    python revelation_prep.py mid       half-width copies of the desktop takes, for the 1080p render
+    python revelation_prep.py mid       half-width copies of the desktop takes (3200 px or wider), for the 1080p render
 
 desk     public/revelation/desk/png/NNNN.png (1600×900, Cycles) becomes
          public/revelation/desk/jpg/NNNN.jpg at 3840×2160. The render is
@@ -56,7 +56,7 @@ def mid_one(args):
     if os.path.exists(dst):
         return
     im = Image.open(os.path.join(ROOT, "f", take, name))
-    if im.width < 3840:
+    if im.width < 3200:
         return
     im.draft("RGB", (im.width // 2, im.height // 2))
     im.convert("RGB").save(dst, quality=90)

@@ -24,11 +24,11 @@ OUT = os.path.join(ROOT, "exports", "revelation")
 QC = os.path.join(OUT, "qc")
 AUD = os.path.join(ROOT, "public", "revelation", "audio")
 VIDEOS = [
-    ("doordie-2.0-revelation-1080p.mp4", 3960, 1920, 1080, "hero"),
+    ("doordie-2.0-revelation-1080p.mp4", 5154, 1920, 1080, "hero"),
     ("doordie-2.0-commercial-30s.mp4", 900, 1920, 1080, "c30"),
     ("doordie-2.0-teaser-15s-vertical.mp4", 450, 1080, 1920, "v15"),
-    ("web/doordie-2.0-film-1080p.mp4", 3960, 1920, 1080, "hero"),
-    ("web/doordie-2.0-film-720p.mp4", 3960, 1280, 720, "hero"),
+    ("web/doordie-2.0-film-1080p.mp4", 5154, 1920, 1080, "hero"),
+    ("web/doordie-2.0-film-720p.mp4", 5154, 1280, 720, "hero"),
 ]
 
 
@@ -72,7 +72,7 @@ def frames_at(path, times, width):
     return ims
 
 
-def sheet(path, out, every=2.0, cols=6, width=320, duration=132.0):
+def sheet(path, out, every=2.0, cols=6, width=320, duration=171.8):
     times = list(np.arange(0.5, duration, every))
     ims = frames_at(path, times, width)
     h = ims[0].height + 20
@@ -162,16 +162,18 @@ def main():
         print(json.dumps({k: row[k] for k in ("file", "frames", "duration_s", "black", "loudness")}))
     master = os.path.join(OUT, VIDEOS[0][0])
     report["contact_sheets"] = {
-        "hero": sheet(master, os.path.join(QC, "contact-hero.jpg"), 2.0, 6, 320, 132.0),
+        "hero": sheet(master, os.path.join(QC, "contact-hero.jpg"), 2.0, 6, 320, 171.8),
         "c30": sheet(os.path.join(OUT, VIDEOS[1][0]), os.path.join(QC, "contact-30s.jpg"), 1.0, 6, 320, 30.0),
         "v15": sheet(os.path.join(OUT, VIDEOS[2][0]), os.path.join(QC, "contact-15s-vertical.jpg"), 1.0, 8, 180, 15.0),
     }
-    acts = [("I", 5.0), ("II", 18.4), ("III", 31.5), ("IV", 53.6), ("V", 76.0), ("VI", 94.4), ("VII", 107.6), ("VIII", 129.5)]
+    # Version 2: one still per act, plus the new moments of Acts IV and VII.
+    acts = [("I", 5.0), ("II", 18.4), ("III", 31.5), ("III-goal", 40.5), ("IV", 60.0), ("IV-focus", 74.0), ("IV-echo", 88.0),
+            ("V", 106.1), ("VI", 124.5), ("VII", 137.5), ("VII-themes", 145.5), ("VII-wall", 152.0), ("VIII", 169.3)]
     for (act, t), im in zip(acts, frames_at(master, [t for _, t in acts], 1920)):
         fn = f"still-act-{act}.jpg"
         im.save(os.path.join(QC, fn), quality=90)
         report["stills"].append({"act": act, "time_s": t, "file": f"qc/{fn}"})
-    report["captions"] = {n: captions_check(n, d) for n, d in [("doordie-2.0-revelation.srt", 132.0), ("doordie-2.0-commercial-30s.srt", 30.0), ("doordie-2.0-teaser-15s.srt", 15.0), ("web/doordie-2.0-film.vtt".replace("web/", "web/"), 132.0)] if not n.endswith(".vtt")}
+    report["captions"] = {n: captions_check(n, d) for n, d in [("doordie-2.0-revelation.srt", 171.8), ("doordie-2.0-commercial-30s.srt", 30.0), ("doordie-2.0-teaser-15s.srt", 15.0), ("web/doordie-2.0-film.vtt".replace("web/", "web/"), 171.8)] if not n.endswith(".vtt")}
     report["whisper_master"] = whisper_check(master)
     print("whisper", report["whisper_master"]["wer"])
     for dirpath, _, names in os.walk(OUT):

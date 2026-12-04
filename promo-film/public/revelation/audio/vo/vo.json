@@ -713,6 +713,202 @@
    "wer": 0.0
   },
   {
+   "id": "R11F",
+   "group": "A4F",
+   "spoken": "Study in Focus Mode, then add the time to your journal in a single step.",
+   "caption": "Study in Focus Mode, then add the time to your journal in a single step.",
+   "duration": 4.25,
+   "heard": "Study in focus mode, then add the time to your journal in a single step.",
+   "words": [
+    {
+     "w": "Study",
+     "s": 0.0,
+     "e": 0.34,
+     "p": 0.892
+    },
+    {
+     "w": "in",
+     "s": 0.34,
+     "e": 0.56,
+     "p": 0.992
+    },
+    {
+     "w": "focus",
+     "s": 0.56,
+     "e": 0.9,
+     "p": 0.623
+    },
+    {
+     "w": "mode,",
+     "s": 0.9,
+     "e": 1.36,
+     "p": 0.999
+    },
+    {
+     "w": "then",
+     "s": 1.64,
+     "e": 1.82,
+     "p": 0.995
+    },
+    {
+     "w": "add",
+     "s": 1.82,
+     "e": 2.08,
+     "p": 0.995
+    },
+    {
+     "w": "the",
+     "s": 2.08,
+     "e": 2.22,
+     "p": 0.993
+    },
+    {
+     "w": "time",
+     "s": 2.22,
+     "e": 2.48,
+     "p": 0.999
+    },
+    {
+     "w": "to",
+     "s": 2.48,
+     "e": 2.7,
+     "p": 0.997
+    },
+    {
+     "w": "your",
+     "s": 2.7,
+     "e": 2.8,
+     "p": 0.996
+    },
+    {
+     "w": "journal",
+     "s": 2.8,
+     "e": 3.12,
+     "p": 0.995
+    },
+    {
+     "w": "in",
+     "s": 3.12,
+     "e": 3.32,
+     "p": 0.997
+    },
+    {
+     "w": "a",
+     "s": 3.32,
+     "e": 3.48,
+     "p": 0.997
+    },
+    {
+     "w": "single",
+     "s": 3.48,
+     "e": 3.7,
+     "p": 0.999
+    },
+    {
+     "w": "step.",
+     "s": 3.7,
+     "e": 4.08,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R11E",
+   "group": "A4F",
+   "spoken": "Or simply tell Echo about your study day. Review each change, and confirm once.",
+   "caption": "Or simply tell Echo about your study day. Review each change, and confirm once.",
+   "duration": 5.025,
+   "heard": "or simply tell Echo about your study day. Review each change and confirm once.",
+   "words": [
+    {
+     "w": "or",
+     "s": 0.0,
+     "e": 0.14,
+     "p": 0.727
+    },
+    {
+     "w": "simply",
+     "s": 0.14,
+     "e": 0.5,
+     "p": 0.996
+    },
+    {
+     "w": "tell",
+     "s": 0.5,
+     "e": 0.76,
+     "p": 0.995
+    },
+    {
+     "w": "Echo",
+     "s": 0.76,
+     "e": 1.14,
+     "p": 0.483
+    },
+    {
+     "w": "about",
+     "s": 1.14,
+     "e": 1.44,
+     "p": 0.998
+    },
+    {
+     "w": "your",
+     "s": 1.44,
+     "e": 1.6,
+     "p": 0.998
+    },
+    {
+     "w": "study",
+     "s": 1.6,
+     "e": 1.84,
+     "p": 0.989
+    },
+    {
+     "w": "day.",
+     "s": 1.84,
+     "e": 2.3,
+     "p": 0.998
+    },
+    {
+     "w": "Review",
+     "s": 2.74,
+     "e": 2.96,
+     "p": 0.996
+    },
+    {
+     "w": "each",
+     "s": 2.96,
+     "e": 3.26,
+     "p": 1.0
+    },
+    {
+     "w": "change",
+     "s": 3.26,
+     "e": 3.7,
+     "p": 0.999
+    },
+    {
+     "w": "and",
+     "s": 3.7,
+     "e": 4.06,
+     "p": 0.876
+    },
+    {
+     "w": "confirm",
+     "s": 4.06,
+     "e": 4.42,
+     "p": 0.997
+    },
+    {
+     "w": "once.",
+     "s": 4.42,
+     "e": 4.78,
+     "p": 0.999
+    }
+   ],
+   "wer": 0.0
+  },
+  {
    "id": "R13",
    "group": "A5",
    "spoken": "Because learning is only the beginning.",
@@ -1364,6 +1560,95 @@
      "s": 3.62,
      "e": 3.84,
      "p": 1.0
+    }
+   ],
+   "wer": 0.0
+  },
+  {
+   "id": "R22W",
+   "group": "A7W",
+   "spoken": "Reach any page in a keystroke, stay in sync, and keep working offline.",
+   "caption": "Reach any page in a keystroke, stay in sync, and keep working offline.",
+   "duration": 4.08,
+   "heard": "Reach any page in a keystroke, stay in sync, and keep working offline.",
+   "words": [
+    {
+     "w": "Reach",
+     "s": 0.0,
+     "e": 0.24,
+     "p": 0.843
+    },
+    {
+     "w": "any",
+     "s": 0.24,
+     "e": 0.48,
+     "p": 0.997
+    },
+    {
+     "w": "page",
+     "s": 0.48,
+     "e": 0.74,
+     "p": 0.997
+    },
+    {
+     "w": "in",
+     "s": 0.74,
+     "e": 0.96,
+     "p": 0.96
+    },
+    {
+     "w": "a",
+     "s": 0.96,
+     "e": 1.02,
+     "p": 0.994
+    },
+    {
+     "w": "keystroke,",
+     "s": 1.02,
+     "e": 1.54,
+     "p": 0.951
+    },
+    {
+     "w": "stay",
+     "s": 1.82,
+     "e": 2.14,
+     "p": 0.997
+    },
+    {
+     "w": "in",
+     "s": 2.14,
+     "e": 2.34,
+     "p": 0.996
+    },
+    {
+     "w": "sync,",
+     "s": 2.34,
+     "e": 2.6,
+     "p": 0.973
+    },
+    {
+     "w": "and",
+     "s": 2.86,
+     "e": 2.98,
+     "p": 0.999
+    },
+    {
+     "w": "keep",
+     "s": 2.98,
+     "e": 3.14,
+     "p": 0.998
+    },
+    {
+     "w": "working",
+     "s": 3.14,
+     "e": 3.48,
+     "p": 0.999
+    },
+    {
+     "w": "offline.",
+     "s": 3.48,
+     "e": 3.84,
+     "p": 0.998
     }
    ],
    "wer": 0.0

@@ -1,8 +1,8 @@
 {
- "after-goals": {
-  "frames": 100,
-  "w": 3840,
-  "h": 2400,
+ "account-sync": {
+  "frames": 130,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -16,57 +16,98 @@
    "header": {
     "x": 409,
     "y": 117,
-    "w": 1138,
-    "h": 114
+    "w": 463,
+    "h": 386
    },
-   "card:9": {
+   "card:Meera": {
     "x": 409,
-    "y": 263,
-    "w": 276,
-    "h": 114
+    "y": 117,
+    "w": 463,
+    "h": 386
    },
-   "card:50%": {
-    "x": 697,
-    "y": 263,
-    "w": 276,
-    "h": 114
+   "card:Study streak": {
+    "x": 892,
+    "y": 117,
+    "w": 318,
+    "h": 180
    },
-   "card:1": {
-    "x": 984,
-    "y": 263,
-    "w": 276,
-    "h": 114
+   "card:Total hours": {
+    "x": 1229,
+    "y": 117,
+    "w": 318,
+    "h": 180
    },
-   "card:1 #2": {
-    "x": 1272,
-    "y": 263,
-    "w": 276,
-    "h": 114
+   "card:Days studied": {
+    "x": 892,
+    "y": 317,
+    "w": 318,
+    "h": 186
    },
-   "card:Study 40 hours this week": {
+   "card:Average mood": {
+    "x": 1229,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Today": {
+    "x": 1181,
+    "y": 523,
+    "w": 366,
+    "h": 405
+   },
+   "card:Study activity": {
     "x": 409,
-    "y": 630,
-    "w": 563,
-    "h": 244
+    "y": 523,
+    "w": 752,
+    "h": 405
    },
-   "card:Forty hours of study": {
+   "card:Last 14 days": {
     "x": 409,
-    "y": 909,
-    "w": 563,
-    "h": 109
+    "y": 949,
+    "w": 656,
+    "h": 312
    },
-   "card:Revision queue empty on Sunday": {
-    "x": 984,
-    "y": 909,
-    "w": 563,
-    "h": 109
+   "card:Last 30 days": {
+    "x": 1085,
+    "y": 949,
+    "w": 463,
+    "h": 312
+   },
+   "dialog": {
+    "x": 104,
+    "y": 16,
+    "w": 336,
+    "h": 329
    }
   }
  },
+ "after-goals": {
+  "frames": 115,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 446,
+    "y": 155,
+    "w": 736,
+    "h": 178
+   }
+  },
+  "notes": "Arrived at from /journal through the sidebar"
+ },
  "after-habits": {
-  "frames": 100,
-  "w": 3840,
-  "h": 2400,
+  "frames": 124,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -81,62 +122,15 @@
     "x": 409,
     "y": 117,
     "w": 1138,
-    "h": 114
-   },
-   "card:Today · 03 Dec 2026": {
-    "x": 409,
-    "y": 255,
-    "w": 1138,
-    "h": 500
-   },
-   "card:Active habits": {
-    "x": 409,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Done today": {
-    "x": 697,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Best streak now": {
-    "x": 984,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Last 30 days": {
-    "x": 1272,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Daily study": {
-    "x": 409,
-    "y": 991,
-    "w": 369,
-    "h": 264
-   },
-   "card:Read the newspaper": {
-    "x": 794,
-    "y": 991,
-    "w": 369,
-    "h": 264
-   },
-   "card:Answer writing": {
-    "x": 1178,
-    "y": 991,
-    "w": 369,
-    "h": 264
+    "h": 248
    }
-  }
+  },
+  "notes": "Arrived at from /journal through the sidebar"
  },
  "after-journal": {
   "frames": 100,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -153,27 +147,27 @@
     "w": 1138,
     "h": 91
    },
-   "card:card": {
+   "card:Parliament and its committees, with note": {
     "x": 409,
     "y": 434,
     "w": 1138,
-    "h": 99
+    "h": 124
    },
-   "card:Temple architecture, with sketches": {
+   "card:Newspaper plus two editorials summarised": {
     "x": 409,
-    "y": 542,
+    "y": 567,
     "w": 1138,
     "h": 124
    },
-   "card:Temple architecture, with sketches #2": {
+   "card:Mapped the monsoon chapter onto PYQ them": {
     "x": 409,
-    "y": 676,
+    "y": 701,
     "w": 1138,
     "h": 124
    },
-   "card:Environment: protected areas and convent": {
+   "card:Mapped the monsoon chapter onto PYQ them #2": {
     "x": 409,
-    "y": 876,
+    "y": 900,
     "w": 1138,
     "h": 124
    }
@@ -181,8 +175,8 @@
  },
  "after-subjects": {
   "frames": 100,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -251,8 +245,8 @@
  },
  "announcements": {
   "frames": 100,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -280,8 +274,8 @@
  },
  "books-build": {
   "frames": 110,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -354,23 +348,6 @@
    }
   }
  },
- "boot-dark": {
-  "frames": 180,
-  "w": 3840,
-  "h": 2400,
-  "cssW": 1600,
-  "cssH": 1000,
-  "theme": "dark",
-  "boxes": {
-   "stage": {
-    "x": 0,
-    "y": 0,
-    "w": 1600,
-    "h": 1000
-   }
-  },
-  "notes": "BootScreen with the Liquid Ripple, held by withholding the app's scripts"
- },
  "boot-lavender": {
   "frames": 180,
   "w": 3840,
@@ -390,8 +367,8 @@
  },
  "ca-open": {
   "frames": 176,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -453,7 +430,7 @@
   }
  },
  "capture-flow": {
-  "frames": 670,
+  "frames": 700,
   "w": 4800,
   "h": 3000,
   "cssW": 1600,
@@ -526,12 +503,13 @@
     "w": 463,
     "h": 312
    }
-  }
+  },
+  "notes": "Daily Capture saved; the Crown's celebration plays once the dialog has closed"
  },
  "coach-dark": {
   "frames": 324,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "dark",
@@ -554,15 +532,15 @@
     "w": 1138,
     "h": 252
    },
-   "card:Bring Essay back into the week": {
+   "card:2 activities left open from last week": {
     "x": 409,
     "y": 653,
     "w": 1138,
-    "h": 309
+    "h": 285
    },
-   "card:Bring Science & Technology back into the": {
+   "card:Bring Essay back into the week": {
     "x": 409,
-    "y": 974,
+    "y": 950,
     "w": 1138,
     "h": 309
    }
@@ -570,8 +548,8 @@
  },
  "dash-crimson-build": {
   "frames": 150,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "crimson-liquid-glass",
@@ -646,8 +624,8 @@
  },
  "dash-crimson-scroll": {
   "frames": 170,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "crimson-liquid-glass",
@@ -710,102 +688,26 @@
     "x": 409,
     "y": 844,
     "w": 366,
-    "h": 492
+    "h": 520
    },
    "card:My Habits": {
     "x": 795,
     "y": 844,
     "w": 366,
-    "h": 492
+    "h": 520
    },
    "card:Coach's read": {
     "x": 1181,
     "y": 844,
     "w": 366,
-    "h": 492
-   }
-  }
- },
- "dash-dark-build": {
-  "frames": 130,
-  "w": 3840,
-  "h": 2400,
-  "cssW": 1600,
-  "cssH": 1000,
-  "theme": "dark",
-  "boxes": {
-   "stage": {
-    "x": 368,
-    "y": 84,
-    "w": 1220,
-    "h": 904
-   },
-   "header": {
-    "x": 409,
-    "y": 117,
-    "w": 463,
-    "h": 386
-   },
-   "card:Meera": {
-    "x": 409,
-    "y": 117,
-    "w": 463,
-    "h": 386
-   },
-   "card:Study streak": {
-    "x": 892,
-    "y": 117,
-    "w": 318,
-    "h": 180
-   },
-   "card:Total hours": {
-    "x": 1229,
-    "y": 117,
-    "w": 318,
-    "h": 180
-   },
-   "card:Days studied": {
-    "x": 892,
-    "y": 317,
-    "w": 318,
-    "h": 186
-   },
-   "card:Average mood": {
-    "x": 1229,
-    "y": 317,
-    "w": 318,
-    "h": 186
-   },
-   "card:Today": {
-    "x": 1181,
-    "y": 523,
-    "w": 366,
-    "h": 405
-   },
-   "card:Study activity": {
-    "x": 409,
-    "y": 523,
-    "w": 752,
-    "h": 405
-   },
-   "card:Last 14 days": {
-    "x": 409,
-    "y": 949,
-    "w": 656,
-    "h": 312
-   },
-   "card:Last 30 days": {
-    "x": 1085,
-    "y": 949,
-    "w": 463,
-    "h": 312
+    "h": 520
    }
   }
  },
  "dash-lav-build": {
   "frames": 150,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "lavender",
@@ -880,8 +782,8 @@
  },
  "dash-lav-scroll": {
   "frames": 180,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "lavender",
@@ -944,29 +846,74 @@
     "x": 409,
     "y": 804,
     "w": 366,
-    "h": 492
+    "h": 520
    },
    "card:My Habits": {
     "x": 795,
     "y": 804,
     "w": 366,
-    "h": 492
+    "h": 520
    },
    "card:Coach's read": {
     "x": 1181,
     "y": 804,
     "w": 366,
-    "h": 492
+    "h": 520
    }
   }
  },
- "dash-light-build": {
-  "frames": 130,
+ "diary-note": {
+  "frames": 172,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 450,
+    "y": 166,
+    "w": 563,
+    "h": 251
+   }
+  }
+ },
+ "diary-write": {
+  "frames": 429,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 450,
+    "y": -376,
+    "w": 563,
+    "h": 251
+   }
+  },
+  "notes": "The diary entry is made up for the film"
+ },
+ "echo-flow": {
+  "frames": 608,
   "w": 3840,
   "h": 2400,
   "cssW": 1600,
   "cssH": 1000,
-  "theme": "light",
+  "theme": "dark",
   "boxes": {
    "stage": {
     "x": 368,
@@ -1033,13 +980,103 @@
     "y": 949,
     "w": 463,
     "h": 312
+   },
+   "dialog": {
+    "x": 400,
+    "y": 100,
+    "w": 800,
+    "h": 800
    }
-  }
+  },
+  "notes": "Typed Echo on a signed-in account: its runtime controls switched on in the local mock, voice off"
  },
- "diary-write": {
-  "frames": 236,
+ "focus-flow": {
+  "frames": 603,
   "w": 3840,
   "h": 2400,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "dark",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 463,
+    "h": 386
+   },
+   "card:Meera": {
+    "x": 409,
+    "y": 117,
+    "w": 463,
+    "h": 386
+   },
+   "card:Study streak": {
+    "x": 892,
+    "y": 117,
+    "w": 318,
+    "h": 180
+   },
+   "card:Total hours": {
+    "x": 1229,
+    "y": 117,
+    "w": 318,
+    "h": 180
+   },
+   "card:Days studied": {
+    "x": 892,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Average mood": {
+    "x": 1229,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Today": {
+    "x": 1181,
+    "y": 523,
+    "w": 366,
+    "h": 405
+   },
+   "card:Study activity": {
+    "x": 409,
+    "y": 523,
+    "w": 752,
+    "h": 405
+   },
+   "card:Last 14 days": {
+    "x": 409,
+    "y": 949,
+    "w": 656,
+    "h": 312
+   },
+   "card:Last 30 days": {
+    "x": 1085,
+    "y": 949,
+    "w": 463,
+    "h": 312
+   },
+   "dialog": {
+    "x": 336,
+    "y": 84,
+    "w": 928,
+    "h": 832
+   }
+  },
+  "notes": "A 45-minute countdown shown as a time-lapse: the page clock moved on a minute a frame, then two seconds a frame"
+ },
+ "goal-complete": {
+  "frames": 246,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1051,28 +1088,15 @@
     "h": 904
    },
    "header": {
-    "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 91
-   },
-   "card:7 entries": {
-    "x": 409,
-    "y": 232,
-    "w": 352,
-    "h": 829
-   },
-   "card:13 words · 86 charactersSaved 6:48 pm": {
-    "x": 781,
-    "y": 232,
-    "w": 766,
-    "h": 829
+    "x": 530,
+    "y": 175,
+    "w": 896,
+    "h": 461
    }
-  },
-  "notes": "The diary entry is made up for the film"
+  }
  },
  "goal-intent": {
-  "frames": 305,
+  "frames": 338,
   "w": 4800,
   "h": 3000,
   "cssW": 1600,
@@ -1086,59 +1110,17 @@
     "h": 904
    },
    "header": {
-    "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 114
-   },
-   "card:10": {
-    "x": 409,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:45%": {
-    "x": 697,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:0": {
-    "x": 984,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1": {
-    "x": 1272,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:Study 40 hours this week": {
-    "x": 409,
-    "y": 630,
-    "w": 563,
-    "h": 223
-   },
-   "card:Forty hours of study": {
-    "x": 409,
-    "y": 889,
-    "w": 563,
-    "h": 109
-   },
-   "card:Complete Parliament": {
-    "x": 984,
-    "y": 889,
-    "w": 563,
-    "h": 109
+    "x": 446,
+    "y": 44,
+    "w": 736,
+    "h": 178
    }
   }
  },
- "goals-build": {
-  "frames": 110,
-  "w": 3840,
-  "h": 2400,
+ "goals-space": {
+  "frames": 194,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1150,123 +1132,18 @@
     "h": 904
    },
    "header": {
-    "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 114
-   },
-   "card:9": {
-    "x": 409,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:50%": {
-    "x": 697,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1": {
-    "x": 984,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1 #2": {
-    "x": 1272,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:Study 40 hours this week": {
-    "x": 409,
-    "y": 630,
-    "w": 563,
-    "h": 244
-   },
-   "card:Forty hours of study": {
-    "x": 409,
-    "y": 909,
-    "w": 563,
-    "h": 109
-   },
-   "card:Revision queue empty on Sunday": {
-    "x": 984,
-    "y": 909,
-    "w": 563,
-    "h": 109
+    "x": 446,
+    "y": -495,
+    "w": 736,
+    "h": 178
    }
-  }
- },
- "goals-crimson": {
-  "frames": 100,
-  "w": 3840,
-  "h": 2400,
-  "cssW": 1600,
-  "cssH": 1000,
-  "theme": "crimson-liquid-glass",
-  "boxes": {
-   "stage": {
-    "x": 368,
-    "y": 84,
-    "w": 1220,
-    "h": 904
-   },
-   "header": {
-    "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 114
-   },
-   "card:9": {
-    "x": 409,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:50%": {
-    "x": 697,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1": {
-    "x": 984,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1 #2": {
-    "x": 1272,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:Study 40 hours this week": {
-    "x": 409,
-    "y": 630,
-    "w": 563,
-    "h": 244
-   },
-   "card:Forty hours of study": {
-    "x": 409,
-    "y": 909,
-    "w": 563,
-    "h": 109
-   },
-   "card:Revision queue empty on Sunday": {
-    "x": 984,
-    "y": 909,
-    "w": 563,
-    "h": 109
-   }
-  }
+  },
+  "notes": "Arrived at from /dashboard through the sidebar"
  },
  "graph-settle": {
   "frames": 272,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1279,86 +1156,102 @@
    },
    "header": {
     "x": 409,
-    "y": -158,
+    "y": -300,
     "w": 1138,
     "h": 114
    },
    "card:card": {
     "x": 409,
-    "y": -12,
-    "w": 1138,
-    "h": 78
-   },
-   "card:card #2": {
-    "x": 409,
-    "y": 98,
+    "y": -44,
     "w": 753,
     "h": 602
    },
    "card:Explore the web": {
     "x": 1178,
-    "y": 98,
+    "y": -44,
     "w": 369,
     "h": 138
    },
    "card:108": {
     "x": 409,
-    "y": 822,
+    "y": 680,
     "w": 180,
     "h": 110
    },
    "card:71": {
     "x": 601,
-    "y": 822,
+    "y": 680,
     "w": 180,
     "h": 110
    },
    "card:1.3": {
     "x": 792,
-    "y": 822,
+    "y": 680,
     "w": 180,
     "h": 110
    },
    "card:0.66": {
     "x": 984,
-    "y": 822,
+    "y": 680,
     "w": 180,
     "h": 110
    },
    "card:79%": {
     "x": 1176,
-    "y": 822,
+    "y": 680,
     "w": 180,
     "h": 110
    },
    "card:23": {
     "x": 1367,
-    "y": 822,
+    "y": 680,
     "w": 180,
     "h": 110
    },
    "card:Completion": {
     "x": 409,
-    "y": 948,
+    "y": 806,
     "w": 369,
     "h": 384
    },
    "card:Revision coverage": {
     "x": 794,
-    "y": 948,
+    "y": 806,
     "w": 369,
     "h": 384
    },
    "card:Most connected": {
     "x": 1178,
-    "y": 948,
+    "y": 806,
     "w": 369,
     "h": 384
    }
   }
  },
+ "habit-check": {
+  "frames": 254,
+  "w": 3840,
+  "h": 2400,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 248
+   }
+  }
+ },
  "habit-intent": {
-  "frames": 312,
+  "frames": 323,
   "w": 4800,
   "h": 3000,
   "cssW": 1600,
@@ -1373,62 +1266,14 @@
    },
    "header": {
     "x": 409,
-    "y": 117,
+    "y": -463,
     "w": 1138,
-    "h": 114
-   },
-   "card:Today · 03 Dec 2026": {
-    "x": 409,
-    "y": 255,
-    "w": 1138,
-    "h": 500
-   },
-   "card:Active habits": {
-    "x": 409,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Done today": {
-    "x": 697,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Best streak now": {
-    "x": 984,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Last 30 days": {
-    "x": 1272,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Daily study": {
-    "x": 409,
-    "y": 991,
-    "w": 369,
-    "h": 264
-   },
-   "card:Read the newspaper": {
-    "x": 794,
-    "y": 991,
-    "w": 369,
-    "h": 264
-   },
-   "card:Answer writing": {
-    "x": 1178,
-    "y": 991,
-    "w": 369,
-    "h": 264
+    "h": 248
    }
   }
  },
- "habits-build": {
-  "frames": 110,
+ "habit-journey": {
+  "frames": 174,
   "w": 3840,
   "h": 2400,
   "cssW": 1600,
@@ -1443,64 +1288,16 @@
    },
    "header": {
     "x": 409,
-    "y": 117,
+    "y": 179,
     "w": 1138,
-    "h": 114
-   },
-   "card:Today · 03 Dec 2026": {
-    "x": 409,
-    "y": 255,
-    "w": 1138,
-    "h": 500
-   },
-   "card:Active habits": {
-    "x": 409,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Done today": {
-    "x": 697,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Best streak now": {
-    "x": 984,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Last 30 days": {
-    "x": 1272,
-    "y": 779,
-    "w": 276,
-    "h": 130
-   },
-   "card:Daily study": {
-    "x": 409,
-    "y": 991,
-    "w": 369,
-    "h": 264
-   },
-   "card:Read the newspaper": {
-    "x": 794,
-    "y": 991,
-    "w": 369,
-    "h": 264
-   },
-   "card:Answer writing": {
-    "x": 1178,
-    "y": 991,
-    "w": 369,
-    "h": 264
+    "h": 155
    }
   }
  },
  "health-build": {
   "frames": 110,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "lavender",
@@ -1517,19 +1314,19 @@
     "w": 1138,
     "h": 67
    },
-   "card:17min": {
+   "card:39min": {
     "x": 434,
     "y": 285,
     "w": 263,
     "h": 115
    },
-   "card:3km": {
+   "card:4.6km": {
     "x": 709,
     "y": 285,
     "w": 263,
     "h": 115
    },
-   "card:0km": {
+   "card:5.8km": {
     "x": 984,
     "y": 285,
     "w": 263,
@@ -1541,13 +1338,13 @@
     "w": 263,
     "h": 115
    },
-   "card:0min": {
+   "card:5min": {
     "x": 434,
     "y": 413,
     "w": 263,
     "h": 91
    },
-   "card:175min": {
+   "card:132min": {
     "x": 709,
     "y": 413,
     "w": 263,
@@ -1559,7 +1356,7 @@
     "w": 263,
     "h": 91
    },
-   "card:4.1h": {
+   "card:4.2h": {
     "x": 1259,
     "y": 413,
     "w": 263,
@@ -1569,14 +1366,14 @@
     "x": 409,
     "y": 561,
     "w": 1138,
-    "h": 903
+    "h": 935
    }
   }
  },
  "heatmap-dark-build": {
   "frames": 130,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "dark",
@@ -1605,7 +1402,7 @@
     "w": 180,
     "h": 120
    },
-   "card:1591h": {
+   "card:1579h": {
     "x": 792,
     "y": 240,
     "w": 180,
@@ -1651,8 +1448,8 @@
  },
  "help-feedback": {
   "frames": 162,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1725,16 +1522,16 @@
    },
    "dialog": {
     "x": 1132,
-    "y": 202,
+    "y": 172,
     "w": 448,
     "h": 704
    }
   }
  },
- "journal-light": {
-  "frames": 100,
-  "w": 3840,
-  "h": 2400,
+ "horizon-journey": {
+  "frames": 184,
+  "w": 4800,
+  "h": 3000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1747,40 +1544,128 @@
    },
    "header": {
     "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 91
+    "y": 140,
+    "w": 540,
+    "h": 177
+   }
+  },
+  "notes": "The Roadmap's Journey, arrived at from Home through the sidebar"
+ },
+ "horizon-plans": {
+  "frames": 100,
+  "w": 4800,
+  "h": 3000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
    },
-   "card:Parliament and its committees, with note": {
+   "header": {
     "x": 409,
-    "y": 434,
+    "y": 169,
     "w": 1138,
-    "h": 124
+    "h": 67
+   }
+  }
+ },
+ "horizon-review": {
+  "frames": 147,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
    },
-   "card:Temple architecture, with sketches": {
+   "header": {
     "x": 409,
-    "y": 567,
+    "y": 169,
     "w": 1138,
-    "h": 124
+    "h": 102
+   }
+  },
+  "notes": "The review's words are made up for the film"
+ },
+ "horizon-studio": {
+  "frames": 621,
+  "w": 4800,
+  "h": 3000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
    },
-   "card:Temple architecture, with sketches #2": {
+   "header": {
     "x": 409,
-    "y": 701,
-    "w": 1138,
-    "h": 124
+    "y": -627,
+    "w": 540,
+    "h": 177
+   }
+  }
+ },
+ "horizon-week": {
+  "frames": 158,
+  "w": 4800,
+  "h": 3000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
    },
-   "card:Environment: protected areas and convent": {
+   "header": {
     "x": 409,
-    "y": 900,
+    "y": 173,
     "w": 1138,
-    "h": 124
+    "h": 168
+   }
+  }
+ },
+ "horizon-year": {
+  "frames": 166,
+  "w": 4800,
+  "h": 3000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 409,
+    "y": 173,
+    "w": 1138,
+    "h": 168
    }
   }
  },
  "mistakes-open": {
   "frames": 170,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1809,13 +1694,13 @@
     "w": 180,
     "h": 91
    },
-   "card:6": {
+   "card:4": {
     "x": 792,
     "y": 255,
     "w": 180,
     "h": 91
    },
-   "card:4": {
+   "card:4 #2": {
     "x": 984,
     "y": 255,
     "w": 180,
@@ -1827,7 +1712,7 @@
     "w": 180,
     "h": 91
    },
-   "card:4 #2": {
+   "card:4 #3": {
     "x": 1367,
     "y": 255,
     "w": 180,
@@ -1861,8 +1746,8 @@
  },
  "mocks-dark-build": {
   "frames": 120,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "dark",
@@ -1907,8 +1792,8 @@
  },
  "mocks-dark-lower": {
   "frames": 110,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "dark",
@@ -1963,10 +1848,92 @@
    }
   }
  },
+ "notifications": {
+  "frames": 130,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 463,
+    "h": 386
+   },
+   "card:Meera": {
+    "x": 409,
+    "y": 117,
+    "w": 463,
+    "h": 386
+   },
+   "card:Study streak": {
+    "x": 892,
+    "y": 117,
+    "w": 318,
+    "h": 180
+   },
+   "card:Total hours": {
+    "x": 1229,
+    "y": 117,
+    "w": 318,
+    "h": 180
+   },
+   "card:Days studied": {
+    "x": 892,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Average mood": {
+    "x": 1229,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Today": {
+    "x": 1181,
+    "y": 523,
+    "w": 366,
+    "h": 405
+   },
+   "card:Study activity": {
+    "x": 409,
+    "y": 523,
+    "w": 752,
+    "h": 405
+   },
+   "card:Last 14 days": {
+    "x": 409,
+    "y": 949,
+    "w": 656,
+    "h": 312
+   },
+   "card:Last 30 days": {
+    "x": 1085,
+    "y": 949,
+    "w": 463,
+    "h": 312
+   },
+   "dialog": {
+    "x": 104,
+    "y": 440,
+    "w": 384,
+    "h": 544
+   }
+  }
+ },
  "offline-pill": {
   "frames": 94,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -1989,19 +1956,19 @@
     "w": 1138,
     "h": 124
    },
-   "card:Temple architecture, with sketches": {
+   "card:Newspaper plus two editorials summarised": {
     "x": 409,
     "y": 567,
     "w": 1138,
     "h": 124
    },
-   "card:Temple architecture, with sketches #2": {
+   "card:Mapped the monsoon chapter onto PYQ them": {
     "x": 409,
     "y": 701,
     "w": 1138,
     "h": 124
    },
-   "card:Environment: protected areas and convent": {
+   "card:Mapped the monsoon chapter onto PYQ them #2": {
     "x": 409,
     "y": 900,
     "w": 1138,
@@ -2009,6 +1976,82 @@
    }
   },
   "notes": "The browser taken offline for this take"
+ },
+ "palette": {
+  "frames": 108,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 463,
+    "h": 386
+   },
+   "card:Meera": {
+    "x": 409,
+    "y": 117,
+    "w": 463,
+    "h": 386
+   },
+   "card:Study streak": {
+    "x": 892,
+    "y": 117,
+    "w": 318,
+    "h": 180
+   },
+   "card:Total hours": {
+    "x": 1229,
+    "y": 117,
+    "w": 318,
+    "h": 180
+   },
+   "card:Days studied": {
+    "x": 892,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Average mood": {
+    "x": 1229,
+    "y": 317,
+    "w": 318,
+    "h": 186
+   },
+   "card:Today": {
+    "x": 1181,
+    "y": 523,
+    "w": 366,
+    "h": 405
+   },
+   "card:Study activity": {
+    "x": 409,
+    "y": 523,
+    "w": 752,
+    "h": 405
+   },
+   "card:Last 14 days": {
+    "x": 409,
+    "y": 949,
+    "w": 656,
+    "h": 312
+   },
+   "card:Last 30 days": {
+    "x": 1085,
+    "y": 949,
+    "w": 463,
+    "h": 312
+   }
+  }
  },
  "ph-crimson-scroll": {
   "frames": 170,
@@ -2222,13 +2265,13 @@
    }
   }
  },
- "ph-light-goals": {
-  "frames": 100,
+ "ph-lav-wheel": {
+  "frames": 120,
   "w": 1170,
   "h": 2532,
   "cssW": 390,
   "cssH": 844,
-  "theme": "light",
+  "theme": "lavender",
   "boxes": {
    "stage": {
     "x": 0,
@@ -2240,38 +2283,50 @@
     "x": 16,
     "y": 92,
     "w": 358,
-    "h": 215
+    "h": 393
    },
-   "card:9": {
+   "card:Meera": {
     "x": 16,
-    "y": 339,
-    "w": 173,
-    "h": 106
+    "y": 92,
+    "w": 358,
+    "h": 393
    },
-   "card:50%": {
-    "x": 201,
-    "y": 339,
-    "w": 173,
-    "h": 106
-   },
-   "card:1": {
+   "card:Study streak": {
     "x": 16,
-    "y": 457,
+    "y": 501,
     "w": 173,
-    "h": 106
+    "h": 130
    },
-   "card:1 #2": {
+   "card:Total hours": {
     "x": 201,
-    "y": 457,
+    "y": 501,
     "w": 173,
-    "h": 106
+    "h": 130
+   },
+   "card:Days studied": {
+    "x": 16,
+    "y": 644,
+    "w": 173,
+    "h": 130
+   },
+   "card:Average mood": {
+    "x": 201,
+    "y": 644,
+    "w": 173,
+    "h": 130
+   },
+   "card:Today": {
+    "x": 16,
+    "y": 790,
+    "w": 358,
+    "h": 356
    }
   }
  },
  "review-dark": {
   "frames": 216,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "dark",
@@ -2310,8 +2365,8 @@
  },
  "revision-recall": {
   "frames": 192,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -2378,13 +2433,13 @@
    }
   }
  },
- "roadmap-month": {
-  "frames": 110,
-  "w": 3840,
-  "h": 2400,
+ "run-build": {
+  "frames": 90,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
-  "theme": "light",
+  "theme": "lavender",
   "boxes": {
    "stage": {
     "x": 368,
@@ -2394,107 +2449,61 @@
    },
    "header": {
     "x": 409,
-    "y": 160,
+    "y": 151,
     "w": 1138,
-    "h": 77
+    "h": 114
    },
-   "card:What it's for": {
+   "card:29.5 km": {
     "x": 409,
-    "y": 261,
-    "w": 699,
-    "h": 257
-   },
-   "card:Week by week": {
-    "x": 409,
-    "y": 534,
-    "w": 699,
-    "h": 773
-   },
-   "card:Progress": {
-    "x": 1124,
-    "y": 261,
-    "w": 423,
-    "h": 392
-   },
-   "card:Goals it works towards": {
-    "x": 1124,
-    "y": 668,
-    "w": 423,
-    "h": 455
-   }
-  }
- },
- "roadmap-overview": {
-  "frames": 120,
-  "w": 3840,
-  "h": 2400,
-  "cssW": 1600,
-  "cssH": 1000,
-  "theme": "light",
-  "boxes": {
-   "stage": {
-    "x": 368,
-    "y": 84,
-    "w": 1220,
-    "h": 904
-   },
-   "header": {
-    "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 67
-   },
-   "card:This week": {
-    "x": 409,
-    "y": 514,
+    "y": 297,
     "w": 276,
-    "h": 104
+    "h": 122
    },
-   "card:Overdue": {
+   "card:-46.1%": {
     "x": 697,
-    "y": 514,
+    "y": 297,
     "w": 276,
-    "h": 104
+    "h": 122
    },
-   "card:Milestones ahead": {
+   "card:5.8 km": {
     "x": 984,
-    "y": 514,
+    "y": 297,
     "w": 276,
-    "h": 104
+    "h": 122
    },
-   "card:Months planned": {
+   "card:1d": {
     "x": 1272,
-    "y": 514,
+    "y": 297,
     "w": 276,
-    "h": 104
+    "h": 122
    },
-   "card:Milestones ahead #2": {
+   "card:By day": {
     "x": 409,
-    "y": 642,
-    "w": 561,
-    "h": 223
+    "y": 450,
+    "w": 1138,
+    "h": 337
    },
-   "card:Not planned yet": {
+   "card:Rhythm": {
+    "x": 409,
+    "y": 819,
+    "w": 561,
+    "h": 307
+   },
+   "card:Reading it": {
     "x": 986,
-    "y": 642,
+    "y": 819,
     "w": 561,
-    "h": 223
-   },
-   "card:Recently updated": {
-    "x": 409,
-    "y": 890,
-    "w": 1138,
-    "h": 305
+    "h": 307
    }
   }
  },
- "roadmap-week": {
-  "frames": 110,
-  "w": 3840,
-  "h": 2400,
+ "screen-build": {
+  "frames": 90,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
-  "theme": "light",
+  "theme": "lavender",
   "boxes": {
    "stage": {
     "x": 368,
@@ -2504,104 +2513,58 @@
    },
    "header": {
     "x": 409,
-    "y": 160,
+    "y": 151,
     "w": 1138,
-    "h": 77
+    "h": 90
    },
-   "card:Objectives · 1 of 3 complete": {
+   "card:2h 05m": {
     "x": 409,
-    "y": 261,
-    "w": 699,
-    "h": 319
+    "y": 273,
+    "w": 276,
+    "h": 122
    },
-   "card:What it's for": {
+   "card:-2%": {
+    "x": 697,
+    "y": 273,
+    "w": 276,
+    "h": 122
+   },
+   "card:76m": {
+    "x": 984,
+    "y": 273,
+    "w": 276,
+    "h": 122
+   },
+   "card:329d": {
+    "x": 1272,
+    "y": 273,
+    "w": 276,
+    "h": 122
+   },
+   "card:By day": {
     "x": 409,
-    "y": 596,
-    "w": 699,
-    "h": 144
-   },
-   "card:Day by day": {
-    "x": 409,
-    "y": 755,
-    "w": 699,
-    "h": 226
-   },
-   "card:Activities · 2 of 4 done": {
-    "x": 409,
-    "y": 997,
-    "w": 699,
-    "h": 465
-   },
-   "card:Progress": {
-    "x": 1124,
-    "y": 261,
-    "w": 423,
-    "h": 362
-   },
-   "card:Goals it works towards": {
-    "x": 1124,
-    "y": 639,
-    "w": 423,
-    "h": 254
-   },
-   "card:Where it sits": {
-    "x": 1124,
-    "y": 909,
-    "w": 423,
-    "h": 126
-   }
-  }
- },
- "roadmap-year": {
-  "frames": 110,
-  "w": 3840,
-  "h": 2400,
-  "cssW": 1600,
-  "cssH": 1000,
-  "theme": "light",
-  "boxes": {
-   "stage": {
-    "x": 368,
-    "y": 84,
-    "w": 1220,
-    "h": 904
-   },
-   "header": {
-    "x": 409,
-    "y": 160,
+    "y": 427,
     "w": 1138,
-    "h": 77
+    "h": 337
    },
-   "card:What it's for": {
+   "card:Rhythm": {
     "x": 409,
-    "y": 261,
-    "w": 699,
-    "h": 257
+    "y": 796,
+    "w": 561,
+    "h": 307
    },
-   "card:Month by month": {
-    "x": 409,
-    "y": 534,
-    "w": 699,
-    "h": 467
-   },
-   "card:Progress": {
-    "x": 1124,
-    "y": 261,
-    "w": 423,
-    "h": 392
-   },
-   "card:Goals it works towards": {
-    "x": 1124,
-    "y": 668,
-    "w": 423,
-    "h": 477
+   "card:Reading it": {
+    "x": 986,
+    "y": 796,
+    "w": 561,
+    "h": 307
    }
   }
  },
  "settings-build": {
   "frames": 100,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -2674,10 +2637,125 @@
    }
   }
  },
- "sleep-build": {
+ "settings-data": {
   "frames": 100,
+  "w": 3200,
+  "h": 2000,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 904
+   },
+   "header": {
+    "x": 409,
+    "y": -5058,
+    "w": 1138,
+    "h": 91
+   },
+   "card:Review DoOrDie": {
+    "x": 409,
+    "y": -208,
+    "w": 1138,
+    "h": 292
+   },
+   "card:Data & privacy": {
+    "x": 409,
+    "y": 108,
+    "w": 1138,
+    "h": 810
+   },
+   "card:Delete account": {
+    "x": 409,
+    "y": 942,
+    "w": 1138,
+    "h": 156
+   }
+  }
+ },
+ "site-consent": {
+  "frames": 172,
   "w": 3840,
   "h": 2400,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 14106
+   },
+   "header": {
+    "x": 224,
+    "y": 153,
+    "w": 1152,
+    "h": 1248
+   },
+   "card:card": {
+    "x": 798,
+    "y": 528,
+    "w": 179,
+    "h": 48
+   }
+  },
+  "notes": "The public site with no cookie choice made yet"
+ },
+ "site-tools": {
+  "frames": 110,
+  "w": 3840,
+  "h": 2400,
+  "cssW": 1600,
+  "cssH": 1000,
+  "theme": "light",
+  "boxes": {
+   "stage": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 2634
+   },
+   "header": {
+    "x": 224,
+    "y": 65,
+    "w": 1152,
+    "h": 300
+   },
+   "card:card": {
+    "x": 256,
+    "y": 365,
+    "w": 260,
+    "h": 320
+   },
+   "card:card #2": {
+    "x": 532,
+    "y": 365,
+    "w": 260,
+    "h": 320
+   },
+   "card:card #3": {
+    "x": 808,
+    "y": 365,
+    "w": 260,
+    "h": 320
+   },
+   "card:card #4": {
+    "x": 1084,
+    "y": 365,
+    "w": 260,
+    "h": 320
+   }
+  }
+ },
+ "sleep-build": {
+  "frames": 100,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "lavender",
@@ -2700,7 +2778,7 @@
     "w": 276,
     "h": 122
    },
-   "card:-1.5%": {
+   "card:-1%": {
     "x": 697,
     "y": 297,
     "w": 276,
@@ -2712,7 +2790,7 @@
     "w": 276,
     "h": 122
    },
-   "card:43%": {
+   "card:47%": {
     "x": 1272,
     "y": 297,
     "w": 276,
@@ -2740,8 +2818,8 @@
  },
  "theme-cycle": {
   "frames": 192,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "lavender->light->dark->crimson-liquid-glass",
@@ -2823,8 +2901,8 @@
  },
  "walkthrough-play": {
   "frames": 248,
-  "w": 3840,
-  "h": 2400,
+  "w": 3200,
+  "h": 2000,
   "cssW": 1600,
   "cssH": 1000,
   "theme": "light",
@@ -2836,52 +2914,10 @@
     "h": 904
    },
    "header": {
-    "x": 409,
-    "y": 117,
-    "w": 1138,
-    "h": 114
-   },
-   "card:9": {
-    "x": 409,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:50%": {
-    "x": 697,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1": {
-    "x": 984,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:1 #2": {
-    "x": 1272,
-    "y": 263,
-    "w": 276,
-    "h": 114
-   },
-   "card:Study 40 hours this week": {
-    "x": 409,
-    "y": 630,
-    "w": 563,
-    "h": 244
-   },
-   "card:Forty hours of study": {
-    "x": 409,
-    "y": 909,
-    "w": 563,
-    "h": 109
-   },
-   "card:Revision queue empty on Sunday": {
-    "x": 984,
-    "y": 909,
-    "w": 563,
-    "h": 109
+    "x": 446,
+    "y": 155,
+    "w": 736,
+    "h": 178
    },
    "dialog": {
     "x": 0,

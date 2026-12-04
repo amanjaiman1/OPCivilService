@@ -281,9 +281,10 @@ def place_vo(D, placements):
     return vo, cues
 
 
-# ── the hero (132 s) ─────────────────────────────────────────────
+# ── the hero (171.8 s, version 2) ─────────────────────────────────────────────
 
-def hero_sfx():
+def hero_sfx_v1():
+    """The first version's effects (132 s), in its own frames: Acts I, II, IV's Daily Capture, V, VI, VII's themes and VIII are re-used from it."""
     e = []
     for k in range(10):
         e.append((k + 0.0, "clock", 1.0 if 2 <= k <= 5 else 0.55))
@@ -294,22 +295,15 @@ def hero_sfx():
     e += [(fr(382), "signature", 1.0)]
     # The dashboard rises; its countdown's reels settle.
     e += [(fr(448), "whoosh", 0.7, 1.2), (fr(436), "impact", 0.35), (fr(438), "flaps", 0.8), (fr(520), "whoosh", 0.45, 1.0, 0.4, -0.4), (fr(580), "impact", 0.32), (fr(582), "blip", 0.8, 93)]
-    # Act III.
+    # Act III (version 1 only: the Roadmap's planes are re-used below).
     e += [(fr(654), "whoosh", 0.8, 1.1), (fr(732), "whoosh", 0.55, 0.6, -0.2, 0.2), (fr(750), "whoosh", 0.55, 0.6, -0.2, 0.2), (fr(768), "whoosh", 0.6, 0.6, -0.2, 0.2)]
-    e += [(fr(734), "blip", 0.6, 86), (fr(752), "blip", 0.6, 89), (fr(770), "blip", 0.7, 93), (fr(852), "swell", 0.5, 1.4)]
-    e += [(fr(932 + 3 * k), "key", 0.8) for k in range(24)]
-    e += [(fr(944), "blip", 0.7, 88), (fr(962), "blip", 0.7, 91), (fr(968), "blip", 0.7, 95), (fr(1040), "confirm", 1.0)]
-    e += [(fr(1070 + 3 * k), "key", 0.8) for k in range(19)]
-    e += [(fr(1080), "blip", 0.7, 88), (fr(1094), "blip", 0.7, 93), (fr(1165), "confirm", 1.0), (fr(1188), "whoosh", 0.5, 1.0)]
-    # Act IV: the wheel, Daily Capture, one save, and what it changed.
+    e += [(fr(734), "blip", 0.6, 86), (fr(752), "blip", 0.6, 89), (fr(770), "blip", 0.7, 93)]
+    # Act IV: the wheel, Daily Capture, one save.
     e += [(fr(1236), "whoosh", 0.8, 1.1), (fr(1266), "tick", 0.9), (fr(1268), "shimmer", 0.6, 1.2), (fr(1270), "whoosh", 0.4, 0.5, 0.0, 0.0), (fr(1326), "tick", 0.9), (fr(1336), "swell", 0.4, 0.6)]
     e += [(fr(1361), "tick", 0.7), (fr(1380), "key", 0.8), (fr(1383), "key", 0.8), (fr(1386), "key", 0.8), (fr(1410), "tick", 0.6), (fr(1429), "tick", 0.7)]
     e += [(fr(1435 + 2 * k), "key", 0.7) for k in range(7)]
     e += [(fr(1451), "blip", 0.6, 88), (fr(1463), "confirm", 0.6), (fr(1470), "blip", 0.6, 93), (fr(1482), "whoosh", 0.35, 0.7, 0.2, -0.2)]
     e += [(fr(1512), "tick", 0.9), (fr(1514), "blip", 0.7, 91), (fr(1523), "tick", 1.0), (fr(1569), "confirm", 1.2), (fr(1575), "blip", 0.7, 86), (fr(1580), "blip", 0.7, 89), (fr(1585), "blip", 0.7, 93)]
-    e += [(fr(1590), "impact", 0.3), (fr(1636), "impact", 0.32), (fr(1638), "glass", 0.5, "F6")]
-    for k, at in enumerate([1680, 1712, 1744, 1776]):
-        e += [(fr(at), "whoosh", 0.45, 0.8, 0.5, -0.3), (fr(at + 4), "blip", 0.75, [86, 89, 93, 98][k])]
     # Act V: the intervals, revision, mistakes, current affairs, the library, the graph.
     e += [(fr(1836), "whoosh", 0.8, 1.1)]
     e += [(fr(1832 + 8 * i), "blip", 0.8, [74, 77, 81, 84, 86, 89, 93][i]) for i in range(7)]
@@ -321,17 +315,72 @@ def hero_sfx():
     e += [(fr(2372 + 5 * k), "blip", 0.45, [81, 84, 86, 89, 91, 93][k]) for k in range(6)]
     e += [(fr(2462), "whoosh", 0.4, 1.0, -0.4, 0.4), (fr(2560), "whoosh", 0.5, 2.2, -0.8, 0.8), (fr(2660), "whoosh", 0.45, 1.0), (fr(2681), "impact", 0.35)]
     e += [(fr(2763), "tick", 0.8), (fr(2822), "tick", 0.9), (fr(2824), "swell", 0.3, 0.5), (fr(2880), "confirm", 1.0), (fr(2888), "impact", 0.85), (fr(2890), "shimmer", 1.0, 3.0)]
-    # Act VII.
-    e += [(fr(2934), "swell", 0.6, 1.2), (fr(2938), "shimmer", 0.8, 2.4)]
-    e += [(fr(3076 + 8 * k), "key", 0.5) for k in range(9)]
+    # Act VII: the four themes and the phones.
     e += [(fr(3154), "glass", 0.5, "A5"), (fr(3154), "whoosh", 0.35, 0.5), (fr(3180), "glass", 0.5, "D6"), (fr(3180), "whoosh", 0.35, 0.5), (fr(3207), "glass", 0.6, "F6"), (fr(3207), "whoosh", 0.4, 0.6), (fr(3240), "shimmer", 0.8, 2.0)]
     e += [(fr(3286), "whoosh", 0.4, 0.9, 0.3, -0.3), (fr(3294), "whoosh", 0.4, 0.9, 0.4, -0.2), (fr(3302), "whoosh", 0.4, 0.9, 0.5, -0.1), (fr(3290), "impact", 0.28)]
-    e += [(fr(3348 + 18 * k), "tick", 0.75) for k in range(5)]
     # Act VIII.
     e += [(fr(3458), "swell", 0.6, 1.0), (fr(3462), "shimmer", 0.8, 2.8)]
     e += [(fr(at), "impact", 0.35) for at in (3468, 3516, 3567, 3615)]
     e += [(fr(3640), "riser", 0.7, 2.0), (fr(3690), "impact", 0.9), (fr(3690), "signature", 1.2)]
     return e
+
+
+def moved(events, a, b, by):
+    """The first version's effects between its frames a and b, `by` frames later."""
+    return [(t + fr(by), *rest) for t, *rest in events if fr(a) <= t < fr(b)]
+
+
+def hero_sfx():
+    v1 = hero_sfx_v1()
+    e = moved(v1, -1e9, 642, 0)  # Acts I and II, as they were
+    # Act III: the Roadmap's Journey and its plans in depth, as the first version's planes.
+    e += moved(v1, 642, 800, 0)
+    # The Planning Studio: Direction, Next week, Intention, Actions, Review, Finish planning.
+    e += [(fr(862), "tick", 0.8), (fr(866), "whoosh", 0.35, 0.6, 0.2, -0.2), (fr(882), "tick", 0.8), (fr(896), "tick", 0.8), (fr(912), "tick", 0.7), (fr(918), "whoosh", 0.3, 0.5, 0.3, -0.3)]
+    e += [(fr(928 + 2 * k), "key", 0.6) for k in range(10)]
+    e += [(fr(960), "tick", 0.7), (fr(964), "whoosh", 0.3, 0.5, 0.3, -0.3)]
+    e += [(fr(968 + 2 * k), "key", 0.55) for k in range(12)]
+    e += [(fr(1006), "tick", 0.7), (fr(1012), "whoosh", 0.3, 0.5, 0.3, -0.3), (fr(1026), "blip", 0.6, 91), (fr(1044), "confirm", 0.9)]
+    e += [(fr(1050), "swell", 0.5, 1.4)]
+    # "Study 40 hours this week", in the Goal Studio.
+    e += [(fr(1092), "tick", 0.7)]
+    e += [(fr(1126 + 3 * k), "key", 0.8) for k in range(24)]
+    e += [(fr(1138), "blip", 0.7, 88), (fr(1156), "blip", 0.7, 91), (fr(1164), "blip", 0.7, 95), (fr(1232), "confirm", 1.0), (fr(1238), "glass", 0.35, "A5")]
+    # "Wake up before 6 AM", in the Habit Studio.
+    e += [(fr(1266 + 3 * k), "key", 0.8) for k in range(19)]
+    e += [(fr(1278), "blip", 0.7, 88), (fr(1292), "blip", 0.7, 93), (fr(1356), "confirm", 1.0), (fr(1386), "whoosh", 0.5, 1.0)]
+    # Act IV: the Crown, Daily Capture, one save, 222 frames later than the first version.
+    e += moved(v1, 1224, 1600, 222)
+    # The Crown closes its ring, a check settles, "Logged".
+    e += [(fr(1800), "shimmer", 0.5, 1.2), (fr(1812), "glass", 0.45, "F6"), (fr(1822), "blip", 0.6, 98)]
+    e += [(fr(1858), "impact", 0.3), (fr(1886), "impact", 0.32), (fr(1888), "glass", 0.5, "F6")]
+    for k, at in enumerate([1928, 1960, 1992, 2024]):
+        e += [(fr(at), "whoosh", 0.45, 0.8, 0.5, -0.3), (fr(at + 4), "blip", 0.75, [86, 89, 93, 98][k])]
+    # Focus Mode: the wheel's Focus, the four ways to study, 45 minutes, then the journal.
+    e += [(fr(2084), "whoosh", 0.6, 1.0), (fr(2094), "tick", 0.8), (fr(2110), "shimmer", 0.45, 1.2), (fr(2128), "tick", 0.7), (fr(2140), "tick", 0.7), (fr(2160), "tick", 0.6), (fr(2172), "tick", 0.9), (fr(2176), "swell", 0.35, 0.6)]
+    e += [(fr(2202), "riser", 0.4, 1.5)]
+    e += [(fr(2200 + 3 * k), "clock", 0.28 + 0.01 * k) for k in range(15)]
+    e += [(fr(2266), "glass", 0.55, "A5"), (fr(2302), "tick", 0.8), (fr(2322), "shimmer", 0.5, 1.6), (fr(2350), "confirm", 1.0), (fr(2370), "blip", 0.6, 93)]
+    # Echo, typed: Tell, Review, Done.
+    e += [(fr(2380), "whoosh", 0.6, 1.0), (fr(2390), "tick", 0.8), (fr(2400), "shimmer", 0.45, 1.2)]
+    e += [(fr(2410 + 2 * k), "key", 0.6) for k in range(29)]
+    e += [(fr(2488), "tick", 0.8), (fr(2492), "swell", 0.35, 0.6), (fr(2538), "tick", 0.8), (fr(2560), "whoosh", 0.35, 0.7, 0.3, -0.3)]
+    e += [(fr(2570), "blip", 0.5, 86), (fr(2578), "blip", 0.5, 89), (fr(2586), "blip", 0.5, 91), (fr(2594), "blip", 0.5, 93), (fr(2616), "confirm", 1.1), (fr(2630), "glass", 0.55, "D6"), (fr(2632), "shimmer", 0.6, 1.8)]
+    # Acts V and VI, 904 frames later.
+    e += moved(v1, 1824, 2934, 904)
+    # Act VII: habits, health, the diary.
+    e += [(fr(3838), "swell", 0.6, 1.2), (fr(3842), "shimmer", 0.8, 2.4)]
+    e += [(fr(3849), "tick", 0.7), (fr(3852), "blip", 0.5, 91), (fr(3897), "tick", 0.7), (fr(3900), "blip", 0.5, 95), (fr(3925), "tick", 0.6)]
+    e += [(fr(4067), "tick", 0.7), (fr(4072), "paper", 0.6)]
+    e += [(fr(4124 + 4 * k), "key", 0.5) for k in range(6)]
+    e += [(fr(4160), "confirm", 0.6), (fr(4172), "blip", 0.5, 93)]
+    # The four themes and the phones, 1,054 frames later.
+    e += moved(v1, 3142, 3344, 1054)
+    # Everything else, in two rows.
+    e += [(fr(at), "tick", 0.7) for at in (4402, 4420, 4440, 4460, 4480, 4520, 4538, 4556, 4574, 4592)]
+    # Act VIII, 1,194 frames later.
+    e += moved(v1, 3456, 1e9, 1194)
+    return sorted(e, key=lambda x: x[0])
 
 
 def hero_spec():
@@ -340,19 +389,20 @@ def hero_spec():
         "duration": D,
         "drone": [(0.0, 11.2)],
         "piano": [(0.5, "D4", 0.34), (2.2, "A4", 0.26), (4.1, "F4", 0.28), (6.1, "E5", 0.2), (8.15, "D5", 0.3), (9.6, "A5", 0.22)],
-        "motif": [(fr(436), "motif", 0, 0.42), (21.8, "motif", 0, 0.36), (fr(1836), "motif", 12, 0.3), (71.2, "motif", 0, 0.32), (98.4, "home", 0, 0.34), (104.4, "motif", 3, 0.3)],
+        "motif": [(fr(436), "motif", 0, 0.42), (21.8, "motif", 0, 0.36), (fr(1452), "motif", 0, 0.32), (fr(2740), "motif", 12, 0.3), (101.33, "motif", 0, 0.32), (128.33, "home", 0, 0.34), (136.1, "motif", 3, 0.3)],
         "sections": [
             {"from": 10.0, "to": 14.4, "chords": ["Dm9", "Bbmaj7"], "level": 0.12, "strings": 0.25},
             {"from": 14.4, "to": 21.4, "chords": ["Dm", "Bb", "F"], "level": 0.26, "strings": 0.45},
-            {"from": 21.4, "to": 40.8, "chords": ["F", "C", "Dm", "Bb"], "level": 0.42, "strings": 0.4},
-            {"from": 40.8, "to": 60.8, "chords": ["Bb", "C", "Dm", "F"], "level": 0.58, "strings": 0.45},
-            {"from": 60.8, "to": 78.2, "chords": ["Dm", "Am", "Bb", "F"], "level": 0.48, "strings": 0.6},
-            {"from": 78.2, "to": 97.8, "chords": ["Dm", "Bb", "Gm", "A"], "level": 0.6, "build": 0.82, "strings": 0.8, "toms": True},
-            {"from": 97.8, "to": 115.2, "chords": ["F", "C", "Bbmaj7", "F"], "level": 0.42, "strings": 0.6},
-            {"from": 115.2, "to": 123.0, "chords": ["Bb", "C", "Dm", "Csus"], "level": 0.6, "build": 0.74, "strings": 0.9},
-            {"from": 123.0, "to": 127.2, "chords": ["Fadd9", "Bbmaj7"], "level": 0.14, "strings": 0.6},
+            {"from": 21.4, "to": 48.2, "chords": ["F", "C", "Dm", "Bb"], "level": 0.42, "strings": 0.4},
+            {"from": 48.2, "to": 69.4, "chords": ["Bb", "C", "Dm", "F"], "level": 0.58, "strings": 0.45},
+            {"from": 69.4, "to": 90.93, "chords": ["Dm", "Bb", "F", "C"], "level": 0.46, "build": 0.6, "strings": 0.55},
+            {"from": 90.93, "to": 108.33, "chords": ["Dm", "Am", "Bb", "F"], "level": 0.48, "strings": 0.6},
+            {"from": 108.33, "to": 127.93, "chords": ["Dm", "Bb", "Gm", "A"], "level": 0.6, "build": 0.82, "strings": 0.8, "toms": True},
+            {"from": 127.93, "to": 155.0, "chords": ["F", "C", "Bbmaj7", "F"], "level": 0.42, "build": 0.52, "strings": 0.6},
+            {"from": 155.0, "to": 162.8, "chords": ["Bb", "C", "Dm", "Csus"], "level": 0.6, "build": 0.74, "strings": 0.9},
+            {"from": 162.8, "to": 167.0, "chords": ["Fadd9", "Bbmaj7"], "level": 0.14, "strings": 0.6},
         ],
-        "final": 127.2,
+        "final": 167.0,
         "sfx": hero_sfx(),
         "vo": [(lid, t) for lid, t in TL["vo"]],
     }
@@ -360,7 +410,7 @@ def hero_spec():
 
 # ── the 30-second commercial: the hero's picture moments, its own music ──
 
-CUT30 = [(0, 86, 64), (80, 134, 246), (128, 244, 312), (238, 410, 432), (404, 560, 904), (554, 610, 1254), (604, 674, 1596), (668, 744, 2352)]
+CUT30 = [(0, 86, 64), (80, 134, 246), (128, 244, 312), (238, 410, 432), (404, 560, 1100), (554, 610, 1476), (604, 674, 1848), (668, 744, 3256)]
 
 
 def map_cut(events, cut):
