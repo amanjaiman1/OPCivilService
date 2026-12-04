@@ -228,6 +228,83 @@ const DAILY_CAPTURE: ReplicaSchema = {
   },
 };
 
+/**
+ * Home (Project GENESIS), as its three zones and the Daily Capture it opens:
+ * a section each, so the walkthrough can show one at a time. The figures
+ * are worked out on the example world by Home's own readers (outcomes.ts).
+ */
+const HOME: ReplicaSchema = {
+  title: "Home",
+  tabs: {
+    demo: "home.zone",
+    items: [
+      { id: "world", label: "World", icon: "Sparkles" },
+      { id: "today", label: "Today", icon: "CalendarCheck" },
+      { id: "growth", label: "Growth", icon: "BarChart3" },
+      { id: "capture", label: "Capture", icon: "PenSquare" },
+    ],
+  },
+  sectionField: "home.zone",
+  save: { demo: "home.save", label: "Save All Changes" },
+  body: {
+    world: [
+      {
+        id: "world",
+        heading: "Your World",
+        hint: "Who, which day, and what it's all for.",
+        icon: "Sparkles",
+        variant: "hero",
+        fields: [
+          { demo: "home.greeting", kind: "readout", label: "Greeting" },
+          { demo: "home.journey", kind: "readout", label: "Your preparation" },
+        ],
+      },
+      {
+        id: "next",
+        heading: "Your next step",
+        hint: "One thing that matters now, and why it's there.",
+        icon: "Target",
+        variant: "well",
+        fields: [
+          { demo: "home.next", kind: "readout", label: "Next step" },
+          { demo: "home.why", kind: "readout", label: "Why" },
+          { demo: "home.choice", kind: "chips", label: "Your choice" },
+        ],
+      },
+    ],
+    today: [
+      {
+        id: "today",
+        heading: "Your Today",
+        hint: "Today, from your own records.",
+        icon: "CalendarCheck",
+        variant: "section",
+        fields: [
+          { demo: "home.study", kind: "readout", label: "Study" },
+          { demo: "home.revision", kind: "readout", label: "Revision" },
+          { demo: "home.plan", kind: "readout", label: "This week's plan" },
+          { demo: "home.habit", kind: "toggle", label: "Read the newspaper" },
+        ],
+      },
+    ],
+    growth: [
+      {
+        id: "growth",
+        heading: "Your Growth",
+        hint: "Recorded effort, and the moments that mattered.",
+        icon: "BarChart3",
+        variant: "section",
+        fields: [
+          { demo: "home.effort", kind: "readout", label: "Last 14 days" },
+          { demo: "home.moments", kind: "chips", label: "Moments of progress" },
+          { demo: "home.insights", kind: "readout", label: "More insights" },
+        ],
+      },
+    ],
+    capture: [studyGroup],
+  },
+};
+
 const JOURNAL: ReplicaSchema = {
   title: "New entry",
   subtitleDate: "journal.date",
@@ -838,6 +915,7 @@ const ECHO: ReplicaSchema = {
 };
 
 export const REPLICAS: Record<WalkthroughId, ReplicaSchema> = {
+  home: HOME,
   "daily-capture": DAILY_CAPTURE,
   focus: FOCUS,
   echo: ECHO,

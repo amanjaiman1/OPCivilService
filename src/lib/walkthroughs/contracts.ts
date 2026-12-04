@@ -22,6 +22,19 @@ export interface FieldContract {
 }
 
 export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
+  home: [
+    { label: "Your World", source: "src/components/dashboard/genesis/genesis-world.tsx" },
+    { label: "Your next step", source: "src/components/dashboard/genesis/genesis-next-step.tsx" },
+    { label: "Not now", source: "src/components/dashboard/genesis/genesis-next-step.tsx" },
+    { label: "Other suggestions", source: "src/components/dashboard/genesis/genesis-next-step.tsx" },
+    { label: "Your Today", source: "src/components/dashboard/genesis/genesis-today.tsx" },
+    { label: "This week's plan", source: "src/components/dashboard/genesis/genesis-today.tsx" },
+    { label: "Your Growth", source: "src/components/dashboard/genesis/genesis-growth.tsx" },
+    { label: "Moments of progress", source: "src/components/dashboard/genesis/genesis-growth.tsx" },
+    { label: "More insights", source: "src/components/dashboard/genesis/genesis-growth.tsx" },
+    { label: "Last 14 days", source: "src/components/dashboard/genesis/genesis-growth.tsx" },
+    { label: "Save All Changes", source: "src/components/capture/capture-workspace.tsx" },
+  ],
   echo: [
     { label: "How was your study day?", source: "src/components/echo/echo-tell.tsx" },
     { label: "What did you accomplish?", source: "src/components/echo/echo-tell.tsx" },

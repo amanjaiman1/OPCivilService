@@ -78,6 +78,7 @@ export interface ValidationContext {
 
 /** The walkthrough ids, for references; tests/discover-manifest.test.ts holds this equal to the registry. */
 export const WALKTHROUGH_IDS = [
+  "home",
   "daily-capture",
   "focus",
   "echo",

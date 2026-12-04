@@ -5,24 +5,23 @@ const REEL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 /**
  * Days to the exam, on a split-flap board: a tile for each digit, lit from
  * above, with a hinge across the middle. Inside every tile is a reel of 0–9
- * that rolls down to its digit when the dashboard opens, the way a countdown
- * should, and rolls again when the day changes. The look is in globals.css
+ * that rolls down to its digit when Home opens, the way a countdown should,
+ * and rolls again when the day changes. The look is in globals.css
  * (`.flap`), coloured by each theme.
  *
- * Days only. The exam is months away, and hours and minutes would be noise.
+ * Days only, and only while the exam is ahead: the exam is months away, and
+ * hours and minutes would be noise. It counts calendar days, never how
+ * prepared anyone is. Home says the exam day and a passed date in words.
  */
 export function ExamCountdown({
   daysLeft,
   examDate,
   exam,
-  elapsed,
   className,
 }: {
   daysLeft: number;
   examDate: string;
   exam: string;
-  /** Share of the preparation time already behind you, 0–100. */
-  elapsed: number;
   className?: string;
 }) {
   const days = Math.max(0, daysLeft);
@@ -42,10 +41,7 @@ export function ExamCountdown({
         : `${exam} was on ${formatDate(examDate)}`;
 
   return (
-    <div
-      className={cn("flex flex-col items-end gap-1.5", className)}
-      title={`${formatDate(examDate)} · ${Math.round(elapsed)}% of your preparation time has passed`}
-    >
+    <div className={cn("flex flex-col items-end gap-1.5", className)} title={`${exam} · ${formatDate(examDate)}`}>
       <p className="sr-only">{spoken}</p>
       <div aria-hidden className="flex gap-1 sm:gap-1.5">
         {digits.map((d, i) => (
@@ -62,7 +58,7 @@ export function ExamCountdown({
           </span>
         ))}
       </div>
-      <p aria-hidden className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-paper/60">
+      <p aria-hidden className="flap-label text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-paper/60">
         {label}
       </p>
     </div>

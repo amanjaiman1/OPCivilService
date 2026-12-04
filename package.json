@@ -36,6 +36,7 @@
     "test:e2e:echo": "node --import tsx tests/e2e/echo.e2e.mjs",
     "test:e2e:creator": "node tests/e2e/creator.e2e.mjs",
     "test:e2e:home": "node tests/e2e/home.e2e.mjs",
+    "test:e2e:genesis": "node --import tsx tests/e2e/genesis.e2e.mjs",
     "test:e2e:intent": "node tests/e2e/intent.e2e.mjs",
     "test:e2e:loaders": "node tests/e2e/loaders.e2e.mjs",
     "test:e2e:release": "node tests/e2e/release.e2e.mjs",
