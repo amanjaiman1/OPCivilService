@@ -12,12 +12,15 @@ or published.
 
 ## 1. Pull request
 
-{{PR_URL}}, from `feat/project-one` into `main`. One pull request for both
-projects.
+[#117](https://github.com/amanjaiman1/OPCivilService/pull/117), from
+`feat/project-one` into `main`. One pull request for both projects.
 
 ## 2. Commit
 
-{{SHA_LINE}}
+The code and the results in this report are at `a00d9f6`
+(`a00d9f625113f02ed12699a0e9059e1fafc08a1d`), with current `main` (`3c67cbc`)
+merged in. The commit that adds this report's final details follows it and
+changes only this file.
 
 ## 3. Summary
 
@@ -136,12 +139,17 @@ The scenarios and the code map: [`README.md`](README.md).
   opens your day", a new Echo chapter ("Tell Echo about your day", "Or enter
   it yourself"), and "Review, then finish". Its replica and contracts follow
   the new screens.
+- Home's walkthrough (GENESIS, merged from `main`) and the demo guide's Daily
+  Journal step now finish with Review & finish and Finish my entry.
 - Discover's published content is unchanged. Its own label "Log today" stays,
   and the tests now expect the dialog it opens to be named "Your day".
 
 ## 10. Files
 
-{{FILES_LINE}}
+128 files against current `main`: 63 new and 65 changed, +11,005 and
+−1,451 lines. Code (`src/`, `public/`): 64 files, +7,251 / −984. Tests: 19
+files, +2,511 / −341. Docs: 44 files, 37 of them screenshots. Plus one npm
+script in `package.json` (`test:e2e:project-one`).
 
 New: `public/updating.html`; `src/lib/project-one/` (`echo-gate`,
 `quick-log`, `reconcile`, `review`, `summary`); `src/lib/app-update.ts`,
@@ -162,7 +170,7 @@ Run in this sandbox on the final code, with `main` merged in:
 | `npm run check:classes` | Pass (832 files) |
 | `npm test` | 1361 of 1361 pass (1314 before merging `main`) |
 | `npm run test:db` | Pass |
-| `npm run seo:audit:local` | No warnings before merging `main`; CI runs it on the merged code (section 18) |
+| `npm run seo:audit:local` | No warnings locally before merging `main`; passed in CI on the merged code (section 18) |
 
 New unit tests: `tests/project-one.test.ts` (20, including real Echo engine
 runs on the sample records), `tests/project-one-revel.test.ts` (15, a fake
@@ -284,8 +292,16 @@ in, both built the same way against the local mock:
 
 ## 18. CI, Vercel, migrations and environment
 
-{{CI_LINE}}
-
+- CI, GitHub Actions "SEO quality", on `a00d9f6`: the pull request's run
+  ([47352799473](https://github.com/amanjaiman1/OPCivilService/actions/runs/47352799473))
+  passed every step of `local-build`: type check, lint, unit tests, database
+  checks, and the SEO audit of a production build. The run after Vercel
+  deployed ([47353308952](https://github.com/amanjaiman1/OPCivilService/actions/runs/47353308952))
+  passed `preview` (the preview must not be indexable). The production audit
+  doesn't run on pull requests.
+- Vercel: the preview deployment succeeded
+  (`npa-27-853v-8pzd3i309-amanjaiman1s-projects.vercel.app`). It sits behind
+  Vercel's login, so it wasn't opened from this sandbox.
 - Migrations: none. Environment variables: none new. Production SQL or
   writes: none. Every test account was local to the mock Supabase and thrown
   away.
@@ -296,7 +312,8 @@ in, both built the same way against the local mock:
   weren't checked, and neither was an installed PWA.
 - The update handover was designed around a Chromium behaviour seen in
   headless runs (a waiting worker stuck while the page was busy). Other
-  browsers may not need the handover page; it is harmless for them.
+  browsers may not need the handover page; there it only adds a brief
+  "Updating DoOrDie…" page before the student is back.
 - Two browser checks fail here on `main` as well: `release-studio.e2e.mjs`
   stops at "publishing…" (an open dashboard's card that should appear
   without a reload), so its later scenarios didn't run on either, and one
@@ -315,6 +332,6 @@ in, both built the same way against the local mock:
   still drive the old "Save All Changes" button; they record past releases
   and aren't run by CI.
 
-**Recommendation:** merge after review, once CI and the Vercel preview are
-green and someone has tried Your day and an update on a real phone. Not merged
-here.
+**Recommendation:** CI and the Vercel preview are green. Merge after code
+review and after someone has tried Your day and an update on a real phone
+(the preview is a good place). Not merged here.
