@@ -2,7 +2,8 @@ import { Logo } from "@/components/layout/logo";
 import { Container } from "@/components/marketing/ui";
 import { PHILOSOPHY, STAGES, moduleLabel } from "@/content/home";
 import { ModuleIcon } from "./module-icons";
-import { ArrowGlyph, HomeSection, SectionIntro } from "./section";
+import { ArrowGlyph, ArrowLink, HomeSection, SectionIntro } from "./section";
+import { offered, signatureOffer } from "./signature";
 import styles from "./home.module.css";
 
 /* ════════════════════════════════════════════════════════════════
@@ -89,6 +90,8 @@ function Ring() {
 }
 
 export function ConnectedSystem() {
+  // Echo and Focus Mode are named only where this build offers them (signature.ts).
+  const offer = signatureOffer();
   return (
     <HomeSection id="connected" section="philosophy" labelledBy="connected-title" className={styles.philosophy}>
       <Container>
@@ -120,7 +123,7 @@ export function ConnectedSystem() {
                 </div>
                 <p className={styles.stageSummary}>{s.summary}</p>
                 <ul className={styles.stageModules} aria-label={`${s.name} in DoOrDie`}>
-                  {s.modules.map((m) => (
+                  {s.modules.filter((m) => offered(m.feature, offer)).map((m) => (
                     <li key={moduleLabel(m)} className={styles.chip}>
                       <ModuleIcon feature={m.feature} className={styles.chipIcon} />
                       {moduleLabel(m)}
@@ -139,9 +142,10 @@ export function ConnectedSystem() {
           </ol>
         </div>
 
-        <p className={styles.systemNote} data-reveal="">
-          {PHILOSOPHY.note}
-        </p>
+        <div className={styles.systemFoot} data-reveal="">
+          <p className={styles.systemNote}>{PHILOSOPHY.note}</p>
+          <ArrowLink href={PHILOSOPHY.guide.href}>{PHILOSOPHY.guide.label}</ArrowLink>
+        </div>
       </Container>
     </HomeSection>
   );

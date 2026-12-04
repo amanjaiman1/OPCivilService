@@ -229,7 +229,7 @@ async function checkRobots() {
   for (const line of robots.unknown) f.warn("robots", `robots.txt has a line crawlers ignore: "${line.trim()}"`);
   if (!robots.groups.some((g) => g.agents.includes("*"))) f.warn("robots", "robots.txt has no group for User-agent: *");
   if (!robotsAllows(robots, "/")) f.fail("robots", "robots.txt blocks the home page");
-  for (const p of ["/_next/static/chunks/main.js", "/_next/image", "/product/dashboard.webp", "/og/doordie.png", "/icons/icon-512.png", "/media/doordie-film-poster.jpg"]) {
+  for (const p of ["/_next/static/chunks/main.js", "/_next/image", "/product/dashboard.webp", "/og/doordie.png", "/icons/icon-512.png", "/media/doordie-2-film.webp"]) {
     if (!robotsAllows(robots, p)) f.fail("robots", `robots.txt blocks ${p}, which pages need to render`);
   }
   if (!robots.sitemaps.includes(`${SITE}/sitemap.xml`)) f.fail("robots", `robots.txt does not point to ${SITE}/sitemap.xml (has: ${robots.sitemaps.join(", ") || "none"})`);

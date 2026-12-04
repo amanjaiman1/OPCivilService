@@ -324,8 +324,8 @@ async function coldLoad(browser, profile, state, path, ready = "main h1") {
   const page = await context.newPage();
   const tools = await instrument(page, profile);
   const t0 = Date.now();
-  // "commit", not "load": the home page's film holds the load event back, and
-  // the heading is timed from inside the page anyway.
+  // "commit", not "load": a page's late pictures can hold the load event back,
+  // and the heading is timed from inside the page anyway.
   await page.goto(`${APP}${path}`, { waitUntil: "commit", timeout: 90_000 });
   await page.evaluate((sel) => window.__perf.when(sel, 60000), ready);
   const readyWall = Date.now() - t0;
@@ -579,21 +579,26 @@ async function measureInteractions(browser, profile, state) {
   return results;
 }
 
-/** The home page's film: what it downloads in the first 20 seconds. */
+/** YouTube's hosts: the player, its API, its pictures and its video servers. */
+const YOUTUBE = /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com|ggpht\.com)\//;
+
+/** The home page's film, untouched: what the page downloads in its first 20 seconds, and what it asked of YouTube (nothing, until play is pressed). */
 async function measureFilm(browser, profile) {
   const context = await newContext(browser, profile);
   const page = await context.newPage();
+  const youtube = [];
+  page.on("request", (r) => YOUTUBE.test(r.url()) && youtube.push(r.url()));
   const tools = await instrument(page, profile);
   await page.goto(`${APP}/`, { waitUntil: "load" });
   await page.waitForTimeout(20_000);
   const v = await vitals(page, tools);
   const net = tools.summary();
-  const playing = await page.evaluate(() => {
-    const vid = document.querySelector("video");
-    return vid ? { paused: vid.paused, currentTime: Math.round(vid.currentTime), src: vid.currentSrc.replace(location.origin, "") } : null;
-  });
+  const film = await page.evaluate(() => ({
+    frames: document.querySelectorAll("iframe").length,
+    stage: document.querySelector("[data-film-stage]")?.getAttribute("data-film-stage") ?? null,
+  }));
   await context.close();
-  return { ...v, kb20s: net.kb, mediaKb20s: net.mediaKb, requests20s: net.requests, video: playing };
+  return { ...v, kb20s: net.kb, mediaKb20s: net.mediaKb, requests20s: net.requests, youtubeRequests20s: youtube.length, film };
 }
 
 /* ── run ───────────────────────────────────────────────────────── */

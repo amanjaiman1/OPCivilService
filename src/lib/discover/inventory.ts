@@ -1048,7 +1048,7 @@ export const FEATURE_INVENTORY: readonly FeatureEntry[] = [
     benefit: "Anyone can understand DoOrDie in a minute, without downloading a video.",
     destination: "public-home",
     sourcePrs: [102],
-    sourceFiles: ["src/app/(marketing)/page.tsx", "src/components/marketing/home/hero.tsx", "src/components/marketing/home/film-player.tsx"],
+    sourceFiles: ["src/app/(marketing)/page.tsx", "src/components/marketing/home/hero.tsx", "src/components/marketing/home/film-facade.tsx"],
     category: "redesign",
     status: "shipped",
     availability: { kind: "public" },

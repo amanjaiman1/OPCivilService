@@ -5,9 +5,13 @@
  *
  *   - 200, indexable, self-canonical, in the sitemap, one H1, the sections in order;
  *   - every link the page had before the redesign is still on it;
- *   - the creator within the first few screens; the film's frame at every width;
- *   - the film fetches and plays nothing by itself, and other clicks can't start it or
- *     turn its sound on; pressed, it plays with sound and captions; broken, it says so;
+ *   - the opening's order (the words, the two ways in, Watch how it works, the film),
+ *     the creator in the first half of the page, the film's frame at every width;
+ *   - nothing is asked of YouTube before play is pressed (no frame, script, picture or
+ *     connection, not on hover either), and other clicks can't start it; pressed, the
+ *     privacy-enhanced player takes the same frame with focus, and nothing moves;
+ *     a film that fails, or a visitor who is offline, gets Watch on YouTube;
+ *   - Echo and Focus Mode, as a production build with them on shows them;
  *   - the screen tabs: ARIA tabs by keyboard, one screenshot fetched per screen wanted;
  *   - the demo, the sign-up links and the auth redirects of a full load of /;
  *   - no horizontal overflow at 320–1920px; reduced motion; no JavaScript;
@@ -19,10 +23,10 @@
  *     npm run test:e2e:home                   # builds, then runs
  *     npm run test:e2e:home -- --no-build     # reuse the last build
  *
- * Playback needs a browser that plays H.264; Playwright's headless shell
- * doesn't, so point CHROME_PATH at a full Chrome or Chromium build to run that
- * scenario (it is skipped, and says so, otherwise). The build points at the
- * mock, so run `npm run build` again before using the app for real.
+ * YouTube itself is never reached: every request to its hosts is answered
+ * here, by a stand-in player and IFrame API, so the scenarios hold offline and
+ * can make the player fail on purpose. The build points at the mock, so run
+ * `npm run build` again before using the app for real.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -33,7 +37,11 @@ import { chromium } from "playwright";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const APP = "http://127.0.0.1:3140";
 const SITE = "https://itsdoordie.site";
-const SECTIONS = ["hero", "philosophy", "creator", "film", "ecosystem", "explorer", "demo", "reviews", "trust", "evolution", "resources", "faq", "closing"];
+const SECTIONS = ["hero", "signature", "philosophy", "creator", "ecosystem", "explorer", "demo", "reviews", "trust", "evolution", "resources", "faq", "closing"];
+const FILM_ID = "YB_iyd-I3nI";
+const WATCH = `https://www.youtube.com/watch?v=${FILM_ID}`;
+/** YouTube's hosts: the player, its API, its pictures and its video servers. */
+const YOUTUBE = /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com|ggpht\.com)\//;
 const WIDTHS = [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
 const AXE = join(root, "node_modules", "axe-core", "axe.min.js");
 
@@ -43,7 +51,8 @@ const mockEnv = Object.fromEntries(
     .split("\n")
     .map((line) => line.split(/=(.*)/s).slice(0, 2)),
 );
-const env = { ...process.env, ...mockEnv, NEXT_PUBLIC_SITE_URL: SITE, VERCEL_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" };
+// Echo and Focus Mode built in, as production has them (the Admin Center's controls decide who gets them).
+const env = { ...process.env, ...mockEnv, NEXT_PUBLIC_SITE_URL: SITE, VERCEL_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_ECHO_MODE: "on", NEXT_PUBLIC_FOCUS_MODE: "on" };
 
 const children = [];
 function start(cmd, args, ready) {
@@ -107,13 +116,51 @@ async function playThrough(page, settle = 1500) {
   await page.waitForTimeout(settle);
 }
 
+/** The film's state, as the page shows it. */
 const filmState = (page) =>
   page.evaluate(() => {
-    const v = document.querySelector("[data-film-enhanced] video");
-    return { src: v.getAttribute("src"), paused: v.paused, muted: v.muted, time: v.currentTime, phase: v.closest("[data-phase]").dataset.phase };
+    const root = document.querySelector("[data-film-enhanced]");
+    const frame = root?.querySelector("iframe");
+    return { stage: root?.dataset.filmStage ?? null, frames: document.querySelectorAll("iframe").length, src: frame?.getAttribute("src") ?? null };
   });
 
-async function scenarios(browser, playback) {
+/**
+ * YouTube, answered here: the player is a dark stand-in page, and the IFrame
+ * API a stand-in that reports what `behaviour` says, playing or an error code.
+ * Every request to YouTube's hosts is counted.
+ */
+async function standInYouTube(ctx, behaviour = { play: true }) {
+  const asked = [];
+  const api = `(() => {
+    const b = ${JSON.stringify(behaviour)};
+    window.YT = {
+      Player: function (el, opts) {
+        const events = opts.events || {};
+        this.pauseVideo = () => { window.__paused = (window.__paused || 0) + 1; };
+        setTimeout(() => {
+          if (events.onReady) events.onReady({ data: null });
+          if (b.error) { if (events.onError) events.onError({ data: b.error }); }
+          else if (b.play && events.onStateChange) events.onStateChange({ data: 1 });
+        }, 150);
+      },
+    };
+    if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();
+  })();`;
+  await ctx.route(YOUTUBE, (route) => {
+    const url = route.request().url();
+    asked.push(url);
+    if (url.startsWith("https://www.youtube.com/iframe_api")) return route.fulfill({ status: 200, contentType: "text/javascript", body: api });
+    if (url.startsWith("https://www.youtube-nocookie.com/embed/")) {
+      return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Player</title><body style='margin:0;background:#000'></body>" });
+    }
+    return route.fulfill({ status: 204, body: "" });
+  });
+  return asked;
+}
+
+const playButton = (page) => page.getByRole("button", { name: /^Watch the film: DoOrDie 2\.0, 2 minutes 1 second\. It plays from YouTube\.$/ });
+
+async function scenarios(browser) {
   let html = "";
 
   await scenario("answers 200 with indexable, self-canonical HTML: one H1, every section in order", async () => {
@@ -123,24 +170,47 @@ async function scenarios(browser, playback) {
     html = await res.text();
     check(new RegExp(`<link rel="canonical" href="${SITE}/?"/>`).test(html), "canonical");
     check(/<meta name="robots" content="index, follow"\/>/.test(html), "robots meta");
+    check(/<meta property="og:title" content="DoOrDie 2\.0: Your preparation\. Reimagined\."\/>/.test(html), "the shared link's title");
     check((html.match(/<h1[\s>]/g) ?? []).length === 1, "exactly one H1");
-    check(/<h1 id="hero-title"[\s\S]*?DoOrDie\.[\s\S]*?Your UPSC preparation, connected\.[\s\S]*?<\/h1>/.test(html), "the H1");
+    check(/<h1 id="hero-title"[\s\S]*?DoOrDie[\s\S]*?2\.0[\s\S]*?Your preparation\.[\s\S]*?Reimagined\.[\s\S]*?<\/h1>/.test(html), "the H1");
     const order = [...html.matchAll(/data-section="([a-z]+)"/g)].map((m) => m[1]);
     check(JSON.stringify(order) === JSON.stringify(SECTIONS), `sections: ${order.join(", ")}`);
-    for (const text of ["Great ambitions deserve", "One preparation.", "Aman Jaiman", "One minute.", "Everything you need to stay consistent.", "A closer look at your preparation.", "Make every study day count."]) {
+    for (const text of [
+      "Less complexity. More clarity.",
+      "New in DoOrDie 2.0",
+      "Your voice. Your progress.",
+      "Choose. Focus. Accomplish.",
+      "switching Echo and Focus Mode on for accounts in stages",
+      "One preparation.",
+      "Aman Jaiman",
+      "Everything you need to stay consistent.",
+      "A closer look at your preparation.",
+      "Make every study day count.",
+    ]) {
       check(html.includes(text), `missing from the HTML: ${text}`);
     }
+    check(!/<video[\s>]/.test(html) && !/<iframe[\s>]/.test(html), "a video or a frame in the HTML");
   });
 
-  await scenario("in the sitemap; structured data parses; the film's captions and poster resolve", async () => {
+  await scenario("in the sitemap; structured data parses; the film is YouTube's, its thumbnail ours; the old film is gone", async () => {
     const sitemap = await (await get("/sitemap.xml")).text();
     check(new RegExp(`<loc>${SITE}/?</loc>`).test(sitemap), "sitemap entry for /");
-    const types = jsonLd(html).map((n) => n["@type"]);
+    const nodes = jsonLd(html);
+    const types = nodes.map((n) => n["@type"]);
     for (const t of ["WebApplication", "VideoObject", "Organization", "WebSite"]) check(types.includes(t), `${t} in ${types.join(", ")}`);
-    const film = jsonLd(html).find((n) => n["@type"] === "VideoObject");
-    for (const url of [film.caption.contentUrl, film.thumbnailUrl].flat()) {
+    const film = nodes.find((n) => n["@type"] === "VideoObject");
+    check(film.embedUrl === `https://www.youtube-nocookie.com/embed/${FILM_ID}` && !film.contentUrl && !film.caption, `VideoObject ${JSON.stringify(film)}`);
+    check(film.name === "DOORDIE - FOCUS & ECHO EDITION" && film.duration === "PT2M1S" && film.uploadDate === "2026-12-04", "the film as YouTube has it");
+    for (const url of [film.thumbnailUrl].flat()) {
+      check(url.startsWith(SITE), `${url}: the thumbnail is served from elsewhere`);
       const r = await get(new URL(url).pathname);
       check(r.status === 200, `${url} → ${r.status}`);
+    }
+    const app = nodes.find((n) => n["@type"] === "WebApplication");
+    check(app.softwareVersion === "2.0", "softwareVersion");
+    check(app.featureList.some((f) => f.startsWith("Echo:")) && app.featureList.some((f) => f.startsWith("Focus Mode")), "Echo and Focus Mode in the feature list");
+    for (const gone of ["/media/doordie-film.mp4", "/media/doordie-film-720.mp4", "/media/doordie-film-poster.jpg", "/media/doordie-film.vtt"]) {
+      check((await get(gone)).status === 404, `${gone} is still served`);
     }
   });
 
@@ -149,6 +219,7 @@ async function scenarios(browser, playback) {
     const hrefs = new Set([...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")));
     const missing = before.map((l) => l.href).filter((h) => !hrefs.has(h));
     check(missing.length === 0, `missing: ${missing.join(", ")}`);
+    check(hrefs.has(WATCH), "Watch on YouTube");
     return `${before.length} links`;
   });
 
@@ -163,25 +234,39 @@ async function scenarios(browser, playback) {
     return `${targets.size} anchors`;
   });
 
-  await scenario("the opening is in the first screen; the creator follows within three to four screens", async () => {
-    for (const [width, height, most] of [
-      [1440, 900, 3.2],
-      [1280, 800, 3.5],
-      [390, 844, 4.2],
+  await scenario("the opening: the words, the two ways in, Watch how it works, then the film; the creator in the first half of the page", async () => {
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+      [390, 844],
     ]) {
-      const ctx = await visitor(browser, { viewport: { width, height } });
+      const ctx = await visitor(browser, { viewport: { width, height }, reducedMotion: "reduce" });
       const page = await ctx.newPage();
       await page.goto(`${APP}/`, { waitUntil: "load" });
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(600);
       const m = await page.evaluate(() => {
         const box = (sel) => {
           const r = document.querySelector(sel).getBoundingClientRect();
-          return { top: r.top + scrollY, bottom: r.bottom + scrollY };
+          return { top: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY) };
         };
-        return { h1: box("h1"), cta: box('[data-track="cta_hero"]'), creator: box("#meet-the-creator"), name: document.querySelector("#home-creator-name").textContent };
+        return {
+          h1Text: document.querySelector("h1").textContent.replace(/\s+/g, " ").trim(),
+          h1: box("h1"),
+          cta: box('[data-track="cta_hero"]'),
+          demo: box('[data-track="cta_hero_demo"]'),
+          watch: box('[data-track="hero_watch_film"]'),
+          film: box("[data-film-frame]"),
+          creator: box("#meet-the-creator"),
+          height: document.documentElement.scrollHeight,
+          name: document.querySelector("#home-creator-name").textContent,
+        };
       });
+      check(m.h1Text === "DoOrDie 2.0: Your preparation. Reimagined.", `the H1 reads "${m.h1Text}"`);
       check(m.h1.bottom < height && m.cta.bottom < height, `${width}px: the H1 or Start for free is below the first screen`);
-      check(m.creator.top / height <= most, `${width}px: the creator starts ${(m.creator.top / height).toFixed(2)} screens down`);
+      const order = m.h1.bottom <= m.cta.top && m.cta.top <= m.demo.bottom && Math.max(m.cta.bottom, m.demo.bottom) <= m.watch.top && m.watch.bottom <= m.film.top;
+      check(order, `${width}px: the opening's order ${JSON.stringify(m)}`);
+      check(m.film.top - m.watch.bottom < 80, `${width}px: the film is ${m.film.top - m.watch.bottom}px below Watch how it works`);
+      check(m.creator.top / m.height < 0.5, `${width}px: the creator starts ${Math.round((m.creator.top / m.height) * 100)}% down the page`);
       check(m.name === "Aman Jaiman", "the creator's name");
       await ctx.close();
     }
@@ -189,16 +274,16 @@ async function scenarios(browser, playback) {
     check(/href="\/creator"[^>]*>Meet the creator/.test(intro) && /href="https:\/\/in\.linkedin\.com\/in\/aman-jaiman"[^>]*>[\s\S]*?Connect on LinkedIn/.test(intro), "Meet the creator and Connect on LinkedIn");
   });
 
-  await scenario("the film's frame: 760, 720, 680, 640 and 600px, the full width on phones, whatever the height", async () => {
+  await scenario("the film's frame: 960, 880, 800 and 680px, the full width on phones, whatever the height", async () => {
     const ctx = await visitor(browser, { reducedMotion: "reduce" });
     const page = await ctx.newPage();
     for (const [w, h, want] of [
-      [1920, 1080, 760],
-      [1920, 640, 760],
-      [1440, 900, 720],
-      [1280, 800, 680],
-      [1024, 768, 640],
-      [768, 1024, 600],
+      [1920, 1080, 960],
+      [1920, 640, 960],
+      [1440, 900, 880],
+      [1280, 800, 880],
+      [1024, 768, 800],
+      [768, 1024, 680],
       [390, 844, 350],
       [320, 640, 280],
     ]) {
@@ -207,77 +292,154 @@ async function scenarios(browser, playback) {
       const r = await page.locator("[data-film-frame]").evaluate((el) => el.getBoundingClientRect().toJSON());
       check(Math.abs(r.width - want) <= 1, `${w}×${h}: frame ${r.width}px, want ${want}`);
       check(Math.abs(r.width / r.height - 16 / 9) < 0.01, `${w}×${h}: frame is not 16:9`);
+      const thumb = await page.locator("[data-film-frame] img").evaluate((img) => ({ ok: img.complete && img.naturalWidth > 0, w: img.naturalWidth, src: img.currentSrc }));
+      check(thumb.ok, `${w}×${h}: the thumbnail didn't load`);
     }
     await ctx.close();
   });
 
-  await scenario("nothing of the film is fetched or played by itself, and other clicks can't start it", async () => {
+  await scenario("nothing is asked of YouTube before play is pressed: not on load, scroll, hover, focus or other clicks; Watch how it works only scrolls to it", async () => {
     const ctx = await visitor(browser);
+    const asked = await standInYouTube(ctx);
     const page = await ctx.newPage();
-    const media = [];
-    page.on("request", (r) => /\.(mp4|vtt)(\?|$)/.test(r.url()) && media.push(r.url()));
     await page.goto(`${APP}/`, { waitUntil: "load" });
     await playThrough(page);
-    await page.locator("#film").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(2500);
-    // Clicks and keys elsewhere: a heading, the page, a tab, the film's own section around the frame.
-    await page.click("#film-title");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await page.click('[data-track="hero_watch_film"]');
+    await page.waitForTimeout(1500);
+    const inView = await page.locator("[data-film-frame]").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight;
+    });
+    check(new URL(page.url()).hash === "#film" && inView, "Watch how it works goes to the whole film");
+    // Pointing at it and focusing it, then clicks and keys elsewhere.
+    await page.hover("[data-film-frame] button");
+    await page.focus("[data-film-frame] button");
+    await page.waitForTimeout(800);
+    await page.click("#hero-title");
     await page.mouse.click(10, 300);
     await page.keyboard.press("Space");
     await page.click("#explore-tab-journal");
-    await page.click('[data-track="hero_watch_film"]');
     await page.waitForTimeout(1200);
     const s = await filmState(page);
-    check(!s.src && s.paused && s.phase === "idle", `film ${JSON.stringify(s)}`);
-    check(media.length === 0, `fetched ${media.join(", ")}`);
-    check(new URL(page.url()).hash === "#film", "Watch how it works goes to the film");
+    check(s.stage === "poster" && s.frames === 0, `film ${JSON.stringify(s)}`);
+    check(asked.length === 0, `asked YouTube for ${asked.join(", ")}`);
+    const hints = await page.evaluate(() =>
+      [...document.querySelectorAll("link[rel=preconnect], link[rel=dns-prefetch], link[rel=preload], link[rel=prefetch], script[src], img")].map((l) => l.href || l.src || l.currentSrc).filter((u) => /youtube|ytimg|googlevideo/.test(u ?? "")),
+    );
+    check(hints.length === 0, `hints to YouTube: ${hints.join(", ")}`);
     await ctx.close();
   });
 
-  await scenario("pressed, the film plays the 720p file with sound; captions switch on and are remembered; it pauses out of view and stays paused", async () => {
-    if (!playback) return "skipped: this Chromium can't play H.264; set CHROME_PATH to a full build";
+  await scenario("pressed, YouTube's privacy-enhanced player takes the same frame with focus and is asked to start; nothing on the page moves; a background tab pauses it", async () => {
     const ctx = await visitor(browser);
+    const asked = await standInYouTube(ctx, { play: true });
     const page = await ctx.newPage();
     await page.goto(`${APP}/`, { waitUntil: "load" });
     await page.locator("#film").scrollIntoViewIfNeeded();
-    await page.getByRole("button", { name: /Watch the film, 58 seconds, with sound/ }).click();
-    await page.waitForFunction(() => document.querySelector("[data-film-enhanced]").dataset.phase === "playing", null, { timeout: 15000 });
-    let s = await filmState(page);
-    check(s.src === "/media/doordie-film-720.mp4" && !s.muted, `film ${JSON.stringify(s)}`);
-    const captions = page.getByRole("button", { name: "Captions" });
-    await captions.click();
-    check((await captions.getAttribute("aria-pressed")) === "true", "Captions pressed");
-    await page.waitForFunction(() => (document.querySelector("[data-film-enhanced] p[class*=filmCaption]")?.textContent ?? "").trim().length > 0, null, { timeout: 15000 });
-    check((await page.evaluate(() => localStorage.getItem("doordie-film-captions"))) === "on", "the captions choice is remembered");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(800);
-    s = await filmState(page);
-    check(s.paused && s.phase === "paused", `out of view: ${JSON.stringify(s)}`);
-    await page.locator("#film").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1200);
-    check((await filmState(page)).paused, "it started again by itself");
-    // The end: what to do next.
+    await page.waitForTimeout(1600);
+    const boxes = () => page.evaluate(() => ["[data-film-frame]", "#film p", "#hero-title", "#top dl"].map((sel) => JSON.stringify(document.querySelector(sel).getBoundingClientRect())));
+    const before = await boxes();
     await page.evaluate(() => {
-      const v = document.querySelector("[data-film-enhanced] video");
-      v.currentTime = v.duration - 0.4;
-      return v.play();
+      window.__shift = 0;
+      new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__shift += e.value))).observe({ type: "layout-shift" });
     });
-    await page.waitForFunction(() => document.querySelector("[data-film-enhanced]").dataset.phase === "ended", null, { timeout: 10000 });
-    const end = await page.evaluate(() => [...document.querySelectorAll("[data-film-enhanced] a, [data-film-enhanced] button")].map((e) => `${e.textContent.trim()}${e.getAttribute("href") ? " → " + e.getAttribute("href") : ""}`));
-    for (const want of ["Start for free → /signup", "Explore DoOrDie → #features", "Watch again"]) check(end.includes(want), `end actions: ${end.join(" | ")}`);
+    await playButton(page).click();
+    await page.waitForFunction(() => document.querySelector("[data-film-enhanced]")?.dataset.filmStage === "playing", null, { timeout: 15000 });
+    const s = await filmState(page);
+    const src = new URL(s.src);
+    check(src.origin === "https://www.youtube-nocookie.com" && src.pathname === `/embed/${FILM_ID}`, `player ${s.src}`);
+    for (const [k, v] of [
+      ["autoplay", "1"],
+      ["enablejsapi", "1"],
+      ["playsinline", "1"],
+      ["rel", "0"],
+      ["origin", APP],
+    ]) {
+      check(src.searchParams.get(k) === v, `${k}=${src.searchParams.get(k)} in ${s.src}`);
+    }
+    check(s.frames === 1, `${s.frames} frames`);
+    const frame = await page.locator("[data-film-frame] iframe").evaluate((f) => {
+      const r = f.getBoundingClientRect();
+      const outer = f.closest("[data-film-frame]").getBoundingClientRect();
+      return { title: f.title, focused: document.activeElement === f, w: r.width, h: r.height, fw: outer.width, fh: outer.height };
+    });
+    check(frame.title === "The DoOrDie 2.0 film, on YouTube" && frame.focused, `the player ${JSON.stringify(frame)}`);
+    check(Math.abs(frame.w - frame.fw) < 1 && Math.abs(frame.h - frame.fh) < 1, `the player doesn't fill the frame: ${JSON.stringify(frame)}`);
+    check(JSON.stringify(await boxes()) === JSON.stringify(before), "something on the page moved when the film started");
+    check((await page.evaluate(() => window.__shift)) === 0, "layout shift when the film started");
+    check(asked.some((u) => u.startsWith("https://www.youtube.com/iframe_api")), "the IFrame API wasn't asked for after the press");
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    check((await page.evaluate(() => window.__paused)) === 1, "a background tab didn't pause it");
     await ctx.close();
   });
 
-  await scenario("a film that can't load says so, with a link to the file", async () => {
+  await scenario("a film YouTube won't play here says why, with Watch on YouTube; offline, it says so and waits to be asked again", async () => {
     const ctx = await visitor(browser);
+    await standInYouTube(ctx, { error: 150 });
     const page = await ctx.newPage();
-    await page.route(/\.mp4(\?|$)/, (r) => r.fulfill({ status: 404, body: "" }));
     await page.goto(`${APP}/`, { waitUntil: "load" });
     await page.locator("#film").scrollIntoViewIfNeeded();
-    await page.getByRole("button", { name: /Watch the film/ }).click();
-    const status = page.getByRole("status").filter({ hasText: "The film couldn't play here." });
-    await status.waitFor({ timeout: 10000 });
-    check((await status.locator("a").getAttribute("href")) === "/media/doordie-film-720.mp4", "the link to the file");
+    await playButton(page).click();
+    await page.getByRole("alert").filter({ hasText: "YouTube won't play this video here." }).waitFor({ timeout: 10000 });
+    const link = page.locator("[data-film-enhanced] a", { hasText: "Watch on YouTube" });
+    check((await link.getAttribute("href")) === WATCH && (await link.getAttribute("target")) === "_blank", "Watch on YouTube");
+    check(await link.evaluate((a) => a === document.activeElement), "focus didn't go to Watch on YouTube");
+    check((await filmState(page)).frames === 0, "the failed player is still there");
+    await ctx.close();
+
+    const off = await visitor(browser);
+    const asked = await standInYouTube(off);
+    const p = await off.newPage();
+    await p.goto(`${APP}/`, { waitUntil: "load" });
+    await p.locator("#film").scrollIntoViewIfNeeded();
+    await off.setOffline(true);
+    await playButton(p).click();
+    await p.getByRole("alert").filter({ hasText: "You're offline." }).waitFor({ timeout: 5000 });
+    check(asked.length === 0 && (await filmState(p)).frames === 0, "asked YouTube while offline");
+    await off.setOffline(false);
+    await p.getByRole("button", { name: "Try again" }).click();
+    await p.waitForFunction(() => document.querySelector("[data-film-enhanced]")?.dataset.filmStage === "playing", null, { timeout: 15000 });
+    await off.close();
+  });
+
+  await scenario("Echo and Focus Mode: both shown with their real screens and the demo; nothing of either runs on the page", async () => {
+    const ctx = await visitor(browser);
+    await ctx.addInitScript(() => {
+      if (navigator.mediaDevices) {
+        navigator.mediaDevices.getUserMedia = () => {
+          window.__mic = (window.__mic ?? 0) + 1;
+          return Promise.reject(new Error("no"));
+        };
+      }
+    });
+    const page = await ctx.newPage();
+    const requests = [];
+    page.on("request", (r) => requests.push(r.url()));
+    await page.goto(`${APP}/`, { waitUntil: "load" });
+    await page.locator("#new-in-2").scrollIntoViewIfNeeded();
+    await page.locator("#focus-mode").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => ({
+      titles: [...document.querySelectorAll("#new-in-2 h3")].map((h) => h.textContent.trim()),
+      shots: [...document.querySelectorAll("#new-in-2 img")].map((i) => [decodeURIComponent(i.currentSrc), i.complete && i.naturalWidth > 0]),
+      said: document.querySelector("#echo p[class*=echoWords]")?.textContent ?? "",
+      demo: document.querySelector('#new-in-2 a[data-track="home_signature_demo"]')?.getAttribute("href"),
+      chips: [...document.querySelectorAll('[data-stage="execute"] li')].map((li) => li.textContent.trim()),
+      mic: window.__mic ?? 0,
+    }));
+    check(JSON.stringify(m.titles) === JSON.stringify(["Your voice. Your progress.", "Choose. Focus. Accomplish."]), `titles ${m.titles}`);
+    check(m.shots.length === 2 && /echo-mobile/.test(m.shots[0][0]) && /focus-mobile/.test(m.shots[1][0]) && m.shots.every(([, ok]) => ok), `screens ${JSON.stringify(m.shots)}`);
+    check(m.said.includes("Studied Polity for 2 hours, completed Fundamental Rights and revised Parliament."), `Echo's sentence: ${m.said}`);
+    check(m.demo === "/demo", "Try them in the demo");
+    check(m.chips.includes("Echo") && m.chips.includes("Focus Mode"), `Execute names ${m.chips.join(", ")}`);
+    check(m.mic === 0, "the microphone was asked for");
+    const runtime = requests.filter((u) => /echo-runtime|\.onnx|\.tflite|vosk|whisper|\/models\//i.test(u));
+    check(runtime.length === 0, `Echo's runtime was fetched: ${runtime.join(", ")}`);
     await ctx.close();
   });
 
@@ -378,7 +540,7 @@ async function scenarios(browser, playback) {
     await ctx.close();
   });
 
-  await scenario("reduced motion and no JavaScript: everything visible at once, nothing animating; every screen without JavaScript", async () => {
+  await scenario("reduced motion and no JavaScript: everything visible at once, nothing animating; every screen, and the film as a link, without JavaScript", async () => {
     for (const [name, opts] of [
       ["reduced motion", { reducedMotion: "reduce" }],
       ["no JavaScript", { javaScriptEnabled: false }],
@@ -387,19 +549,19 @@ async function scenarios(browser, playback) {
       const page = await ctx.newPage();
       await page.goto(`${APP}/`, { waitUntil: "load" });
       await page.waitForTimeout(600);
-      const s = await page.evaluate(() => ({
+      const s = await page.evaluate((watch) => ({
         hidden: [...document.querySelectorAll("[data-reveal]")].filter((el) => getComputedStyle(el).opacity !== "1").length,
         running: document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming?.().duration > 1).length,
         panels: [...document.querySelectorAll("[role=tabpanel]")].filter((p) => getComputedStyle(p).visibility === "visible").length,
-        nativeFilm: document.querySelectorAll("[data-film-frame] video[controls][preload=none] track[kind=captions]").length,
+        linkedFilm: [...document.querySelectorAll(`[data-film-frame] a[href="${watch}"]`)].filter((a) => a.getBoundingClientRect().width > 0).length,
         enhancedFilm: [...document.querySelectorAll("[data-film-enhanced]")].filter((el) => getComputedStyle(el).display !== "none").length,
-      }));
+      }), WATCH);
       check(s.hidden === 0, `${name}: ${s.hidden} parts hidden`);
       // Without JavaScript the opening's CSS entrance still plays once (no motion preference was set).
       if (name === "reduced motion") check(s.running === 0, `${name}: ${s.running} animations running`);
       if (name === "no JavaScript") {
         check(s.panels === 6, `no JavaScript: ${s.panels} of 6 screens shown`);
-        check(s.nativeFilm === 1 && s.enhancedFilm === 0, `no JavaScript: the browser's own player ${JSON.stringify(s)}`);
+        check(s.linkedFilm === 1 && s.enhancedFilm === 0, `no JavaScript: the film's frame is a link to YouTube ${JSON.stringify(s)}`);
       }
       await ctx.close();
     }
@@ -589,10 +751,7 @@ async function main() {
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3140"], "Ready");
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    const probe = await browser.newPage();
-    const playback = await probe.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "");
-    await probe.close();
-    await scenarios(browser, playback);
+    await scenarios(browser);
     await consentScenarios(browser);
     console.log(`\nAll ${passed} scenarios passed.`);
   } catch (e) {

@@ -1,7 +1,7 @@
 /* The parts of the real screenshots the home page's four large cards show
    (ecosystem-bento.tsx), kept apart from the components so the tests can
    hold them to the screenshots: every region inside its picture, every
-   phone region above the "Log today" dock, every one with its own alt. */
+   phone region above the "Update today" dock, every one with its own alt. */
 
 import type { Highlight } from "@/content/home";
 import type { ShotKey } from "@/components/marketing/shots";
@@ -24,35 +24,32 @@ export interface Region {
  * The part of each screen a card shows, with what that part shows. On a
  * phone the part comes from the phone's own screenshot: a few times
  * smaller to download than a small corner of the computer's, zoomed, and
- * sharper. Every phone region stops above the "Log today" dock, whose top
- * edge is at 786px in the phone screenshots.
+ * sharper. Every phone region stops above the "Update today" dock.
  */
 export const VISUALS: Record<Highlight["id"], { wide: Region; narrow: Region }> = {
-  roadmap: {
-    wide: { shot: "roadmap", x: 600, y: 330, w: 638, h: 290, alt: "Part of the Roadmap: the plans for December 2026 and for the week of 30 November, each with its aim and the share of its activities done, above tiles for overdue activities, milestones ahead and months planned" },
-    narrow: { shot: "roadmapMobile", x: 12, y: 492, w: 366, h: 284, alt: "Part of the Roadmap on a phone: the plan for December 2026 with its aim and the share of its activities done, and the week's plan below it" },
+  goals: {
+    wide: { shot: "goals", x: 418, y: 386, w: 600, h: 286, alt: "Part of Short Term Goals: the goal in focus, study 50 hours this week, on track at 37 of 50 hours (74% of the target), updated from the Daily Journal" },
+    narrow: { shot: "goalsMobile", x: 16, y: 360, w: 358, h: 334, alt: "Part of Short Term Goals on a phone: study 50 hours this week, on track at 37 of 50 hours with 13 hours remaining, and Log study hours" },
   },
-  journal: {
-    wide: { shot: "journalEntry", x: 150, y: 256, w: 511, h: 360, alt: "Part of Daily Capture: the day's study, with hours by subject against the daily target" },
-    narrow: { shot: "journalEntryMobile", x: 10, y: 292, w: 370, h: 330, alt: "Part of Daily Capture on a phone: the day's study, with hours by subject against the daily target" },
+  habits: {
+    wide: { shot: "habits", x: 418, y: 398, w: 600, h: 288, alt: "Part of My Habits: today, 2 of 4 habits done, and answer writing ready for its check-in" },
+    narrow: { shot: "habitsMobile", x: 16, y: 316, w: 358, h: 262, alt: "Part of My Habits on a phone: today, 2 of 4 done, and answer writing ready for its check-in" },
   },
-  revision: {
-    wide: { shot: "revision", x: 400, y: 408, w: 553, h: 290, alt: "Part of the Revision tracker: a chart of the items falling due over the fortnight ahead, with overdue ones folded into today" },
-    narrow: { shot: "revisionMobile", x: 12, y: 306, w: 366, h: 242, alt: "Part of the Revision tracker on a phone: tiles for overdue items, items due today, items due in the next seven days and average confidence" },
+  diary: {
+    wide: { shot: "diary", x: 430, y: 152, w: 760, h: 330, alt: "Part of the Personal Diary: a little space for yourself, Write a new entry, and the note that reviews, the coach, habits and reminders don't read it" },
+    narrow: { shot: "diaryMobile", x: 16, y: 246, w: 358, h: 318, alt: "Part of the Personal Diary on a phone: a little space for yourself, Write a new entry, and the note that the writing is private" },
   },
-  mocks: {
-    wide: { shot: "mocks", x: 400, y: 266, w: 836, h: 420, alt: "Part of Mock Analytics for Prelims GS: latest score, average, best, accuracy, marks lost per mock to negative marking and projected score, above the chart of scores" },
-    narrow: { shot: "mocksMobile", x: 12, y: 348, w: 366, h: 338, alt: "Part of Mock Analytics on a phone: the paper tabs, then the latest score, average, best, accuracy, marks lost per mock to negative marking and projected score" },
+  health: {
+    wide: { shot: "wellbeing", x: 418, y: 262, w: 600, h: 290, alt: "Part of My Health: today's exercise (43 minutes), walking (3.5 km), running, meditation, screen time (143 minutes) and weight (67.5 kg)" },
+    narrow: { shot: "wellbeingMobile", x: 16, y: 322, w: 358, h: 300, alt: "Part of My Health on a phone: today's exercise (43 minutes), walking (3.5 km), running and water (2.4 litres)" },
   },
 };
 
 /**
- * How wide each card's picture box is drawn on a computer (measured at
- * 1280–1920px), for the browser's choice of file. Kept close: the Roadmap
- * crop drawn at 1204px instead of 1147px would fetch the 1920px file
- * instead of the 1200px one.
+ * How wide each card's picture box is drawn on a computer (two cards to a
+ * row, measured at 1280–1920px), for the browser's choice of file.
  */
-export const VISUAL_WIDTH: Record<Highlight["id"], number> = { roadmap: 572, journal: 385, revision: 385, mocks: 572 };
+export const VISUAL_WIDTH: Record<Highlight["id"], number> = { goals: 478, habits: 478, diary: 478, health: 478 };
 
-/** The top of the "Log today" dock in a phone screenshot, in its CSS pixels (row 1179 of 1266 at 1.5×). */
-export const PHONE_DOCK_TOP = 786;
+/** The top of the "Update today" dock in a phone screenshot, in its CSS pixels. */
+export const PHONE_DOCK_TOP = 756;

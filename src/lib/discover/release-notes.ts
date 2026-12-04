@@ -283,7 +283,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     category: "redesign",
     audience: "public",
     sourcePrs: [102],
-    sourceFiles: ["src/components/marketing/home/film-player.tsx"],
+    // The film's player since DoOrDie 2.0, which keeps the promise: nothing loads until play is pressed.
+    sourceFiles: ["src/components/marketing/home/film-facade.tsx"],
     studentVisible: true,
   },
   /* PR #103 — FLUID */
