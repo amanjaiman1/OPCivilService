@@ -37,7 +37,6 @@ export interface CaptureDraft {
 
 const PREFIX = "upsc-capture-draft:";
 export const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_DRAFT_LENGTH = 1024 * 1024;
 const validAccount = (id: string) => /^[a-zA-Z0-9_-]+$/.test(id);
 const validDay = (date: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
@@ -70,7 +69,7 @@ function validateStored(s: Storage, accountId: string, date: ISODate): CaptureDr
   const raw = s.getItem(entryKey);
   if (!raw) return null;
   try {
-    const draft = raw.length <= MAX_DRAFT_LENGTH ? JSON.parse(raw) as CaptureDraft : null;
+    const draft = JSON.parse(raw) as CaptureDraft | null;
     const at = typeof draft?.at === "string" ? Date.parse(draft.at) : NaN;
     const now = Date.now();
     if (draft && at <= now && now - at < DRAFT_TTL_MS) {
@@ -81,7 +80,11 @@ function validateStored(s: Storage, accountId: string, date: ISODate): CaptureDr
         if (draft.v === 1 || journalStripped || baseStripped) {
           draft.v = 2;
           draft.accountId = accountId;
-          s.setItem(entryKey, JSON.stringify(draft));
+          try {
+            s.setItem(entryKey, JSON.stringify(draft));
+          } catch {
+            // A readable legacy draft still comes back if the browser refuses the migration.
+          }
         }
         return draft;
       }
@@ -125,9 +128,8 @@ export function writeDraft(accountId: string, date: ISODate, draft: Omit<Capture
         journal: draft.journal && { ...draft.journal, draft: withoutPhotos(draft.journal.draft) },
         v: 2, accountId, at: new Date().toISOString(),
       };
-      const serialized = JSON.stringify(value);
-      if (serialized.length > MAX_DRAFT_LENGTH || !validCaptureDraft(value, accountId, date)) return false;
-      s.setItem(entryKey, serialized);
+      if (!validCaptureDraft(value, accountId, date)) return false;
+      s.setItem(entryKey, JSON.stringify(value));
     }
     if (Boolean(before) !== Boolean(draft)) changed();
     return true;

@@ -50,7 +50,7 @@ test("malformed, wrong-day and expired drafts are purged, including inactive acc
 test("legacy recovery keeps edits and sheds embedded photo data and foreign file references", () => {
   const draft = emptyEntry(day);
   draft.reflection = "Keep these words";
-  draft.attachments = [{ id: "old", kind: "image", name: "old.png", dataUrl: "data:image/png;base64,private" }];
+  draft.attachments = [{ id: "old", kind: "image", name: "old.png", dataUrl: "data:image/png;base64," + "a".repeat(1_100_000) }];
   const snapshot = { draft, sessionFiles: [], replaced: {}, goalIds: [], scheduleRevision: true };
   storage.setItem(key("alice"), JSON.stringify({ v: 1, at: new Date().toISOString(), journal: snapshot }));
   assert.equal(readDraft("alice", day)?.journal?.draft.reflection, draft.reflection);
@@ -62,4 +62,14 @@ test("legacy recovery keeps edits and sheds embedded photo data and foreign file
   record.path = `alice/${hash}`;
   assert.equal(writeDraft("alice", day, { journal: { ...snapshot, sessionFiles: [{ record, created: true }] } }), true);
   assert.equal(readDraft("alice", day)?.journal?.sessionFiles[0].record.path, record.path);
+});
+
+test("a readable legacy draft is recovered even when storage refuses to rewrite it", () => {
+  const readOnly = new MemoryStorage();
+  const entry = JSON.stringify({ v: 1, at: new Date().toISOString(), life: { ...draftFromEntry(day), note: "keep me" } });
+  readOnly.setItem(key("alice"), entry);
+  readOnly.setItem = () => { throw new Error("Storage is read-only"); };
+  g.window = { sessionStorage: readOnly };
+  assert.equal(readDraft("alice", day)?.life?.note, "keep me");
+  assert.equal(readOnly.getItem(key("alice")), entry);
 });
