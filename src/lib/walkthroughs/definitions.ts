@@ -8,6 +8,8 @@ import {
   goalReading,
   goalsOutcomes,
   habitReading,
+  homeExample,
+  homeOutcomes,
   intentGoal,
   habitsOutcomes,
   rhythmExample,
@@ -268,6 +270,160 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
   // scenes; keep them referenced so the outcome tests cover them here too.
   void goals;
   void habits;
+
+  return { chapters, initial };
+}
+
+/* ── Home (Project GENESIS): Arrive. Understand. Act. Grow. ────── */
+
+function home(w: DemoWorld): Definition {
+  const ex = homeExample(w);
+  const links = homeOutcomes(w);
+  const hours = (n: number) => `${Math.round(n * 10) / 10}h`;
+  const step = ex.steps.primary;
+  const today = (n: number) => (n > 0 ? `${hours(n)} of ${hours(ex.target)} recorded` : "Nothing recorded yet today");
+  const plan = ex.plan.week ? `${ex.plan.week.counts.completed} of ${ex.plan.week.counts.total} planned activities completed` : "No plan for this week yet";
+
+  const initial: DemoValues = {
+    "home.zone": "world",
+    "home.greeting": "Good afternoon, Asha.",
+    "home.journey": "Day 24 of your preparation for UPSC CSE 2027, on 23 May 2027.",
+    "home.next": step?.title ?? "You're up to date.",
+    "home.why": step?.reason ?? "Nothing needs your attention right now.",
+    "home.choice": [step?.action.label ?? "See your progress", "Not now", "Other suggestions"],
+    "home.study": today(ex.study.todayHours),
+    "home.revision": ex.revision.due > 0 ? `${ex.revision.due} topics due` : "Nothing due today",
+    "home.plan": plan,
+    "home.habit": false,
+    "home.effort": `${hours(ex.study.total14)} recorded on ${ex.study.studied14} of 14 days`,
+    "home.moments": ex.moments.slice(0, 2).map((m) => `${m.title} ✓`),
+    "home.insights": "The year of study, the headline figures, subjects, mocks and goals: one press away, on this page.",
+    "study.rows": [],
+  };
+
+  const chapters: Chapter[] = [
+    {
+      id: "world",
+      label: "Your World",
+      scenes: [
+        {
+          kind: "form",
+          title: "Your World",
+          text: "Home opens on your own preparation: a greeting for the time of day, the day you're on and the days to your exam. The landscape follows the hour, and its lights are the days you recorded study this week.",
+          camera: "fit",
+          set: { "home.zone": "world" },
+          actions: [
+            { do: "point", at: "home.greeting", say: "Morning, afternoon, evening or night." },
+            { do: "point", at: "home.journey", say: "Where you are in your preparation." },
+            { do: "wait", ms: 400 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "next",
+      label: "Your next step",
+      scenes: [
+        {
+          kind: "form",
+          title: "One next step, and why",
+          text: "Below it is the one thing that matters now, worked out from your own records, with the reason beside it. Start it, or press Not now and the next one takes its place. Nothing is ever done for you.",
+          tags: ["Automatic", "Your choice"],
+          camera: "focus",
+          set: { "home.zone": "world" },
+          actions: [
+            { do: "point", at: "home.next", say: step ? "Picked from what's due, planned and open today." : "Nothing pressing: Home says so." },
+            { do: "point", at: "home.why" },
+            { do: "point", at: "home.choice", say: "Start it, put it off, or choose another." },
+            { do: "wait", ms: 400 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "today",
+      label: "Your Today",
+      scenes: [
+        {
+          kind: "form",
+          title: "Today at a glance",
+          text: "Your Today says what's recorded, due and planned, in sentences rather than charts, and each line leads to the page that owns it. A habit you keep yourself is checked off right here.",
+          tags: ["Automatic", "Your choice"],
+          camera: "focus",
+          set: { "home.zone": "today", "home.habit": false },
+          actions: [
+            { do: "point", at: "home.study", say: "Recorded, never assumed." },
+            { do: "point", at: "home.revision" },
+            { do: "tap", at: "home.habit", patch: { "home.habit": true }, say: "One press checks it off." },
+            { do: "wait", ms: 400 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "growth",
+      label: "Your Growth",
+      scenes: [
+        {
+          kind: "form",
+          title: "Your growth, honestly",
+          text: "The last fourteen days of recorded study, and Moments of Progress taken only from your records: no badges, no scores. More insights opens every analysis the old Home had, on this same page.",
+          camera: "focus",
+          set: { "home.zone": "growth" },
+          actions: [
+            { do: "point", at: "home.effort" },
+            { do: "point", at: "home.moments", say: "Only what really happened." },
+            { do: "point", at: "home.insights" },
+            { do: "wait", ms: 400 },
+          ],
+          hold: 2,
+        },
+      ],
+    },
+    {
+      id: "capture",
+      label: "Daily Capture",
+      scenes: [
+        {
+          kind: "form",
+          title: "Record the day in Daily Capture",
+          text: "Recording opens Daily Capture over Home: the subjects and hours, then Save All Changes. This is a demonstration, so nothing is saved.",
+          tags: ["Simulated"],
+          camera: "focus",
+          set: { "home.zone": "capture", "study.rows": [] },
+          actions: [
+            { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }] }, say: "History, four hours." },
+            { do: "tap", at: "study.rows", patch: { "study.rows": [{ subjectId: "demo-ancient", hours: "4" }, { subjectId: "demo-polity", hours: "2" }] } },
+            { do: "save", at: "home.save", result: { "home.study": today(ex.after.todayHours) }, say: "Save All Changes." },
+            { do: "wait", ms: 600 },
+          ],
+          hold: 1.5,
+        },
+        {
+          kind: "ecosystem",
+          title: "Recorded once, shown everywhere",
+          text: "Home stores nothing of its own. It reads the entry you just saved, and so do your habits and goals.",
+          source: { title: "Today's entry", icon: "PenSquare", lines: ["History 4h · Polity 2h"] },
+          links,
+        },
+      ],
+    },
+    {
+      id: "ready",
+      label: "Ready",
+      scenes: [
+        {
+          kind: "finale",
+          title: "That's Home",
+          text: "Arrive. Understand. Act. Grow.",
+          recap: ["Your World: where you are, and one next step.", "Your Today: what's recorded, due and still open.", "Your Growth: real progress, nothing made up."],
+        },
+      ],
+    },
+  ];
 
   return { chapters, initial };
 }
@@ -1714,6 +1870,7 @@ function echo(): Definition {
 
 export function buildDefinition(id: WalkthroughId, world: DemoWorld, prefs: DemoPrefs): Definition {
   switch (id) {
+    case "home": return home(world);
     case "daily-capture": return dailyCapture(world, prefs);
     case "focus": return focus();
     case "echo": return echo();

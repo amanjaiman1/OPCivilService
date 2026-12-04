@@ -13,6 +13,7 @@ import type { ISODate } from "../types";
    ════════════════════════════════════════════════════════════════ */
 
 export type WalkthroughId =
+  | "home"
   | "daily-capture"
   | "focus"
   | "echo"
