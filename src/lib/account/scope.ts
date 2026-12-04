@@ -32,6 +32,8 @@ export const ACCOUNT_KEY_PREFIXES = [
   // Focus Mode on this device: the session going, and the sessions this device credited (lib/focus/peek.ts).
   "upsc-chronicle-focus",
   "upsc-chronicle-focus-credits",
+  // Home on this device: steps put off with "Not now" and moments already acknowledged (components/dashboard/genesis/home-memory.ts).
+  "upsc-chronicle-home",
   // Written by older versions, for looks since retired (five surfaces, colour
   // palettes, Liquid Glass, wallpapers). Nothing reads them now; sign-out
   // still removes them.
