@@ -5,6 +5,7 @@ exports/
 public/footage/
 public/renders/
 public/audio/mix/
+public/audio/mix-focus/
 public/audio/stems/
 public/audio/samples/
 __pycache__/
@@ -12,3 +13,4 @@ __pycache__/
 # Generated narration lines (scripts/audio/vo.py rebuilds them; vo.json keeps the timings).
 public/audio/vo/*.wav
 public/audio/cues.json
+public/audio/cues-focus.json

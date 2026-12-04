@@ -6,6 +6,10 @@
  *   scale 2     the master: the 1920 × 1080 composition rasterised at 3840 × 2160
  *   scale 0.5   a quick check at 960 × 540
  *   every N     render only every Nth frame (for contact sheets)
+ *   from-to     a range, or a comma list of frames and ranges ("12,40-80,200")
+ *
+ * FILM_COMP picks the composition: Magnum (the film, default) or
+ * MagnumFocus (the Focus Edition).
  *
  * Starts the asset server (serve.mjs) for footage and renders, uses
  * SwiftShader through ANGLE for the orb's WebGL, and skips frames already on
@@ -29,8 +33,12 @@ mkdirSync(out, { recursive: true });
 const server = await serveAssets();
 const serveUrl = await bundle({ entryPoint: join(ROOT, "src", "index.ts"), publicDir: join(ROOT, "public"), onProgress: () => {} });
 const browser = await openBrowser("chrome", { chromiumOptions: { gl: "swangle" } });
-const comp = await selectComposition({ serveUrl, id: "Magnum", puppeteerInstance: browser, inputProps: {} });
-const list = rangeArg && rangeArg.includes(",") ? rangeArg.split(",").map(Number) : null;
+const comp = await selectComposition({ serveUrl, id: process.env.FILM_COMP || "Magnum", puppeteerInstance: browser, inputProps: {} });
+const span = (x) => {
+  const [a, b] = x.split("-").map(Number);
+  return b === undefined ? [a] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
+};
+const list = rangeArg && rangeArg.includes(",") ? rangeArg.split(",").flatMap(span) : null;
 let [from, to] = list ? [Math.min(...list), Math.max(...list)] : rangeArg ? rangeArg.split("-").map(Number) : [0, comp.durationInFrames - 1];
 to = Math.min(to, comp.durationInFrames - 1);
 
@@ -38,12 +46,12 @@ const have = new Set(readdirSync(out).filter((f) => f.endsWith(".jpeg")).map((f)
 const wanted = [];
 if (list) for (const f of list) { if (!have.has(f)) wanted.push(f); }
 else for (let f = from; f <= to; f += every) if (!have.has(f)) wanted.push(f);
-console.log(`frames ${from}-${to} every ${every}: ${wanted.length} to render at scale ${scale}, concurrency ${conc}`);
+console.log(`${comp.id} frames ${from}-${to} every ${every}: ${wanted.length} to render at scale ${scale}, concurrency ${conc}`);
 
 const t0 = Date.now();
 // Contiguous runs, so each renderFrames call is one range.
 const runs = [];
-if (every === 1 && !list) {
+if (every === 1) {
   let a = null, b = null;
   for (const f of wanted) {
     if (a === null) { a = b = f; continue; }

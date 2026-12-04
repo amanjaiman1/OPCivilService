@@ -221,6 +221,212 @@ async function focusTake(page: Page) {
   await done(page, rec, "Focus Mode: Quick focus (Pomodoro), started from the command wheel.");
 }
 
+/**
+ * Two earlier sessions on the same account, run through the real Focus Mode
+ * off camera with the clock jumped forward (Deep Work, 1 h of Polity; a
+ * 30-minute Countdown of Geography), each added to the journal and verified,
+ * so History and Insights show a real afternoon of sessions.
+ */
+async function focusEarlierSessions(page: Page) {
+  const tick = (ms = 1200) => page.clock.runFor(ms);
+  await go(page, "/dashboard");
+  const sessions = [
+    { mode: "deep", subject: "Polity & Governance", minutes: 60 },
+    { mode: "countdown", subject: "Geography", minutes: 30 },
+  ];
+  await page.getByTestId("quick-actions-plus").first().click();
+  await tick(900);
+  await page.getByTestId("wheel-focus").click();
+  await tick(1600);
+  for (const s of sessions) {
+    await page.getByTestId(`focus-mode-${s.mode}`).click();
+    await tick(600);
+    await page.getByTestId("focus-subject").selectOption({ label: s.subject });
+    await tick(400);
+    await page.getByTestId("focus-start").click();
+    await tick(1500);
+    await page.clock.fastForward(s.minutes * 60_000 + 1000);
+    await page.waitForTimeout(800);
+    await tick(2000);
+    await page.getByTestId("focus-finish").first().click();
+    await tick(1800);
+    await page.getByTestId("focus-credit-confirm").click();
+    await page.getByTestId("focus-credited").waitFor({ timeout: 20000 });
+    await tick(2500);
+    await page.getByTestId("focus-another").first().click();
+    await tick(1500);
+    // A short break between sessions, as a person takes one.
+    await page.clock.fastForward(2 * 60_000);
+    await tick(1000);
+  }
+  await page.getByTestId("focus-minimize").click();
+  await tick(8000);
+}
+
+/**
+ * Twenty-five minutes, in two and a half seconds: the session's own clock
+ * runs on (every timer fires, as in real time), easing in and out, while CSS
+ * animations keep their normal pace.
+ */
+async function timeLapse(page: Page, rec: Recorder, totalMs: number, frames: number) {
+  const ease = (x: number) => x - Math.sin(2 * Math.PI * x) / (2 * Math.PI);
+  const base = 1000 / 60;
+  const extra = totalMs - frames * base;
+  let done = 0;
+  for (let i = 0; i < frames; i++) {
+    const target = Math.round((i + 1) * base + extra * ease((i + 1) / frames));
+    const ms = target - done;
+    done = target;
+    await page.clock.runFor(ms);
+    await page.evaluate(`__film.advance(${base})`);
+    await rec.shoot();
+  }
+}
+
+/**
+ * Focus Mode from start to finish, in one take: Choose (each of the four
+ * ways to study, then Quick focus, for Economy), the session running, its
+ * 25 minutes in a time-lapse, the break starting by itself, Finish, the
+ * Accomplish summary, "Add 25 min to Journal" and its verified save, then
+ * History and Insights.
+ */
+async function focusFlowTake(page: Page) {
+  const name = "D-focus-flow";
+  await focusEarlierSessions(page);
+  await go(page, "/dashboard");
+  const rec = await startTake(page, name, "dark");
+  await rec.skip(40);
+  await rec.seconds(0.4);
+  await openWheel(page, rec);
+  await page.getByTestId("wheel-focus").click();
+  rec.mark("open");
+  await rec.seconds(1.4);
+  for (const m of ["deep", "countdown", "stopwatch", "pomodoro"]) {
+    const card = page.getByTestId(`focus-mode-${m}`);
+    await card.hover();
+    await rec.seconds(0.2);
+    await card.click();
+    rec.mark(m);
+    await rec.seconds(m === "pomodoro" ? 0.6 : 0.4);
+  }
+  await page.getByTestId("focus-subject").selectOption({ label: "Economy" });
+  rec.mark("subject");
+  await rec.seconds(0.5);
+  const start = page.getByTestId("focus-start");
+  await start.hover();
+  await rec.seconds(0.25);
+  await start.click();
+  rec.mark("start");
+  await rec.seconds(1.5);
+  rec.mark("lapse");
+  // What is left of the 25 minutes after the 1.5 s just filmed, and a moment past it.
+  await timeLapse(page, rec, 25 * 60_000 - 1500 + 300, 150);
+  rec.mark("interval");
+  await rec.seconds(0.7);
+  const finish = page.getByTestId("focus-finish").first();
+  await finish.hover();
+  await rec.seconds(0.25);
+  await finish.click();
+  rec.mark("finish");
+  await rec.seconds(2.0);
+  const credit = page.getByTestId("focus-credit-confirm");
+  await credit.hover();
+  await rec.seconds(0.3);
+  await credit.click();
+  rec.mark("credit");
+  await rec.seconds(1.8);
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  rec.mark("history");
+  await rec.seconds(1.3);
+  await page.getByRole("button", { name: "Insights", exact: true }).click();
+  rec.mark("insights");
+  await rec.seconds(1.5);
+  await done(page, rec, "Focus Mode: Choose (all four modes, then Quick focus for Economy), the session in a time-lapse, Finish, Accomplish, Add 25 min to Journal (verified), History, Insights.");
+}
+
+/**
+ * The clock and zone for D-focus-accomplish. The mock signs sessions for an
+ * hour of its own (real) time, so the account's clock must never run more
+ * than an hour ahead of it: the clock starts 110 minutes in the past, the
+ * afternoon's earlier sessions (about 95 minutes, jumped through) bring it
+ * level, and the zone is the one where 17:55 local (D-focus-flow's start) is
+ * closest to the real time the session will start, on today's date.
+ */
+const FOCUS_AFTER = (() => {
+  const now = Date.now();
+  const expect = now + 9 * 60_000;
+  const today = new Date(now).toISOString().slice(0, 10);
+  let best: { h: number; start: number } | null = null;
+  for (let h = -11; h <= 14; h++) {
+    const d = new Date(now + h * 3600e3);
+    const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 17, 55, 10) - h * 3600e3;
+    if (new Date(start + h * 3600e3).toISOString().slice(0, 10) !== today) continue;
+    if (!best || Math.abs(start - expect) < Math.abs(best.start - expect)) best = { h, start };
+  }
+  if (!best) throw new Error("no zone puts 17:55 on today's date");
+  return { zone: best.h === 0 ? "Etc/GMT" : `Etc/GMT${best.h > 0 ? "-" : "+"}${Math.abs(best.h)}`, start: best.start, clockAt: best.start - 110 * 60_000 };
+})();
+const FOCUS_AFTER_ZONE = FOCUS_AFTER.zone;
+
+/** Hours east of UTC of a fixed-offset zone ("Etc/GMT+3" is three hours west). */
+const zoneHours = (zone: string) => (zone === "Etc/GMT" ? 0 : -Number(zone.replace("Etc/GMT", "")));
+
+/**
+ * The rest of D-focus-flow, on a second account: the same afternoon repeated
+ * off camera (the two earlier sessions, then Quick focus for Economy started
+ * at 17:55, as D-focus-flow filmed it, and its 25 minutes run out), then
+ * filmed from the break: Finish, the Accomplish summary, "Add 25 min to
+ * Journal" and its verified save, History and Insights.
+ */
+async function focusAccomplishTake(page: Page, zone: string) {
+  const name = "D-focus-accomplish";
+  await focusEarlierSessions(page);
+  await go(page, "/dashboard");
+  const tick = (ms: number) => page.clock.runFor(ms);
+  await page.getByTestId("quick-actions-plus").first().click();
+  await tick(900);
+  await page.getByTestId("wheel-focus").click();
+  await tick(1600);
+  await page.getByTestId("focus-mode-pomodoro").click();
+  await tick(600);
+  await page.getByTestId("focus-subject").selectOption({ label: "Economy" });
+  await tick(500);
+  // Start at 17:55:10 local, the moment D-focus-flow started.
+  const now = (await page.evaluate("Date.now()")) as number;
+  const d = new Date(now + zoneHours(zone) * 3600e3);
+  const target = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 17, 55, 10) - zoneHours(zone) * 3600e3;
+  if (target <= now) throw new Error(`already past 17:55 local (${new Date(now).toISOString()} in ${zone})`);
+  await page.clock.fastForward(target - now);
+  await page.waitForTimeout(800);
+  await tick(300);
+  await page.getByTestId("focus-start").click();
+  await tick(1500);
+  await page.clock.fastForward(25 * 60_000 - 1500 - 4000);
+  await page.waitForTimeout(800);
+  await tick(4000 + 300);
+  const rec = await startTake(page, name, "dark");
+  await rec.seconds(0.3);
+  const finish = page.getByTestId("focus-finish").first();
+  await finish.hover();
+  await rec.seconds(0.25);
+  await finish.click();
+  rec.mark("finish");
+  await rec.seconds(2.0);
+  const credit = page.getByTestId("focus-credit-confirm");
+  await credit.hover();
+  await rec.seconds(0.3);
+  await credit.click();
+  rec.mark("credit");
+  await rec.seconds(1.8);
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  rec.mark("history");
+  await rec.seconds(1.3);
+  await page.getByRole("button", { name: "Insights", exact: true }).click();
+  rec.mark("insights");
+  await rec.seconds(1.5);
+  await done(page, rec, `Focus Mode, Accomplish: Finish during the break, the summary, Add 25 min to Journal (verified), History, Insights. The afternoon was repeated off camera so the session matches D-focus-flow (Quick focus, Economy, started 17:55; zone ${zone}).`);
+}
+
 async function diaryTake(page: Page) {
   const name = "L-diary-write";
   await go(page, "/diary");
@@ -323,6 +529,10 @@ interface Group {
   phone?: boolean;
   /** Sign in to the account another group made (and changed) instead of making a new one. */
   signInAs?: string;
+  /** A fixed-offset zone to use instead of the one zoneAt(hour) picks. */
+  zone?: string;
+  /** Where the account's clock starts (ms since the epoch), instead of now. */
+  clockAt?: number;
   tasks: Task[];
 }
 
@@ -368,6 +578,9 @@ const GROUPS: Group[] = [
       { name: "L-diary-write", run: diaryTake },
     ],
   },
+  // The Focus Edition's hero take, magnified in the edit, so filmed at 3.2x (5120 × 2880).
+  { id: "focus", theme: "dark", plan: { today: "captured" }, hour: 16.4, scale: 3.2, tasks: [{ name: "D-focus-flow", run: focusFlowTake }] },
+  { id: "focus-after", theme: "dark", plan: { today: "captured" }, hour: 16.4, scale: 2.8, zone: FOCUS_AFTER_ZONE, clockAt: FOCUS_AFTER.clockAt, tasks: [{ name: "D-focus-accomplish", run: (p) => focusAccomplishTake(p, FOCUS_AFTER_ZONE) }] },
   { id: "echo", theme: "crimson-liquid-glass", plan: { today: "captured" }, hour: 22.3, scale: 2.4, tasks: [{ name: "C-echo-flow", run: echoTake }] },
   {
     id: "echo-after", theme: "crimson-liquid-glass", plan: { today: "captured" }, hour: 22.3, scale: 2.4, signInAs: "echo",
@@ -402,13 +615,13 @@ async function main() {
   async function worker(w: number) {
     while (queue.length) {
       for (const g of queue.shift()!) {
-      const timezoneId = zoneAt(g.hour);
+      const timezoneId = g.zone ?? zoneAt(g.hour);
       // FILM_SCALE_OVERRIDE (for quick rehearsals at low resolution).
       if (process.env.FILM_SCALE_OVERRIDE) g.scale = Number(process.env.FILM_SCALE_OVERRIDE);
       const ctx: BrowserContext = g.phone
         ? await newContext(browser, { width: 390, height: 844, scale: g.scale, mobile: true, timezoneId })
         : await newContext(browser, { width: 1600, height: 900, scale: g.scale, timezoneId });
-      await ctx.clock.install();
+      await ctx.clock.install(g.clockAt ? { time: new Date(g.clockAt) } : undefined);
       const page = await ctx.newPage();
       try {
         if (g.signInAs && emails[g.signInAs]) await signIn(page, emails[g.signInAs]);

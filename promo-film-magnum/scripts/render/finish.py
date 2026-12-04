@@ -8,6 +8,10 @@
 The master: H.264 High 4:2:0 at level 5.2, 3840 × 2160, 60 fps, constant
 frame rate, CRF 16 (capped at 80 Mb/s) with a fine grain to keep gradients
 clean, BT.709 limited range; AAC-LC 320 kb/s, 48 kHz stereo.
+
+The Focus Edition uses the same steps on its own frames, mix and cues:
+
+    FINISH_EDITION=focus python scripts/render/finish.py master   # exports/DOORDIE-MAGNUM-FOCUS-EDITION-4K60.mp4
 """
 import json
 import os
@@ -19,8 +23,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 FFPROBE = os.environ.get("FFPROBE", "ffprobe")
 EXPORTS = os.path.join(ROOT, "exports")
-FRAMES = os.path.join(ROOT, ".work", "frames")
-MASTER = os.path.join(EXPORTS, "DOORDIE-MAGNUM-4K60.mp4")
+FOCUS = os.environ.get("FINISH_EDITION") == "focus"
+FRAMES = os.path.join(ROOT, ".work", "frames-focus" if FOCUS else "frames")
+NAME = "DOORDIE-MAGNUM-FOCUS-EDITION" if FOCUS else "DOORDIE-MAGNUM"
+MASTER = os.path.join(EXPORTS, f"{NAME}-4K60.mp4")
+MIX = os.path.join(ROOT, "public", "audio", "mix-focus" if FOCUS else "mix")
+CUES = os.path.join(ROOT, "public", "audio", "cues-focus.json" if FOCUS else "cues.json")
+TITLE = "DoOrDie: The Unseen Journey (Focus Edition)" if FOCUS else "DoOrDie: The Unseen Journey"
 os.makedirs(EXPORTS, exist_ok=True)
 
 
@@ -34,7 +43,7 @@ def master():
     assert n == 7200, f"expected 7200 frames, found {n}"
     run([
         FFMPEG, "-y", "-hide_banner", "-nostats", "-v", "warning", "-framerate", "60", "-start_number", "0", "-i", os.path.join(FRAMES, "frame-%04d.jpeg"),
-        "-i", os.path.join(ROOT, "public", "audio", "mix", "mix.wav"),
+        "-i", os.path.join(MIX, "mix.wav"),
         "-map", "0:v", "-map", "1:a",
         "-vf", "scale=3840:2160:flags=lanczos:in_range=full:out_range=limited:out_color_matrix=bt709,noise=alls=3:allf=t,format=yuv420p",
         "-c:v", "libx264", "-preset", os.environ.get("X264_PRESET", "medium"), "-profile:v", "high", "-level:v", "5.2", "-crf", "16", "-maxrate", "80M", "-bufsize", "120M",
@@ -43,7 +52,7 @@ def master():
         "-r", "60", "-fps_mode", "cfr",
         "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2",
         "-movflags", "+faststart", "-shortest",
-        "-metadata", "title=DoOrDie: The Unseen Journey", "-metadata", "comment=PROJECT MAGNUM. itsdoordie.site",
+        "-metadata", f"title={TITLE}", "-metadata", "comment=PROJECT MAGNUM. itsdoordie.site",
         MASTER,
     ])
 
@@ -56,7 +65,7 @@ def ts(t):
 
 
 def srt():
-    cues = json.load(open(os.path.join(ROOT, "public", "audio", "cues.json")))
+    cues = json.load(open(CUES))
     out = []
     items = []
     for i, c in enumerate(cues):
@@ -75,15 +84,15 @@ def srt():
             items.append((c["start"], min(end + 0.35, nxt - 0.04), text))
     for k, (a, b, text) in enumerate(items, 1):
         out.append(f"{k}\n{ts(a)} --> {ts(b)}\n{text}\n")
-    path = os.path.join(EXPORTS, "DOORDIE-MAGNUM.srt")
+    path = os.path.join(EXPORTS, f"{NAME}.srt")
     open(path, "w").write("\n".join(out))
     print("wrote", path, len(items), "captions")
 
 
 def audio():
     for name in ("narration", "soundtrack", "mix"):
-        src = os.path.join(ROOT, "public", "audio", "mix", f"{name}.wav")
-        dst = os.path.join(EXPORTS, f"DOORDIE-MAGNUM-{name}.wav")
+        src = os.path.join(MIX, f"{name}.wav")
+        dst = os.path.join(EXPORTS, f"{NAME}-{name}.wav")
         run([FFMPEG, "-y", "-hide_banner", "-v", "error", "-i", src, "-c:a", "pcm_s24le", dst])
 
 

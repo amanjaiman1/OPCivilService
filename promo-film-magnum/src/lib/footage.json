@@ -564,6 +564,73 @@
    }
   }
  },
+ "D-focus-accomplish": {
+  "frames": 447,
+  "w": 4480,
+  "h": 2520,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {
+   "finish": 33,
+   "credit": 171,
+   "history": 279,
+   "insights": 357
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   },
+   "dialog": {
+    "x": 336,
+    "y": 34,
+    "w": 928,
+    "h": 832
+   }
+  }
+ },
+ "D-focus-flow": {
+  "frames": 632,
+  "w": 5120,
+  "h": 2880,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {
+   "wheel": 39,
+   "open": 90,
+   "deep": 186,
+   "countdown": 222,
+   "stopwatch": 258,
+   "pomodoro": 294,
+   "subject": 330,
+   "start": 375,
+   "lapse": 465,
+   "interval": 615
+  },
+  "boxes": {}
+ },
  "D-focus-run": {
   "frames": 381,
   "w": 3840,

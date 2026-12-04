@@ -86,3 +86,26 @@ so without claiming voice.
 
 To record a human voice instead, read each line to the same length (± 0.2 s),
 save it as `public/audio/vo/<id>.wav` (48 kHz) and run `scripts/audio/score.py`.
+
+## The Focus Edition
+
+As placed in `src/lib/timeline-focus.json`: the film's lines on their
+scenes' new clocks, without L21 "Focus without distractions.", L22 "Build
+discipline that lasts.", L24 "It's about taking care of yourself." and L34
+"Designed around your journey.", and with THE ART OF FOCUS read by the same
+narrator, the same blend and the same treatment (`scripts/audio/vo.py F01 F02
+F03A F03B F03C F04`; every line transcribed back with no errors):
+
+| Time | Line | Speed |
+| --- | --- | --- |
+| 0:57.25 | In a world constantly competing for your attention, every focused moment matters. (F01) | 0.88 |
+| 1:02.55 | Introducing Focus Mode. (F02) | 0.86 |
+| 1:04.55 | Choose your session. (F03A) | 0.88 |
+| 1:05.95 | Silence the noise. (F03B) | 0.86 |
+| 1:07.30 | Immerse yourself in what matters. (F03C) | 0.88 |
+| 1:09.45 | And turn your time into meaningful progress. (F04) | 0.88 |
+
+The brief's third sentence is read as three lines (F03A–C) so each lands on
+its picture: the choice of mode, the press of Start, the session. The whole
+sentence as one line (F03) is in `vo.json` too, unused. To replace the voice,
+record these lines the same way and run `scripts/audio/score_focus.py`.

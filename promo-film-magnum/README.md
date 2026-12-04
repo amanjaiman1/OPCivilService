@@ -142,6 +142,66 @@ faster-whisper; torchaudio and fonttools for the auditions and font checks.
   are objective measurements and still frames; a human screening on a TV and
   a phone, with sound, is still worth doing.
 
+## The Focus Edition
+
+A second cut of the same 120 seconds with a Focus Mode hero sequence, THE
+ART OF FOCUS (about 17 s). The original film and its files are unchanged.
+
+| File | What |
+| --- | --- |
+| `DOORDIE-MAGNUM-FOCUS-EDITION-4K60.mp4` | 3840 × 2160, 60 fps, 7,200 frames, 120.000 s, H.264 High 5.2, about 38 Mb/s, AAC 320 kb/s, −14.0 LUFS, −1.6 dBTP. 570 MB. |
+| `DOORDIE-MAGNUM-FOCUS-EDITION.srt` | Captions (49 cues). |
+| `DOORDIE-MAGNUM-FOCUS-EDITION-{mix,narration,soundtrack}.wav` | The mix and its stems, 24-bit. |
+
+| Time | Section | On screen |
+| --- | --- | --- |
+| 0:00 | S01–S03 | As in the film (S03 ends 0.8 s sooner). |
+| 0:26 | S04–S07 | As in the film, each a little earlier; S07 ends before the Study Coach glimpse. |
+| 0:57 | The art of focus | A: notifications orbit and ping, each pulling a thread of the student's attention, until it stops dead and dissolves into one point. B: "Focus Mode", a precision ring that becomes four rings in space, one for each way to study, lit as the real Focus Mode is clicked through and Quick focus is started for Economy. C: one monumental ring around the real running timer; its 25 minutes pass in a time-lapse. D: the real "Another step forward.", "Add 25 min to Journal" (Economy, 2 h 30 min → 2 h 55 min), "In your journal · verified in the cloud", the toast, History and Insights. "Less noise. More focus." then "Make every minute count." |
+| 1:14 | Beyond the examination | S09 without the night's sleep (and its line, "It's about taking care of yourself."). |
+| 1:22 | Echo | Unchanged, 18.8 s. |
+| 1:41 | The price revelation | The wall assembles faster, with "Less managing. More preparing." in place of "Designed around your journey."; the same silence and ₹0. |
+| 1:52 | The final statement | As in the film, a little tighter. |
+
+Lines out of the film: L21 "Focus without distractions.", L22 "Build
+discipline that lasts.", L24 and L34; lines in: F01, F02, F03A–C and F04
+(NARRATION.md), the same narrator and treatment.
+
+Focus Mode as the product describes it: rolling out to accounts, open to
+everyone in the interactive demo (the tag on screen says so). It doesn't
+block apps or watch the device ("Silence the noise" is a metaphor): it
+measures the session from the clock, the eyebrow says "Measured from the
+clock · nothing on your device is watched", and the time goes into the
+Daily Journal only when the student adds it.
+
+How it is built:
+
+- `src/FilmFocus.tsx` (composition `MagnumFocus`): the original scenes on
+  clock offsets from `src/lib/timeline-focus.json`, and the edition's own
+  `src/scenes/focus/` (S08F, S09F, S11F, S12F).
+- Footage: `D-focus-flow` (Choose to the break, 5120 × 2880; the take ran
+  out of time just after the break began, so its marks were written from
+  the script and checked frame by frame) and `D-focus-accomplish` (Finish
+  to Insights, 4480 × 2520, on a second account that repeated the same
+  afternoon off camera, its clock started in the past so the mock's
+  one-hour sessions stay valid). `npx tsx promo-film-magnum/scripts/capture/film.ts --group=focus` and `--group=focus-after`.
+  The earlier sessions in History and Insights (Deep Work 1 h, Polity;
+  Countdown 30 min, Geography) are real sessions run on that account with
+  the clock jumped forward.
+- `scripts/render/focus_reuse.py`: 4,329 of the 7,200 frames show exactly
+  what an original master frame showed and are hard-linked from
+  `.work/frames` (spot-checked against fresh renders: identical, or above
+  58 dB PSNR); the other 2,871 were rendered
+  (`FILM_COMP=MagnumFocus node scripts/render/frames.mjs 2 .work/frames-focus "$(cat .work/frames-focus/render-list.txt)" 6`).
+- `scripts/audio/score_focus.py`: the original cues spliced onto the new
+  clocks, the new Focus sound design, re-timed S09F, S11F and S12F cues.
+- `FINISH_EDITION=focus python scripts/render/finish.py master|srt|audio|check`.
+
+Checked: `finish.py check` (above); black frames only where intended (0–0.55 s,
+1:22.0–1:22.2, 1:28.30–1:28.37, 1:44.9–1:46.0); the mix transcribed by
+Whisper medium.en against the script, 0 errors in 236 words; contact sheets
+of every new section at 4K. Not watched or heard in real time.
+
 ## Credits and licences
 
 - Footage: the DoOrDie app, filmed with made-up demonstration accounts.

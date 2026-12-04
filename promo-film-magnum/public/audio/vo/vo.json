@@ -1700,11 +1700,315 @@
      "e": 0.66
     }
    ]
+  },
+  {
+   "id": "F01",
+   "spoken": "In a world constantly competing for your attention, every focused moment matters.",
+   "caption": "In a world constantly competing for your attention, every focused moment matters.",
+   "speed": 0.88,
+   "duration": 5.12,
+   "heard": "In a world constantly competing for your attention, every focused moment matters.",
+   "errors": 0,
+   "refWords": 12,
+   "words": [
+    {
+     "w": "In",
+     "s": 0.0,
+     "e": 0.14
+    },
+    {
+     "w": "a",
+     "s": 0.14,
+     "e": 0.32
+    },
+    {
+     "w": "world",
+     "s": 0.32,
+     "e": 0.64
+    },
+    {
+     "w": "constantly",
+     "s": 0.64,
+     "e": 1.34
+    },
+    {
+     "w": "competing",
+     "s": 1.34,
+     "e": 1.86
+    },
+    {
+     "w": "for",
+     "s": 1.86,
+     "e": 2.14
+    },
+    {
+     "w": "your",
+     "s": 2.14,
+     "e": 2.28
+    },
+    {
+     "w": "attention,",
+     "s": 2.28,
+     "e": 2.86
+    },
+    {
+     "w": "every",
+     "s": 3.38,
+     "e": 3.62
+    },
+    {
+     "w": "focused",
+     "s": 3.62,
+     "e": 4.16
+    },
+    {
+     "w": "moment",
+     "s": 4.16,
+     "e": 4.48
+    },
+    {
+     "w": "matters.",
+     "s": 4.48,
+     "e": 4.84
+    }
+   ]
+  },
+  {
+   "id": "F02",
+   "spoken": "Introducing Focus Mode.",
+   "caption": "Introducing Focus Mode.",
+   "speed": 0.86,
+   "duration": 1.8,
+   "heard": "Introducing Focus Mode.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "Introducing",
+     "s": 0.0,
+     "e": 0.8
+    },
+    {
+     "w": "Focus",
+     "s": 0.8,
+     "e": 1.2
+    },
+    {
+     "w": "Mode.",
+     "s": 1.2,
+     "e": 1.58
+    }
+   ]
+  },
+  {
+   "id": "F03",
+   "spoken": "Choose your session. Silence the noise. Immerse yourself in what matters.",
+   "caption": "Choose your session. Silence the noise. Immerse yourself in what matters.",
+   "speed": 0.88,
+   "duration": 4.475,
+   "heard": "Choose your session, silence the noise, immerse yourself in what matters.",
+   "errors": 0,
+   "refWords": 11,
+   "words": [
+    {
+     "w": "Choose",
+     "s": 0.0,
+     "e": 0.32
+    },
+    {
+     "w": "your",
+     "s": 0.32,
+     "e": 0.52
+    },
+    {
+     "w": "session,",
+     "s": 0.52,
+     "e": 0.96
+    },
+    {
+     "w": "silence",
+     "s": 1.48,
+     "e": 1.74
+    },
+    {
+     "w": "the",
+     "s": 1.74,
+     "e": 1.94
+    },
+    {
+     "w": "noise,",
+     "s": 1.94,
+     "e": 2.38
+    },
+    {
+     "w": "immerse",
+     "s": 2.78,
+     "e": 3.16
+    },
+    {
+     "w": "yourself",
+     "s": 3.16,
+     "e": 3.46
+    },
+    {
+     "w": "in",
+     "s": 3.46,
+     "e": 3.68
+    },
+    {
+     "w": "what",
+     "s": 3.68,
+     "e": 3.8
+    },
+    {
+     "w": "matters.",
+     "s": 3.8,
+     "e": 4.14
+    }
+   ]
+  },
+  {
+   "id": "F03A",
+   "spoken": "Choose your session.",
+   "caption": "Choose your session.",
+   "speed": 0.88,
+   "duration": 1.225,
+   "heard": "Choose your session.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "Choose",
+     "s": 0.0,
+     "e": 0.34
+    },
+    {
+     "w": "your",
+     "s": 0.34,
+     "e": 0.56
+    },
+    {
+     "w": "session.",
+     "s": 0.56,
+     "e": 0.96
+    }
+   ]
+  },
+  {
+   "id": "F03B",
+   "spoken": "Silence the noise.",
+   "caption": "Silence the noise.",
+   "speed": 0.86,
+   "duration": 1.285,
+   "heard": "Silence the noise.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "Silence",
+     "s": 0.0,
+     "e": 0.42
+    },
+    {
+     "w": "the",
+     "s": 0.42,
+     "e": 0.68
+    },
+    {
+     "w": "noise.",
+     "s": 0.68,
+     "e": 0.96
+    }
+   ]
+  },
+  {
+   "id": "F03C",
+   "spoken": "Immerse yourself in what matters.",
+   "caption": "Immerse yourself in what matters.",
+   "speed": 0.88,
+   "duration": 2.035,
+   "heard": "Immerse yourself in what matters.",
+   "errors": 0,
+   "refWords": 5,
+   "words": [
+    {
+     "w": "Immerse",
+     "s": 0.0,
+     "e": 0.52
+    },
+    {
+     "w": "yourself",
+     "s": 0.52,
+     "e": 0.9
+    },
+    {
+     "w": "in",
+     "s": 0.9,
+     "e": 1.22
+    },
+    {
+     "w": "what",
+     "s": 1.22,
+     "e": 1.34
+    },
+    {
+     "w": "matters.",
+     "s": 1.34,
+     "e": 1.68
+    }
+   ]
+  },
+  {
+   "id": "F04",
+   "spoken": "And turn your time into meaningful progress.",
+   "caption": "And turn your time into meaningful progress.",
+   "speed": 0.88,
+   "duration": 2.885,
+   "heard": "and turn your time into meaningful progress.",
+   "errors": 0,
+   "refWords": 7,
+   "words": [
+    {
+     "w": "and",
+     "s": 0.0,
+     "e": 0.18
+    },
+    {
+     "w": "turn",
+     "s": 0.18,
+     "e": 0.46
+    },
+    {
+     "w": "your",
+     "s": 0.46,
+     "e": 0.66
+    },
+    {
+     "w": "time",
+     "s": 0.66,
+     "e": 1.12
+    },
+    {
+     "w": "into",
+     "s": 1.12,
+     "e": 1.56
+    },
+    {
+     "w": "meaningful",
+     "s": 1.56,
+     "e": 2.04
+    },
+    {
+     "w": "progress.",
+     "s": 2.04,
+     "e": 2.54
+    }
+   ]
   }
  ],
  "voice": "af_heart:0.75+hf_alpha:0.25",
  "lang": "b",
  "sr": 48000,
  "wer": 0.0,
- "total": 92.08
+ "total": 110.91
 }

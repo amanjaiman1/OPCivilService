@@ -83,6 +83,14 @@ LINES = [
     ("L40", "We bring the system.", None, 0.88),
     ("L41", "Start your journey.", None, 0.9),
     ("L42", "For free.", None, 0.88),
+    # THE ART OF FOCUS, the Focus Edition's Focus Mode sequence (same narrator, same treatment).
+    ("F01", "In a world constantly competing for your attention, every focused moment matters.", None, 0.88),
+    ("F02", "Introducing Focus Mode.", None, 0.86),
+    ("F03", "Choose your session. Silence the noise. Immerse yourself in what matters.", None, 0.88),
+    ("F03A", "Choose your session.", None, 0.88),
+    ("F03B", "Silence the noise.", None, 0.86),
+    ("F03C", "Immerse yourself in what matters.", None, 0.88),
+    ("F04", "And turn your time into meaningful progress.", None, 0.88),
 ]
 
 
