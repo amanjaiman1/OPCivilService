@@ -2,6 +2,11 @@
 
 Start with [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md).
 
+**Discover ONE** (Express Studio, Creative Studio, Publish & announce, Discover
+packages, Prepare with AI) is documented in [../discover-one/](../discover-one/README.md).
+Where its owner guide and this folder differ about creating, publishing or
+announcing a release, [../discover-one/OWNER_GUIDE.md](../discover-one/OWNER_GUIDE.md) is current.
+
 ## Final (Phase 04)
 
 | Document | For |

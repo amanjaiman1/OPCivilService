@@ -1,5 +1,12 @@
 # Owner's publication guide
 
+> **Superseded in part by Discover ONE.** **Create a release** now opens
+> `/admin/releases/new` (Express Studio or Creative Studio), and the
+> announcement is made in the same publication step (**Publish &
+> announce**) instead of steps 6 and 7 below. See
+> [../discover-one/OWNER_GUIDE.md](../discover-one/OWNER_GUIDE.md). The rest
+> of this guide still applies.
+
 How to publish a release once the migration is applied and Discover is set to
 `live` in production ([OWNER_DEPLOYMENT_GUIDE.md](OWNER_DEPLOYMENT_GUIDE.md)
 steps 1 to 10). Until then, try it locally (below).

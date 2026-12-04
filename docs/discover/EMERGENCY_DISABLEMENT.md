@@ -41,7 +41,10 @@ copy is kept.
 
 1. **Pause or end the announcement first** (switch 1). The announcement is
    a Popup Studio campaign, and Popup Studio isn't part of Discover's build.
-   Left running, it would still show its words, without its Explore button.
+   Since Discover ONE (O-07), the popup host leaves out a campaign whose
+   button opens Discover whenever the viewer has no release to open, and an
+   off build can't open Discover at all. Ending it first still keeps Popup
+   Studio's list accurate.
 2. Vercel → Project → Settings → Environment Variables →
    `NEXT_PUBLIC_DISCOVER_MODE` (Production) → set it to `off`, or delete it
    → Save.

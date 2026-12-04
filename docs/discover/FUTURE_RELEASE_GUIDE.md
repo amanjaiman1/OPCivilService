@@ -1,5 +1,15 @@
 # Preparing the next release
 
+> **Discover ONE:** a routine release no longer needs steps 2 to 5. A
+> Discover package describes its own improvements and notes, and Express
+> Studio checks, previews and publishes it. See
+> [../discover-one/OWNER_GUIDE.md](../discover-one/OWNER_GUIDE.md) and
+> [../discover-one/AI_PREPARATION_GUIDE.md](../discover-one/AI_PREPARATION_GUIDE.md).
+> #112 to #114 are prepared as
+> [../discover-one/examples/the-next-evolution.discover.json](../discover-one/examples/the-next-evolution.discover.json).
+> The code route below still works, and is still needed for new samples,
+> destinations, walkthroughs and pictures.
+
 How the release after The Next Chapter is made. Facts live in code, and
 the arrangement and publication happen in Release Studio. A release with
 the existing presentation presets needs no new component.

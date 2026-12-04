@@ -1,5 +1,11 @@
 # Release Studio: implementation (Phase 03)
 
+> **Updated by Discover ONE.** The create dialog is replaced by
+> `/admin/releases/new`; the editor below is now **Creative Studio**, beside
+> Express Studio and a page per release; the Admin API has 20 release routes
+> (package checks, the kit, the complete package, the announcement). See
+> [../discover-one/README.md](../discover-one/README.md).
+
 Release Studio is the Admin Center page where the team prepares a release of
 DoOrDie as something students can explore, and publishes it on purpose. It
 lives at `/admin/releases`, in the Admin Center's **Publishing** section,
