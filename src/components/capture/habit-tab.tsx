@@ -25,10 +25,12 @@ import { HabitBar, habitIcon, useTimeFormat } from "@/components/habits/habit-ui
 import { cn, formatDate } from "@/lib/utils";
 
 /**
- * The Habit tab: every habit due on the day, as the Habit Engine sees it.
- * Connected habits fill in from the journal, the Life Dashboard and revision
- * (including unsaved edits in the other tabs, as a preview); habits you check
- * off by hand get a check-in, saved with everything else.
+ * Habits, in Your day (Project ONE): every habit due on the day, as the
+ * Habit Engine sees it, in two groups. Habits you check in yourself get a
+ * check-in, saved when the day is finished. Connected habits fill in from
+ * what the day records (study time, Life readings, revision, the Roadmap),
+ * including unsaved edits elsewhere in Your day as a preview, and are never
+ * written to: the engine reads them from those records.
  */
 export function HabitTab({
   date,
@@ -61,10 +63,10 @@ export function HabitTab({
   outlineEnabled?: boolean;
 }) {
   const timeFormat = useTimeFormat();
-  // Grouped by what to do next, which stays true for any day shown.
-  const ready = list.filter((t) => !t.done && !isAutomatic(t.habit));
-  const updating = list.filter((t) => !t.done && isAutomatic(t.habit));
-  const completed = list.filter((t) => t.done);
+  // Two kinds, each with what's still open first: the ones you tick, and the ones your records complete.
+  const open = (a: HabitToday, b: HabitToday) => Number(a.done) - Number(b.done);
+  const manual = list.filter((t) => !isAutomatic(t.habit)).sort(open);
+  const connected = list.filter((t) => isAutomatic(t.habit)).sort(open);
   const savedById = new Map(saved.map((h) => [h.id, h] as const));
   const outline = useEntryEditOutline(Object.fromEntries(
     list.map(({ habit }) => [habit.id, [drafts[habit.id]]]),
@@ -95,7 +97,7 @@ export function HabitTab({
   };
 
   return (
-    <div className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-paper/[0.015] shadow-soft">
+    <div className="divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card shadow-soft">
       <div className="flex flex-wrap items-center gap-4 p-4 sm:p-6">
         <RadialProgress
           value={summary.percent ?? 0}
@@ -113,13 +115,13 @@ export function HabitTab({
           <p className="mt-0.5 text-[0.78rem] text-paper/60">
             {summary.due
               ? summary.pending
-                ? `${summary.pending} still open. Habits that update from your records fill in as you record.`
+                ? `${summary.pending} still open. Connected habits fill in as you record.`
                 : "Everything due is done."
               : "None of your habits is due on this day. Rest days never break a streak."}
           </p>
           {previewing && (
             <p className="mt-1 inline-flex items-center gap-1 text-[0.72rem] text-accent">
-              <Sparkles className="h-3 w-3" aria-hidden /> Includes unsaved Day Update and Life changes
+              <Sparkles className="h-3 w-3" aria-hidden /> Includes what you&rsquo;ve entered here but not saved yet
             </p>
           )}
         </div>
@@ -129,24 +131,41 @@ export function HabitTab({
       </div>
 
       {[
-        { id: "habits-ready", title: "Ready to check off", items: ready },
-        { id: "habits-updating", title: "Updating from your records", items: updating },
-        { id: "habits-completed", title: isToday ? "Completed today" : `Completed on ${formatDate(date)}`, items: completed },
+        { id: "habits-manual", title: "Check in yourself", hint: "Tap the circle when you've done it.", items: manual },
+        {
+          id: "habits-connected",
+          title: "Connected habits",
+          hint: isToday ? "These complete themselves from what you record today. Nothing to tick." : `These complete themselves from what's recorded for ${formatDate(date)}.`,
+          items: connected,
+        },
       ].map(
         (g) =>
           g.items.length > 0 && (
-            <section key={g.id} aria-labelledby={g.id} className="px-4 pt-4 sm:px-6">
+            <section key={g.id} aria-labelledby={g.id} className="px-4 pt-4 sm:px-6" data-testid={g.id}>
               <h2 id={g.id} className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-paper/50">
                 {g.title}
               </h2>
+              <p className="mt-0.5 text-[0.74rem] text-paper/55">{g.hint}</p>
               <div>
                 <ul className="divide-y divide-line">{g.items.map(row)}</ul>
               </div>
             </section>
           ),
       )}
+      <div className="h-2" aria-hidden />
     </div>
   );
+}
+
+/** Where a connected habit's progress comes from, in the student's words. */
+function connectedFrom(h: Habit): string {
+  const source = habitSource(h);
+  const metric = habitMetric(h).id;
+  if (source === "journal") return metric === "topicsCompleted" ? "the topics you complete in Daily Journal" : /hour/i.test(String(metric)) ? "your recorded study time" : "your Daily Journal";
+  if (source === "life") return "your Life readings";
+  if (source === "revision") return "your revision";
+  if (source === "roadmap") return "your Roadmap";
+  return SOURCE_LABEL[source];
 }
 
 const HabitRow = memo(function HabitRow({
@@ -206,11 +225,11 @@ const HabitRow = memo(function HabitRow({
             {settled
               ? "Corrected for this day"
               : fromSource
-                ? `Completed from ${SOURCE_LABEL[source]}`
+                ? `Completed automatically from ${connectedFrom(h)}`
                 : item.day.via === "manual"
                   ? "Checked off by you"
                   : auto
-                    ? `Updates from ${SOURCE_LABEL[source]}${checkable ? " · or mark it done yourself" : ""}`
+                    ? `Completes itself from ${connectedFrom(h)}${checkable ? " · or mark it done yourself" : ""}`
                     : "You check it off"}
           </span>
           {item.streak > 1 && (

@@ -67,10 +67,12 @@ function useGoalData(): GoalData {
 }
 
 /**
- * The Goals tab: the account's own goals, as cards, each opening onto the
- * update its kind of goal takes (a new total, milestones, a status, a note).
- * Updates are drafts until Save All Changes, and are then written to the
- * original goal. Nothing has to be updated every day.
+ * Goals, in Your day (Project ONE): the account's goals as cards, each with
+ * where it stands and, once opened, the update its kind of goal takes (a
+ * new total, milestones, a status, a note, the day's journal link). Updates
+ * are drafts until the day is finished, and are then written to the
+ * original goal through its own actions. Goals that update from the records
+ * say so and offer nothing to type. Nothing has to be updated every day.
  */
 export function GoalsTab({
   date,
@@ -117,16 +119,25 @@ export function GoalsTab({
   const activeCount = goals.filter((g) => g.status === "Active").length;
   const updated = goals.filter((g) => goalUpdatedOn(g, date)).length;
 
+  const shownActive = shown.filter((p) => p.goal.status === "Active").length;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-[1.5rem] border border-line bg-card p-4 shadow-soft sm:p-5">
         <div className="min-w-0">
-          <h2 className="text-[1.02rem] font-semibold tracking-snugg text-paper">Goals you&rsquo;re working on</h2>
+          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-accent">Progress and milestones</p>
+          <h2 className="mt-1 text-[1.1rem] font-semibold tracking-snugg text-paper">Goals you&rsquo;re working on</h2>
           <p className="mt-0.5 text-[0.8rem] text-paper/60">
             {activeCount
-              ? `${activeCount} active${updated ? ` · ${updated} updated on ${formatDate(date)}` : ""}. Update the ones you worked on; the rest can wait.`
+              ? `${activeCount} active${updated ? ` · ${updated} updated on ${formatDate(date)}` : ""}. Open the ones you worked on; the rest can wait.`
               : "Goals you create show up here, ready to update each day."}
           </p>
+          {shownActive > 0 && (
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.72rem] text-paper/55">
+              <span className="inline-flex items-center gap-1.5"><Target className="h-3 w-3 text-accent" aria-hidden /> You update it</span>
+              <span className="inline-flex items-center gap-1.5"><Flag className="h-3 w-3 text-accent" aria-hidden /> Steps you tick off</span>
+              <span>Goals that update from your records move on their own.</span>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Link href="/goals" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-accent hover:underline">
@@ -154,7 +165,7 @@ export function GoalsTab({
           }
         />
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-paper/[0.015] shadow-soft" aria-label="Goals">
+        <ul className="grid gap-3 lg:grid-cols-2" aria-label="Goals">
           {shown.map((p) => (
             <GoalCaptureCard
               key={p.goal.id}
@@ -240,8 +251,8 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
   const tab = cap.module === "Daily Journal" ? "day" : cap.module === "My Health" ? "life" : null;
 
   return (
-    <li className={cn("min-w-0", outlineClassName)}>
-      <div className={cn("px-4 py-4 transition-colors sm:px-6 sm:py-5", pending && "bg-accent/[0.05]", error && "bg-danger/[0.06]")}>
+    <li className={cn("min-w-0 overflow-hidden rounded-[1.5rem] border border-line bg-card shadow-soft", open && "lg:col-span-2", pending && "border-accent/40", outlineClassName)} data-goal-capture={g.id}>
+      <div className={cn("px-4 py-4 transition-colors sm:px-5 sm:py-5", pending && "bg-accent/[0.05]", error && "bg-danger/[0.06]")}>
         <div className="flex items-start gap-3">
           <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", PILL[tone])} aria-hidden>
             {isMilestones ? <Flag className="h-[1.05rem] w-[1.05rem]" /> : <Target className="h-[1.05rem] w-[1.05rem]" />}
@@ -295,7 +306,7 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
             aria-pressed={linked}
             disabled={!canLink && !linked}
             onClick={() => onLink(!linked)}
-            title={canLink || linked ? "Link this day's journal entry to the goal" : "Write the Day Update first to link this day"}
+            title={canLink || linked ? "Link this day's journal entry to the goal" : "Add something to Daily Journal first to link this day"}
             className={cn(
               "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               linked ? "border-accent/40 bg-accent/[0.12] text-accent" : "border-line text-paper/65 hover:border-paper/25 hover:text-paper",
@@ -391,7 +402,7 @@ const GoalCaptureCard = memo(function GoalCaptureCard({
                     </p>
                     {tab && onRecord && (
                       <button type="button" onClick={() => onRecord(tab)} className="mt-1.5 font-semibold text-accent hover:underline">
-                        {tab === "day" ? "Record it in the Study tab" : "Record it in the Life tab"}
+                        {tab === "day" ? "Record it in Daily Journal" : "Record it in Life"}
                       </button>
                     )}
                   </div>

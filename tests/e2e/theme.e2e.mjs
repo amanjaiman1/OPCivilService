@@ -221,7 +221,7 @@ async function dockBothWays(page) {
   await sleep(1200);
   const closed = await dockStyles(page);
   await plus.click();
-  await page.getByRole("menu", { name: /^Quick actions/ }).getByRole("menuitem", { name: "Log entry" }).waitFor();
+  await page.getByRole("menu", { name: /^Quick actions/ }).getByRole("menuitem", { name: "Add entry" }).waitFor();
   await page.mouse.move(4, 4);
   await sleep(1200);
   const open = await dockStyles(page);

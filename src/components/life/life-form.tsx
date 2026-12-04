@@ -3,7 +3,7 @@
 import { useEntryEditOutline } from "@/components/ui/entry-edit-outline";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Moon, Activity, Droplets, BrainCircuit, SlidersHorizontal, X } from "lucide-react";
+import { Check, Moon, Activity, Droplets, BrainCircuit, Scale, SlidersHorizontal, X } from "lucide-react";
 import type { ISODate, LifeEntry, LifeField } from "@/lib/types";
 import { useChronicle } from "@/lib/store";
 import { LIFE_FIELDS, trackedFields } from "@/lib/life";
@@ -64,6 +64,19 @@ const GROUPS: { title: string; icon: typeof Moon; fields: LifeField[] }[] = [
   { title: "Focus", icon: BrainCircuit, fields: ["deepWork"] },
 ];
 
+/**
+ * Daily Capture's areas (Project ONE): the same fields as the groups above,
+ * in the terms a day is thought about. An area shows only when one of its
+ * fields is tracked (Choose fields).
+ */
+const CAPTURE_AREAS: { id: string; title: string; hint: string; icon: typeof Moon; fields: LifeField[]; groupKey: string }[] = [
+  { id: "sleep", title: "Sleep and recovery", hint: "Last night, and time to unwind", icon: Moon, fields: ["sleep", "meditation"], groupKey: "Habits and body" },
+  { id: "water", title: "Hydration", hint: "What you drank today", icon: Droplets, fields: ["water"], groupKey: "Habits and body" },
+  { id: "move", title: "Movement and activity", hint: "Exercise, walking and running", icon: Activity, fields: ["exercise", "walk", "run"], groupKey: "Movement" },
+  { id: "body", title: "Body measurements", hint: "A reading when you take one", icon: Scale, fields: ["weight"], groupKey: "Habits and body" },
+  { id: "other", title: "Other readings", hint: "Screens and focused work", icon: BrainCircuit, fields: ["screen", "deepWork"], groupKey: "Focus" },
+];
+
 export interface LifeEditor {
   draft: LifeDraft;
   setDraft: React.Dispatch<React.SetStateAction<LifeDraft>>;
@@ -73,6 +86,8 @@ export interface LifeEditor {
   setTouched: (v: boolean) => void;
   /** Opens a day: what's saved for it, or `restore` (an unsaved draft kept from before). */
   load: (day: ISODate, restore?: LifeDraft) => void;
+  /** Keeps `next` as the edit on top of what's saved for its day now (after Echo saved to it: lib/project-one/reconcile.ts). */
+  rebase: (next: LifeDraft) => void;
   dirty: boolean;
   entry: LifeEntry | null;
   errors: LifeDraftErrors;
@@ -96,12 +111,17 @@ export function useLifeEditor(date: ISODate): LifeEditor {
     setTouched(false);
   }, []);
 
+  const rebase = useCallback((next: LifeDraft) => {
+    setBase(draftFromEntry(next.date, useChronicle.getState().lifeLog.find((l) => l.date === next.date)));
+    setDraft(next);
+  }, []);
+
   const dirty = draftsDiffer(draft, base);
   const { entry, errors } = useMemo(() => entryFromDraft(draft, toISODate(new Date()), saved), [draft, saved]);
   const valid = Object.keys(errors).length === 0;
   return useMemo(
-    () => ({ draft, setDraft, base, touched, setTouched, load, dirty, entry, errors, valid, saved }),
-    [draft, base, touched, load, dirty, entry, errors, valid, saved],
+    () => ({ draft, setDraft, base, touched, setTouched, load, rebase, dirty, entry, errors, valid, saved }),
+    [draft, base, touched, load, rebase, dirty, entry, errors, valid, saved],
   );
 }
 
@@ -294,22 +314,120 @@ export function LifeFields({
   );
 
   if (page) {
-    return (
-      <div className="space-y-5" data-testid="life-form">
-        {tracking}
-        <div className="grid items-start gap-3 lg:grid-cols-2">
-          {[...groups.filter((g) => g.title !== "Sleep"), ...groups.filter((g) => g.title === "Sleep")].map((g) => (
-            <div key={g.title} className={cn("min-w-0 rounded-2xl border border-line bg-paper/[0.02] p-4", outline(g.title))}>
-              <Group icon={g.icon} title={g.title}>
-                {groupBody(g)}
-              </Group>
-            </div>
+    // Project ONE: the day's wellbeing in areas a person thinks in, each only when something in it is tracked.
+    const areas = CAPTURE_AREAS.filter((a) => a.fields.some((f) => fields.has(f)));
+    const step = (key: LifeNumberKey, by: number) => {
+      const d = inputDef(key);
+      const raw = draft.numbers[key]?.trim() ?? "";
+      const now = raw === "" ? 0 : Number(raw);
+      if (!Number.isFinite(now)) return;
+      const next = Math.min(d.max, Math.max(d.min, Math.round((now + by) * 100) / 100));
+      setNumber(key, String(d.integer ? Math.round(next) : next));
+    };
+    const adders: Partial<Record<LifeNumberKey, { by: number; label: string; name: string }[]>> = {
+      waterLiters: [
+        { by: 0.25, label: "+250 ml", name: "Add 250 ml of water" },
+        { by: 0.5, label: "+500 ml", name: "Add 500 ml of water" },
+        { by: 1, label: "+1 L", name: "Add a litre of water" },
+      ],
+      exerciseMinutes: [{ by: 15, label: "+15 min", name: "Add 15 minutes of exercise" }],
+      meditationMin: [{ by: 10, label: "+10 min", name: "Add 10 minutes of meditation" }],
+      deepWorkHours: [{ by: 0.5, label: "+30 min", name: "Add 30 minutes of deep work" }],
+    };
+    const quick = (key: LifeNumberKey) =>
+      adders[key] ? (
+        <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={`Quick amounts for ${inputDef(key).label.toLowerCase()}`}>
+          {adders[key]!.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={() => step(key, a.by)}
+              aria-label={a.name}
+              className="inline-flex min-h-9 items-center rounded-full border border-accent/35 px-3 text-[0.76rem] font-semibold text-accent transition-colors hover:bg-accent/10"
+            >
+              {a.label}
+            </button>
           ))}
         </div>
-        <details className="rounded-xl border border-line px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-paper">Notes and files</summary>
-          <div className="mt-4 space-y-4">{note}{files}</div>
-        </details>
+      ) : null;
+    const reading = (key: LifeNumberKey) => (
+      <div key={key}>
+        {numberInput(key)}
+        {quick(key)}
+      </div>
+    );
+    return (
+      <div className="space-y-4" data-testid="life-form">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <p className="min-w-0 flex-1 text-[0.78rem] text-paper/60">
+            Fill in what you know. An empty box stays unrecorded, and a 0 you type is kept as 0.
+          </p>
+          <button type="button" onClick={onChooseFields} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-semibold text-accent hover:bg-accent/10">
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden /> Choose fields
+          </button>
+        </div>
+        {areas.length === 0 && (
+          <p className="rounded-2xl border border-line bg-paper/[0.02] p-4 text-[0.84rem] text-paper/70">
+            You don&apos;t track anything yet. Choose fields to pick what Life asks for.
+          </p>
+        )}
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {areas.map((a) => {
+            const Icon = a.icon;
+            const sleep = a.fields.includes("sleep") && fields.has("sleep");
+            const inputs = LIFE_INPUTS.filter((d) => a.fields.includes(d.field) && fields.has(d.field) && d.key !== "sleepHours");
+            return (
+              <fieldset key={a.id} className={cn("min-w-0 rounded-[1.5rem] border border-line bg-card p-4 shadow-soft sm:p-5", sleep ? outline("Sleep") : outline(a.groupKey))} data-life-area={a.id}>
+                <legend className="sr-only">{a.title}</legend>
+                <div className="mb-4 flex items-start gap-3" aria-hidden>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent/10 text-accent">
+                    <Icon className="h-[1.1rem] w-[1.1rem]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[0.95rem] font-semibold tracking-snugg text-paper">{a.title}</span>
+                    <span className="block text-[0.74rem] text-paper/55">{a.hint}</span>
+                  </span>
+                </div>
+                <div className="space-y-4">
+                  {sleep && groupBody(GROUPS[0])}
+                  {inputs.length > 0 && (
+                    <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+                      {inputs.map((d) =>
+                        d.key === "exerciseMinutes" ? (
+                          <div key="exercise" className="contents">
+                            {reading("exerciseMinutes")}
+                            <Field label="Activity">
+                              <Select
+                                value={draft.exerciseType}
+                                onChange={(e) => setDraft((x) => ({ ...x, exerciseType: e.target.value as LifeDraft["exerciseType"] }))}
+                              >
+                                <option value="">Not recorded</option>
+                                {EXERCISE_TYPES.map((t) => (
+                                  <option key={t} value={t}>
+                                    {t}
+                                  </option>
+                                ))}
+                              </Select>
+                            </Field>
+                          </div>
+                        ) : (
+                          reading(d.key)
+                        ),
+                      )}
+                    </div>
+                  )}
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+        <div className="rounded-[1.5rem] border border-line bg-card p-4 sm:p-5">
+          {note}
+          <details className="mt-3 rounded-xl border border-line px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold text-paper">Files from your journal</summary>
+            <div className="mt-4">{files}</div>
+          </details>
+        </div>
       </div>
     );
   }

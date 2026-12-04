@@ -1,36 +1,44 @@
 "use client";
 
-import { forwardRef, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   ArrowUpRight,
+  CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   CloudOff,
   NotebookPen,
   RotateCcw,
+  Sparkles,
   Target,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { format } from "date-fns";
-import type { ISODate, JournalEntry, LifeEntry } from "@/lib/types";
+import type { Habit, ISODate, JournalEntry, LifeEntry } from "@/lib/types";
 import { didAccountSnapshotWriteFail } from "@/lib/account/scope";
 import { useChronicle } from "@/lib/store";
 import type { CaptureTarget } from "@/lib/capture-routing";
 import { useMatchMedia, useToday } from "@/lib/hooks";
-import { habitContext, summarizeToday, todayHabits } from "@/lib/habit-engine";
+import { habitContext, isAutomatic, summarizeToday, todayHabits, habitSchedule } from "@/lib/habit-engine";
 import { progressBefore, progressSince } from "@/components/intent/progress-feedback";
 import { shiftDay, trackedFields } from "@/lib/life";
-import { entryFromDraft } from "@/lib/life-entry";
+import { draftFromEntry, entryFromDraft } from "@/lib/life-entry";
+import { canAccessFeature } from "@/lib/features";
 import {
   applyGoalDraft,
   applyGoalLinks,
   applyHabitDrafts,
+  CAPTURE_SECTIONS,
   goalChanges,
   goalUpdatedOn,
   habitChanges,
@@ -43,47 +51,55 @@ import {
   type GoalDraft,
   type HabitDrafts,
 } from "@/lib/daily-capture";
+import { CATEGORY_COPY, goalsSummary, habitsSummary, journalSummary, lifeSummary, type CategoryView } from "@/lib/project-one/summary";
+import { addStudyMinutes, addWater, preferredSubject, quickLogOffers, STUDY_STEP_MINUTES, subjectHours, WATER_STEP_LITRES } from "@/lib/project-one/quick-log";
+import { goalLines, habitLines, journalLines, lifeLines } from "@/lib/project-one/review";
+import {
+  goalQuestions,
+  habitQuestions,
+  landedChanges,
+  mergeLinks,
+  mergeQuestions,
+  rebaseJournal,
+  rebaseLife,
+  weeklyQuestions,
+  withSubjectRows,
+  type LandedChange,
+  type ReconcileQuestion,
+} from "@/lib/project-one/reconcile";
+import { plannedReload, useWorkHold } from "@/lib/work-in-progress";
 import { useAccount, useSyncStatus } from "@/components/account/account-session";
+import { useEcho } from "@/components/echo/echo-provider";
+import { useFeatureAccess } from "@/components/features/feature-access";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { emptyEntry } from "@/components/journal/constants";
-import {
-  JournalFields,
-  commitJournalEntry,
-  prepareJournalEntry,
-  useJournalEditor,
-} from "@/components/journal/journal-editor";
+import { emptyEntry, toDraft } from "@/components/journal/constants";
+import { JournalFields, commitJournalEntry, linkedGoalIds, prepareJournalEntry, useJournalEditor } from "@/components/journal/journal-editor";
 import { LifeFields, TrackedFieldsDialog, useLifeEditor } from "@/components/life/life-form";
 import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { beginRouteTransition } from "@/components/layout/route-transition";
 import { GoalsTab } from "./goals-tab";
 import { HabitTab } from "./habit-tab";
 import { draftDates, readDraft, writeDraft } from "./draft-store";
+import { Ask, Categories, CATEGORY_ICON, EchoSaved, Questions } from "./day-overview";
+import { DoneView, ReviewView, type DoneSummary, type ReviewGroup } from "./day-review";
+import { EchoHero, type HeroState } from "./echo-hero";
+import { QuickLog, type QuickResult } from "./quick-log";
 import { cn, formatDate, formatHours, toISODate } from "@/lib/utils";
-import { ThreeBody } from "@/components/ui/loaders";
+import { LoadingState, ThreeBody } from "@/components/ui/loaders";
+import { useEchoHandleState } from "./use-echo-state";
+import styles from "./project-one.module.css";
 
-const SECTIONS: { id: CaptureSection; label: string; icon: LucideIcon }[] = [
-  { id: "day", label: "Study", icon: NotebookPen },
-  { id: "life", label: "Life", icon: Activity },
-  { id: "goals", label: "Goals", icon: Target },
-  { id: "habit", label: "Habits", icon: CircleCheck },
-];
-const LABEL = Object.fromEntries(SECTIONS.map((s) => [s.id, s.label])) as Record<CaptureSection, string>;
+const EchoPane = lazy(() => import("@/components/echo/echo-embedded").then((m) => ({ default: m.EchoEmbedded })));
 
-type SectionState = "empty" | "progress" | "complete" | "unsaved" | "error" | "na";
-interface SectionView {
-  state: SectionState;
-  /** The tab's figure: "3h 30m", "5/9", "2", "1/4". */
-  badge: string;
-  /** 0–1, from the records: hours against the target, readings, goals touched, habits done. */
-  progress: number;
-  text: string;
-  /** Counts towards the day's capture; null when the section has nothing to do. */
-  done: boolean | null;
-}
+/** Your day's views: the overview, one of the four categories, Echo, the review, and the end. */
+type View = "overview" | "echo" | "review" | "done" | CaptureSection;
 
+const ICONS: Record<CaptureSection, LucideIcon> = { day: NotebookPen, life: Activity, goals: Target, habit: CircleCheck };
+const LABEL: Record<CaptureSection, string> = { day: "Daily Journal", life: "Life", goals: "Goals", habit: "Habits" };
 
 interface SectionResult {
   ok: boolean;
@@ -97,23 +113,48 @@ interface SaveOutcome {
   cloud: "synced" | "pending" | "device" | "memory" | null;
 }
 
+interface EchoSavedItem {
+  id: string;
+  date: ISODate;
+  label: string;
+  after: string | null;
+}
+
+/**
+ * The overview, review and end views: in from below, out upwards; out at once when a category takes their place.
+ * With reduced motion, a fade only: nothing travels.
+ */
+const viewMotion = (reduce: boolean) => ({
+  enter: { opacity: 0, y: reduce ? 0 : 8 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } },
+  leave: (toCategory: boolean) => (toCategory ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }),
+});
+const VIEW_MOTION = viewMotion(false);
+const VIEW_MOTION_STILL = viewMotion(true);
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : "Something went wrong while saving.");
 const sameRecord = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const longDate = (d: ISODate) => format(new Date(`${d}T00:00:00`), "EEEE, d MMMM yyyy");
+const dayName = (d: ISODate) => format(new Date(`${d}T00:00:00`), "EEEE d MMMM");
+const shortDay = (d: ISODate) => format(new Date(`${d}T00:00:00`), "EEE d MMM");
 const byDate = <T extends { date: string }>(a: T, b: T) => a.date.localeCompare(b.date);
 
 /**
- * Daily Capture: the day's journal, Life Dashboard readings, goal updates and
- * habit check-ins in one workspace, saved together.
+ * Your day (Daily Capture, Project ONE): the day's journal, Life readings,
+ * goal updates and habit check-ins in one workspace, with Echo at its centre.
  *
- * It owns no data. Each tab edits a draft of the records the standalone pages
- * use, and Save All Changes applies the drafts through the store's own
- * actions, in an order that keeps them consistent: the journal entry, then the
- * life entry (which mirrors bedtime and wake-up onto it), then goals, then
- * habit check-ins. The store persists to this account's storage and the sync
- * engine carries it to the cloud with its versioned, conflict-aware save.
- * Unsaved drafts are kept per account and day in this browser tab, so a
- * reload, another page or another day never loses them.
+ * It owns no data. Each category edits a draft of the records the standalone
+ * pages use, and "Finish my entry" applies the drafts through the store's own
+ * actions, in an order that keeps them consistent: the journal entry, then
+ * the life entry (which mirrors bedtime and wake-up onto it), then goals,
+ * then habit check-ins. The store persists to this account's storage and the
+ * sync engine carries it to the cloud with its versioned, conflict-aware
+ * save. Unsaved drafts are kept per account and day in this browser tab, so
+ * a reload, another page or another day never loses them.
+ *
+ * Echo is shown inside it (components/echo/echo-embedded.tsx): the same
+ * runtime and the same reviewed save as Echo's own dialog. When Echo saves
+ * to the day open here, the draft is moved onto the records as Echo left
+ * them, keeping the student's own edits and asking where the two disagree
+ * (lib/project-one/reconcile.ts). Nothing Echo saved is saved twice.
  */
 export function CaptureWorkspace({
   onClose,
@@ -129,26 +170,51 @@ export function CaptureWorkspace({
   const confirm = useConfirm();
   const toast = useToast();
   const today = useToday();
+  const router = useRouter();
+  const access = useFeatureAccess();
+  const echo = useEcho();
   const { registerForm } = useWalkthrough();
+  const wide = useMatchMedia("(min-width: 640px)");
 
   // Tell the walkthrough provider Daily Capture is open, so it can offer or
   // launch the Daily Capture walkthrough on first use.
   useEffect(() => registerForm("daily-capture", true), [registerForm]);
 
+  /** The categories this account may use. Daily Journal is Your day's own feature, so it's always here. */
+  const allowed = useMemo<Record<CaptureSection, boolean>>(
+    () => ({ day: true, life: canAccessFeature(access, "life"), goals: canAccessFeature(access, "goals"), habit: canAccessFeature(access, "habits") }),
+    [access],
+  );
+  const sections = useMemo(() => CAPTURE_SECTIONS.filter((s) => allowed[s]), [allowed]);
+
   const [date, setDate] = useState<ISODate>(() => parseCaptureDate(initialTarget.date, toISODate(new Date())));
-  const [section, setSection] = useState<CaptureSection>(() => initialTarget.section ?? "day");
-  const [visited, setVisited] = useState<Set<CaptureSection>>(() => new Set([initialTarget.section ?? "day"]));
+  const [view, setView] = useState<View>(() =>
+    initialTarget.view === "echo" ? "echo" : initialTarget.section && initialTarget.section !== "day" ? initialTarget.section : initialTarget.section === "day" ? "day" : "overview",
+  );
+  const [visited, setVisited] = useState<Set<CaptureSection>>(() => new Set(initialTarget.section ? [initialTarget.section] : []));
+  const reduceMotion = useReducedMotion();
   const [loaded, setLoaded] = useState<ISODate | null>(null);
   const [restored, setRestored] = useState(false);
   const [saving, setSaving] = useState(false);
   const [outcome, setOutcome] = useState<SaveOutcome | null>(null);
+  const [done, setDone] = useState<DoneSummary | null>(null);
+  const [dateOpen, setDateOpen] = useState(false);
+  /** Where Echo's saves and the student's edits disagree, for the open day. */
+  const [questions, setQuestions] = useState<ReconcileQuestion[]>([]);
+  /** What Echo saved while Your day was open. */
+  const [echoSaved, setEchoSaved] = useState<EchoSavedItem[]>([]);
+  /** Where an Echo save was added to the student's own figures, in words. */
+  const [combined, setCombined] = useState<string[]>([]);
+  /** Echo saved to this day and the change couldn't be combined with the draft: saving asks first. */
+  const [echoChanged, setEchoChanged] = useState(false);
   /** Set once everything is saved, so closing doesn't keep a stale draft. */
   const skipPersist = useRef(false);
-  const tabAnchor = useRef<HTMLDivElement>(null);
+  const scrollTop = useRef<HTMLDivElement>(null);
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const savingRef = useRef(false);
   const dateRef = useRef(date);
   dateRef.current = date;
+  const [quickSubject, setQuickSubject] = useState<string | null>(null);
 
   const journal = useChronicle((s) => s.journal);
   const lifeLog = useChronicle((s) => s.lifeLog);
@@ -166,6 +232,8 @@ export function CaptureWorkspace({
   const [habitDrafts, setHabitDrafts] = useState<HabitDrafts>({});
   /** The saved records the day's edits started from, to notice changes made elsewhere meanwhile. */
   const baseRef = useRef<{ journal: JournalEntry | null; life: LifeEntry | null }>({ journal: null, life: null });
+  /** The goals linked to the day when its edits started: links made elsewhere meanwhile are kept. */
+  const baseLinksRef = useRef<string[]>([]);
 
   const { reset: resetJournal, setGoalIds } = journalEd;
   const { load: loadLife } = lifeEd;
@@ -178,11 +246,15 @@ export function CaptureWorkspace({
       const life = s.lifeLog.find((l) => l.date === day) ?? null;
       const stash = keepDrafts ? readDraft(accountId, day) : null;
       baseRef.current = stash?.base ?? { journal: entry, life };
+      baseLinksRef.current = stash?.baseLinks ?? linkedGoalIds(s.goals, day);
       resetJournal(entry ?? emptyEntry(day), stash?.journal);
       if (stash?.links) setGoalIds(stash.links);
       loadLife(day, stash?.life);
       setGoalDrafts(stash?.goals ?? {});
       setHabitDrafts(stash?.habits ?? {});
+      setQuestions(stash?.questions ?? []);
+      setEchoChanged(Boolean(stash?.echoChanged));
+      setCombined([]);
       setRestored(Boolean(stash));
       setOutcome(null);
       setLoaded(day);
@@ -215,8 +287,9 @@ export function CaptureWorkspace({
   const anyDirty = dirty.day || dirty.life || dirty.goals || dirty.habit;
   const waitingForStorage = outcome?.cloud === "memory";
   const ready = loaded === date && journalEd.base.date === date && lifeEd.draft.date === date;
+  const openQuestions = questions.filter((q) => q.date === date);
 
-  // A day nobody is editing follows its saved records, e.g. when another device syncs.
+  // A day nobody is editing follows its saved records, e.g. when another device syncs, or Echo saves.
   useEffect(() => {
     if (!ready || journalEd.dirty || savingRef.current) return;
     if (savedEntry ? savedEntry !== baseRef.current.journal : baseRef.current.journal) {
@@ -233,27 +306,41 @@ export function CaptureWorkspace({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lifeEd.saved]);
+  // And its goal links, while the student hasn't changed them.
+  useEffect(() => {
+    if (!ready || savingRef.current) return;
+    const now = linkedGoalIds(goals, date);
+    if (sameRecord([...now].sort(), [...baseLinksRef.current].sort())) return;
+    const mine = journalEd.goalIds;
+    const untouched = sameRecord([...mine].sort(), [...baseLinksRef.current].sort());
+    setGoalIds(untouched ? now : mergeLinks(baseLinksRef.current, mine, now));
+    baseLinksRef.current = now;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goals]);
 
   /* ── drafts survive reloads, other pages and other days ─────── */
 
-  const persistRef = useRef<() => void>(() => {});
+  const persistRef = useRef<() => boolean>(() => true);
   persistRef.current = () => {
-    if (!ready || ((waitingForStorage || savingRef.current) && !anyDirty)) return;
-    if (!anyDirty) return writeDraft(accountId, date, null);
+    if (!ready || ((waitingForStorage || savingRef.current) && !anyDirty)) return !waitingForStorage;
+    if (!anyDirty && !openQuestions.length) return writeDraft(accountId, date, null) || true;
     const pick = <T,>(ids: string[], from: Record<string, T>) => Object.fromEntries(ids.map((id) => [id, from[id]]));
-    writeDraft(accountId, date, {
+    return writeDraft(accountId, date, {
       base: baseRef.current,
+      baseLinks: baseLinksRef.current,
       journal: dirty.day ? journalEd.snapshot() : undefined,
       links: linkDiff.length ? journalEd.goalIds : undefined,
       life: dirty.life ? lifeEd.draft : undefined,
       goals: goalIdsChanged.length ? pick(goalIdsChanged, goalDrafts) : undefined,
       habits: habitIdsChanged.length ? pick(habitIdsChanged, habitDrafts) : undefined,
+      questions: openQuestions.length ? openQuestions : undefined,
+      echoChanged: echoChanged || undefined,
     });
   };
   useEffect(() => {
     const t = window.setTimeout(() => persistRef.current(), 350);
     return () => window.clearTimeout(t);
-  }, [ready, anyDirty, journalEd.draft, journalEd.sessionFiles, journalEd.goalIds, lifeEd.draft, goalDrafts, habitDrafts]);
+  }, [ready, anyDirty, journalEd.draft, journalEd.sessionFiles, journalEd.goalIds, lifeEd.draft, goalDrafts, habitDrafts, questions, echoChanged]);
   useEffect(
     () => () => {
       if (!skipPersist.current) persistRef.current();
@@ -264,12 +351,28 @@ export function CaptureWorkspace({
     if (!anyDirty && !waitingForStorage && !journalEd.uploading) return;
     const onUnload = (e: BeforeUnloadEvent) => {
       persistRef.current();
+      // An app update that has already kept this draft reloads without asking (lib/app-update.ts).
+      if (plannedReload() && !journalEd.uploading && !waitingForStorage) return;
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", onUnload);
     return () => window.removeEventListener("beforeunload", onUnload);
   }, [anyDirty, waitingForStorage, journalEd.uploading]);
+
+  // An app update waits on what this day would lose; a draft kept in this tab's storage comes back after it.
+  useWorkHold(
+    "daily-capture",
+    saving
+      ? { kind: "busy", label: "Your day is saving" }
+      : journalEd.uploading
+        ? { kind: "busy", label: "Files are uploading to your entry" }
+        : waitingForStorage
+          ? { kind: "unsaved", label: "Your entry couldn't be kept on this device" }
+          : anyDirty
+            ? { kind: "active", label: `Your unfinished entry for ${dayName(date)}`, keep: () => persistRef.current() }
+            : null,
+  );
 
   const otherDrafts = useMemo(
     () => (loaded ? draftDates(accountId).filter((d) => d !== date) : []),
@@ -281,17 +384,19 @@ export function CaptureWorkspace({
   const loggedDays = useMemo(() => new Set(journal.map((j) => j.date)), [journal]);
   const waitingDays = useMemo(() => new Set([...otherDrafts, ...(anyDirty ? [date] : [])]), [otherDrafts, anyDirty, date]);
 
-  /* ── the day and the tab live in the address ────────────────── */
+  /* ── the day, the view ──────────────────────────────────────── */
 
+  const toTop = () => scrollTop.current?.closest("[data-modal-scroll]")?.scrollTo({ top: 0 });
   const changeDate = useCallback((next: ISODate) => {
     if (!next || next === dateRef.current || savingRef.current) return;
     persistRef.current(); // this day's unsaved edits wait for it under its own key
     setDate(next);
+    setDone(null);
   }, []);
-  const selectSection = useCallback((s: CaptureSection) => {
-    setSection(s);
-    setVisited((v) => (v.has(s) ? v : new Set(v).add(s)));
-    tabAnchor.current?.closest("[data-modal-scroll]")?.scrollTo({ top: 0 });
+  const go = useCallback((next: View) => {
+    if (next !== "overview" && next !== "echo" && next !== "review" && next !== "done") setVisited((v) => (v.has(next) ? v : new Set(v).add(next)));
+    setView(next);
+    window.requestAnimationFrame(() => scrollTop.current?.closest("[data-modal-scroll]")?.scrollTo({ top: 0 }));
   }, []);
 
   /* ── the Habit Engine's view of the day, unsaved edits included ─ */
@@ -318,71 +423,309 @@ export function CaptureWorkspace({
   );
   const habitList = useMemo(() => todayHabits(habitsPreview, ctx), [habitsPreview, ctx]);
   const habitSummary = useMemo(() => summarizeToday(habitList), [habitList]);
+  // The same day as saved, to tell what the draft would complete on its own.
+  const savedCtx = useMemo(() => habitContext({ journal, lifeLog, revisions, plans, subjects, profile: { weekStart } }, date), [journal, lifeLog, revisions, plans, subjects, weekStart, date]);
+  const savedHabitList = useMemo(() => todayHabits(habits, savedCtx), [habits, savedCtx]);
 
-  /* ── how far the day has got, from the records ──────────────── */
+  /* ── how the day stands, from the records ───────────────────── */
 
   const tracked = useMemo(() => trackedFields(profile.lifeFields, lifeLog), [profile.lifeFields, lifeLog]);
-  const target = profile.dailyHourTarget;
-  const liveHours = useMemo(() => blocks.reduce((a, b) => a + (Number(b.hours) || 0), 0), [blocks]);
-  const views = useMemo<Record<CaptureSection, SectionView>>(() => {
-    const failed = (s: CaptureSection) => Boolean(outcome?.results[s] && !outcome.results[s]!.ok);
-    const lead = (s: CaptureSection, text: string) => (failed(s) && dirty[s] ? `Not saved · ${text}` : dirty[s] ? `Unsaved · ${text}` : text);
-    const editing = (s: CaptureSection): SectionState | null => (failed(s) && dirty[s] ? "error" : dirty[s] ? "unsaved" : null);
-
-    const hours = savedEntry?.totalHours ? formatHours(savedEntry.totalHours) : null;
-    const day: SectionView = {
-      state: editing("day") ?? (savedEntry ? "complete" : "empty"),
-      badge: dirty.day ? "Edited" : savedEntry ? (hours ?? "Saved") : "New",
-      progress: target > 0 ? Math.min(1, liveHours / target) : savedEntry ? 1 : 0,
-      text: dirty.day ? lead("day", savedEntry ? "edited" : "new entry") : savedEntry ? (hours ? `Saved · ${hours}` : "Saved") : "Not started",
-      done: Boolean(savedEntry) && !dirty.day,
-    };
-
-    const recorded = lifeRecorded(dirty.life ? lifeEd.entry : lifeEd.saved, tracked);
-    const life: SectionView = {
-      state: editing("life") ?? (lifeEd.saved ? "complete" : "empty"),
-      badge: `${recorded}/${tracked.length}`,
-      progress: tracked.length ? recorded / tracked.length : 0,
-      text: lead("life", `${recorded}/${tracked.length} recorded`),
-      done: Boolean(lifeEd.saved) && !dirty.life,
-    };
-
-    const active = goals.filter((g) => g.status === "Active").length;
-    const updated = goals.filter((g) => goalUpdatedOn(g, date)).length;
-    const pending = new Set([...goalIdsChanged, ...linkDiff.map((g) => g.id)]).size;
-    const touched = new Set([...goals.filter((g) => goalUpdatedOn(g, date)).map((g) => g.id), ...goalIdsChanged, ...linkDiff.map((g) => g.id)]).size;
-    const goalsView: SectionView =
-      !dirty.goals && !active && !updated
-        ? { state: "na", badge: "–", progress: 0, text: "No active goals", done: null }
-        : {
-            state: editing("goals") ?? (updated ? "complete" : "empty"),
-            badge: dirty.goals ? `${pending}` : `${updated}`,
-            progress: active ? Math.min(1, touched / active) : 1,
-            text: dirty.goals ? lead("goals", `${pending} to save`) : updated ? `${updated} updated` : "None updated",
-            done: updated > 0 && !dirty.goals,
-          };
-
-    const { due, done } = habitSummary;
-    const habit: SectionView = !due
-      ? { state: editing("habit") ?? "na", badge: "–", progress: 0, text: lead("habit", "Nothing due"), done: null }
-      : {
-          state: editing("habit") ?? (done === due ? "complete" : done ? "progress" : "empty"),
-          badge: `${done}/${due}`,
-          progress: done / due,
-          text: lead("habit", `${done}/${due} done`),
-          done: done === due && !dirty.habit,
-        };
-    return { day, life, goals: goalsView, habit };
+  const liveHours = useMemo(() => journalEd.draft.blocks.reduce((a, b) => a + (b.subjectId ? Number(b.hours) || 0 : 0), 0), [journalEd.draft.blocks]);
+  const failed = (s: CaptureSection) => Boolean(outcome?.results[s] && !outcome.results[s]!.ok && dirty[s]);
+  const asked = (s: CaptureSection) => openQuestions.filter((q) => q.section === s).length;
+  const categories = useMemo<CategoryView[]>(() => {
+    const out: CategoryView[] = [];
+    const d = journalEd.draft;
+    out.push(
+      journalSummary({
+        dirty: dirty.day,
+        failed: failed("day"),
+        questions: asked("day"),
+        hours: liveHours,
+        topics: (d.completedTopics ?? []).filter((c) => c.name.trim()).length,
+        revisions: d.revisionSessions?.length ?? 0,
+        saved: Boolean(savedEntry),
+        reflection: Boolean((d.highlights ?? "").trim() || (d.reflection ?? "").trim()),
+      }),
+    );
+    if (allowed.life) {
+      const recorded = lifeRecorded(dirty.life ? lifeEd.entry : lifeEd.saved, tracked);
+      out.push(lifeSummary({ dirty: dirty.life, failed: failed("life"), questions: asked("life"), recorded, tracked: tracked.length, saved: Boolean(lifeEd.saved) }));
+    }
+    if (allowed.goals) {
+      const active = goals.filter((g) => g.status === "Active").length;
+      const updated = goals.filter((g) => goalUpdatedOn(g, date)).length;
+      const pending = new Set([...goalIdsChanged, ...linkDiff.map((g) => g.id)].filter((id) => !goals.find((g) => g.id === id && goalUpdatedOn(g, date)))).size;
+      out.push(goalsSummary({ dirty: dirty.goals, failed: failed("goals"), questions: asked("goals"), active, updated, pending }));
+    }
+    if (allowed.habit) {
+      out.push(habitsSummary({ dirty: dirty.habit, failed: failed("habit"), questions: asked("habit"), due: habitSummary.due, done: habitSummary.done, hasHabits: habits.some((h) => !h.archived) }));
+    }
+    return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outcome, dirty.day, dirty.life, dirty.goals, dirty.habit, savedEntry, lifeEd.entry, lifeEd.saved, tracked, goals, date, goalIdsChanged, linkDiff, habitSummary, liveHours, target]);
+  }, [journalEd.draft, dirty.day, dirty.life, dirty.goals, dirty.habit, outcome, openQuestions, liveHours, savedEntry, allowed, lifeEd.entry, lifeEd.saved, tracked, goals, date, goalIdsChanged, linkDiff, habitSummary, habits]);
+  const tone = Object.fromEntries(categories.map((c) => [c.id, c.tone])) as Record<CaptureSection, CategoryView["tone"]>;
 
+  /* ── Echo inside Your day ───────────────────────────────────── */
 
-  /* ── Save All Changes ───────────────────────────────────────── */
+  const echoHandle = echo.runtime;
+  const echoState = useEchoHandleState(echoHandle);
+  const { embed } = echo;
+  // Echo is shown here only while its view is: leaving it turns the microphone off, and its words wait in memory.
+  useEffect(() => {
+    if (view !== "echo") return;
+    embed(true);
+    return () => embed(false);
+  }, [view, embed]);
+  // Echo was asked for but isn't available after all (a paused account, an older build): the overview says why.
+  useEffect(() => {
+    if (view === "echo" && !echo.embeddable) setView("overview");
+  }, [view, echo.embeddable]);
+
+  const reconciled = useRef(new Set<string>());
+  const pendingEcho = useRef<LandedChange[]>([]);
+  const lastSave = useRef<unknown>(null);
+
+  /** Moves the open drafts onto the records as Echo left them (lib/project-one/reconcile.ts). */
+  const reconcile = useCallback(
+    (changes: LandedChange[]) => {
+      const fresh = changes.filter((c) => !reconciled.current.has(c.key));
+      if (!fresh.length) return;
+      const s = useChronicle.getState();
+      const day = dateRef.current;
+      const nameOf = (id: string) => s.subjects.find((x) => x.id === id)?.name ?? "A subject";
+      const mineDay = fresh.filter((c) => c.date === day);
+      const later: LandedChange[] = [];
+      const asks: ReconcileQuestion[] = [];
+      const notes: string[] = [];
+      let diverged = false;
+
+      const journalOps = mineDay.filter((c) => c.params.action === "journal.day.apply");
+      if (journalOps.length && journalEd.dirty) {
+        const theirs = s.journal.find((j) => j.date === day) ?? null;
+        if (sameRecord(theirs, baseRef.current.journal)) later.push(...journalOps);
+        else {
+          const r = rebaseJournal({ date: day, base: baseRef.current.journal, theirs, mine: journalEd.draft, changes: journalOps, subjectName: nameOf });
+          if (r.kind === "rebased" && theirs) {
+            baseRef.current.journal = theirs;
+            journalEd.rebase(theirs, r.draft);
+            asks.push(...r.questions);
+            notes.push(...r.combined);
+          } else diverged = true;
+        }
+      }
+      const lifeOps = mineDay.filter((c) => c.params.action === "life.day.apply");
+      if (lifeOps.length && lifeEd.dirty) {
+        const theirsEntry = s.lifeLog.find((l) => l.date === day) ?? null;
+        if (sameRecord(theirsEntry, baseRef.current.life)) later.push(...lifeOps);
+        else {
+          const r = rebaseLife({ date: day, base: draftFromEntry(day, baseRef.current.life ?? undefined), theirs: draftFromEntry(day, theirsEntry ?? undefined), mine: lifeEd.draft, changes: lifeOps });
+          if (r.kind === "rebased") {
+            baseRef.current.life = theirsEntry;
+            lifeEd.rebase(r.draft);
+            asks.push(...r.questions);
+            notes.push(...r.combined);
+          } else diverged = true;
+        }
+      }
+      asks.push(
+        ...goalQuestions({
+          date: day,
+          drafts: goalDrafts,
+          changes: mineDay,
+          goalTitle: (id) => s.goals.find((g) => g.id === id)?.title ?? "A goal",
+          milestoneTitle: (gid, mid) => s.goals.find((g) => g.id === gid)?.milestones?.find((m) => m.id === mid)?.title ?? "A step",
+        }),
+        ...habitQuestions({ date: day, drafts: habitDrafts, changes: mineDay, habitName: (id) => s.habits.find((h) => h.id === id)?.name ?? "A habit" }),
+        ...weeklyQuestions({
+          date: day,
+          intents: journalEd.weeklyTargets,
+          changes: mineDay,
+          itemTitle: (pid, iid) => s.plans.find((p) => p.id === pid)?.items?.find((i) => i.id === iid)?.title ?? "A weekly target",
+        }),
+      );
+      // Other days with a draft kept in this tab: their saves will ask before replacing what Echo wrote.
+      for (const d of new Set(fresh.map((c) => c.date).filter((x): x is ISODate => Boolean(x) && x !== day))) {
+        const stash = readDraft(accountId, d);
+        if (stash && (stash.journal || stash.life)) writeDraft(accountId, d, { ...stash, echoChanged: true });
+      }
+      for (const c of fresh) if (!later.includes(c)) reconciled.current.add(c.key);
+      pendingEcho.current = later;
+      if (asks.length) setQuestions((q) => mergeQuestions(q, asks));
+      if (notes.length) setCombined((n) => [...n, ...notes]);
+      if (diverged) setEchoChanged(true);
+      setEchoSaved((list) => [
+        ...list,
+        ...fresh.filter((c) => !list.some((x) => x.id === c.key)).map((c) => ({ id: c.key, date: (c.date ?? day) as ISODate, label: c.label, after: c.after })),
+      ]);
+    },
+    [journalEd, lifeEd, goalDrafts, habitDrafts, accountId],
+  );
+
+  // A save Echo finished (here or after leaving Echo's view) is reconciled once.
+  useEffect(() => {
+    const save = echoState?.save;
+    if (!echoState || !save || save === lastSave.current || save.phase !== "done" || !save.report) return;
+    lastSave.current = save;
+    reconcile(landedChanges(echoState.result, save.report, { account: mode === "cloud", contract: echoState.contract }));
+  }, [echoState, reconcile, mode]);
+  // A save whose records hadn't arrived yet is reconciled once they have.
+  useEffect(() => {
+    if (pendingEcho.current.length) reconcile(pendingEcho.current.splice(0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedEntry, lifeEd.saved]);
+
+  // What the account may use now, the same before and after Echo has loaded: Speak only where voice really is offered to it.
+  const echoInputs = echoHandle?.inputs ?? echo.inputs;
+  const heroState: HeroState = useMemo(() => {
+    if (!echoState) return "ready";
+    const v = echoState.voice.state;
+    if (v === "proposing" || v === "executing" || echoState.save?.phase === "saving") return "processing";
+    if (["probing", "loading", "installing"].includes(echoState.engine.phase)) return "preparing";
+    if (echoState.contract && v === "proposed") return echoState.contract.unresolved.length || echoState.contract.counts.needs_info + echoState.contract.counts.ambiguous ? "question" : "review";
+    if (echoState.save?.phase === "done") return "saved";
+    return "ready";
+  }, [echoState]);
+  const echoWaiting = echoState && ((echoState.voice.state !== "idle" && echoState.voice.utterance && !echoState.voice.utterance.applied) || echoState.voice.state === "proposed") ? (echoState.contract ? "Back to Echo's review" : "Back to your words") : null;
+  const echoUnavailable = !echo.embeddable
+    ? null
+    : mode === "cloud" && sync.status === "offline"
+      ? "You're offline. Echo can read your words, but its saving waits until you're back online. Your own entry below works offline."
+      : echoHandle?.paused
+        ? "Echo is paused for your account just now. Enter your day yourself below."
+        : !echoInputs.typed && !echoInputs.voice
+          ? "Echo isn't taking typed or spoken words for your account just now."
+          : null;
+  const pendingInput = useRef<"voice" | "typed" | null>(null);
+  const startEcho = (input: "voice" | "typed") => {
+    // Nothing starts: Speak opens Echo's voice set-up, which checks the device and asks before the microphone or a download.
+    if (echoHandle) echoHandle.controller.choose(input);
+    else pendingInput.current = input;
+    go("echo");
+  };
+  useEffect(() => {
+    if (!echoHandle || !pendingInput.current) return;
+    echoHandle.controller.choose(pendingInput.current);
+    pendingInput.current = null;
+  }, [echoHandle]);
+  const manualNote = anyDirty
+    ? `Echo reads what's saved. Your unsaved entries here (${(Object.keys(dirty) as CaptureSection[]).filter((k) => dirty[k]).map((k) => LABEL[k]).join(", ")}) stay as they are, and what Echo saves is added to them. Where the two disagree you'll be asked.`
+    : null;
+
+  /* ── Quick Log ──────────────────────────────────────────────── */
+
+  const manualOpen = useMemo(
+    () =>
+      habitList
+        .filter((t) => !t.done && !isAutomatic(t.habit) && habitSchedule(t.habit).kind !== "weeklyTotal" && t.day.via !== "override")
+        .map((t) => ({ id: t.habit.id, name: t.habit.name })),
+    [habitList],
+  );
+  const offers = useMemo(
+    () => quickLogOffers({ journal: true, subjects: subjects.length, life: allowed.life, tracked, manualHabitsOpen: allowed.habit ? manualOpen.length : 0 }),
+    [subjects.length, allowed.life, allowed.habit, tracked, manualOpen.length],
+  );
+  const studySubject = useMemo(() => preferredSubject({ draft: journalEd.draft, journal, subjects, lastSelected: quickSubject }), [journalEd.draft, journal, subjects, quickSubject]);
+  const quickStudy = (subjectId: string): QuickResult | null => {
+    const before = journalEd.draft.blocks;
+    const next = addStudyMinutes(before, subjectId, STUDY_STEP_MINUTES);
+    journalEd.patch({ blocks: next });
+    const name = subjects.find((x) => x.id === subjectId)?.name ?? "Study";
+    return { text: `${name}: ${formatHours(subjectHours(next, subjectId))} in your entry`, undo: () => journalEd.patch({ blocks: before }) };
+  };
+  const quickWater = (): QuickResult | null => {
+    const before = lifeEd.draft.numbers.waterLiters;
+    const next = addWater(before, WATER_STEP_LITRES);
+    if (next === null) return { text: "That would pass the day's limit for water, so nothing was added.", undo: () => undefined };
+    lifeEd.setDraft((d) => ({ ...d, numbers: { ...d.numbers, waterLiters: next } }));
+    return { text: `Water: ${next} L in your entry`, undo: () => lifeEd.setDraft((d) => ({ ...d, numbers: { ...d.numbers, waterLiters: before } })) };
+  };
+  const quickSleep = (hours: number): QuickResult | null => {
+    const before = lifeEd.draft.numbers.sleepHours;
+    lifeEd.setDraft((d) => ({ ...d, numbers: { ...d.numbers, sleepHours: String(hours) } }));
+    return { text: `Time asleep: ${formatHours(hours)} in your entry`, undo: () => lifeEd.setDraft((d) => ({ ...d, numbers: { ...d.numbers, sleepHours: before } })) };
+  };
+  const quickMood = (value: number): QuickResult | null => {
+    const before = journalEd.draft.mood;
+    journalEd.patch({ mood: value });
+    return { text: `Mood: ${["", "Drained", "Low", "Steady", "Good", "In flow"][value]} in your entry`, undo: () => journalEd.patch({ mood: before }) };
+  };
+  const quickHabit = (habitId: string): QuickResult | null => {
+    const name = habits.find((h) => h.id === habitId)?.name ?? "Habit";
+    onHabitToggle(habitId, true);
+    return { text: `${name}: checked in, in your entry`, undo: () => onHabitToggle(habitId, false) };
+  };
+
+  /* ── answering a question ───────────────────────────────────── */
+
+  const answer = useCallback(
+    (q: ReconcileQuestion, option: ReconcileQuestion["options"][number]) => {
+      const r = option.resolution;
+      switch (r.kind) {
+        case "study":
+          journalEd.patch({ blocks: withSubjectRows(journalEd.draft.blocks, r.subjectId, r.rows) });
+          break;
+        case "rating":
+          journalEd.patch({ [r.key]: r.value } as Partial<JournalEntry>);
+          break;
+        case "life-number":
+          lifeEd.setDraft((d) => ({ ...d, numbers: { ...d.numbers, [r.key]: r.value } }));
+          break;
+        case "life-night":
+          lifeEd.setDraft((d) => ({ ...d, bedtime: r.night.bedtime, wakeTime: r.night.wakeTime, sleepQuality: r.night.sleepQuality, numbers: { ...d.numbers, sleepHours: r.night.sleepHours } }));
+          break;
+        case "life-text":
+          lifeEd.setDraft((d) => ({ ...d, [r.field]: r.value }));
+          break;
+        case "goal":
+          setGoalDrafts((all) => {
+            const next = { ...all };
+            const cur: GoalDraft = { ...(next[r.goalId] ?? {}), ...(r.set ?? {}) };
+            for (const k of r.drop ?? []) delete cur[k];
+            if (r.milestone) {
+              const m = { ...(cur.milestones ?? {}) };
+              if (r.milestone.want === null) delete m[r.milestone.id];
+              else m[r.milestone.id] = r.milestone.want;
+              cur.milestones = m;
+            }
+            if (Object.keys(cur).length) next[r.goalId] = cur;
+            else delete next[r.goalId];
+            return next;
+          });
+          break;
+        case "habit":
+          setHabitDrafts((all) => {
+            const next = { ...all };
+            if (r.want === null) delete next[r.habitId];
+            else next[r.habitId] = r.want;
+            return next;
+          });
+          break;
+        case "weekly": {
+          const rest = journalEd.weeklyTargets.filter((i) => !(i.planId === r.planId && i.itemId === r.itemId));
+          journalEd.setWeeklyTargets(r.intent ? [...rest, r.intent] : rest);
+          break;
+        }
+        case "none":
+          break;
+      }
+      setQuestions((all) => all.filter((x) => x.id !== q.id));
+    },
+    [journalEd, lifeEd],
+  );
+
+  /* ── Finish my entry ────────────────────────────────────────── */
+
+  const canFinish = (anyDirty || waitingForStorage) && !openQuestions.length;
 
   const saveAll = useCallback(async () => {
     if (savingRef.current || (!anyDirty && !waitingForStorage)) return;
+    if (openQuestions.length) {
+      go("review");
+      return;
+    }
     if (journalEd.uploading) {
-      toast({ title: "Files are still uploading", description: "Save once they've finished.", tone: "error" });
+      toast({ title: "Files are still uploading", description: "Finish once they've uploaded.", tone: "error" });
       return;
     }
     savingRef.current = true;
@@ -392,6 +735,7 @@ export function CaptureWorkspace({
     const results: SaveOutcome["results"] = {};
     const goalErrors: Record<string, string> = {};
     let journalSaved = false;
+    let streak: number | null = null;
 
     try {
       if (waitingForStorage) useChronicle.setState({});
@@ -409,13 +753,14 @@ export function CaptureWorkspace({
             if (!sameRecord(latest, baseRef.current.journal)) {
               const ok = await confirm({
                 title: "This day's entry changed elsewhere",
-                description: `${formatDate(date)} was updated on another device or tab after you started. Saving replaces that version with yours.`,
+                description: `${formatDate(date)} was updated on another device, a tab or by Echo after you started, in a way that couldn't be combined with your edits. Saving replaces that version with yours.`,
                 confirmLabel: "Save mine",
                 cancelLabel: "Not now",
               });
               if (!ok) throw new Error("Not saved, so the other version stays. Review the entry and save again.");
             }
-            commitJournalEntry(journalEd, prepared.entry, { isEdit: Boolean(latest) });
+            const committed = commitJournalEntry(journalEd, prepared.entry, { isEdit: Boolean(latest) });
+            if (committed.celebration) streak = committed.celebration.streak;
             journalSaved = true;
             results.day = { ok: true };
           }
@@ -431,11 +776,11 @@ export function CaptureWorkspace({
           lifeEd.setTouched(true);
           const latest = s().lifeLog.find((l) => l.date === date) ?? null;
           const { entry, errors } = entryFromDraft(lifeEd.draft, today, latest ?? undefined);
-          if (Object.keys(errors).length) throw new Error("Some readings need fixing. They're marked in the form.");
+          if (Object.keys(errors).length) throw new Error("Some readings need fixing. They're marked in Life.");
           if (!sameRecord(latest, baseRef.current.life)) {
             const ok = await confirm({
               title: "This day's readings changed elsewhere",
-              description: `${formatDate(date)} was updated on another device or tab after you started. Saving replaces those readings with yours.`,
+              description: `${formatDate(date)} was updated on another device, a tab or by Echo after you started, in a way that couldn't be combined with your edits. Saving replaces those readings with yours.`,
               confirmLabel: "Save mine",
               cancelLabel: "Not now",
             });
@@ -451,24 +796,24 @@ export function CaptureWorkspace({
 
       // 3. Goals: each update goes to the original goal.
       if (dirty.goals) {
-        const done: string[] = [];
+        const doneIds: string[] = [];
         for (const id of goalIdsChanged) {
           try {
             applyGoalDraft(s, id, goalDrafts[id], date);
-            done.push(id);
+            doneIds.push(id);
           } catch (e) {
             goalErrors[id] = message(e);
           }
         }
-        if (done.length)
+        if (doneIds.length)
           setGoalDrafts((d) => {
             const next = { ...d };
-            for (const id of done) delete next[id];
+            for (const id of doneIds) delete next[id];
             return next;
           });
         if (linkDiff.length && !journalSaved) {
           if (s().journal.some((j) => j.date === date)) applyGoalLinks(s, journalEd.goalIds, date);
-          else goalErrors.__links = "Goal links need a Day Update for this day. Save the Day Update and they'll be linked.";
+          else goalErrors.__links = "Goal links need a Daily Journal entry for this day. Add to Daily Journal and they'll be linked.";
         }
         const failures = Object.keys(goalErrors).length;
         results.goals = failures ? { ok: false, message: `${failures === 1 ? "One update" : `${failures} updates`} didn't save.` } : { ok: true };
@@ -496,50 +841,58 @@ export function CaptureWorkspace({
         baseRef.current.life = after.lifeLog.find((l) => l.date === date) ?? null;
         loadLife(date);
       }
+      baseLinksRef.current = linkedGoalIds(after.goals, date);
+      if (results.day?.ok && results.life?.ok !== false) setEchoChanged(false);
 
       const list = Object.entries(results) as [CaptureSection, SectionResult][];
       const okCount = list.filter(([, r]) => r.ok).length;
       let cloud: SaveOutcome["cloud"] = null;
       if (okCount || waitingForStorage) {
-        const synced = mode === "cloud" && await flush(10_000);
+        const synced = mode === "cloud" && (await flush(10_000));
         cloud = synced ? "synced" : didAccountSnapshotWriteFail() ? "memory" : mode === "cloud" ? "pending" : "device";
       }
       setOutcome({ at: new Date(), results, goalErrors, cloud });
       if (cloud === "memory") {
         toast({ title: "Couldn’t save these changes", description: "Your changes are still open. Retry before closing this page.", tone: "error" });
-        return;
       }
-
-      const failedNames = list.filter(([, r]) => !r.ok).map(([k]) => LABEL[k]);
-      if (!failedNames.length) {
-        toast({
-          title: cloud === "pending" ? "Saved on this device · sync pending" : `${formatDate(date)} saved`,
-          description: list.length ? list.map(([k]) => LABEL[k]).join(", ") + " saved." : undefined,
-          ...progressSince(before, date, today),
-        });
-      } else {
-        toast({
-          title: okCount ? "Some changes didn't save" : "Nothing was saved",
-          description: `${failedNames.join(", ")} didn't save. Your edits are still here to fix and save again.`,
-          tone: "error",
-        });
-      }
-      if (!failedNames.length) {
-        // Everything is saved: the form closes, as every entry form does.
-        skipPersist.current = true;
+      const failedList = list.filter(([, r]) => !r.ok).map(([k, r]) => ({ section: k, name: LABEL[k], message: r.message ?? "It didn't save." }));
+      const moved = progressSince(before, date, today);
+      setDone({
+        saved: list.filter(([, r]) => r.ok).map(([k]) => LABEL[k]),
+        failed: failedList,
+        cloud,
+        progress: [...(moved.lines ?? []), ...(moved.more ? [`and ${moved.more} more`] : [])],
+        streak,
+        echo: echoSaved.filter((x) => x.date === date).length,
+      });
+      if (!failedList.length && cloud !== "memory") {
+        // Everything is saved: nothing is left as a draft for this day.
         writeDraft(accountId, date, null);
-        onClose();
+        setRestored(false);
       }
+      setView("done");
+      toTop();
+      // A review Echo has open was worked out on the records before this save: it's worked out again on them now.
+      if (echoState?.voice.state === "proposed" && echoState.save?.phase !== "saving") void echoHandle?.controller.interpret();
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
-  }, [anyDirty, waitingForStorage, journalEd, lifeEd, dirty.day, dirty.life, dirty.goals, dirty.habit, date, today, confirm, goalIdsChanged, goalDrafts, linkDiff, habitDrafts, resetJournal, loadLife, mode, flush, toast, accountId, onClose]);
+  }, [anyDirty, waitingForStorage, openQuestions, go, journalEd, lifeEd, dirty.day, dirty.life, dirty.goals, dirty.habit, date, today, confirm, goalIdsChanged, goalDrafts, linkDiff, habitDrafts, resetJournal, loadLife, mode, flush, toast, accountId, echoSaved, echoState, echoHandle]);
+
+  /** From Done: the category that didn't save, with its edits and what went wrong, so finishing again saves only it. */
+  const retry = useCallback(
+    (section?: CaptureSection) => {
+      if (section) go(section);
+      else setView(anyDirty ? "review" : "overview");
+    },
+    [anyDirty, go],
+  );
 
   const discardAll = useCallback(async () => {
     const ok = await confirm({
       title: `Discard unsaved changes for ${formatDate(date)}?`,
-      description: "Every tab goes back to what's saved. Files uploaded in this edit are removed.",
+      description: "Every category goes back to what's saved. Files uploaded in this edit are removed.",
       confirmLabel: "Discard",
       tone: "danger",
     });
@@ -549,7 +902,7 @@ export function CaptureWorkspace({
     loadDay(date, false);
   }, [confirm, date, journalEd, accountId, loadDay]);
 
-  // Ctrl/⌘ + S saves everything, as in any editor.
+  // Ctrl/⌘ + S saves straight away, as in any editor: the direct path for someone who knows what they entered.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -560,6 +913,25 @@ export function CaptureWorkspace({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [saveAll]);
+
+  // 1–4 open the categories, as long as you aren't typing and the key was pressed in Your day.
+  useEffect(() => {
+    if (view === "echo" || view === "review" || view === "done") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const dialog = scrollTop.current?.closest('[role="dialog"]');
+      if (!dialog || !t || !(t === dialog || dialog.contains(t))) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= sections.length) {
+        e.preventDefault();
+        go(sections[n - 1]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, sections, go]);
 
   const onGoalDraft = useCallback(
     (id: string, next: GoalDraft | null) =>
@@ -581,11 +953,91 @@ export function CaptureWorkspace({
     });
   }, []);
 
-  const unsavedNames = SECTIONS.filter((s) => dirty[s.id]).map((s) => s.label);
-  const failures = outcome ? (Object.entries(outcome.results) as [CaptureSection, SectionResult][]).filter(([, r]) => !r.ok) : [];
+  const requestClose = useCallback(async () => {
+    if (savingRef.current) return;
+    const echoWords = echoState && echoState.voice.utterance && !echoState.voice.utterance.applied && echoState.voice.utterance.transcript.trim();
+    if (anyDirty || waitingForStorage || journalEd.uploading) {
+      const ok = await confirm({
+        title: "Close without saving?",
+        description: journalEd.uploading
+          ? "Files are still uploading. Closing stops them; everything else stays as a draft."
+          : waitingForStorage
+            ? "Your changes could only be held in this open page. Try saving again before closing."
+            : `Your changes for ${formatDate(date)} stay as a draft. The dock will say Continue entry until you finish or discard them.`,
+        confirmLabel: "Close",
+        cancelLabel: "Keep editing",
+      });
+      if (!ok) return;
+      persistRef.current();
+    } else if (echoWords && view === "echo") {
+      // Echo's words wait in this tab's memory: say so, once, rather than closing over them silently.
+      toast({ title: "Echo kept your words", description: "They're waiting in Echo until you review, save or clear them. They aren't kept after a reload." });
+    }
+    onClose();
+  }, [anyDirty, waitingForStorage, journalEd.uploading, confirm, date, onClose, echoState, view, toast]);
+
+  /* ── the review ─────────────────────────────────────────────── */
+
+  const subjectName = useCallback((id: string) => subjects.find((x) => x.id === id)?.name ?? "A subject", [subjects]);
+  const reviewGroups = useMemo<ReviewGroup[]>(() => {
+    if (view !== "review") return [];
+    const out: ReviewGroup[] = [];
+    const base = toDraft(savedEntry ?? { ...emptyEntry(date), blocks: [] });
+    const weekly = journalEd.weeklyTargets.map((w) => ({ ...w, title: plans.find((p) => p.id === w.planId)?.items?.find((i) => i.id === w.itemId)?.title ?? "A weekly target" }));
+    const prepared = journalEd.entryDirty ? prepareJournalEntry({ ...journalEd.draft, date }, today) : null;
+    const linksNow = new Set(linkedGoalIds(goals, date));
+    const linksWant = new Set(journalEd.goalIds);
+    const added = [...linksWant].filter((id) => !linksNow.has(id)).map((id) => goals.find((g) => g.id === id)?.title ?? "A goal");
+    const removed = [...linksNow].filter((id) => !linksWant.has(id)).map((id) => goals.find((g) => g.id === id)?.title ?? "A goal");
+    out.push({
+      section: "day",
+      title: LABEL.day,
+      icon: ICONS.day,
+      lines: dirty.day || linkDiff.length ? journalLines({ base, draft: journalEd.draft, subjectName, weekly, links: { added, removed } }) : [],
+      problem: prepared && !prepared.entry ? prepared.error : journalEd.error,
+    });
+    if (allowed.life) out.push({ section: "life", title: LABEL.life, icon: ICONS.life, lines: dirty.life ? lifeLines(lifeEd.base, lifeEd.draft) : [], problem: lifeEd.valid ? null : "Some readings need fixing before they can be saved." });
+    if (allowed.goals) out.push({ section: "goals", title: LABEL.goals, icon: ICONS.goals, lines: goalLines(goals, Object.fromEntries(goalIdsChanged.map((id) => [id, goalDrafts[id]])), date) });
+    if (allowed.habit) out.push({ section: "habit", title: LABEL.habit, icon: ICONS.habit, lines: habitLines(habits, habitDrafts, date) });
+    return out;
+  }, [view, savedEntry, date, journalEd, plans, goals, dirty.day, dirty.life, linkDiff.length, subjectName, today, allowed, lifeEd.base, lifeEd.draft, lifeEd.valid, goalIdsChanged, goalDrafts, habits, habitDrafts]);
+  const connected = useMemo(() => {
+    if (view !== "review") return [] as string[];
+    const out: string[] = [];
+    const before = new Map(savedHabitList.map((t) => [t.habit.id, t.done] as const));
+    for (const t of habitList) {
+      if (!isAutomatic(t.habit) || !t.done || before.get(t.habit.id)) continue;
+      out.push(`${t.habit.name}: completes automatically from what you're saving.`);
+    }
+    const base = toDraft(savedEntry ?? { ...emptyEntry(date), blocks: [] });
+    const newTopics = (journalEd.draft.completedTopics ?? []).filter((c) => c.topicId && !(base.completedTopics ?? []).some((b) => b.topicId === c.topicId)).length;
+    if (newTopics) out.push(`Subject Progress: ${newTopics === 1 ? "a topic is" : `${newTopics} topics are`} marked as studied${journalEd.scheduleRevision ? ", and joined to your revision queue" : ""}.`);
+    for (const line of combined) out.push(`Combined with Echo's save · ${line}`);
+    return out;
+  }, [view, savedHabitList, habitList, savedEntry, date, journalEd.draft.completedTopics, journalEd.scheduleRevision, combined]);
+  const savedFacts = useMemo(() => {
+    if (view !== "review") return [] as string[];
+    const out: string[] = [];
+    if (savedEntry) out.push(`Daily Journal: ${savedEntry.totalHours ? `${formatHours(savedEntry.totalHours)} of study` : "an entry"}`);
+    if (allowed.life && lifeEd.saved) {
+      const n = lifeRecorded(lifeEd.saved, tracked);
+      if (n) out.push(`Life: ${n} ${n === 1 ? "reading" : "readings"}`);
+    }
+    if (allowed.goals) {
+      const n = goals.filter((g) => goalUpdatedOn(g, date)).length;
+      if (n) out.push(`Goals: ${n} updated`);
+    }
+    if (allowed.habit && habitSummary.due) {
+      const saved = savedHabitList.filter((t) => t.done).length;
+      if (saved) out.push(`Habits: ${saved} of ${savedHabitList.length} done`);
+    }
+    return out;
+  }, [view, savedEntry, allowed, lifeEd.saved, tracked, goals, date, habitSummary.due, savedHabitList]);
+
+  /* ── the sections ───────────────────────────────────────────── */
 
   const panel = (id: CaptureSection) => {
-    const outlineEnabled = section === id && !saving;
+    const outlineEnabled = view === id && !saving;
     switch (id) {
       case "day":
         return (
@@ -598,15 +1050,8 @@ export function CaptureWorkspace({
       case "life":
         return (
           <div className="space-y-4">
-            <PanelIntro
-              title="Life readings"
-              text="Leave a field empty when you have no reading."
-              link={{ href: "/wellbeing", label: "My Health" }}
-            />
             {lifeEd.touched && !lifeEd.valid && <Notice tone="danger">Fix the highlighted fields to save.</Notice>}
-            {outcome?.results.life && !outcome.results.life.ok && dirty.life && lifeEd.valid && (
-              <Notice tone="danger">{outcome.results.life.message}</Notice>
-            )}
+            {outcome?.results.life && !outcome.results.life.ok && dirty.life && lifeEd.valid && <Notice tone="danger">{outcome.results.life.message}</Notice>}
             <LifeFields editor={lifeEd} onChooseFields={() => setFieldsOpen(true)} variant="page" outlineEnabled={outlineEnabled} />
           </div>
         );
@@ -620,7 +1065,7 @@ export function CaptureWorkspace({
             onLinks={setGoalIds}
             canLink={Boolean(savedEntry) || journalEd.entryDirty}
             errors={outcome?.goalErrors ?? {}}
-            onRecord={selectSection}
+            onRecord={go}
             outlineEnabled={outlineEnabled}
           />
         );
@@ -633,9 +1078,9 @@ export function CaptureWorkspace({
             saved={habits}
             drafts={habitDrafts}
             onToggle={onHabitToggle}
-            hasHabits={habits.some((h) => !h.archived)}
+            hasHabits={habits.some((h: Habit) => !h.archived)}
             previewing={journalEd.dirty || lifeEd.dirty}
-            onRecord={(source) => selectSection(source === "life" ? "life" : "day")}
+            onRecord={(source) => go(source === "life" ? "life" : "day")}
             isToday={date === today}
             outlineEnabled={outlineEnabled}
           />
@@ -643,41 +1088,76 @@ export function CaptureWorkspace({
     }
   };
 
-  const requestClose = useCallback(async () => {
-    if (savingRef.current) return;
-    if (anyDirty || waitingForStorage || journalEd.uploading) {
-      const ok = await confirm({
-        title: "Close without saving?",
-        description: journalEd.uploading
-          ? "Files are still uploading. Closing stops them; everything else stays as a draft."
-          : waitingForStorage
-            ? "Your changes could only be held in this open page. Try saving again before closing."
-            : `Your changes for ${formatDate(date)} stay as a draft and come back when you open Daily Capture again.`,
-        confirmLabel: "Close",
-        cancelLabel: "Keep editing",
-      });
-      if (!ok) return;
-      persistRef.current();
-    }
-    onClose();
-  }, [anyDirty, waitingForStorage, journalEd.uploading, confirm, date, onClose]);
+  const isToday = date === today;
+  const sectionView = view !== "overview" && view !== "echo" && view !== "review" && view !== "done" ? view : null;
 
-  const footer = (
-    <>
-      <p className="mr-auto hidden min-w-0 truncate text-[0.76rem] text-paper/55 sm:block">
-        {saving ? "Saving…" : anyDirty ? `Unsaved: ${unsavedNames.join(", ")}` : "Ctrl + S saves"}
-      </p>
-      {anyDirty && (
-        <Button variant="ghost" onClick={() => void discardAll()} disabled={saving} className="hidden sm:inline-flex">
-          Discard
+  /* ── the chrome ─────────────────────────────────────────────── */
+
+  const statusText = saving
+    ? "Saving…"
+    : openQuestions.length
+      ? `${openQuestions.length === 1 ? "A choice" : `${openQuestions.length} choices`} to make before you finish`
+      : anyDirty
+        ? `Not saved yet: ${sections.filter((s) => dirty[s]).map((s) => LABEL[s]).join(", ")}`
+        : "Nothing unsaved";
+
+  const footer =
+    view === "echo" ? undefined : view === "done" ? (
+      <>
+        <p className="mr-auto hidden text-[0.76rem] text-paper/55 sm:block">You can come back to this day at any time.</p>
+        {/* On a phone: the two ways on share a row, and Done has the whole row under them. */}
+        <Button variant="ghost" onClick={() => go("overview")} data-testid="day-continue" className="max-sm:flex-1">
+          Continue editing
         </Button>
-      )}
-      <Button variant="ghost" onClick={() => void requestClose()} disabled={saving}>
-        Close
-      </Button>
-      <SaveAllButton saving={saving} disabled={!anyDirty && !waitingForStorage} onClick={() => void saveAll()} />
-    </>
-  );
+        {savedEntry && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              // Going to the day's page closes Your day by itself (capture-provider.tsx closes it on a new page).
+              // Closing first would step back in history, and that step would undo this navigation.
+              const href = `/journal/${date}`;
+              beginRouteTransition(href);
+              router.push(href);
+            }}
+            data-testid="day-view"
+            className="max-sm:flex-1"
+          >
+            View my day
+          </Button>
+        )}
+        <Button onClick={onClose} data-testid="day-done-button" className="max-sm:w-full">
+          <Check className="h-4 w-4" aria-hidden /> Done
+        </Button>
+      </>
+    ) : view === "review" ? (
+      <>
+        <p className="mr-auto hidden min-w-0 truncate text-[0.76rem] text-paper/55 sm:block">{openQuestions.length ? "Make the choices above, then finish." : "Ctrl + S also finishes"}</p>
+        <Button variant="ghost" onClick={() => go("overview")} disabled={saving}>
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+        </Button>
+        <Button onClick={() => void saveAll()} disabled={!canFinish || saving} aria-busy={saving} data-testid="day-finish">
+          {saving ? <ThreeBody size="inline" tone="current" /> : <Check className="h-4 w-4" aria-hidden />}
+          {saving ? "Saving…" : "Finish my entry"}
+        </Button>
+      </>
+    ) : (
+      <>
+        <p className={cn("mr-auto hidden min-w-0 truncate text-[0.76rem] sm:block", anyDirty || openQuestions.length ? "text-accent" : "text-paper/55")} data-testid="day-unsaved">
+          {statusText}
+        </p>
+        {anyDirty && (
+          <Button variant="ghost" onClick={() => void discardAll()} disabled={saving} className="hidden sm:inline-flex">
+            Discard
+          </Button>
+        )}
+        <Button variant="ghost" onClick={() => void requestClose()} disabled={saving}>
+          Close
+        </Button>
+        <Button onClick={() => go("review")} disabled={(!anyDirty && !waitingForStorage) || saving} data-testid="day-review-button">
+          <Sparkles className="h-4 w-4" aria-hidden /> {"Review & finish"}
+        </Button>
+      </>
+    );
 
   return (
     <>
@@ -685,90 +1165,282 @@ export function CaptureWorkspace({
       <Modal
         open
         onClose={() => void requestClose()}
-        title="Daily Capture"
+        ariaLabel="Your day"
         returnFocus={returnFocus}
-        description={`${longDate(date)}${date === today ? " · Today" : ""}`}
-        className="capture-dialog sm:max-w-5xl"
+        className="capture-dialog h-full sm:h-[min(56rem,100%)] sm:max-w-5xl"
+        bodyClassName="flex min-h-0 flex-1 flex-col"
         footer={footer}
       >
-        <div className="space-y-3">
-          <div>
-            <WeekStrip date={date} today={today} logged={loggedDays} waiting={waitingDays} onPick={changeDate} />
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5">
-              <SaveStatus saving={saving} anyDirty={anyDirty} outcome={outcome} failures={failures} mode={mode} sync={sync} onRetry={() => (anyDirty || waitingForStorage ? void saveAll() : syncNow())} />
-              <FormWalkthroughButton id="daily-capture" />
+        <div ref={scrollTop} className={cn(styles.shell, view === "echo" && "h-full")} data-testid="your-day" data-view={view} data-day={date}>
+          <header className={styles.header}>
+            <div className={styles.brand}>
+              <span className={styles.mark} aria-hidden>
+                <NotebookPen className="h-[1.15rem] w-[1.15rem]" />
+              </span>
+              <div className="min-w-0">
+                <p className={styles.eyebrow}>Daily Capture</p>
+                <h2 className={styles.title}>Your day</h2>
+              </div>
             </div>
-          </div>
-
-          {restored && anyDirty && (
-            <Notice
-              action={
-                <button type="button" onClick={() => void discardAll()} className="font-semibold text-accent hover:underline">
-                  Discard them
+            <div className={styles.tools}>
+              <FormWalkthroughButton id="daily-capture" />
+              <button type="button" className={styles.round} onClick={() => void requestClose()} aria-label="Close" disabled={saving}>
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+            <div className={styles.dateRow}>
+              <button type="button" className={styles.dateChip} aria-expanded={dateOpen} aria-controls="day-dates" onClick={() => setDateOpen((o) => !o)} disabled={saving} data-testid="day-date">
+                <CalendarDays className="h-4 w-4 text-accent" aria-hidden />
+                <span className={styles.dateWhen}>{isToday ? "Today" : date === shiftDay(today, -1) ? "Yesterday" : format(new Date(`${date}T00:00:00`), "EEEE")}</span>
+                <span className="text-paper/70">{format(new Date(`${date}T00:00:00`), wide ? "d MMMM yyyy" : "d MMM")}</span>
+                <span className="sr-only">. Change the day</span>
+                <ChevronDown className={cn(styles.dateChevron, "h-3.5 w-3.5 text-paper/50")} aria-hidden />
+              </button>
+              {!isToday && (
+                <button type="button" onClick={() => changeDate(today)} className="text-[0.78rem] font-semibold text-accent hover:underline" disabled={saving}>
+                  Back to today
                 </button>
-              }
-            >
-              Unsaved changes you made earlier for this day are back. Save them when you&rsquo;re ready.
-            </Notice>
-          )}
-          {otherDrafts.length > 0 && (
-            <Notice>
-              Unsaved changes are also waiting on{" "}
-              {otherDrafts.slice(0, 3).map((d, i) => (
-                <span key={d}>
-                  {i > 0 && ", "}
-                  <button type="button" onClick={() => changeDate(d)} className="font-semibold text-accent hover:underline">
-                    {formatDate(d)}
-                  </button>
-                </span>
-              ))}
-              {otherDrafts.length > 3 && ` and ${otherDrafts.length - 3} more`}.
-            </Notice>
-          )}
+              )}
+              <SaveStatus saving={saving} anyDirty={anyDirty} outcome={outcome} mode={mode} sync={sync} onRetry={() => (anyDirty || waitingForStorage ? void saveAll() : syncNow())} />
+            </div>
+            <AnimatePresence initial={false}>
+              {dateOpen && (
+                <motion.div
+                  id="day-dates"
+                  key="dates"
+                  className={cn(styles.datePanel, "overflow-hidden")}
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <WeekStrip
+                    date={date}
+                    today={today}
+                    logged={loggedDays}
+                    waiting={waitingDays}
+                    onPick={(d) => {
+                      changeDate(d);
+                      setDateOpen(false);
+                    }}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </header>
 
-          {/* The tabs float in view while the form scrolls under the glass. */}
-          <div ref={tabAnchor} className="sticky top-0 z-10 bg-card py-2">
-            <CaptureTabs section={section} onSelect={selectSection} views={views} />
-          </div>
+          {view === "echo" ? (
+            <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+              {echoHandle ? (
+                <Suspense fallback={<LoadingEcho />}>
+                  <EchoPane handle={echoHandle} day={date} today={today} onBack={() => go("overview")} manualNote={manualNote} />
+                </Suspense>
+              ) : (
+                <LoadingEcho />
+              )}
+            </div>
+          ) : (
+            <div className={styles.body}>
+              {/* Notes about this day's drafts, above whatever view is open. */}
+              {restored && anyDirty && view !== "done" && (
+                <Notice
+                  testId="day-continue-notice"
+                  action={
+                    <button type="button" onClick={() => void discardAll()} className="font-semibold text-accent hover:underline">
+                      Discard it
+                    </button>
+                  }
+                >
+                  <span className="font-semibold text-paper">Continue your entry.</span> What you entered earlier for {isToday ? "today" : dayName(date)} is back, just as you left it.
+                </Notice>
+              )}
+              {otherDrafts.length > 0 && view === "overview" && (
+                <Notice>
+                  Also unfinished:{" "}
+                  {otherDrafts.slice(0, 3).map((d, i) => (
+                    <span key={d}>
+                      {i > 0 && ", "}
+                      <button type="button" onClick={() => changeDate(d)} className="font-semibold text-accent hover:underline">
+                        {shortDay(d)}
+                      </button>
+                    </span>
+                  ))}
+                  {otherDrafts.length > 3 && ` and ${otherDrafts.length - 3} more`}.
+                </Notice>
+              )}
+              {echoChanged && anyDirty && view !== "done" && (
+                <Notice testId="day-echo-changed">
+                  This day changed after you started (from Echo, another tab or another device), in a way that couldn&apos;t be combined with your edits. Finishing will ask before replacing anything.
+                </Notice>
+              )}
 
-          <div>
-            {SECTIONS.map((s) =>
-              <div key={s.id} role="tabpanel" id={`capture-panel-${s.id}`} aria-labelledby={`capture-tab-${s.id}`} hidden={section !== s.id}>
-                {visited.has(s.id) && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={section === s.id ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    {panel(s.id)}
-                  </motion.div>
+              {/* The overview, the review and the end crossfade; a category appears at once in their place
+                  (it's kept mounted below), so nothing of the overview lingers over it. */}
+              <AnimatePresence mode="wait" initial={false} custom={Boolean(sectionView)}>
+                {!sectionView && (
+                <motion.div
+                  key={view}
+                  custom={Boolean(sectionView)}
+                  variants={reduceMotion ? VIEW_MOTION_STILL : VIEW_MOTION}
+                  initial="enter"
+                  animate="shown"
+                  exit="leave"
+                >
+                  {view === "overview" && (
+                    <div data-testid="day-overview">
+                      <Ask
+                        title={isToday ? "What did you do today?" : `What did you do on ${format(new Date(`${date}T00:00:00`), "EEEE")}?`}
+                        lede={echo.embeddable ? "Speak, type or enter your progress manually." : "Enter your progress yourself, or log something in one tap."}
+                      />
+                      <Questions questions={openQuestions} onAnswer={answer} />
+                      <EchoSaved items={echoSaved.filter((x) => x.date === date)} />
+                      {echo.embeddable && (
+                        <EchoHero
+                          state={heroState}
+                          voice={echoInputs.voice && echo.offer.voice}
+                          typed={echoInputs.typed}
+                          unavailable={echoUnavailable}
+                          onSpeak={() => startEcho("voice")}
+                          onType={() => startEcho("typed")}
+                          resume={echoWaiting}
+                        />
+                      )}
+                      {/* Then the day part by part, and last the few things logged in one tap. */}
+                      <Categories views={categories} onOpen={go} withEcho={echo.embeddable} />
+                      <QuickLog
+                        offers={offers}
+                        subjects={subjects.map((x) => ({ id: x.id, name: x.name }))}
+                        subjectId={studySubject}
+                        onSubject={setQuickSubject}
+                        habits={manualOpen}
+                        onStudy={quickStudy}
+                        onWater={quickWater}
+                        onSleep={quickSleep}
+                        onMood={quickMood}
+                        onHabit={quickHabit}
+                        mood={journalEd.draft.mood}
+                      />
+                    </div>
+                  )}
+                  {view === "review" && (
+                    <ReviewView groups={reviewGroups} connected={connected} echoSaved={echoSaved.filter((x) => x.date === date)} questions={openQuestions} onAnswer={answer} onEdit={go} saved={savedFacts} />
+                  )}
+                  {view === "done" && done && <DoneView summary={done} onRetry={retry} />}
+                </motion.div>
                 )}
-              </div>,
-            )}
-          </div>
+              </AnimatePresence>
+
+              {/* One tab bar for the four categories, kept across them, so the arrow keys move focus to the tab they select. */}
+              {sectionView && <SectionBar sections={sections} current={sectionView} tone={tone} onSelect={go} onBack={() => go("overview")} />}
+
+              {/* The categories stay mounted once opened, so moving between them keeps every edit and every open card. */}
+              {sections.map((s) =>
+                visited.has(s) ? (
+                  <div key={s} role="tabpanel" id={`capture-panel-${s}`} aria-labelledby={`capture-tab-${s}`} hidden={sectionView !== s} data-testid={`day-section-${s}`}>
+                    <div className={styles.sectionLead}>
+                      <h3 className={styles.sectionLeadTitle}>{CATEGORY_COPY[s].name}</h3>
+                      <p className={styles.sectionLeadText}>
+                        {CATEGORY_COPY[s].tagline}
+                        {s === "life" ? " · " : null}
+                        {s === "life" && (
+                          <Link href="/wellbeing" className="inline-flex items-center gap-0.5 font-semibold text-accent hover:underline">
+                            My Health <ArrowUpRight className="h-3 w-3" aria-hidden />
+                          </Link>
+                        )}
+                      </p>
+                    </div>
+                    {panel(s)}
+                  </div>
+                ) : null,
+              )}
+            </div>
+          )}
         </div>
       </Modal>
     </>
   );
 }
 
-const SaveAllButton = forwardRef<
-  HTMLButtonElement,
-  { saving: boolean; disabled: boolean; onClick: () => void; className?: string; size?: "sm" | "md" }
->(function SaveAllButton({ saving, disabled, onClick, className, size = "md" }, ref) {
+function LoadingEcho() {
   return (
-    <Button ref={ref} size={size} onClick={onClick} disabled={disabled || saving} aria-busy={saving} className={className}>
-      {saving ? <ThreeBody size="inline" tone="current" /> : <Check className="h-4 w-4" aria-hidden />}
-      {saving ? "Saving…" : "Save All Changes"}
-    </Button>
+    <div className="grid flex-1 place-items-center py-16">
+      <LoadingState scope="inline" size="standard" delay srLabel="Opening Echo" />
+    </div>
   );
-});
+}
+
+/** The four categories as tabs, with where each stands, and the way back to the overview. */
+function SectionBar({
+  sections,
+  current,
+  tone,
+  onSelect,
+  onBack,
+}: {
+  sections: CaptureSection[];
+  current: CaptureSection;
+  tone: Record<CaptureSection, CategoryView["tone"]>;
+  onSelect: (s: CaptureSection) => void;
+  onBack: () => void;
+}) {
+  const refs = useRef<Partial<Record<CaptureSection, HTMLButtonElement | null>>>({});
+  function onKeyDown(e: React.KeyboardEvent) {
+    const i = sections.indexOf(current);
+    const n = e.key === "ArrowRight" ? (i + 1) % sections.length : e.key === "ArrowLeft" ? (i + sections.length - 1) % sections.length : e.key === "Home" ? 0 : e.key === "End" ? sections.length - 1 : -1;
+    if (n < 0) return;
+    e.preventDefault();
+    onSelect(sections[n]);
+    refs.current[sections[n]]?.focus();
+  }
+  return (
+    <div className={styles.sectionBar}>
+      <button type="button" className={styles.back} onClick={onBack} data-testid="day-back">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Your day
+      </button>
+      <div role="tablist" aria-label="Your day's categories" className={styles.segments} style={{ ["--count" as string]: sections.length }} onKeyDown={onKeyDown}>
+        {sections.map((s, i) => {
+          const Icon = CATEGORY_ICON[s];
+          return (
+            <button
+              key={s}
+              ref={(el) => {
+                refs.current[s] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`capture-tab-${s}`}
+              aria-selected={current === s}
+              aria-controls={`capture-panel-${s}`}
+              aria-keyshortcuts={String(i + 1)}
+              tabIndex={current === s ? 0 : -1}
+              className={styles.segment}
+              aria-label={s === "day" ? LABEL[s] : undefined}
+              data-tone={tone[s]}
+              onClick={() => onSelect(s)}
+            >
+              <Icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
+              <span className={styles.dot} aria-hidden />
+              {/* On a phone the four share one row: "Journal" there, its full name to a screen reader everywhere. */}
+              {s === "day" ? (
+                <span>
+                  <span className="sm:hidden">Journal</span>
+                  <span className="max-sm:hidden">{LABEL[s]}</span>
+                </span>
+              ) : (
+                <span>{LABEL[s]}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function SaveStatus({
   saving,
   anyDirty,
   outcome,
-  failures,
   mode,
   sync,
   onRetry,
@@ -776,7 +1448,6 @@ function SaveStatus({
   saving: boolean;
   anyDirty: boolean;
   outcome: SaveOutcome | null;
-  failures: [CaptureSection, SectionResult][];
   mode: string;
   sync: ReturnType<typeof useSyncStatus>["sync"];
   onRetry: () => void;
@@ -785,31 +1456,29 @@ function SaveStatus({
   let icon: React.ReactNode = <Check className="h-3.5 w-3.5" aria-hidden />;
   let text: React.ReactNode;
   let retry = false;
+  const failures = outcome ? (Object.entries(outcome.results) as [CaptureSection, SectionResult][]).filter(([, r]) => !r.ok) : [];
 
   if (saving) {
-    // The Save button shows the loader for this save: one save, one loader.
     icon = null;
-    text = outcome ? "Saving to your account…" : "Saving…";
+    text = "Saving…";
   } else if (outcome?.cloud === "memory") {
     tone = "text-danger";
     icon = <AlertTriangle className="h-3.5 w-3.5" aria-hidden />;
     text = "Couldn’t save to this device or account";
     retry = true;
-  } else if (failures.length) {
+  } else if (failures.length && anyDirty) {
     tone = "text-danger";
     icon = <AlertTriangle className="h-3.5 w-3.5" aria-hidden />;
-    const all = failures.length === Object.keys(outcome?.results ?? {}).length;
-    text = `${all ? "Couldn't save" : "Partly saved"}: ${failures.map(([k]) => LABEL[k]).join(", ")} ${failures.length === 1 ? "needs" : "need"} another look`;
-    retry = anyDirty;
+    text = `Partly saved: ${failures.map(([k]) => LABEL[k]).join(", ")} ${failures.length === 1 ? "needs" : "need"} another look`;
   } else if (anyDirty) {
     tone = "text-accent";
     icon = <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />;
-    text = "Unsaved changes";
+    text = "Not saved yet";
   } else if (outcome) {
     const time = format(outcome.at, "HH:mm");
     const offline = sync.status === "offline" || sync.status === "error";
     if (mode !== "cloud") text = `Saved at ${time} on this device`;
-    else if (outcome.cloud === "synced" && !sync.pending) text = `Saved at ${time} · synced to your account`;
+    else if (outcome.cloud === "synced" && !sync.pending) text = `Saved at ${time} · synced`;
     else if (offline) {
       tone = "text-warning";
       icon = <CloudOff className="h-3.5 w-3.5" aria-hidden />;
@@ -817,15 +1486,17 @@ function SaveStatus({
       retry = true;
     } else {
       icon = <ThreeBody size="inline" />;
-      text = `Saved at ${time} · syncing to your account…`;
+      text = `Saved at ${time} · syncing…`;
     }
     if (tone === "text-paper/60" && !offline) tone = "text-positive";
   } else {
-    text = "Everything's saved";
+    // Nothing edited and nothing saved yet in this sitting: there's nothing to report.
+    icon = null;
+    text = null;
   }
 
   return (
-    <p className={cn("flex min-h-[1.25rem] flex-wrap items-center gap-1.5 text-[0.76rem] font-medium", tone)} role="status" aria-live="polite">
+    <p className={cn(styles.statusLine, tone)} role="status" aria-live="polite" data-testid="day-save-status">
       {icon}
       <span>{text}</span>
       {retry && (
@@ -837,7 +1508,7 @@ function SaveStatus({
   );
 }
 
-/** Seven days around the one shown, each marked when it's logged or has unsaved edits. */
+/** Seven days around the one shown, each marked when it's logged or has unsaved edits, and the date field. */
 function WeekStrip({
   date,
   today,
@@ -858,58 +1529,55 @@ function WeekStrip({
   const arrow = "grid min-h-11 w-8 shrink-0 place-items-center rounded-lg text-paper/60 hover:bg-paper/[0.05] hover:text-paper disabled:cursor-not-allowed disabled:opacity-35";
 
   return (
-    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" data-testid="day-week">
       <div className="flex min-w-0 items-center gap-1">
-      <button type="button" onClick={() => onPick(shiftDay(date, -1))} aria-label="Previous day" className={arrow}>
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-      <div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
-        {days.map((d) => {
-          const on = d === date;
-          const day = new Date(`${d}T00:00:00`);
-          const state = waiting.has(d) ? ", unsaved changes" : logged.has(d) ? ", logged" : "";
-          // The name begins with what the button shows ("Wed 25"), so voice
-          // control and screen readers agree with the eye (WCAG 2.5.3).
-          const shown = d === today && wide ? "Today" : format(day, "EEE");
-          const name = `${shown} ${format(day, "d MMMM yyyy")}${d === today && !wide ? ", today" : ""}${state}`;
-          return (
-            <button
-              key={d}
-              type="button"
-              onClick={() => onPick(d)}
-              aria-pressed={on}
-              aria-label={name}
-              className={cn(
-                "flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                on ? "bg-accent text-accent-fg shadow-accent" : "text-paper/75 hover:bg-paper/[0.05] hover:text-paper",
-              )}
-            >
-              <span className={cn("text-[0.6rem] font-semibold uppercase tracking-[0.08em]", on ? "opacity-85" : "text-paper/45")}>
-                {d === today ? (
-                  <>
-                    <span className="sm:hidden">{format(day, "EEE")}</span>
-                    <span className="hidden sm:inline">Today</span>
-                  </>
-                ) : (
-                  format(day, "EEE")
-                )}
-              </span>
-              {/* A space, so the text reads "Wed 25" rather than "Wed25" (the column ignores it). */}{" "}
-              <span className="tabular text-[0.94rem] font-semibold leading-tight">{format(day, "d")}</span>
-              <span
+        <button type="button" onClick={() => onPick(shiftDay(date, -1))} aria-label="Previous day" className={arrow}>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
+          {days.map((d) => {
+            const on = d === date;
+            const day = new Date(`${d}T00:00:00`);
+            const state = waiting.has(d) ? ", unsaved changes" : logged.has(d) ? ", logged" : "";
+            // The name begins with what the button shows ("Wed 25"), so voice
+            // control and screen readers agree with the eye (WCAG 2.5.3).
+            const shown = d === today && wide ? "Today" : format(day, "EEE");
+            const name = `${shown} ${format(day, "d MMMM yyyy")}${d === today && !wide ? ", today" : ""}${state}`;
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => onPick(d)}
+                aria-pressed={on}
+                aria-label={name}
                 className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  waiting.has(d) ? "bg-warning" : logged.has(d) ? (on ? "bg-accent-fg" : "bg-positive") : "bg-transparent",
+                  "flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  on ? "bg-accent text-accent-fg shadow-accent" : "text-paper/75 hover:bg-paper/[0.05] hover:text-paper",
                 )}
-                aria-hidden
-              />
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" onClick={() => onPick(shiftDay(date, 1))} disabled={date >= today} aria-label="Next day" className={arrow}>
-        <ChevronRight className="h-4 w-4" />
-      </button>
+              >
+                <span className={cn("text-[0.6rem] font-semibold uppercase tracking-[0.08em]", on ? "opacity-85" : "text-paper/45")}>
+                  {d === today ? (
+                    <>
+                      <span className="sm:hidden">{format(day, "EEE")}</span>
+                      <span className="hidden sm:inline">Today</span>
+                    </>
+                  ) : (
+                    format(day, "EEE")
+                  )}
+                </span>
+                {/* A space, so the text reads "Wed 25" rather than "Wed25" (the column ignores it). */}{" "}
+                <span className="tabular text-[0.94rem] font-semibold leading-tight">{format(day, "d")}</span>
+                <span
+                  className={cn("h-1.5 w-1.5 rounded-full", waiting.has(d) ? "bg-warning" : logged.has(d) ? (on ? "bg-accent-fg" : "bg-positive") : "bg-transparent")}
+                  aria-hidden
+                />
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" onClick={() => onPick(shiftDay(date, 1))} disabled={date >= today} aria-label="Next day" className={arrow}>
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
       <label className="flex items-center gap-2 text-xs font-medium text-paper/65">
         <span className="shrink-0">Date</span>
@@ -917,146 +1585,33 @@ function WeekStrip({
           type="date"
           value={date}
           max={today}
-          onChange={(e) => { if (e.target.value) onPick(parseCaptureDate(e.target.value, today)); }}
+          onChange={(e) => {
+            if (e.target.value) onPick(parseCaptureDate(e.target.value, today));
+          }}
           className="field min-h-10 min-w-0 rounded-lg border border-line px-2 py-1.5 text-sm text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
       </label>
+      <p className="text-[0.7rem] text-paper/50 sm:col-span-2">
+        <span className="mr-3 inline-flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-positive" aria-hidden /> Logged
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden /> Unfinished entry
+        </span>
+      </p>
     </div>
   );
 }
 
-const FIGURE: Record<SectionState, string> = {
-  empty: "text-paper/50",
-  progress: "text-warning",
-  complete: "text-positive",
-  unsaved: "text-accent",
-  error: "text-danger",
-  na: "text-paper/40",
-};
-
-function CaptureTabs({
-  section,
-  onSelect,
-  views,
-}: {
-  section: CaptureSection;
-  onSelect: (s: CaptureSection) => void;
-  views: Record<CaptureSection, SectionView>;
-}) {
-  const refs = useRef<Partial<Record<CaptureSection, HTMLButtonElement | null>>>({});
-  const list = useRef<HTMLDivElement>(null);
-
-  // 1–4 switch tabs, as long as you aren't typing and the key was pressed in this form.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      const dialog = list.current?.closest('[role="dialog"]');
-      if (!dialog || !t || !(t === dialog || dialog.contains(t))) return;
-      const n = Number(e.key);
-      if (n >= 1 && n <= SECTIONS.length) {
-        e.preventDefault();
-        onSelect(SECTIONS[n - 1].id);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onSelect]);
-
-  function onKeyDown(e: React.KeyboardEvent) {
-    const i = SECTIONS.findIndex((s) => s.id === section);
-    const n =
-      e.key === "ArrowRight" ? (i + 1) % SECTIONS.length : e.key === "ArrowLeft" ? (i + SECTIONS.length - 1) % SECTIONS.length : e.key === "Home" ? 0 : e.key === "End" ? SECTIONS.length - 1 : -1;
-    if (n < 0) return;
-    e.preventDefault();
-    onSelect(SECTIONS[n].id);
-    refs.current[SECTIONS[n].id]?.focus();
-  }
-
-  return (
-    <div
-      ref={list}
-      role="tablist"
-      aria-label="Daily Capture sections"
-      onKeyDown={onKeyDown}
-      className="grid w-full grid-cols-4 gap-1 rounded-xl border border-line bg-paper/[0.03] p-1"
-    >
-      {SECTIONS.map((s, i) => {
-        const active = section === s.id;
-        const v = views[s.id];
-        const Icon = s.icon;
-        return (
-          <button
-            key={s.id}
-            ref={(el) => {
-              refs.current[s.id] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`capture-tab-${s.id}`}
-            aria-selected={active}
-            aria-controls={`capture-panel-${s.id}`}
-            aria-keyshortcuts={String(i + 1)}
-            tabIndex={active ? 0 : -1}
-            title={`${s.label}: ${v.text}`}
-            onClick={() => onSelect(s.id)}
-            className={cn(
-              "group flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45",
-              active ? "bg-card text-accent shadow-soft ring-1 ring-line" : "text-paper/65 hover:text-paper",
-            )}
-          >
-            <span
-              className={cn(
-                "relative hidden h-6 w-6 shrink-0 place-items-center sm:grid",
-              )}
-            >
-              <Icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.9} aria-hidden />
-              {v.state === "complete" && (
-                <span className="absolute -right-1 -top-1 grid h-3 w-3 place-items-center rounded-full bg-positive text-card ring-2 ring-card" aria-hidden>
-                  <Check className="h-[0.45rem] w-[0.45rem]" strokeWidth={4.5} />
-                </span>
-              )}
-              {(v.state === "unsaved" || v.state === "error") && (
-                <span className={cn("absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-card", v.state === "error" ? "bg-danger" : "bg-accent")} aria-hidden />
-              )}
-            </span>
-            <span className="flex min-w-0 max-w-full items-baseline justify-center gap-1.5">
-              <span className={cn("truncate text-[0.66rem] font-semibold leading-tight tracking-snugg sm:text-[0.78rem]", active && "text-paper")}>{s.label}</span>
-              <span className={cn("tabular hidden shrink-0 text-[0.66rem] font-medium leading-tight lg:inline", FIGURE[v.state])}>{v.badge}</span>
-            </span>
-            <span className="sr-only">, {v.text}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function PanelIntro({ title, text, link }: { title: string; text: string; link?: { href: string; label: string } }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-      <div className="min-w-0">
-        <h2 className="text-[1.02rem] font-semibold tracking-snugg text-paper">{title}</h2>
-        <p className="mt-0.5 text-[0.8rem] text-paper/60">{text}</p>
-      </div>
-      {link && (
-        <Link href={link.href} className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-accent hover:underline">
-          {link.label} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function Notice({ children, tone, action }: { children: React.ReactNode; tone?: "danger"; action?: React.ReactNode }) {
+function Notice({ children, tone, action, testId }: { children: React.ReactNode; tone?: "danger"; action?: React.ReactNode; testId?: string }) {
   return (
     <div
       className={cn(
-        "flex flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2.5 text-[0.78rem]",
+        "mb-3 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2.5 text-[0.8rem]",
         tone === "danger" ? "border-danger/35 bg-danger/10 text-paper/85" : "border-line bg-paper/[0.03] text-paper/70",
       )}
       role={tone === "danger" ? "alert" : undefined}
+      data-testid={testId}
     >
       {tone === "danger" && <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" aria-hidden />}
       <p className="min-w-0 flex-1">{children}</p>

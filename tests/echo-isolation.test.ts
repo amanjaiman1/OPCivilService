@@ -69,19 +69,57 @@ function imports(source: string): Import[] {
 
 const rel = (f: string) => relative(root, f);
 
+/**
+ * Project ONE: Daily Capture ("Your day") keeps its draft in step with what
+ * Echo has just saved to the same day (lib/project-one/reconcile.ts). It
+ * replays Echo's saved changes with Echo's own pure apply functions, the
+ * ones Echo writes with, so what's reconciled is exactly what was written.
+ * That one module, and nothing else of the engine, is all it may load; the
+ * rest of what it names from Echo is types. The day check
+ * (lib/project-one/echo-gate.ts) names Echo's types only.
+ */
+const PROJECT_ONE_LIB: Record<string, { runtime: string[] }> = {
+  [join("src", "lib", "project-one", "reconcile.ts")]: { runtime: ["@/lib/echo/actions/apply"] },
+  [join("src", "lib", "project-one", "echo-gate.ts")]: { runtime: [] },
+};
+
 test("only Echo's own components import Echo; no page, other component or library module does", () => {
   for (const file of [...APP, ...OTHER_LIB]) {
     if (rel(file).startsWith(ECHO_UI_DIR)) continue;
-    for (const { spec } of imports(readFileSync(file, "utf8"))) {
+    const allowed = PROJECT_ONE_LIB[rel(file)];
+    for (const { spec, typeOnly } of imports(readFileSync(file, "utf8"))) {
+      if (allowed && /(^|\/)lib\/echo(\/|$)/.test(spec)) {
+        assert.ok(typeOnly || allowed.runtime.includes(spec), `${rel(file)} loads ${spec}: Project ONE may load only ${allowed.runtime.join(", ") || "types"} from Echo`);
+        continue;
+      }
       assert.ok(!/(^|\/)lib\/echo(\/|$)/.test(spec), `${rel(file)} imports ${spec}`);
       assert.ok(!/^\.{1,2}\/(.*\/)?echo(\/|$)/.test(spec), `${rel(file)} imports ${spec}`);
     }
   }
 });
 
+test("Project ONE's apply module is pure: it loads nothing of the engine beyond itself", () => {
+  const src = readFileSync(resolve(root, "src/lib/echo/actions/apply.ts"), "utf8");
+  for (const { spec, typeOnly } of imports(src)) {
+    if (spec.startsWith("@/lib/echo") || spec.startsWith("..") || spec.startsWith("./")) assert.ok(typeOnly, `apply.ts loads ${spec}`);
+  }
+});
+
 /** The only files outside Echo's components that may name it, and the one module they may name. */
 const ECHO_ENTRY = "@/components/echo/echo-provider";
-const ECHO_ENTRY_USERS = [join("src", "components", "layout", "app-shell.tsx"), join("src", "components", "layout", "use-radial-actions.ts")];
+const ECHO_ENTRY_USERS = [
+  join("src", "components", "layout", "app-shell.tsx"),
+  join("src", "components", "layout", "use-radial-actions.ts"),
+  // Project ONE: Your day shows Echo inside it, on the provider's one runtime.
+  join("src", "components", "capture", "capture-workspace.tsx"),
+  join("src", "components", "capture", "use-echo-state.ts"),
+];
+/**
+ * Project ONE: Echo's stages inside Your day (echo-embedded.tsx). From one
+ * file, and only with import(), once the student chooses Speak or Type.
+ */
+const ECHO_EMBED_ENTRY = "@/components/echo/echo-embedded";
+const ECHO_EMBED_USERS = [join("src", "components", "capture", "capture-workspace.tsx")];
 /**
  * Project DISCOVER's sample (echo-sample.tsx, over sample-host.ts): the
  * real workspace on a copy of the made-up sample account. One more way
@@ -98,6 +136,12 @@ test("the app reaches Echo only through its provider, which loads the engine and
     const source = readFileSync(file, "utf8");
     for (const { spec } of imports(source)) {
       if (!spec.startsWith("@/components/echo")) continue;
+      if (spec === ECHO_EMBED_ENTRY) {
+        assert.ok(ECHO_EMBED_USERS.includes(f), `${f} imports Echo inside Your day: only Daily Capture's workspace does`);
+        const statically = /\bimport\s+[^;]*?\bfrom\s*["']@\/components\/echo\/echo-embedded["']/.test(source);
+        assert.ok(!statically, `${f} loads Echo's stages up front: it must use import()`);
+        continue;
+      }
       if (spec === ECHO_SAMPLE_ENTRY) {
         assert.ok(ECHO_SAMPLE_USERS.includes(f), `${f} imports Echo's sample: only Discover's Echo demonstration does`);
         const statically = /\bimport\s+[^;]*?\bfrom\s*["']@\/components\/echo\/echo-sample["']/.test(source);
@@ -117,7 +161,8 @@ test("the app reaches Echo only through its provider, which loads the engine and
       assert.ok(!/(^|\/)lib\/echo(\/|$)/.test(spec), `${name} imports ${spec}`);
       if (spec.startsWith("./") && !typeOnly) {
         const dynamic = new RegExp(`\\bimport\\(\\s*["']${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}["']\\s*\\)`).test(src);
-        const statically = new RegExp(`\\bimport\\s+[^;]*?\\bfrom\\s*["']${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}["']`).test(src);
+        // `import type` is erased when the code is built, so it loads nothing: the provider may name the runtime's handle (Project ONE).
+        const statically = new RegExp(`\\bimport\\s+(?!type\\s)[^;]*?\\bfrom\\s*["']${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}["']`).test(src);
         assert.ok(spec === "./availability" || (dynamic && !statically), `${name} loads ${spec} up front`);
       }
     }

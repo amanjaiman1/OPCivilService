@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAccount } from "@/components/account/account-session";
+import { useCapture } from "@/components/capture/capture-provider";
+import { draftDates, subscribeDrafts } from "@/components/capture/draft-store";
 import { useFeatureAccess } from "@/components/features/feature-access";
 import { useReducedMotion } from "@/components/tour/kit";
 import { hasOpenOverlay, subscribeOverlays } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { canAccessFeature } from "@/lib/features";
-import { INVITE, closeRingEnds, closesRing, dockLayout, todayButtonName, todayState, type TodayState } from "@/lib/dock-today";
+import { INVITE, closeRingEnds, closesRing, dockLayout, entryButtonName, entryLabel, quickActionsName, todayState, type TodayState } from "@/lib/dock-today";
 import { useMatchMedia, useToday } from "@/lib/hooks";
 import { isActivePath } from "@/lib/nav";
 import type { PlacedRadialAction } from "@/lib/radial-actions";
@@ -19,6 +21,7 @@ import { useChronicle, useHasHydrated } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { AppLink } from "./app-link";
 import { HomeFace, NoteFace, useArrival } from "./dock-glyphs";
+import { QuickActionsFace } from "./dock-quick";
 import { DockTodayFace } from "./dock-today";
 import { RadialActionWheel, WheelScrim, type WheelCloseReason, type WheelOrigin } from "./radial-action-wheel";
 import { useRadialActions } from "./use-radial-actions";
@@ -49,20 +52,32 @@ function restingBox(el: HTMLElement, root: HTMLElement): ScreenBox {
   return { left: r.left + root.clientLeft + left, top: r.top + root.clientTop + top, width: el.offsetWidth, height: el.offsetHeight };
 }
 
+/** This tab's unfinished Daily Capture drafts for the account, newest first, as one string (stable for React). */
+function useDraftDays(accountId: string): string[] {
+  const joined = useSyncExternalStore(
+    subscribeDrafts,
+    () => draftDates(accountId).join(","),
+    () => "",
+  );
+  return joined ? joined.split(",") : [];
+}
+
 /**
- * The dock, on every screen size: Home; the Crown, the button that opens
- * the radial command wheel over it, in the middle; and Personal note,
- * which opens the Personal Diary. The wheel's centre opens Daily Capture
- * and its bottom sector Help & feedback; Alt+N still opens Daily Capture
- * directly. The Crown (dock-today.tsx) is an orb rising out of the dock
- * over a glass nameplate that says what pressing it does and how today
- * stands: Log today, Logged, Close. The wheel rises out of the orb's
- * centre and falls back into it. For an account without Daily Capture
- * the button is the plain Plus it used to be. Home and Personal note are
- * drawn and animated in dock-glyphs.tsx: each plays its arrival when its
- * page opens.
+ * The dock, on every screen size: Home; the Crown in the middle, which
+ * opens Your day (Daily Capture) in one press; Personal note, which opens
+ * the Personal Diary; and, beside the capsule on its left, the
+ * quick-actions button, which opens the radial command wheel (Add entry at
+ * its centre, My day, Focus, Echo and Help & feedback round it). Alt+N
+ * opens Daily Capture from anywhere.
  *
- * The wheel closes when the Plus is pressed again, on Escape, on a tap
+ * The Crown (dock-today.tsx) is an orb rising out of the dock over a glass
+ * nameplate that says what the press finds: Add entry, Update today once
+ * today's journal has an entry, Continue entry while a draft waits. For an
+ * account without Daily Capture the middle is the plain Plus, which opens
+ * the wheel, as it used to. Home and Personal note are drawn and animated
+ * in dock-glyphs.tsx: each plays its arrival when its page opens.
+ *
+ * The wheel closes when its button is pressed again, on Escape, on a tap
  * outside it, on Home, once an action is chosen, on another page, when a
  * dialog or a walkthrough opens, and when the account changes. It isn't a
  * dialog itself, so nothing that checks for an open one (Daily Capture,
@@ -74,6 +89,7 @@ export function QuickActionsDock() {
   const { accountId } = useAccount();
   const { isOpen: walkthroughOpen } = useWalkthrough();
   const actions = useRadialActions();
+  const capture = useCapture();
   const desktop = useMatchMedia("(min-width: 1024px)");
   const reduce = useReducedMotion();
   const home = canAccessFeature(access, "dashboard");
@@ -82,21 +98,24 @@ export function QuickActionsDock() {
   const note = canAccessFeature(access, "diary");
   const noteActive = isActivePath(pathname, "/diary");
   const hasWheel = actions.length > 0;
-  const visible = home || hasWheel || note;
-  // The Crown when the wheel's centre is Daily Capture; the plain Plus otherwise.
-  const capture = actions.some((a) => a.id === "capture");
-  const layout = dockLayout({ home, wheel: hasWheel, capture, note });
+  // The Crown when the account has Daily Capture; the plain Plus (opening the wheel) otherwise.
+  const entry = capture.available;
+  const visible = home || hasWheel || note || entry;
+  const layout = dockLayout({ home, wheel: hasWheel, capture: entry, note });
   const hydrated = useHasHydrated();
   const today = useToday();
   const logged = useChronicle((s) => s.journal.some((e) => e.date === today));
   const state = todayState(hydrated, logged);
+  const drafts = useDraftDays(accountId);
+  const draftDay = hydrated ? (drafts[0] ?? null) : null;
+  const words = entryLabel(state, Boolean(draftDay));
 
   const ids = useId();
-  const plusId = `${ids}plus`;
+  const triggerId = `${ids}quick`;
   const wheelId = `${ids}wheel`;
-  const plusRef = useRef<HTMLButtonElement>(null);
-  // The Crown's orb: what the wheel rises from (the button's own box also holds its nameplate).
-  const orbRef = useRef<HTMLSpanElement>(null);
+  // What opens the wheel: the quick-actions button beside the Crown, or the plain Plus.
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const crownRef = useRef<HTMLButtonElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const openRef = useRef(false);
@@ -135,7 +154,7 @@ export function QuickActionsDock() {
     if (capsule) {
       publish(capsule.offsetWidth);
       if (typeof ResizeObserver !== "undefined") {
-        observer = new ResizeObserver(([entry]) => publish(entry.borderBoxSize?.[0]?.inlineSize ?? capsule.offsetWidth));
+        observer = new ResizeObserver(([e]) => publish(e.borderBoxSize?.[0]?.inlineSize ?? capsule.offsetWidth));
         observer.observe(capsule);
       }
     }
@@ -147,15 +166,15 @@ export function QuickActionsDock() {
   }, [visible, layoutKey]);
 
   /**
-   * Where the Crown's orb (or the plain Plus) is from the wheel's centre: the
-   * wheel rises from it and falls back into it. The orb is measured where it
-   * rests in the dock, not where the pointer has lifted it or a press has
-   * squeezed it for that moment, so the wheel always lands on the same point.
+   * Where the wheel's button is from the wheel's centre: the wheel rises from
+   * it and falls back into it. It's measured where it rests in the dock, not
+   * where the pointer has lifted it or a press has squeezed it for that moment,
+   * so the wheel always lands on the same point.
    */
   const measure = useCallback((): WheelOrigin => {
-    const orb = orbRef.current;
+    const trigger = triggerRef.current;
     const capsule = capsuleRef.current;
-    const anchor = orb && capsule ? restingBox(orb, capsule) : plusRef.current?.getBoundingClientRect();
+    const anchor = trigger && capsule ? restingBox(trigger, capsule) : trigger?.getBoundingClientRect();
     const slot = slotRef.current?.getBoundingClientRect();
     if (!anchor || !slot) return { x: 0, y: 0 };
     return wheelOrigin(anchor, slot);
@@ -165,10 +184,10 @@ export function QuickActionsDock() {
     (reason: WheelCloseReason) => {
       if (!openRef.current) return;
       openRef.current = false;
-      // Focus in the wheel goes back to the Plus before the wheel goes inert,
-      // so it's never lost; a dialog opening now notes the Plus to return to.
+      // Focus in the wheel goes back to its button before the wheel goes inert,
+      // so it's never lost; a dialog opening now notes the button to return to.
       const wheel = document.getElementById(wheelId);
-      if (reason === "escape" || (wheel && wheel.contains(document.activeElement))) plusRef.current?.focus({ preventScroll: true });
+      if (reason === "escape" || (wheel && wheel.contains(document.activeElement))) triggerRef.current?.focus({ preventScroll: true });
       setOrigin(measure());
       setOpen(false);
     },
@@ -186,8 +205,8 @@ export function QuickActionsDock() {
 
   const select = useCallback(
     (action: PlacedRadialAction) => {
-      // The Plus takes focus first, so what the action opens gives it back there when it closes.
-      plusRef.current?.focus({ preventScroll: true });
+      // The wheel's button takes focus first, so what the action opens gives it back there when it closes.
+      triggerRef.current?.focus({ preventScroll: true });
       close("action");
       action.run();
     },
@@ -198,11 +217,17 @@ export function QuickActionsDock() {
     for (const a of actions) a.prepare?.();
   };
 
+  /** The Crown: Your day, on the day of the newest unfinished draft when there is one, else today. */
+  const openEntry = () => {
+    close("entry");
+    capture.open(draftDay ? { date: draftDay } : {});
+  };
+
   // Each page arrived at, while today's entry is missing, plays the
   // invitation once from the start, after any dialog over it has gone; it
   // ends by itself in about four seconds. A dialog opening stops it.
   useEffect(() => {
-    if (!capture || state !== "waiting" || reduce || covered) {
+    if (!entry || state !== "waiting" || reduce || covered || draftDay) {
       setInviting(false);
       return;
     }
@@ -213,7 +238,7 @@ export function QuickActionsDock() {
     setInviting(true);
     window.clearTimeout(inviteEnds.current);
     inviteEnds.current = window.setTimeout(() => setInviting(false), (INVITE.delay + INVITE.duration) * 1000 + 150);
-  }, [pathname, state, accountId, today, capture, reduce, covered]);
+  }, [pathname, state, accountId, today, entry, reduce, covered, draftDay]);
   useEffect(() => () => window.clearTimeout(inviteEnds.current), []);
   // Opening the wheel ends it; closing it again doesn't replay it.
   useEffect(() => {
@@ -275,11 +300,23 @@ export function QuickActionsDock() {
   if (!visible) return null;
 
   const badges = wheelBadges(open, actions);
-  const waiting = actions.filter((a) => a.unread > 0);
-  // Closed, the Plus is the only place what's waiting can be seen, so its name says it too.
-  const plusLabel = capture
-    ? todayButtonName({ open, state, waiting: waiting.map((a) => a.ariaLabel) })
-    : ["Quick actions", ...waiting.map((a) => a.ariaLabel)].join(". ");
+  const waiting = actions.filter((a) => a.unread > 0).map((a) => a.ariaLabel);
+  // "Tuesday 1 December": the browser's own formatting, so the dock, on every page, carries no date library.
+  const draftLabel = draftDay ? (draftDay === today ? "today" : new Date(`${draftDay}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })) : null;
+  const wheelButton = {
+    ref: triggerRef,
+    id: triggerId,
+    type: "button" as const,
+    "aria-haspopup": "menu" as const,
+    "aria-expanded": open,
+    "aria-controls": used ? wheelId : undefined,
+    "data-testid": "quick-actions-plus",
+    onClick: () => (openRef.current ? close("toggle") : openWheel()),
+    onPointerEnter: prepare,
+    onFocus: prepare,
+    whileTap: reduce ? undefined : { scale: 0.9 },
+    transition: { type: "spring" as const, stiffness: 700, damping: 32 },
+  };
 
   return (
     <nav
@@ -307,6 +344,11 @@ export function QuickActionsDock() {
         )}
       </div>
       <div ref={capsuleRef} className={cn(styles.dock, layout.crown && styles.withCrown, layout.single && styles.single)} data-layout={layout.key}>
+        {layout.quick && (
+          <motion.button {...wheelButton} aria-label={quickActionsName({ open, waiting })} title="Quick actions" className={styles.quick}>
+            <QuickActionsFace open={open} badge={badges.plus} />
+          </motion.button>
+        )}
         {home && (
           <AppLink
             href="/dashboard"
@@ -321,27 +363,35 @@ export function QuickActionsDock() {
             </span>
           </AppLink>
         )}
-        {hasWheel && (
+        {entry ? (
           <motion.button
-            ref={plusRef}
-            id={plusId}
+            ref={crownRef}
             type="button"
-            aria-label={plusLabel}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-controls={used ? wheelId : undefined}
-            data-testid="quick-actions-plus"
-            onClick={() => (openRef.current ? close("toggle") : openWheel())}
-            onPointerEnter={prepare}
-            onFocus={prepare}
-            data-today={capture ? state : undefined}
-            whileTap={reduce ? undefined : { scale: capture ? 0.96 : 0.9 }}
+            aria-label={entryButtonName({ state, draft: Boolean(draftDay), draftDay: draftLabel })}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Alt+N"
+            data-testid="dock-add-entry"
+            onClick={openEntry}
+            onPointerEnter={capture.prepare}
+            onFocus={capture.prepare}
+            data-today={state}
+            data-entry={draftDay ? "draft" : state === "done" ? "update" : "add"}
+            whileTap={reduce ? undefined : { scale: 0.96 }}
             transition={{ type: "spring", stiffness: 700, damping: 32 }}
-            className={cn(styles.action, styles.plus, capture && styles.crown)}
+            className={cn(styles.action, styles.plus, styles.crown)}
           >
-            {capture ? (
-              <DockTodayFace state={state} open={open} inviting={inviting} inviteKey={inviteKey} celebrating={celebrating} badge={badges.plus} orbRef={orbRef} />
-            ) : (
+            <DockTodayFace
+              state={state}
+              inviting={inviting}
+              inviteKey={inviteKey}
+              celebrating={celebrating}
+              words={words}
+              celebrate={{ from: entryLabel("waiting", Boolean(draftDay)), to: words }}
+            />
+          </motion.button>
+        ) : (
+          hasWheel && (
+            <motion.button {...wheelButton} aria-label={quickActionsName({ open, waiting })} className={cn(styles.action, styles.plus)}>
               <span className={styles.icon}>
                 {/* Turns an eighth of the way round into a ×, and back. */}
                 <motion.span
@@ -358,8 +408,8 @@ export function QuickActionsDock() {
                   </span>
                 )}
               </span>
-            )}
-          </motion.button>
+            </motion.button>
+          )
         )}
         {note && (
           <AppLink

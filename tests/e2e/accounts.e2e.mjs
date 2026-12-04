@@ -200,6 +200,17 @@ async function saveComposer(page, composer) {
   await party.waitFor({ state: "detached" });
 }
 
+/** Your day's Review & finish, then Finish my entry; waits for "Your day is recorded." and closes it with Done. */
+async function finishDay(page) {
+  const day = page.getByRole("dialog", { name: "Your day", exact: true });
+  await day.getByTestId("day-review-button").click();
+  await day.getByTestId("day-finish").click();
+  await day.getByTestId("day-done").waitFor({ timeout: 20_000 });
+  check((await day.getByTestId("day-done").getAttribute("data-tone")) !== "problem", `Your day didn't save: ${await day.getByTestId("day-done").innerText()}`);
+  await day.getByTestId("day-done-button").click();
+  await day.waitFor({ state: "detached" });
+}
+
 async function writeJournal(page, highlight, { files } = {}) {
   const composer = await openComposer(page);
   if ((await composer.getByLabel("Subject 1", { exact: true }).count()) === 0) {
@@ -291,7 +302,7 @@ async function phaseOne(page, phone, student) {
   if (process.env.OPC_PHASE_EVIDENCE) {
     await targets.screenshot({ path: join(process.env.OPC_PHASE_EVIDENCE, "weekly-targets-desktop.png") });
   }
-  await page.getByRole("button", { name: "Save All Changes" }).click();
+  await finishDay(page);
   const synced = await waitFor("topic, journal, revision and plan saved together", async () => {
     const snapshot = await cloudOf(student.email);
     const data = snapshot?.data;
@@ -387,15 +398,15 @@ async function phaseTwo(page, student) {
   await passSleepPromptIfShown(page);
   await passTourIfShown(page);
   await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
-  // Daily Capture is the centre of the dock's command wheel: the Plus opens
-  // the wheel, and its "Log entry" opens the form. Focus comes back to the Plus.
-  const trigger = page.getByTestId("quick-actions-plus");
-  const entry = page.getByRole("menuitem", { name: "Log entry", exact: true });
+  // Project ONE: the dock's Crown opens Your day (Daily Capture) in one
+  // press, and the command wheel's centre, Add entry, opens it too. Focus
+  // comes back to the button that opened it.
+  const trigger = page.getByTestId("dock-add-entry");
+  const entry = page.getByRole("menuitem", { name: "Add entry", exact: true });
   const openCapture = async () => {
     await trigger.click();
-    await entry.click();
   };
-  const workspace = page.getByRole("dialog", { name: "Daily Capture", exact: true });
+  const workspace = page.getByRole("dialog", { name: "Your day", exact: true });
   const evidence = process.env.OPC_PHASE_EVIDENCE;
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -403,11 +414,13 @@ async function phaseTwo(page, student) {
   const dock = page.getByRole("navigation", { name: "Dock" });
   await dock.getByTestId("quick-actions-plus").click();
   const desktopEntry = await entry.boundingBox();
-  await trigger.click();
+  await dock.getByTestId("quick-actions-plus").click();
+  const crownBox = await trigger.boundingBox();
   const rail = page.getByRole("navigation", { name: "Global actions" });
   check(desktopEntry && Math.abs(desktopEntry.x + desktopEntry.width / 2 - 720) <= 1, "desktop Capture is centered");
+  check(crownBox && Math.abs(crownBox.x + crownBox.width / 2 - 720) <= 1, "the Crown isn't in the dock's middle");
   check(!(await rail.getByRole("link", { name: "Home", exact: true }).count()), "Home is still in the desktop rail");
-  check(!(await rail.getByRole("button", { name: /Log entry|Log today|Quick actions/ }).count()), "Capture is still in the desktop rail");
+  check(!(await rail.getByRole("button", { name: /Log entry|Log today|Add entry|Quick actions/ }).count()), "Capture is still in the desktop rail");
   check(!(await rail.getByRole("link", { name: "DoOrDie — Home" }).count()), "signed-in desktop rail still shows the brand shortcut");
   await openCapture();
   await workspace.waitFor();
@@ -438,6 +451,7 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   await workspace.waitFor();
   await page.keyboard.press("Alt+n");
   check(await workspace.count() === 1 && page.url() === subjects, "keyboard opening duplicated Capture or changed pages");
+  await workspace.getByTestId("day-category-day").click();
   await workspace.getByRole("button", { name: /Add a subject/ }).click();
   const subject = workspace.getByLabel("Subject 1", { exact: true });
   const polity = await subject.selectOption({ label: "Polity & Governance" });
@@ -463,16 +477,21 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   await workspace.getByLabel("Hours for subject 1", { exact: true }).fill("2");
   const hours = workspace.getByLabel("Hours for subject 1", { exact: true });
   await hours.fill("25");
-  await workspace.getByRole("button", { name: "Save All Changes", exact: true }).click();
-  await workspace.getByText(/A day cannot exceed|Study time cannot|24 hours/i).first().waitFor();
+  await workspace.getByTestId("day-review-button").click();
+  await workspace.getByTestId("day-finish").click();
+  await workspace.getByTestId("day-done-failed").getByText(/A day cannot exceed|Study time cannot|24 hours/i).first().waitFor();
   check(await workspace.isVisible(), "validation closed the form");
+  check((await workspace.getByTestId("day-done-title").innerText()) === "Your day isn't saved yet.", "a failed save says the day is recorded");
+  // Back to the Daily Journal, the hours still there to fix.
+  await workspace.getByTestId("day-retry-day").click();
+  await hours.waitFor();
   await hours.fill("2");
   const mood = workspace.getByRole("slider", { name: "Mood", exact: true });
   await mood.press("End");
   check(await mood.inputValue() === "5" && await mood.getAttribute("aria-valuetext") === "5 of 5, In flow", "the Mood slider selects and describes level five");
   await mood.press("ArrowLeft");
   check(await mood.inputValue() === "4", "the Mood slider steps by one");
-  const study = workspace.getByRole("tab", { name: /^Study/ });
+  const study = workspace.getByRole("tab", { name: "Daily Journal", exact: true });
   await study.focus();
   await study.press("ArrowRight");
   const life = workspace.getByRole("tab", { name: /^Life/ });
@@ -483,6 +502,8 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   await workspace.waitFor({ state: "detached" });
   check(page.url() === subjects, "Back left the underlying page instead of closing Capture");
   await openCapture();
+  await workspace.getByTestId("day-continue-notice").waitFor();
+  await workspace.getByTestId("day-category-day").click();
   await workspace.getByLabel("Hours for subject 1", { exact: true }).waitFor();
   check(await workspace.getByLabel("Hours for subject 1", { exact: true }).inputValue() === "2", "draft was lost on Back");
   check(await mood.inputValue() === "4", "the Mood choice was lost on Back");
@@ -495,7 +516,10 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   const yesterday = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   await page.goto(`${APP}/journal?section=life&date=${yesterday}`);
   await workspace.getByTestId("life-form").waitFor();
-  check(await workspace.getByLabel("Date", { exact: true }).inputValue() === yesterday, "the historical date was lost");
+  check((await page.getByTestId("your-day").getAttribute("data-day")) === yesterday, "the historical date was lost");
+  await workspace.getByTestId("day-date").click();
+  check(await workspace.getByLabel("Date", { exact: true }).inputValue() === yesterday, "the date field doesn't show the historical date");
+  await workspace.getByTestId("day-date").click();
   await workspace.getByRole("button", { name: "Choose fields" }).click();
   const fields = page.getByRole("dialog", { name: "What you track" });
   for (const field of ["Walking", "Running", "Meditation", "Weight", "Deep work"]) {
@@ -508,11 +532,14 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
   }
   await workspace.getByLabel("Water (L)", { exact: true }).fill("0");
   if (evidence) await workspace.screenshot({ path: join(evidence, "after-life.png") });
-  await workspace.getByRole("button", { name: "Save All Changes", exact: true }).click();
+  await workspace.getByTestId("day-review-button").click();
+  await workspace.getByTestId("day-finish").click();
+  await workspace.getByTestId("day-done").waitFor({ timeout: 20_000 });
   await waitFor("zero water and no unrelated reading in the cloud", async () => {
     const saved = await lifeDayOf(student.email, yesterday);
     return saved?.waterLiters === 0 && saved?.weightKg === undefined;
   });
+  await workspace.getByTestId("day-done-button").click();
   await workspace.waitFor({ state: "detached" });
   await page.reload();
   await page.getByRole("heading", { name: "Daily Journal", exact: true }).waitFor();
@@ -554,7 +581,15 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
     await page.setViewportSize({ width, height });
     check(!(await page.getByRole("link", { name: "DoOrDie — Home" }).count()), `signed-in chrome still shows the brand shortcut at ${width}px`);
     await openCapture();
-    await workspace.getByRole("tab", { name: /^Life/ }).click();
+    await workspace.getByTestId("day-category-life").click();
+    await workspace.getByTestId("life-form").waitFor();
+    // The sheet rises into place: measured once it has.
+    await waitFor("the sheet settled", async () => {
+      const a = await workspace.boundingBox();
+      await new Promise((r) => setTimeout(r, 120));
+      const b = await workspace.boundingBox();
+      return a && b && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.height - b.height) < 0.5;
+    });
     const box = await workspace.boundingBox();
     check(box && box.x >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, `Capture exceeds ${width}×${height}`);
     const overflow = await workspace.evaluate((element) => element.scrollWidth > element.clientWidth + 1);

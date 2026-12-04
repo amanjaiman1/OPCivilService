@@ -20,6 +20,7 @@ import { chronicleStoreAdapter } from "@/lib/sync/store-adapter";
 import { deviceLabel } from "@/lib/sync/device";
 import { isBlankSnapshot } from "@/lib/sync/integrity";
 import { registerBeforeUpdate } from "@/lib/pwa";
+import { useWorkHold } from "@/lib/work-in-progress";
 import {
   startCoordinator,
   type Coordinator,
@@ -181,6 +182,16 @@ export function AccountSession({
   const [sync, setSync] = useState<SyncView>(IDLE);
   const [conflicts, setConflicts] = useState<ConflictRecord[]>([]);
   const coordinator = useRef<Coordinator | null>(null);
+  // For an app update (REVEL): whether a last save before reloading would send anything.
+  const pendingRef = useRef(false);
+  pendingRef.current = Boolean(sync.pending);
+  // Signing in, switching account, restoring or signing out: an app update waits until it's settled.
+  useWorkHold(
+    "account-session",
+    phase === "loading" || phase === "recovery" || phase === "leaving"
+      ? { kind: "busy", label: phase === "leaving" ? "Signing out" : phase === "recovery" ? "Restoring your account" : "Opening your account" }
+      : null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -260,7 +271,7 @@ export function AccountSession({
       coordinator.current = coord;
       if (canOpenNow) setPhase("ready");
       // An app update first gives pending changes a moment to reach the cloud.
-      cleanups.push(registerBeforeUpdate(() => coord?.flush(2_000) ?? Promise.resolve(false)));
+      cleanups.push(registerBeforeUpdate(() => coord?.flush(2_000) ?? Promise.resolve(false), () => pendingRef.current));
 
       // The moment another device saves this account, look (a live update; the
       // version says when it's this device's own save). A suspension or deletion

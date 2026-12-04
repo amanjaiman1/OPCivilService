@@ -14,8 +14,8 @@
 .pill {
   /* Half the dock as it stands: it publishes its own width (components/layout/bottom-nav.tsx,
      `--quick-actions-w`), whatever controls the account has; before it has, the widest dock
-     with the Crown (13.75rem on a phone, 15.5rem from 1024 px), so the capsule is never under it. */
-  --dock-half: calc(var(--quick-actions-w, 13.75rem) / 2);
+     with the Crown (14.375rem on a phone, 15.5rem from 1024 px), so the capsule is never under it. */
+  --dock-half: calc(var(--quick-actions-w, 14.375rem) / 2);
   --pill-gap: 0.5rem;
   --pill-h: 2.75rem;
   position: fixed;

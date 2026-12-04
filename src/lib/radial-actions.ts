@@ -1,28 +1,28 @@
-import { AudioLines, MessageCircleQuestion, PenLine, Timer, type LucideIcon } from "lucide-react";
+import { AudioLines, MessageCircleQuestion, NotebookText, PenLine, Plus, Timer, type LucideIcon } from "lucide-react";
 import type { FeatureKey } from "./features";
 import { WHEEL_ORDER, type WheelPosition } from "./radial-wheel";
 
 /* ════════════════════════════════════════════════════════════════
    THE RADIAL COMMAND WHEEL — its actions
-   What each position on the wheel holds. The centre logs an entry
-   (Daily Capture), the right sector opens Focus Mode, the left sector
-   opens Project Echo's workspace, the bottom sector opens Help &
-   feedback, and the top sector is reserved: drawn as part of the
-   wheel, never a control.
+   What each position on the wheel holds. The centre adds the day's
+   entry (Daily Capture, "Your day"), the top sector opens My day (the
+   Daily Journal's browsing pages), the right sector opens Focus Mode,
+   the left sector opens Project Echo, and the bottom sector opens Help
+   & feedback.
 
    An action is defined once here, as data. What it does in the app
    (whether it's available right now, what it runs, what it has
    waiting) is bound by useRadialActions
    (components/layout/use-radial-actions.ts). To add one: define it,
-   put it in a reserved position, and bind it. The wheel's geometry and
+   put it in a free position, and bind it. The wheel's geometry and
    motion take any position as it comes.
    ════════════════════════════════════════════════════════════════ */
 
-export type RadialActionId = "capture" | "help" | "focus" | "echo";
+export type RadialActionId = "capture" | "day" | "help" | "focus" | "echo";
 
 export interface RadialActionDefinition {
   id: RadialActionId;
-  /** What an outer sector shows under its icon. The centre shows its icon only, and this is its tooltip. */
+  /** What the action shows under (or, at the centre, beside) its icon. Always visible: nothing relies on a tooltip. */
   label: string;
   /** Its accessible name, unless the binding has something more specific to say. */
   ariaLabel: string;
@@ -34,16 +34,25 @@ export interface RadialActionDefinition {
 }
 
 /**
- * The centre: the Daily Capture form, for a whole day's entry. Its pen is
- * the one on the dock's "Log today" button, which the wheel rises out of.
+ * The centre: Daily Capture, the whole day's entry. It says so in words
+ * ("Add entry") under a plus, so it never depends on a tooltip.
  */
 export const CAPTURE_ACTION = {
   id: "capture",
-  label: "Log entry",
-  ariaLabel: "Log entry",
-  icon: PenLine,
+  label: "Add entry",
+  ariaLabel: "Add entry",
+  icon: Plus,
   feature: "journal",
   shortcut: "Alt+N",
+} as const satisfies RadialActionDefinition;
+
+/** The top sector: My day, the Daily Journal's browsing pages (entries, topics, analysis). */
+export const DAY_ACTION = {
+  id: "day",
+  label: "My day",
+  ariaLabel: "My day — Daily Journal",
+  icon: NotebookText,
+  feature: "journal",
 } as const satisfies RadialActionDefinition;
 
 /** The bottom sector: the Help & feedback panel. */
@@ -65,7 +74,9 @@ export const FOCUS_ACTION = {
 
 /**
  * The left sector: Project Echo, data entry by voice or typing
- * (components/echo). Opening it never starts the microphone or a download.
+ * (components/echo). With Daily Capture it opens Your day with Echo in
+ * front; without it, Echo's own workspace. Opening it never starts the
+ * microphone or a download.
  */
 export const ECHO_ACTION = {
   id: "echo",
@@ -75,20 +86,33 @@ export const ECHO_ACTION = {
   feature: "echo",
 } as const satisfies RadialActionDefinition;
 
-/** A position nothing holds yet: part of the wheel's shape, never a control. */
+/** A position nothing holds: part of the wheel's shape, never a control. */
 export const RESERVED = null;
 
 /** What holds each position on the wheel. */
 export const WHEEL_LAYOUT: Readonly<Record<WheelPosition, RadialActionDefinition | typeof RESERVED>> = {
   center: CAPTURE_ACTION,
-  // Kept for later.
-  top: RESERVED,
+  top: DAY_ACTION,
   right: FOCUS_ACTION,
   bottom: HELP_ACTION,
   left: ECHO_ACTION,
 };
 
-/** The positions nothing holds yet. */
+/**
+ * The wheel as The Next Chapter (#86 to #111) shipped it: the centre was
+ * "Log entry" with the pen, and the top was kept for later. That
+ * release's own demonstration of the dock draws it, so it shows what the
+ * release shipped.
+ */
+export const NEXT_CHAPTER_WHEEL: Readonly<Record<WheelPosition, (Pick<RadialActionDefinition, "label" | "ariaLabel" | "icon"> & { id: Exclude<RadialActionId, "day"> }) | null>> = {
+  center: { id: "capture", label: "Log entry", ariaLabel: "Log entry", icon: PenLine },
+  top: null,
+  right: FOCUS_ACTION,
+  bottom: HELP_ACTION,
+  left: ECHO_ACTION,
+};
+
+/** The positions nothing holds. */
 export function reservedPositions(layout: Readonly<Record<WheelPosition, RadialActionDefinition | null>> = WHEEL_LAYOUT): WheelPosition[] {
   return WHEEL_ORDER.filter((p) => layout[p] === RESERVED);
 }
@@ -104,7 +128,7 @@ export interface RadialActionBinding {
   unread?: number;
   /** Something it has going (a Focus session): a small dot, never a count, so it can't be read as one. */
   indicator?: "on" | "paused" | null;
-  /** Starts loading what it opens, when the pointer or focus reaches the Plus. */
+  /** Starts loading what it opens, when the pointer or focus reaches the quick-actions button. */
   prepare?: () => void;
   /** For tests to find it by. */
   testId?: string;
@@ -125,7 +149,7 @@ export interface PlacedRadialAction extends RadialActionDefinition {
 
 /**
  * The wheel as it stands for an account: each action it may use and that's
- * available now, at its position, in focus order. Reserved positions, and
+ * available now, at its position, in focus order. Free positions, and
  * positions whose action isn't available, are left out, so the wheel draws
  * them empty and nothing can focus them.
  */

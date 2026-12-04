@@ -8,7 +8,7 @@ import type { Reflection } from "@/lib/types";
 import { AUTOSAVE_MS, decideSave, draftSignature, hasWords, letGoOfEmpty, tidyEntry, type Durability, type SaveStatus } from "@/lib/diary-session";
 import { uid } from "@/lib/utils";
 import type { SessionFile } from "@/components/attachments/attachment-tray";
-import { useUnsavedWork } from "@/lib/work-in-progress";
+import { useWorkHold } from "@/lib/work-in-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT SOLACE — the one way an entry is saved
@@ -163,8 +163,16 @@ export function useDiarySaver({ entry, isNew, mode }: { entry: Reflection; isNew
     [save, deleteEntry, setDraft, mode],
   );
 
-  // Writing: nothing that waits for a calm moment (a release's announcement) appears over the diary.
-  useUnsavedWork("diary-writing", true);
+  // Writing: nothing that waits for a calm moment (a release's announcement, an app update) appears
+  // over the diary. An update may go ahead once the entry is saved to this device and read back.
+  useWorkHold("diary-writing", {
+    kind: uploading ? "busy" : "active",
+    label: uploading ? "A file is uploading to your diary entry" : "Your diary entry",
+    keep: () => {
+      const outcome = commit("autosave");
+      return outcome.kind === "saved" || outcome.kind === "nothing-new" || outcome.kind === "empty-new" || outcome.kind === "let-go";
+    },
+  });
 
   // Changes not saved yet: the 1.2 s pause, or a file still uploading.
   const sig = draftSignature(draft);

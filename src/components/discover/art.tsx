@@ -7,7 +7,7 @@ import { HomeFace, NoteFace } from "@/components/layout/dock-glyphs";
 import { DockTodayFace } from "@/components/layout/dock-today";
 import { LiquidRipple, ThreeBody } from "@/components/ui/loaders";
 import type { ExhibitArt } from "@/lib/discover/schema";
-import type { TodayState } from "@/lib/dock-today";
+import { LEGACY_LABELS, LOGGED_LABEL, TODAY_LABEL, todayLabel, type TodayState } from "@/lib/dock-today";
 import { cn } from "@/lib/utils";
 import styles from "./discover.module.css";
 
@@ -170,7 +170,20 @@ export function DockReplica({
   arrival?: number;
   controls?: { home: () => void; crown: () => void; note: () => void; crownLabel: string; crownExpanded: boolean; wheelId?: string };
 }) {
-  const crown = <DockTodayFace state={today} open={wheelOpen} inviting={false} inviteKey={0} celebrating={celebrating} badge={0} />;
+  // The words The Next Chapter's Crown said, which this copy demonstrates (Project ONE changed the real one's).
+  const crown = (
+    <DockTodayFace
+      state={today}
+      open={wheelOpen}
+      inviting={false}
+      inviteKey={0}
+      celebrating={celebrating}
+      badge={0}
+      words={todayLabel(wheelOpen, today)}
+      wordSet={LEGACY_LABELS}
+      celebrate={{ from: TODAY_LABEL, to: LOGGED_LABEL }}
+    />
+  );
   const home = (
     <span className={dockStyles.icon}>
       <HomeFace current={at === "home"} arrival={at === "home" ? arrival : 0} />

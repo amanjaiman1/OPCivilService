@@ -241,7 +241,7 @@ export function HorizonStudio({ request, plans, onFinished }: { request: StudioR
   }, []);
 
   // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
-  useUnsavedWork("horizon-studio", dirty);
+  useUnsavedWork("horizon-studio", dirty, "The plan you're making");
 
   // Closing or reloading the tab with something unsaved asks first.
   useEffect(() => {

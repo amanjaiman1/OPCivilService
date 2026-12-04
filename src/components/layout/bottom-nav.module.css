@@ -1,16 +1,18 @@
 /* ════════════════════════════════════════════════════════════════
    THE DOCK
-   A black capsule with three controls: Home; the Crown, the button that
-   opens the radial command wheel (radial-action-wheel.tsx; its face is
-   dock-today.tsx), in the middle, so the wheel rises from the dock's
-   centre; and Personal note, the Personal Diary. Home's and Personal
+   A black capsule with three controls: Home; the Crown in the middle,
+   which opens Your day (Daily Capture; its face is dock-today.tsx); and
+   Personal note, the Personal Diary. Beside the capsule, on its left,
+   the quick-actions button opens the radial command wheel
+   (radial-action-wheel.tsx; its face is dock-quick.tsx). Home's and Personal
    note's faces are dock-glyphs.tsx. The same deep black in every theme,
    lifted off the page by a soft shadow; on Dark, where the page is black
    too, a hairline rim keeps it apart.
 
    Each control has a slot; the dock is as wide as its slots. With all
-   three: 220 × 50 px on a phone (192 below 360 px wide), 248 × 58 from
-   1024 px. The Crown's orb stands --crown-rise above the capsule (27 px,
+   three: 230 × 50 px on a phone (204 below 360 px wide), 248 × 58 from
+   1024 px, the Crown's slot wide enough for its longest words ("Continue
+   entry"). The Crown's orb stands --crown-rise above the capsule (27 px,
    then 30 px; globals.css has its parts), and the wheel opens a gap above
    the orb. With the plain Plus (an account without Daily Capture) each
    slot is 78 px, then 90 px, as before. The dock publishes the width it
@@ -71,7 +73,7 @@
    reaches over a neighbour's ground. */
 .withCrown {
   --slot: 3.375rem;
-  --crown-w: 7rem;
+  --crown-w: 7.625rem;
 }
 
 .withCrown > .action.crown { width: var(--crown-w); }
@@ -197,11 +199,80 @@
   pointer-events: none;
 }
 
-/* The narrowest phones: slimmer slots, so the dock and Focus's capsule beside it both fit. */
+/* ── the quick-actions button (Project ONE) ─────────────────────
+   Beside the capsule, on its left, the size of Focus's minimized
+   capsule on its right (--quick-button, globals.css), and centred on
+   the dock's line. It opens the command wheel; the Crown opens Your day.
+   Its own hit area, a gap away from Home's: the two never overlap. */
+.quick {
+  --quick-gap: 0.5rem;
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--quick-gap));
+  display: grid;
+  place-items: center;
+  width: var(--quick-button);
+  height: var(--quick-button);
+  margin-top: calc(var(--quick-button) / -2);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, #2c2c31 0%, #141416 42%, #050505 78%) padding-box,
+    conic-gradient(from 285deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.7) 9%, rgb(255 255 255 / 0.22) 20%, rgb(255 255 255 / 0.05) 40%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.18) 86%, rgb(255 255 255 / 0.32)) border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    0 12px 26px -12px rgb(0 0 0 / 0.55),
+    0 4px 10px -3px rgb(0 0 0 / 0.24);
+  color: #fff;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition: box-shadow 200ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quick:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 0 0 1px rgb(0 0 0 / 0.3),
+      0 16px 30px -12px rgb(0 0 0 / 0.62),
+      0 5px 12px -3px rgb(0 0 0 / 0.3);
+  }
+}
+
+.quick[aria-expanded="true"] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 0 0 1px rgb(255 255 255 / 0.18),
+    0 12px 26px -12px rgb(0 0 0 / 0.55);
+}
+
+.quick:focus-visible {
+  box-shadow:
+    0 0 0 2px #050505,
+    0 0 0 4px #fff,
+    0 0 0 5px rgb(5 5 5 / 0.55),
+    0 12px 26px -12px rgb(0 0 0 / 0.55);
+}
+
+:global(html[data-surface]) .dock .quick:focus-visible { outline: none; }
+
+:global(html[data-surface="black"]) .quick {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px rgb(255 255 255 / 0.15),
+    0 14px 30px -12px rgb(0 0 0 / 1);
+}
+
+/* The narrowest phones: slimmer slots, so the dock, the quick-actions button and Focus's capsule all fit. */
 @media (max-width: 359px) {
+  .quick { --quick-gap: 0.375rem; }
+
   .withCrown {
     --slot: 2.75rem;
-    --crown-w: 6.5rem;
+    --crown-w: 7.25rem;
   }
 
   .action::before {
@@ -212,6 +283,8 @@
 
 @media (min-width: 1024px) {
   .dock { --slot: 5.625rem; }
+
+  .quick { --quick-gap: 0.75rem; }
 
   .dock.single { --slot: var(--quick-actions-height); }
 
@@ -244,12 +317,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .action::before { transition: none; }
+  .quick { transition: none; }
   .action[aria-current="page"]::after { animation: none; }
 }
 
 /* Forced colours drop shadows, and with them the drawn focus ring: use an outline. */
 @media (forced-colors: active) {
   .dock { border: 1px solid CanvasText; }
+  .quick { border-color: CanvasText; background: Canvas; box-shadow: none; }
+  :global(html[data-surface]) .dock .quick:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
   :global(html[data-surface]) .dock .action:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: -4px;

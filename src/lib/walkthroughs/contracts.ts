@@ -45,7 +45,14 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "to Journal", source: "src/components/focus/focus-summary.tsx" },
   ],
   "daily-capture": [
-    { label: "Save All Changes", source: "src/components/capture/capture-workspace.tsx" },
+    { label: "Review & finish", source: "src/components/capture/capture-workspace.tsx" },
+    { label: "Finish my entry", source: "src/components/capture/capture-workspace.tsx" },
+    { label: "Your day", source: "src/components/capture/capture-workspace.tsx" },
+    { label: "Tell Echo about your day.", source: "src/components/capture/echo-hero.tsx" },
+    { label: "Describe what you studied, how you felt and what you accomplished.", source: "src/components/capture/echo-hero.tsx" },
+    { label: "Prefer to enter it yourself?", source: "src/components/capture/day-overview.tsx" },
+    { label: "Quick log", source: "src/components/capture/quick-log.tsx" },
+    { label: "Add entry", source: "src/lib/dock-today.ts" },
     { label: "Topics completed", source: "src/components/journal/journal-editor.tsx" },
     { label: "Put ", source: "src/components/journal/journal-editor.tsx" }, // "Put this topic on the revision queue."
     { label: "Your weekly targets", source: "src/components/journal/weekly-targets.tsx" },

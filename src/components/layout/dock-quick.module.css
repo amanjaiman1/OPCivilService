@@ -1,0 +1,100 @@
+/* ════════════════════════════════════════════════════════════════
+   THE QUICK-ACTIONS BUTTON — the look
+   A bead of the dock's black glass, the size of Focus's minimized
+   capsule (--quick-button, globals.css), lit at its rim from the upper
+   left like the Crown's orb. The glyph is white: four facets and a
+   core. The same in every theme, as the dock is. Transform and opacity
+   only; nothing moves at rest.
+   ════════════════════════════════════════════════════════════════ */
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+}
+
+.glyph,
+.cross {
+  grid-area: 1 / 1;
+  width: 46%;
+  height: 46%;
+  overflow: visible;
+  transition: opacity 180ms ease, transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.facet {
+  fill: rgb(255 255 255 / 0.9);
+}
+
+.core {
+  fill: #fff;
+  filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.55));
+}
+
+.cross {
+  opacity: 0;
+  transform: rotate(-45deg) scale(0.6);
+}
+
+.face[data-open] .glyph {
+  opacity: 0;
+  transform: rotate(45deg) scale(0.6);
+}
+
+.face[data-open] .cross {
+  opacity: 1;
+  transform: none;
+}
+
+/* What the wheel's actions have waiting, while it's closed: at the upper right, as on an app's icon. */
+.badge {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding-inline: 0.22rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 0 0 2px #050505;
+  color: #050505;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :hover > .face .glyph:not(:where([data-open] *)) {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph,
+  .cross {
+    transition: none;
+  }
+  :hover > .face .glyph:not(:where([data-open] *)) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .facet,
+  .core {
+    fill: CanvasText;
+    filter: none;
+  }
+  .cross {
+    color: CanvasText;
+  }
+  .badge {
+    border: 1px solid CanvasText;
+  }
+}

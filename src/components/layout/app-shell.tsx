@@ -224,7 +224,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <WalkthroughProvider>
           {/* Inside the walkthroughs, so the demo's help can open them. */}
           <HelpFeedback enabled={help} demo={demo}>
-          <CaptureProvider key={accountId ?? mode}>
           {/* Focus Mode: one per account, above every page, so a session survives any navigation. */}
           <FocusProvider key={`focus-${accountId ?? mode}`}>
           {/* Project Echo: one per account too. Independent of Focus: the shell only tells it
@@ -232,6 +231,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <FocusBusy>
           {(focusActive) => (
           <EchoProvider key={`echo-${accountId ?? mode}`} focusActive={focusActive}>
+          {/* Daily Capture (Your day), inside Echo's provider: Project ONE shows Echo within it. */}
+          <CaptureProvider key={accountId ?? mode}>
           <div className="app-root relative flex h-[100dvh] overflow-hidden">
             {/* The page-to-page wait. Driven from the tap rather than from the
                 router; see `route-transition.tsx`. In Suspense because it reads
@@ -389,11 +390,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Suspense>
             )}
           </div>
+          </CaptureProvider>
           </EchoProvider>
           )}
           </FocusBusy>
           </FocusProvider>
-          </CaptureProvider>
           </HelpFeedback>
         </WalkthroughProvider>
       </MotionConfig>

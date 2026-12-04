@@ -202,7 +202,13 @@ async function newContext(browser, opts = {}, { denyMicrophone = false, spoil = 
 const plus = (page) => page.getByTestId("quick-actions-plus");
 const wheel = (page) => page.getByRole("menu", { name: /^Quick actions/ });
 const echoItem = (page) => page.getByTestId("wheel-echo");
-const workspace = (page) => page.getByRole("dialog", { name: "Echo" });
+/**
+ * The dialog Echo is in. Project ONE: where Daily Capture is offered (the
+ * demo, and accounts with the journal), the wheel's Echo opens Your day with
+ * Echo inside it; elsewhere Echo has its own dialog. The workspace is the
+ * same either way (echo-workspace).
+ */
+const workspace = (page) => page.getByRole("dialog", { name: /^(Echo|Your day)$/ });
 const ws = (page) => page.getByTestId("echo-workspace");
 const voiceState = (page) => ws(page).getAttribute("data-voice-state");
 const wheelState = (page) =>
@@ -239,6 +245,8 @@ async function openEcho(page) {
   await openWheel(page);
   await echoItem(page).click();
   await workspace(page).waitFor();
+  // Inside Your day, Echo's stages load a moment after the dialog opens.
+  await ws(page).waitFor({ timeout: 30_000 });
   await waitFor("the wheel to close", async () => {
     const s = await wheelState(page);
     return !s.mounted || s.state === "closed";
@@ -246,7 +254,8 @@ async function openEcho(page) {
 }
 
 async function closeEcho(page) {
-  await page.getByTestId("echo-close").click();
+  if (await page.getByTestId("echo-close").count()) await page.getByTestId("echo-close").click();
+  else await page.getByRole("dialog", { name: "Your day", exact: true }).getByRole("button", { name: "Close", exact: true }).first().click();
   await workspace(page).waitFor({ state: "detached" });
 }
 
@@ -269,6 +278,17 @@ async function typeAndRead(page, text) {
   await box.fill(text);
   await page.getByTestId("echo-read").click();
   await waitFor("Echo's reading", () => reviewShown(page));
+  await keepEchoDays(page);
+}
+
+/**
+ * Project ONE: inside Your day, Echo's changes for a day other than the one
+ * open there wait until the student says which day; these flows mean the day
+ * in their words ("Yesterday…"), so they keep the days Echo found.
+ */
+async function keepEchoDays(page) {
+  const keep = page.getByTestId("echo-date-keep");
+  if (await keep.waitFor({ timeout: 800 }).then(() => true, () => false)) await keep.click();
 }
 
 /** Answers what Echo asks (the option matching `pick`, else the first) and allows what it needs, until the changes show. */
@@ -285,6 +305,7 @@ async function settle(page, pick = /^Add /) {
     await waitFor("the next step", () => reviewShown(page));
   }
   await page.getByTestId("echo-review").waitFor();
+  await keepEchoDays(page);
 }
 
 /** Leaves every question out, so the review shows (with what it left out among "Not included"). */
@@ -367,13 +388,13 @@ async function demoScenarios(browser) {
     check(!net.all.some((r) => r.includes("/echo-runtime/")), "the speech runtime loaded on an ordinary page");
   });
 
-  await scenario("the demo's wheel holds Echo in its left sector, named for what it does, beside Log entry and Focus", async () => {
+  await scenario("the demo's wheel holds Echo in its left sector, named for what it does, beside Add entry, My day and Focus", async () => {
     await openWheel(page);
     const items = await wheel(page).getByRole("menuitem").evaluateAll((els) => els.map((e) => [e.getAttribute("data-wheel-position"), e.getAttribute("aria-label")]));
     const at = Object.fromEntries(items);
     check(at.left === "Echo — Voice data entry", `the left sector holds ${at.left}`);
-    check(at.center === "Log entry" && at.right === "Focus Mode", `the sectors: ${JSON.stringify(at)}`);
-    check(!("top" in at), "the top sector holds a control");
+    check(at.center === "Add entry" && at.right === "Focus Mode", `the sectors: ${JSON.stringify(at)}`);
+    check(at.top === "My day — Daily Journal", `the top sector holds ${at.top}`);
     check((await echoItem(page).innerText()).trim() === "Echo", "its label isn't Echo");
     // The whole quarter presses it, not just the icon.
     const w = await wheel(page).boundingBox();
@@ -390,7 +411,7 @@ async function demoScenarios(browser) {
   await scenario("the keyboard reaches Echo with Left; Enter opens it with nothing listening or downloading; Escape gives focus back", async () => {
     await plus(page).focus();
     await page.keyboard.press("Enter");
-    await waitFor("focus on Log entry", async () => (await focused(page)) === "wheel-log-entry");
+    await waitFor("focus on Add entry", async () => (await focused(page)) === "wheel-log-entry");
     await page.keyboard.press("ArrowLeft");
     check((await focused(page)) === "wheel-echo", "Left didn't reach Echo");
     check(await echoItem(page).evaluate((el) => el.matches(":focus-visible")), "Echo isn't focus-visible from the keyboard");
@@ -408,7 +429,7 @@ async function demoScenarios(browser) {
     await shot(page, "echo-first-use-desktop.png");
     await page.keyboard.press("Escape");
     await workspace(page).waitFor({ state: "detached" });
-    await waitFor("focus back on the Plus", async () => (await focused(page)) === "quick-actions-plus");
+    await waitFor("focus back on the quick-actions button", async () => (await focused(page)) === "quick-actions-plus");
   });
 
   await scenario("How to use Echo plays its walkthrough over the workspace on sample values; nothing listens, nothing is saved", async () => {

@@ -65,7 +65,7 @@ function ReplicaTabs({ tabs, active }: { tabs: NonNullable<ReplicaSchema["tabs"]
   const pointer = useActive(tabs.demo);
   return (
     <div className={cn("px-5 pt-4 sm:px-6", spotlight(pointer))}>
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-paper/[0.03] p-1" role="tablist" aria-label="Sections">
+      <div className="grid gap-1 rounded-xl border border-line bg-paper/[0.03] p-1" style={{ gridTemplateColumns: `repeat(${tabs.items.length}, minmax(0, 1fr))` }} role="tablist" aria-label="Sections">
         {tabs.items.map((t) => {
           const Icon = demoIcon(t.icon);
           const on = t.id === active;

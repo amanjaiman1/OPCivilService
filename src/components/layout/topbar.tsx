@@ -10,6 +10,7 @@ import { useAccount } from "@/components/account/account-session";
 import { NotificationCentre } from "@/components/notifications/centre";
 import { Notifier } from "@/components/notifications/notifier";
 import { IconButton } from "@/components/ui/button";
+import { UpdateBanner, UpdateSlot } from "@/components/pwa/update-entry";
 import { useChronicle } from "@/lib/store";
 import { useMounted, useToday } from "@/lib/hooks";
 import { daysBetween } from "@/lib/utils";
@@ -81,6 +82,9 @@ export function Topbar({
 
         {desktop && <PendingSpace />}
 
+        {/* REVEL: a newer version waiting, in the bar's own space (components/pwa/update-entry.tsx). */}
+        {desktop && <UpdateSlot desktop />}
+
         {daysLeft !== null && (
           <div className="hidden shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3.5 py-2 shadow-soft md:flex">
             <CalendarClock className="h-3.5 w-3.5 text-accent" />
@@ -93,6 +97,7 @@ export function Topbar({
 
         {!desktop && (
           <>
+            <UpdateSlot desktop={false} />
             <IconButton label="Search" onClick={onOpenPalette} onTouchStart={() => warmOverlays("palette")}>
               <Search className="h-5 w-5" />
             </IconButton>
@@ -108,6 +113,8 @@ export function Topbar({
         {mode !== "demo" && <Notifier />}
 
       </div>
+      {/* On a phone the update's words go under the bar, in the page's flow, so they cover nothing. */}
+      {!desktop && <UpdateBanner />}
     </header>
   );
 }

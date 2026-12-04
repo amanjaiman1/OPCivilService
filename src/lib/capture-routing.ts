@@ -4,6 +4,8 @@ import type { ISODate } from "./types";
 export interface CaptureTarget {
   date?: ISODate;
   section?: CaptureSection;
+  /** Project ONE: open Your day with Echo in front (the wheel's Echo sector), rather than on its overview. */
+  view?: "echo";
 }
 
 export function captureLink(pathname: string, params: URLSearchParams, today: ISODate): CaptureTarget | null {

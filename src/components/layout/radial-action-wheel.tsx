@@ -23,18 +23,21 @@ import styles from "./radial-action-wheel.module.css";
 
 /* ════════════════════════════════════════════════════════════════
    THE RADIAL COMMAND WHEEL
-   What the dock's Plus opens: one circle with a central button and four
-   sectors between the arms of an X. It rises out of the Plus, turning
+   What the dock's quick-actions button opens (the plain Plus, for an
+   account without Daily Capture): one circle with a central button and
+   four sectors between the arms of an X. The centre says "Add entry"
+   in words under its plus; My day is above it, Focus to the right,
+   Help below and Echo to the left. It rises out of its button, turning
    slightly as it grows; its rim lights and its arms draw out from the
    centre; the central button settles; then the icons and labels arrive.
-   Closing runs it back into the Plus. Every value is a spring or a short
+   Closing runs it back into the button. Every value is a spring or a short
    tween on transform and opacity, driven outside React, so nothing
    re-renders while it moves, and any change of mind mid-way simply
    turns it round.
 
-   It's a menu: the Plus is its button, the actions are its items, the
-   arrow keys move between them the way they point, Escape and Tab close
-   it. Reserved sectors are drawn, never focusable. The geometry and the
+   It's a menu: the quick-actions button is its button, the actions are
+   its items, the arrow keys move between them the way they point, Escape
+   and Tab close it. Free sectors are drawn, never focusable. The geometry and the
    timings are in lib/radial-wheel.ts; what each position holds, in
    lib/radial-actions.ts.
    ════════════════════════════════════════════════════════════════ */
@@ -48,6 +51,7 @@ export type WheelCloseReason =
   | "outside"
   | "home"
   | "note"
+  | "entry"
   | "action"
   | "route"
   | "overlay"
@@ -290,13 +294,19 @@ export const RadialActionWheel = memo(function RadialActionWheel({ id, open, act
             data-testid={hubAction.testId}
             aria-label={hubAction.ariaLabel}
             aria-keyshortcuts={hubAction.shortcut}
-            title={hubAction.shortcut ? `${hubAction.label} (${hubAction.shortcut.replace("+", " + ")})` : hubAction.label}
+            title={hubAction.shortcut ? `${hubAction.label} (${hubAction.shortcut.replace("+", " + ")})` : undefined}
             tabIndex={current === "center" ? 0 : -1}
             onClick={() => onSelect(hubAction)}
             onFocus={() => setCurrent("center")}
             className={styles.hub}
           >
-            <hubAction.icon aria-hidden className={styles.hubIcon} strokeWidth={2.25} />
+            {/* Said in words under its icon: what the centre does never depends on a tooltip. */}
+            <span className={styles.hubFace} aria-hidden>
+              <hubAction.icon className={styles.hubIcon} strokeWidth={2.4} />
+              <span className={styles.hubLabel} data-wheel-part="hub-label">
+                {hubAction.label}
+              </span>
+            </span>
           </button>
         </motion.div>
       )}

@@ -210,6 +210,8 @@ test("every route and entry point Discover adds exists only where Discover does:
     "src/components/help/help-feedback.tsx": /from "@\/components\/discover\/entry\/gate"/,
     "src/components/help/demo-help.tsx": /from "@\/components\/discover\/entry\/gate"/,
     "src/components/popups/popup-host.tsx": /from "@\/components\/discover\/entry\/gate"/,
+    // REVEL's "See what's new", offered only when Release Studio has published a release.
+    "src/components/pwa/update-capsule.tsx": /from "@\/components\/discover\/entry\/gate"/,
   };
   for (const [f, re] of Object.entries(users)) {
     const src = readFileSync(join(root, f), "utf8");

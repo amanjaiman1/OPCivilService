@@ -67,7 +67,7 @@ export function HorizonReview({ plan, plans, onFinished }: { plan: RoadmapPlan; 
   const reviewedOn = plan.review?.reviewedAt ? formatDay(toISODate(new Date(plan.review.reviewedAt))) : null;
 
   // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
-  useUnsavedWork("horizon-review", dirty);
+  useUnsavedWork("horizon-review", dirty, "Your weekly review");
 
   useEffect(() => {
     if (!dirty) return;

@@ -264,8 +264,13 @@ async function openEcho(page) {
   await page.getByTestId("wheel-echo").waitFor();
   await waitFor("the wheel to settle", async () => (await wheelState(page)).rest === "open");
   await page.getByTestId("wheel-echo").click();
-  await page.getByRole("dialog", { name: "Echo" }).waitFor();
+  // Project ONE: with Daily Capture, the wheel's Echo opens Your day with Echo inside it; otherwise Echo's own dialog.
+  await echoDialog(page).waitFor();
+  await page.getByTestId("echo-workspace").waitFor();
 }
+
+/** The dialog Echo is in: Your day (with Daily Capture) or Echo's own. */
+const echoDialog = (page) => page.getByRole("dialog", { name: /^(Echo|Your day)$/ });
 
 /** After a save, the workspace keeps its outcome: a new entry starts clean. */
 async function startOver(page) {
@@ -273,8 +278,9 @@ async function startOver(page) {
 }
 
 async function closeEcho(page) {
-  await page.getByTestId("echo-close").click();
-  await page.getByRole("dialog", { name: "Echo" }).waitFor({ state: "detached" });
+  if (await page.getByTestId("echo-close").count()) await page.getByTestId("echo-close").click();
+  else await page.getByRole("dialog", { name: "Your day", exact: true }).getByRole("button", { name: "Close", exact: true }).first().click();
+  await echoDialog(page).waitFor({ state: "detached" });
 }
 
 /** FLOW's Tell: typing (from the welcome or a voice screen when there's a choice), the words, then Review changes. */
@@ -288,6 +294,17 @@ async function typeAndRead(page, text) {
   await page.getByTestId("echo-transcript-text").fill(text);
   await page.getByTestId("echo-read").click();
   await waitFor("Echo's reading", async () => (await page.getByTestId("echo-review").count()) || (await page.getByTestId("echo-refused").count()));
+  await keepEchoDays(page);
+}
+
+/**
+ * Project ONE: inside Your day, Echo's changes for a day other than the one
+ * open there wait until the student says which day; these flows mean the day
+ * in their words ("Yesterday…"), so they keep the days Echo found.
+ */
+async function keepEchoDays(page) {
+  const keep = page.getByTestId("echo-date-keep");
+  if (await keep.waitFor({ timeout: 800 }).then(() => true, () => false)) await keep.click();
 }
 
 /** FLOW's Done: the step, the server's status, the headline and summary, and each change's label. */

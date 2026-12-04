@@ -443,13 +443,13 @@ async function student(browser, asha) {
       await page.keyboard.press("Escape");
       await page.getByRole("dialog").waitFor({ state: "detached" });
     } else check(/Not on for your account yet|Checking|Rolling out/.test(await focus.innerText()), `Open Focus: ${await focus.innerText()}`);
-    // The dock's chapter: Log today opens Daily Capture.
+    // The dock's chapter: its Log today (the release's own words) opens Daily Capture, Your day since Project ONE.
     await open(page, `/${R}/effortless-navigation`);
-    check(!(await page.getByRole("dialog", { name: "Daily Capture" }).count()), "Daily Capture opened by itself");
+    check(!(await page.getByRole("dialog", { name: "Your day" }).count()), "Daily Capture opened by itself");
     await page.locator('[data-action="surface"]').filter({ hasText: "Log today" }).getByRole("button").click();
-    await page.getByRole("dialog", { name: "Daily Capture" }).waitFor();
+    await page.getByRole("dialog", { name: "Your day" }).waitFor();
     await page.keyboard.press("Escape");
-    await page.getByRole("dialog", { name: "Daily Capture" }).waitFor({ state: "detached" });
+    await page.getByRole("dialog", { name: "Your day" }).waitFor({ state: "detached" });
     // The diary's chapter: its walkthrough plays only when asked.
     await open(page, `/${R}/a-more-personal-space`);
     check(!(await page.locator(".walk-root").count()), "a walkthrough opened by itself");
@@ -486,7 +486,7 @@ async function student(browser, asha) {
 
   await scenario("the dock's sample: Home, the Crown and Personal note, the wheel laid out as the real one, Log today turning to Logged", async () => {
     await open(page, `/${R}/effortless-navigation`);
-    const realToday = await page.getByTestId("quick-actions-plus").getAttribute("data-today");
+    const realToday = await page.getByTestId("dock-add-entry").getAttribute("data-today");
     await startSample(page, "dock-interaction");
     const crown = page.getByTestId("discover-dock-crown");
     check((await crown.getAttribute("aria-label")).startsWith("Log today"), `the Crown: ${await crown.getAttribute("aria-label")}`);
@@ -516,7 +516,9 @@ async function student(browser, asha) {
     check((await page.getByTestId("discover-dock-place").innerText()).includes("Personal Diary"), "Personal note didn't arrive");
     await page.getByTestId("discover-dock-home").click();
     check((await page.getByTestId("discover-dock-place").innerText()).includes("Home"), "Home didn't arrive");
-    check((await page.getByTestId("quick-actions-plus").getAttribute("data-today")) === realToday, "the real dock changed");
+    check((await page.getByTestId("dock-add-entry").getAttribute("data-today")) === realToday, "the real dock changed");
+    // The copy is The Next Chapter's dock, as it shipped; the real one says what it says now.
+    check((await page.getByTestId("dock-add-entry").getAttribute("aria-label")).startsWith("Add entry") || (await page.getByTestId("dock-add-entry").getAttribute("aria-label")).startsWith("Update today"), "the real Crown took the copy's words");
     await endSample(page, "dock-interaction");
   });
 
@@ -613,7 +615,8 @@ async function student(browser, asha) {
     check(links.length >= 1 && links.every(Boolean), `links to Discover outside Home's card: ${links}`);
     check((await page.getByTestId("discover-home-card").getAttribute("data-state")) === "completed", "Home's card doesn't know the release is explored");
     check((await page.getByTestId("discover-home-card-action").innerText()).includes("Revisit the update"), "the explored card doesn't offer Revisit the update");
-    check((await page.locator("[data-quick-actions] [data-dock-button], [data-quick-actions] [data-testid=quick-actions-plus]").count()) === 3, "the dock changed");
+    // Home, Personal note, the Crown and the quick-actions button: Discover adds nothing to the dock.
+    check((await page.locator("[data-quick-actions] [data-dock-button], [data-quick-actions] [data-testid=dock-add-entry], [data-quick-actions] [data-testid=quick-actions-plus]").count()) === 4, "the dock changed");
   });
 
   await ctx.close();
