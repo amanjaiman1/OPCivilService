@@ -1,28 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Save, TriangleAlert } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, Save, Sparkles, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAdminActor } from "@/components/admin/admin-context";
-import { ErrorPanel, LoadingRows } from "@/components/admin/ui";
 import { STUDIO_STAGES, type StageId } from "@/lib/discover/studio";
+import type { ReleaseReference } from "@/lib/discover/studio-api";
 import { cn } from "@/lib/utils";
-import { LifecycleBadge, StageMark, useReference } from "./common";
+import { LifecycleBadge, StageMark } from "./common";
 import { AvailabilityStage } from "./stage-availability";
 import { ExperienceStage } from "./stage-experience";
 import { IdentityStage } from "./stage-identity";
 import { InventoryStage } from "./stage-inventory";
 import { PreviewStage } from "./stage-preview";
 import { PublicationStage } from "./stage-publication";
-import { useReleaseEditor } from "./use-release-editor";
+import type { ReleaseEditor } from "./use-release-editor";
+import { withDefinitions } from "./workspace-shared";
 
-/* One release in Release Studio, in six stages. The working copy saves
+/* Creative Studio: one release in six stages. The working copy saves
    itself while it's a draft; a stage that has something to fix says so,
    and so does the rail. A release in review, or archived, is read-only
-   here; one in review goes back to draft from Publication. */
+   here; one in review goes back to draft from Publication. The same
+   release, the same saved state, opens in Express Studio at any time
+   (Switch to Express view): the workspace saves first. */
 
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const isStage = (v: string | null): v is StageId => STUDIO_STAGES.some((s) => s.id === v);
@@ -35,47 +38,38 @@ function BackLink() {
   );
 }
 
-export function ReleaseEditorPage({ id }: { id: string }) {
+export function CreativeView({
+  id,
+  editor,
+  reference: baseReference,
+  previewed,
+  onPreviewed,
+  switchTo,
+}: {
+  id: string;
+  editor: ReleaseEditor;
+  reference: ReleaseReference;
+  previewed: string | null;
+  onPreviewed: (fingerprint: string) => void;
+  switchTo: (view: "express" | "manage", extra?: string) => void;
+}) {
   const { can } = useAdminActor();
   const router = useRouter();
   const search = useSearchParams();
-  const editor = useReleaseEditor(id, { canEdit: can("releases.manage") });
-  const reference = useReference();
   const [stage, setStageState] = useState<StageId>(() => (isStage(search.get("stage")) ? (search.get("stage") as StageId) : "identity"));
-  const [previewed, setPreviewed] = useState<string | null>(null);
-  const data = editor.detail.data;
+  const data = editor.detail.data!;
 
   const setStage = useCallback(
     (s: StageId) => {
       setStageState(s);
-      router.replace(`/admin/releases/${id}?stage=${s}`, { scroll: false });
+      router.replace(`/admin/releases/${id}?view=creative&stage=${s}`, { scroll: false });
     },
     [router, id],
   );
-  const onPreviewed = useCallback((fp: string) => setPreviewed(fp), []);
-  // Anything new from the server (someone else, or this page's own action) is a different release from what was previewed.
-  useEffect(() => {
-    if (data && editor.check?.fingerprint && previewed && previewed !== editor.check.fingerprint) setPreviewed(null);
-  }, [data, editor.check?.fingerprint, previewed]);
 
-  if ((editor.detail.error && !data) || (reference.error && !reference.data)) {
-    return (
-      <div className="space-y-4">
-        <BackLink />
-        <ErrorPanel error={editor.detail.error ?? reference.error} onRetry={() => (editor.detail.error ? editor.detail.reload() : reference.reload())} />
-      </div>
-    );
-  }
-  if (!data || !editor.draft || !reference.data) {
-    return (
-      <div className="space-y-4">
-        <BackLink />
-        <LoadingRows rows={5} />
-      </div>
-    );
-  }
-
-  const draft = editor.draft;
+  const draft = editor.draft!;
+  // What the release describes itself (a package) is listed with this version's inventory, for this release.
+  const reference = withDefinitions(baseReference, draft);
   const check = editor.check;
   const issues = check?.issues ?? [];
   const stageState = (s: StageId) => check?.stages.find((x) => x.id === s) ?? { id: s, issues: 0, complete: false };
@@ -99,7 +93,7 @@ export function ReleaseEditorPage({ id }: { id: string }) {
       <BackLink />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">Release Studio</p>
+          <p className="eyebrow">Creative Studio</p>
           <h1 className="mt-0.5 flex flex-wrap items-center gap-2 text-xl font-semibold tracking-snugg text-paper">
             {draft.title}
             <LifecycleBadge status={data.status} workingState={data.workingState} />
@@ -109,7 +103,7 @@ export function ReleaseEditorPage({ id }: { id: string }) {
             {data.currentRevision ? ` · students read revision ${data.currentRevision}` : " · never published"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className={cn("text-xs", editor.save.kind === "conflict" || editor.save.kind === "error" ? "text-danger" : "text-paper/55")} role="status" data-testid="release-save-state">
             {saveWords}
           </span>
@@ -118,6 +112,14 @@ export function ReleaseEditorPage({ id }: { id: string }) {
               <Save className="h-3.5 w-3.5" aria-hidden /> Save
             </Button>
           )}
+          {data.currentRevision !== null && (
+            <Button size="sm" variant="ghost" onClick={() => switchTo("manage")} data-testid="switch-manage">
+              <LayoutDashboard className="h-3.5 w-3.5" aria-hidden /> Manage
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => switchTo("express", stage === "preview" ? "&step=preview" : stage === "publication" ? "&step=publish" : "")} data-testid="switch-express">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden /> Switch to Express view
+          </Button>
         </div>
       </header>
 
@@ -181,19 +183,22 @@ export function ReleaseEditorPage({ id }: { id: string }) {
         </nav>
 
         <div className="min-w-0">
-          {stage === "identity" && <IdentityStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} detail={data} reference={reference.data} />}
-          {stage === "inventory" && <InventoryStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} reference={reference.data} />}
-          {stage === "experience" && <ExperienceStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} reference={reference.data} />}
+          {stage === "identity" && <IdentityStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} detail={data} reference={reference} />}
+          {stage === "inventory" && <InventoryStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} reference={reference} />}
+          {stage === "experience" && <ExperienceStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} reference={reference} />}
           {stage === "availability" && <AvailabilityStage draft={draft} setDraft={editor.setDraft} editable={editor.editable} issues={issues} check={check} />}
           {stage === "preview" && <PreviewStage id={id} draft={draft} issues={issues} onPreviewed={onPreviewed} />}
           {stage === "publication" && (
             <PublicationStage
               detail={data}
+              draft={draft}
+              setDraft={editor.setDraft}
+              editable={editor.editable}
               check={check}
               kinds={editor.kinds}
               dirty={editor.dirty}
               previewed={previewed}
-              can={{ manage: can("releases.manage"), publish: can("releases.publish"), popups: can("popups.manage") }}
+              can={{ manage: can("releases.manage"), publish: can("releases.publish"), popups: can("popups.manage"), popupsPublish: can("popups.publish") }}
               flush={editor.flush}
               onChanged={editor.applyServer}
               onPreview={() => setStage("preview")}

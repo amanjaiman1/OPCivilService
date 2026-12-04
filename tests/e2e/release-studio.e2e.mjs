@@ -455,10 +455,12 @@ async function run(browser) {
     await link.click();
     await p.getByTestId("release-studio").waitFor();
     await p.getByRole("heading", { name: "Release Studio", level: 1 }).waitFor();
-    const journey = await p.getByRole("list", { name: "How a release goes" }).innerText();
-    check(journey.replace(/\s+/g, " ").trim() === "Prepare Design Review Publish Understand", `the journey reads ${journey}`);
+    // Discover ONE: the four answers first (published, drafts, announcement, the next release), then one primary action.
+    const glance = (await p.getByTestId("release-glance").innerText()).replace(/\s+/g, " ");
+    for (const label of ["Published now", "Drafts", "Announcement", "Your next release"]) check(glance.toUpperCase().includes(label.toUpperCase()), `the overview doesn't answer "${label}": ${glance}`);
     check((await p.getByTestId("release-create-open").innerText()).includes("Create a release"), "no Create a release");
-    check((await p.getByRole("button", { name: "Create a release" }).count()) === 1, "Create a release isn't the one primary action");
+    check((await p.getByRole("link", { name: "Create a release", exact: true }).count()) === 1, "Create a release isn't the one primary action");
+    check((await p.getByTestId("release-prepare-open").innerText()).includes("Prepare with AI"), "no Prepare with AI");
     await shot(p, "studio-overview-empty");
     await ctx.close();
     // A Moderator has no entry, and the page says it isn't theirs without asking for anything.
@@ -484,6 +486,10 @@ async function run(browser) {
     const { ctx, page: p } = await staff(browser, owner);
     await studioNav(p).click();
     await p.getByTestId("release-create-open").click();
+    // Every time: the choice of Express Studio or Creative Studio, explicitly. The catalog is Creative Studio's.
+    await p.getByTestId("release-modes").waitFor();
+    check((await p.getByTestId("mode-express").innerText()).includes("Your update, ready to publish."), "no Express Studio");
+    await p.getByTestId("mode-creative").click();
     const dialog = p.getByTestId("release-create");
     await dialog.waitFor();
     check(await dialog.getByRole("radio", { name: new RegExp(TITLE) }).isChecked(), "The Next Chapter isn't offered from the catalog");
@@ -1064,6 +1070,9 @@ async function run(browser) {
     const dialog = p.getByRole("dialog", { name: `Archive ${TITLE}?` });
     await dialog.waitFor();
     await dialog.getByLabel("Why").fill(`Replaced by the next release (${RUN})`);
+    // Left live in Popup Studio on purpose: Discover itself must not show an archived release's campaign.
+    // (Ending it with the archive is tests/e2e/discover-one.e2e.mjs's.)
+    await dialog.getByTestId("archive-end-announcement").uncheck();
     await dialog.getByRole("button", { name: "Archive", exact: true }).click();
     await dialog.waitFor({ state: "detached" });
     await waitFor("archived", async () => (await releaseRow()).status === "archived");
@@ -1112,13 +1121,16 @@ async function main() {
   if (EVIDENCE) mkdirSync(SHOTS, { recursive: true });
   console.log("Starting the mock Supabase…");
   await start("node", ["scripts/mock-supabase.mjs"], "Mock Supabase on");
+  // `next start` keeps the pages and answers it cached on disk from one run to the next, and the
+  // build itself reads that data cache when it prerenders; the mock's database starts empty each
+  // time, so both are cleared: what a page shows here must come from this run.
+  const clearCaches = () => [".next/server/route-cache", ".next/cache/fetch-cache"].forEach((dir) => rmSync(join(root, dir), { recursive: true, force: true }));
   if (!process.argv.includes("--no-build")) {
     console.log("Building the app against it, with Discover live (a few minutes)…");
+    clearCaches();
     execFileSync("npx", ["next", "build"], { cwd: root, env, stdio: "ignore" });
   }
-  // `next start` keeps the pages and answers it cached on disk from one run to the next, and the
-  // mock's database starts empty each time: what a page shows here must come from this run.
-  for (const dir of [".next/server/route-cache", ".next/cache/fetch-cache"]) rmSync(join(root, dir), { recursive: true, force: true });
+  clearCaches();
   await start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], "Ready");
   const browser = await chromium.launch();
   try {

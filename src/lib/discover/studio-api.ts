@@ -1,4 +1,6 @@
-import type { AccountReach, AvailabilityRequirement, ChangeCategory, DiscoverRelease, ImplementationStatus, ReleaseCategory, ReleaseNoteAudience } from "./schema";
+import type { PopupDefinition } from "../popups/types";
+import type { PublicReleaseView } from "./public-view";
+import type { AccountReach, AnnouncementInvitation, AvailabilityRequirement, ChangeCategory, DiscoverRelease, ImplementationStatus, ReleaseCategory, ReleaseNoteAudience } from "./schema";
 import type { PublicationKind, ReleaseLifecycle, WorkingState } from "./studio";
 import type { ReleaseCheck } from "./studio-check";
 import type { DiscoverView } from "./view";
@@ -120,6 +122,8 @@ export interface CheckResponse {
   kinds: PublicationKind[];
   /** Every page of the preview, by its address, when asked for and the release is valid. */
   views: Record<string, DiscoverView> | null;
+  /** What /whats-new would show (null when the release isn't for the public website). */
+  publicView?: PublicReleaseView | null;
 }
 
 /** An inventory entry's facts, as the editor shows them. The words may be the release's own (copy). */
@@ -141,6 +145,8 @@ export interface InventoryFact {
   limitations: string[];
   demonstration: string | null;
   supersededBy: string | null;
+  /** Described by the release itself (a Discover package), not by this version's code. */
+  origin?: "package";
 }
 
 export interface ReleaseReference {
@@ -176,4 +182,66 @@ export interface ReleaseInsights {
   asOf?: string;
   cached?: boolean;
   popup?: { id: string; name: string; status: string; state: string; reached: number | null; primary: number | null; dismissed: number | null; snoozedAccounts: number | null } | null;
+}
+
+/* ── Discover ONE: the announcement, from Release Studio ─────── */
+
+/** The Popup Studio campaign linked to a release, as Release Studio shows it. */
+export interface LinkedCampaign {
+  id: string;
+  name: string;
+  status: "draft" | "published" | "paused" | "ended" | "archived";
+  /** Popup Studio's own reading of it now: draft, scheduled, live, paused, ended, expired, archived. */
+  state: string;
+  revision: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  publishedAt: string | null;
+}
+
+/**
+ * What an announcement step left behind, read back from Popup Studio:
+ * `active` only when the campaign is live there. `failed` names the step
+ * that didn't complete; the campaign (if any) is as it is now.
+ */
+export interface AnnouncementOutcome {
+  state: "active" | "scheduled" | "draft" | "paused" | "ended" | "none" | "failed";
+  campaign: LinkedCampaign | null;
+  failed: "create" | "update" | "activate" | null;
+  message: string | null;
+}
+
+export interface AnnouncementView {
+  campaign: LinkedCampaign | null;
+  /** The words: the campaign's own once there is one, else what the release proposes. */
+  invitation: AnnouncementInvitation;
+  /** The campaign's content, for the preview (null before there is a campaign, or without popups.manage). */
+  definition: PopupDefinition | null;
+  /** The reader may see Popup Studio's campaign (popups.manage). */
+  readable: boolean;
+}
+
+/** What publishing answers: the release, then the announcement if one was asked for. */
+export interface PublishAnswer {
+  id: string;
+  status: string;
+  currentRevision: number | null;
+  announcement: AnnouncementOutcome | null;
+}
+
+/** The AI preparation kit (Prepare with AI), generated from this version's allowlists. */
+export interface PreparationKit {
+  generatedAt: string;
+  formatVersion: number;
+  /** The package specification, in Markdown, from the validator's own limits and vocabularies. */
+  specification: string;
+  /** Destinations, samples, walkthroughs, presets and product features this version supports, in Markdown. */
+  registries: string;
+  /** The instructions for an outside assistant, with {{placeholders}} for the owner's range and wishes. */
+  instructions: string;
+  /** A valid example package. */
+  example: { fileName: string; package: unknown };
+  /** Releases Release Studio has, so a new range doesn't overlap them. */
+  releases: { key: string; title: string; status: string; firstPr: number; lastPr: number }[];
+  repository: string;
 }

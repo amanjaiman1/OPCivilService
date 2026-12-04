@@ -1,0 +1,254 @@
+{
+  "generated": "2026-12-04T09:57:51.377Z",
+  "browser": "Chromium (Playwright), emulated",
+  "axe": [
+    {
+      "page": "landing · lavender",
+      "violations": []
+    },
+    {
+      "page": "modes · lavender",
+      "violations": []
+    },
+    {
+      "page": "express-upload · lavender",
+      "violations": []
+    },
+    {
+      "page": "prepare · lavender",
+      "violations": []
+    },
+    {
+      "page": "manage · lavender",
+      "violations": []
+    },
+    {
+      "page": "express · lavender",
+      "violations": []
+    },
+    {
+      "page": "landing · light",
+      "violations": []
+    },
+    {
+      "page": "modes · light",
+      "violations": []
+    },
+    {
+      "page": "express-upload · light",
+      "violations": []
+    },
+    {
+      "page": "prepare · light",
+      "violations": []
+    },
+    {
+      "page": "manage · light",
+      "violations": []
+    },
+    {
+      "page": "express · light",
+      "violations": []
+    },
+    {
+      "page": "landing · dark",
+      "violations": []
+    },
+    {
+      "page": "modes · dark",
+      "violations": []
+    },
+    {
+      "page": "express-upload · dark",
+      "violations": []
+    },
+    {
+      "page": "prepare · dark",
+      "violations": []
+    },
+    {
+      "page": "manage · dark",
+      "violations": []
+    },
+    {
+      "page": "express · dark",
+      "violations": []
+    },
+    {
+      "page": "landing · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "modes · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "express-upload · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "prepare · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "manage · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "express · crimson-liquid-glass",
+      "violations": []
+    }
+  ],
+  "overflow": [
+    {
+      "page": "landing",
+      "width": 320,
+      "fits": true
+    },
+    {
+      "page": "modes",
+      "width": 320,
+      "fits": true
+    },
+    {
+      "page": "express-upload",
+      "width": 320,
+      "fits": true
+    },
+    {
+      "page": "prepare",
+      "width": 320,
+      "fits": true
+    },
+    {
+      "page": "manage",
+      "width": 320,
+      "fits": true
+    },
+    {
+      "page": "express",
+      "width": 320,
+      "fits": true
+    },
+    {
+      "page": "landing",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "modes",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "express-upload",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "prepare",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "manage",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "express",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "landing",
+      "width": 768,
+      "fits": true
+    },
+    {
+      "page": "modes",
+      "width": 768,
+      "fits": true
+    },
+    {
+      "page": "express-upload",
+      "width": 768,
+      "fits": true
+    },
+    {
+      "page": "prepare",
+      "width": 768,
+      "fits": true
+    },
+    {
+      "page": "manage",
+      "width": 768,
+      "fits": true
+    },
+    {
+      "page": "express",
+      "width": 768,
+      "fits": true
+    },
+    {
+      "page": "landing",
+      "width": 1024,
+      "fits": true
+    },
+    {
+      "page": "modes",
+      "width": 1024,
+      "fits": true
+    },
+    {
+      "page": "express-upload",
+      "width": 1024,
+      "fits": true
+    },
+    {
+      "page": "prepare",
+      "width": 1024,
+      "fits": true
+    },
+    {
+      "page": "manage",
+      "width": 1024,
+      "fits": true
+    },
+    {
+      "page": "express",
+      "width": 1024,
+      "fits": true
+    },
+    {
+      "page": "landing",
+      "width": 1440,
+      "fits": true
+    },
+    {
+      "page": "modes",
+      "width": 1440,
+      "fits": true
+    },
+    {
+      "page": "express-upload",
+      "width": 1440,
+      "fits": true
+    },
+    {
+      "page": "prepare",
+      "width": 1440,
+      "fits": true
+    },
+    {
+      "page": "manage",
+      "width": 1440,
+      "fits": true
+    },
+    {
+      "page": "express",
+      "width": 1440,
+      "fits": true
+    }
+  ]
+}

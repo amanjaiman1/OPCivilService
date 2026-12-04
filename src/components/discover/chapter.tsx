@@ -166,16 +166,41 @@ function WhyItMatters({ chapter }: { chapter: ChapterView }) {
 }
 
 function ExperienceIt({ chapter, open, onOpen }: { chapter: ChapterView; open: string | null; onOpen: (id: string | null) => void }) {
+  // Without a sample, a release may say how each improvement works, step by step (FeatureEntry.steps): words the app draws.
+  const how = chapter.demos.length ? [] : [...chapter.features.filter((f) => f.role === "lead"), ...chapter.features.filter((f) => f.role === "supporting")].filter((f) => f.steps?.length);
   return (
     <section id="experience-it" className={styles.step} aria-labelledby="step-experience">
       <StepHead number="03" id="step-experience" title="Experience it">
         <p className={styles.lede}>
           {chapter.demos.length
             ? "Try it on made-up records. Nothing of yours is read, and nothing you do here is kept."
-            : "There's no sample for this chapter: these changes work where they live. The links below show you where."}
+            : how.length
+              ? "Here's how it works, step by step. The links below open the real thing."
+              : "There's no sample for this chapter: these changes work where they live. The links below show you where."}
         </p>
       </StepHead>
       {chapter.demos.length > 0 && <DemoShelf ids={chapter.demos} open={open} onOpen={onOpen} />}
+      {how.length > 0 && (
+        <div className={styles.how} data-testid="discover-how-it-works">
+          {how.map((f) => (
+            <article key={f.id} className={styles.howCard} aria-labelledby={`how-${f.id}`}>
+              <h3 id={`how-${f.id}`} className={styles.howTitle}>
+                {f.name}
+              </h3>
+              <ol className={styles.howSteps}>
+                {f.steps!.map((t, i) => (
+                  <li key={`${i}-${t}`} className={styles.howStep}>
+                    <span className={styles.howNumber} aria-hidden>
+                      {i + 1}
+                    </span>
+                    <span className={styles.howText}>{t}</span>
+                  </li>
+                ))}
+              </ol>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

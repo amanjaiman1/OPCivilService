@@ -61,7 +61,7 @@ function Words({ fact, draft, setDraft, editable, limits, issues }: { fact: Inve
         <div>
           <dt className="font-semibold text-paper/45">Project · category</dt>
           <dd>
-            {fact.project} · {fact.category} · {fact.status}
+            {fact.project} · {fact.category} · {fact.origin === "package" ? "described by the release's package" : fact.status}
           </dd>
         </div>
         <div>
@@ -132,6 +132,7 @@ export function InventoryStage({ draft, setDraft, editable, issues, reference }:
                         <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-paper/45 transition-transform", open === key && "rotate-180")} aria-hidden />
                         <span className="truncate text-[0.86rem] font-semibold text-paper">{name}</span>
                         {draft.copy?.[ref.feature] && <span className="rounded-full bg-accent/15 px-1.5 text-[0.6rem] font-semibold text-accent">own words</span>}
+                        {fact?.origin === "package" && <span className="rounded-full bg-paper/[0.07] px-1.5 text-[0.6rem] font-semibold text-paper/65">from the package</span>}
                       </button>
                       <span className="flex flex-wrap items-center gap-1">
                         <select
