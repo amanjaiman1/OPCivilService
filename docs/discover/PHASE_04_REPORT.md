@@ -35,6 +35,8 @@ New tests:
 
 Updated tests: `discover-manifest`, `discover-workspace`, `discover-integration`, `discover-studio`.
 
+The Release Studio suite's last scenario (no console error anywhere) failed once on the final code: the offline scenario's expected "Failed to fetch RSC payload" message arrived after that scenario had cleared it. Expected messages are now ignored whenever they arrive, and the rerun passed.
+
 Tools:
 - `scripts/discover/a11y-audit.mjs`: axe, widths, forced colours, 200% text.
 - `scripts/discover/evidence.mjs --out=phaseNN`.
@@ -47,7 +49,7 @@ Tools:
 | `npm test` | 1271 / 1271 | Final code |
 | `npm run test:db` | All pass | Final code |
 | `tsc`, lint, `check:classes`, `discover:validate` | Clean | Final code |
-| `test:e2e:releases` | 23 / 23 | Live, final code |
+| `test:e2e:releases` | 23 / 23 with `--evidence`; 22 / 22 on the final code, without the evidence scenario | Live |
 | `test:e2e:discover` | 28 / 28 | Preview |
 | accounts 24, theme 18, dock 21, popups 13, focus 15, diary 30, goals 34, habits 35, roadmap 37, admin 37 | All pass | Preview |
 | echo | 25 / 25 | Preview. A rerun passed after one failure caused by the UTC date changing at midnight during the run |

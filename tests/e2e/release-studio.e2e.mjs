@@ -97,6 +97,9 @@ const stopAll = () => children.forEach((c) => c.kill("SIGTERM"));
 
 let passed = 0;
 const errors = [];
+/** Messages a scenario expects (going offline on purpose), ignored whenever they arrive: they can come after the scenario ends. */
+const expectedErrors = [];
+const unexpectedErrors = () => errors.filter((e) => !expectedErrors.some((prefix) => e.startsWith(prefix)));
 async function scenario(name, fn) {
   process.stdout.write(`• ${name} … `);
   await fn();
@@ -984,7 +987,7 @@ async function run(browser) {
     check(!(await p.locator("[role=alert]").filter({ hasText: /went wrong|error/i }).count()), "going offline broke the page");
     await ctx.setOffline(false);
     // Offline, Next can't fetch the next chapter and says so in the console before trying again: expected here.
-    for (let i = errors.length - 1; i >= 0; i--) if (errors[i].startsWith(`${lena.name} console: Failed to fetch RSC payload`)) errors.splice(i, 1);
+    expectedErrors.push(`${lena.name} console: Failed to fetch RSC payload`);
     const cloud = await waitFor(
       "the record in the cloud copy",
       async () => {
@@ -1101,7 +1104,7 @@ async function run(browser) {
   });
 
   await scenario("no page error or console error anywhere in the run", async () => {
-    check(errors.length === 0, errors.join("\n"));
+    check(unexpectedErrors().length === 0, unexpectedErrors().join("\n"));
   });
 }
 
@@ -1125,7 +1128,7 @@ async function main() {
   } catch (e) {
     console.log("✗");
     console.error(`\n${e.stack ?? e}`);
-    if (errors.length) console.error(`\nPage errors:\n${errors.join("\n")}`);
+    if (unexpectedErrors().length) console.error(`\nPage errors:\n${unexpectedErrors().join("\n")}`);
     process.exitCode = 1;
   } finally {
     await browser.close().catch(() => {});

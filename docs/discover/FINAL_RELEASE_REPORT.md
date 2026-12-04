@@ -57,7 +57,7 @@ preview are recorded in the PR description.
 | `npm test` | 1271 / 1271 |
 | `npm run test:db` | All pass, Release Studio's included |
 | `tsc`, `npm run lint`, `check:classes`, `discover:validate` | Clean |
-| `test:e2e:releases` (live build) | 23 / 23 |
+| `test:e2e:releases` (live build) | 23 / 23 with the evidence scenario; then 22 / 22 on the final code (the evidence scenario runs only with `--evidence`) |
 | `test:e2e:discover` (preview build) | 28 / 28 |
 | Regression e2e: accounts 24, theme 18, dock 21, popups 13, echo 25, focus 15, diary 30, goals 34, habits 35, roadmap 37, admin 37, intent 18, home 19, creator 10, release 20 | All pass |
 | `test:e2e:loaders` | 22 / 23. "A quick page change shows nothing" fails the same way on `main` (O-04) |
