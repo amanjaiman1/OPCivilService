@@ -2,6 +2,7 @@
 <html lang="en" data-surface="lavender">
   <head>
     <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f6fc" />
     <meta name="robots" content="noindex, nofollow" />
@@ -302,33 +303,16 @@
         }
         // Anything else, including the four retired themes, stays Lavender.
       } catch (e) {}
-    </script>
-    <script>
-      (function () {
-        // Back to where the student was: a path on this site only, never another origin.
-        var to = "/dashboard";
+      // Recover if the integrity-pinned module cannot load during a deploy or
+      // a connection drop. The normal handover returns within ten seconds.
+      window.setTimeout(function () {
         try {
-          var asked = new URLSearchParams(location.search).get("to") || "";
-          if (/^\/(?![\/\\])/.test(asked)) to = asked;
+          sessionStorage.removeItem("doordie-update-handover");
+          sessionStorage.removeItem("doordie-update-reload");
         } catch (e) {}
-        var done = false;
-        function back() {
-          if (done) return;
-          done = true;
-          location.replace(to);
-        }
-        if (!("serviceWorker" in navigator)) return back();
-        navigator.serviceWorker.addEventListener("controllerchange", back);
-        // A quiet moment first: this page loads nothing else, so the current worker is idle when it's asked.
-        setTimeout(function () {
-          navigator.serviceWorker.getRegistration().then(function (r) {
-            if (r && r.waiting) r.waiting.postMessage({ type: "SKIP_WAITING" });
-            else back();
-          }, back);
-        }, 400);
-        // However it goes, back to the app, which says whether the new version took over.
-        setTimeout(back, 10000);
-      })();
+        location.replace("/dashboard");
+      }, 15000);
     </script>
+    <script type="module" src="/revel-handover.mjs" integrity="sha256-SB8M87aAF1Egus325lovg5QweIAgAeeC48+qdYELHZ8="></script>
   </body>
 </html>

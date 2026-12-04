@@ -48,16 +48,8 @@ export function waitingOn(plan: Extract<UpdatePlan, { kind: "wait" }>): string[]
   return [...new Set(lines)];
 }
 
-/** How long "Update now" waits for the new version to take over before saying it didn't. */
-export const ACTIVATION_TIMEOUT_MS = 10_000;
-/**
- * Where a newer version takes over: a standalone page that loads nothing
- * else, so the current worker is idle when the waiting one is asked
- * (public/updating.html, lib/app-update.ts).
- */
-export const HANDOVER_PATH = "/updating.html";
-/** Offline, the waiting worker is asked from the page itself, after this quiet moment. */
-export const QUIET_MS = 400;
+export { ACTIVATION_TIMEOUT_MS, HANDOVER_PATH, QUIET_MS } from "../../public/revel-handover.mjs";
+
 /** A reload the update made within this long counts as the update's own, for "You're up to date". */
 export const UPDATED_WINDOW_MS = 120_000;
 

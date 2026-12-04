@@ -646,6 +646,9 @@ async function scenarios(browser, { asha, ravi, meera, kiran, divya, arjun, nish
   await crown(page).waitFor();
 
   await scenario("K · a newer build waits in the top bar: A better DoOrDie is ready; Later quiets it; Update now reloads once and says You're up to date", async () => {
+    const returnTo = "/dashboard?revel-check=private-query#private-fragment";
+    await page.goto(APP + returnTo);
+    await crown(page).waitFor();
     await newerWaits(page);
     const slot = page.getByTestId("update-slot");
     await page.getByTestId("update-available").waitFor();
@@ -672,11 +675,17 @@ async function scenarios(browser, { asha, ravi, meera, kiran, divya, arjun, nish
     await shot(page, "k-update-panel-1440.jpg");
     const visited = [];
     page.on("framenavigated", (f) => f === page.mainFrame() && visited.push(new URL(f.url()).pathname));
+    const handoverRequest = page.waitForRequest((r) => new URL(r.url()).pathname === "/updating.html");
     await page.getByTestId("update-panel").getByTestId("update-now").click();
+    const request = await handoverRequest;
+    check(!new URL(request.url()).search, "the handover request carried query parameters");
+    check(!(await request.headerValue("referer")), "the handover request carried a referrer");
     await page.getByTestId("update-done").waitFor({ timeout: 30_000 });
     check((await page.getByTestId("update-done").innerText()).includes("You're up to date."), "after the reload");
     // By way of the quiet handover page, and back to the same page.
     check(visited.includes("/updating.html") && visited.at(-1) === "/dashboard", `the way it went: ${visited.join(" → ")}`);
+    check(page.url() === APP + returnTo, "the validated return location was lost");
+    check(await page.evaluate(() => sessionStorage.getItem("doordie-update-handover")) === null, "the handover ticket survived consumption");
     await shot(page, "k-up-to-date-1440.jpg");
     await page.getByTestId("update-done").getByRole("button", { name: "OK" }).click();
     await waitFor("gone", async () => !(await page.getByTestId("update-slot").count()));
@@ -829,6 +838,67 @@ async function scenarios(browser, { asha, ravi, meera, kiran, divya, arjun, nish
     await pickTheme(p, "Lavender");
     await c.close();
   });
+  await scenario("P · a direct or expired handover leaves the waiting worker untouched and returns to the dashboard", async () => {
+    const c = await newContext(browser);
+    const p = await c.newPage();
+    await signInUi(p, tara);
+    await newerWaits(p);
+    try {
+      const token = "a".repeat(64);
+      const expired = JSON.stringify({ token, to: "/journal?test=private", at: Date.now() - 60_000 });
+      for (const [suffix, ticket] of [["", null], ["?to=%2Fjournal", null], [`#${token}`, expired], [`#${token}`, null]]) {
+        if (ticket) await p.evaluate((value) => sessionStorage.setItem("doordie-update-handover", value), ticket);
+        const response = await p.goto(`${APP}/updating.html${suffix}`, { waitUntil: "commit" });
+        const headers = response?.headers() ?? {};
+        check(headers["referrer-policy"] === "no-referrer", "missing handover referrer policy");
+        check(headers["x-frame-options"] === "DENY", "handover can be framed");
+        check(headers["content-security-policy"]?.includes("default-src 'none'") &&
+          !headers["content-security-policy"]?.includes("'unsafe-inline'"), "handover CSP is too broad");
+        await p.waitForURL(`${APP}/dashboard`);
+        check(await p.evaluate(() => sessionStorage.getItem("doordie-update-handover")) === null, "the invalid ticket was retained");
+        check(await p.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)), "a direct handover took the update");
+      }
+    } finally {
+      await c.close();
+      restoreWorker();
+    }
+  });
+
+  await scenario("Q · signing out explains draft retention, another account cannot see the draft, and the owner can recover it", async () => {
+    const c = await newContext(browser, { viewport: { width: 1440, height: 900 } });
+    const p = await c.newPage();
+    const signOut = async ({ draft }) => {
+      await p.getByRole("button", { name: /^Account:/ }).click();
+      await p.getByRole("dialog", { name: "Account" }).getByRole("button", { name: "Sign out" }).click();
+      if (draft) {
+        const warning = p.getByRole("dialog", { name: "Sign out?" });
+        await warning.getByText(/unfinished entries stay in this tab/).waitFor();
+        await warning.getByRole("button", { name: "Sign out" }).click();
+      }
+      await p.waitForURL(/\/welcome/);
+    };
+    try {
+      await signInUi(p, tara);
+      await openDay(p);
+      await p.getByTestId("quick-study").click();
+      await p.getByTestId("quick-result").waitFor();
+      await closeDay(p);
+      await waitFor("the owner can continue the draft", async () => (await crown(p).getAttribute("aria-label")).startsWith("Continue entry"));
+      await signOut({ draft: true });
+      await signInUi(p, meera);
+      check(!(await crown(p).getAttribute("aria-label")).startsWith("Continue entry"), "the second account saw the owner's draft");
+      await openDay(p);
+      check(!(await p.getByTestId("day-continue-notice").count()), "the second account restored the owner's draft");
+      await closeDay(p);
+      await signOut({ draft: false });
+      await signInUi(p, tara);
+      await openDay(p);
+      await p.getByTestId("day-continue-notice").waitFor();
+    } finally {
+      await c.close();
+    }
+  });
+
 }
 
 /* ── run ───────────────────────────────────────────────────────── */

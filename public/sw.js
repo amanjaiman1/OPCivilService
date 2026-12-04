@@ -530,6 +530,8 @@ self.addEventListener("fetch", (event) => {
     url.searchParams.has("_rsc") ||
     request.headers.get("RSC") === "1" ||
     request.headers.get("Next-Router-Prefetch") === "1" ||
+    // A handover can only run from the current response, never from a cached older page.
+    url.pathname === "/updating.html" ||
     url.pathname.startsWith("/api/")
   ) {
     // An API address opened as a page. With navigation preload on, the

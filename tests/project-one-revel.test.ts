@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStorage } from "./memory-storage";
+import { consumeHandover, HANDOVER_KEY, HANDOVER_TTL_MS, safeUpdateReturn } from "../public/revel-handover.mjs";
+import { echoWork } from "@/components/echo/echo-runtime";
 import { ACTIVATION_TIMEOUT_MS, HANDOVER_PATH, MAX_RELOAD_ATTEMPTS, QUIET_MS, UPDATED_WINDOW_MS, afterReload, planUpdate, updateProminence, waitingOn } from "@/lib/update-plan";
 import { beginUpload, heldWork, holdUnsaved, holdWork, markPlannedReload, plannedReload, resetWorkForTests, subscribeWork, uploadsRunning, workInProgress, type HeldWork } from "@/lib/work-in-progress";
-import { cancelUpdate, confirmUpdate, deferUpdate, handoverUrl, requestUpdate, resetUpdatesForTests, startUpdates, updateStateForTests } from "@/lib/app-update";
+import { cancelUpdate, confirmUpdate, deferUpdate, requestUpdate, resetUpdatesForTests, startUpdates, updateStateForTests } from "@/lib/app-update";
 
 /* ════════════════════════════════════════════════════════════════
    REVEL — the app update
@@ -114,7 +116,7 @@ const registration = { waiting: null as FakeWorker | null, installing: null, add
 let controllerChange: (() => void)[] = [];
 let reloads = 0;
 /** Where the page went: the handover page, with the way back. */
-let assigned: string[] = [];
+let assigned: { href: string; rel: string }[] = [];
 const realNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
 const realEnv = process.env.NODE_ENV;
 const g = globalThis as unknown as Record<string, unknown>;
@@ -146,11 +148,17 @@ async function loadPage(waitingWorker: FakeWorker | null, session = new MemorySt
   g.window = {
     isSecureContext: true,
     sessionStorage: session,
-    location: { reload: () => (reloads += 1), assign: (url: string) => assigned.push(url), pathname: "/diary", search: "?write=new", hash: "" },
+    location: { reload: () => (reloads += 1), pathname: "/diary", search: "?write=new", hash: "#draft", origin: "https://app.invalid" },
     setInterval: () => 0,
     addEventListener: () => {},
   };
-  g.document = { readyState: "complete" };
+  g.document = {
+    readyState: "complete",
+    createElement: () => ({
+      href: "", rel: "",
+      click() { assigned.push({ href: this.href, rel: this.rel }); },
+    }),
+  };
   startUpdates();
   // lib/pwa.ts registers on the next tick.
   await new Promise((r) => setTimeout(r, 20));
@@ -231,11 +239,17 @@ test("with Your day open, Update now says its draft is kept, keeps it, then hand
   assert.equal(kept, 1);
   assert.equal(phase(), "activating");
   // The waiting worker is asked from a page that loads nothing else, which then comes back here.
-  assert.deepEqual(assigned, [`${HANDOVER_PATH}?to=%2Fdiary%3Fwrite%3Dnew`]);
+  assert.equal(assigned.length, 1);
+  const { href, rel } = assigned[0];
+  assert.match(href, /^\/updating\.html#[a-f0-9]{64}$/);
+  assert.equal(rel, "noreferrer");
+  const origin = "https://app.invalid";
+  assert.equal(consumeHandover(new MemoryStorage(), new URL(href, origin).hash, origin), null, "another tab has no ticket");
+  assert.equal(consumeHandover(session, new URL(href, origin).hash, origin), "/diary?write=new#draft");
+  assert.equal(consumeHandover(session, new URL(href, origin).hash, origin), null, "the ticket is single-use");
   assert.deepEqual(worker.messages, [], "nothing is asked from this busy page");
   assert.equal(plannedReload(), true, "the page's own leaving: forms keep their drafts and don't ask");
   assert.ok(session.getItem("doordie-update-reload"), "the attempt is counted, against a loop");
-  assert.equal(handoverUrl({ pathname: "/journal", search: "?tab=topics", hash: "#t" }), `${HANDOVER_PATH}?to=${encodeURIComponent("/journal?tab=topics#t")}`);
 });
 
 test("a page that stays open (a form asked to) says the update didn't start, with nothing lost", async () => {
@@ -386,17 +400,86 @@ test("the update says what it is in plain words, in the app's own chrome, and ne
   const layer = readFileSync(join(process.cwd(), "src/components/pwa/pwa-layer.tsx"), "utf8");
   assert.match(layer, /<UpdateFallback \/>/);
   assert.doesNotMatch(layer, /bottom-nav-h/, "the old toast above the dock is gone");
-  // The handover page: standalone, loads nothing else, asks the waiting worker, and goes back only to this site.
   const handover = readFileSync(join(process.cwd(), "public/updating.html"), "utf8");
-  assert.doesNotMatch(handover, /<script[^>]+src=|<link[^>]+stylesheet|_next\//, "the handover page loads something else");
-  assert.match(handover, /r\.waiting\.postMessage\(\{ type: "SKIP_WAITING" \}\)/);
-  assert.match(handover, /addEventListener\("controllerchange", back\)/);
+  assert.match(handover, /src="\/revel-handover\.mjs" integrity="sha256-[^"]+"/);
+  assert.doesNotMatch(handover, /<link[^>]+stylesheet|_next\//);
   assert.match(handover, /<meta name="robots" content="noindex, nofollow" \/>/);
-  const allowed = /^\/(?![\/\\])/;
-  assert.ok(handover.includes("/^\\/(?![\\/\\\\])/"), "the way back is checked");
-  for (const [to, ok] of [["/dashboard", true], ["/journal?tab=topics#x", true], ["//evil.example", false], ["/\\evil.example", false], ["https://evil.example", false]] as const) assert.equal(allowed.test(to), ok, to);
   // The worker's lifecycle is the existing one: it waits until asked, and nothing bumps its caches.
   const sw = readFileSync(join(process.cwd(), "public/sw.js"), "utf8");
   assert.match(sw, /data === "SKIP_WAITING" \|\| data\?\.type === "SKIP_WAITING"/);
   assert.equal((sw.match(/self\.skipWaiting\(\)/g) ?? []).length, 1, "skipWaiting only on the page's request");
+});
+
+test("the update return accepts only canonical application paths on this origin", () => {
+  const origin = "https://app.invalid";
+  for (const to of [
+    "https://other.invalid/diary", "//other.invalid", "/\\diary", "/diary\n", "/%64iary",
+    "/diary?bad=%250a", "/diary?bad=%5c", "/diary?bad=%00", "/diary?bad=%", "/diary/../journal",
+    "/api/health", "/login", "/updating.html", "/diary/not-a-route",
+  ]) assert.equal(safeUpdateReturn(to, origin), "/dashboard", to);
+  for (const to of ["/journal/2026-12-01?tab=topics#today", "/diary?search=study%20notes", "/wellbeing/sleep"]) {
+    assert.equal(safeUpdateReturn(to, origin), to);
+  }
+});
+
+test("missing, mismatched, malformed, future and expired handovers leave no ticket", () => {
+  const origin = "https://app.invalid";
+  const at = 50_000;
+  const token = "a".repeat(64);
+  for (const [raw, fragment, now] of [
+    ["{", "#" + token, at], [JSON.stringify({ token, at, to: "/diary" }), "", at],
+    [JSON.stringify({ token, at, to: "/diary" }), "#" + "b".repeat(64), at],
+    [JSON.stringify({ token, at, to: "/diary" }), "#" + token, at - 1],
+    [JSON.stringify({ token, at, to: "/diary" }), "#" + token, at + HANDOVER_TTL_MS],
+  ] as const) {
+    const storage = new MemoryStorage();
+    storage.setItem(HANDOVER_KEY, raw);
+    assert.equal(consumeHandover(storage, fragment, origin, now), null);
+    assert.equal(storage.getItem(HANDOVER_KEY), null);
+  }
+});
+
+test("an Echo recording or attachment upload that starts during preparation blocks navigation", async () => {
+  for (const start of [
+    () => holdWork("echo", echoWork({ voice: { state: "recording" } } as Parameters<typeof echoWork>[0])),
+    () => beginUpload(),
+  ]) {
+    const worker = new FakeWorker();
+    const session = await loadPage(worker);
+    requestUpdate();
+    start();
+    await microtasks();
+    assert.equal(phase(), "blocked");
+    assert.equal(session.getItem(HANDOVER_KEY), null);
+    assert.deepEqual(assigned, []);
+    assert.deepEqual(worker.messages, []);
+  }
+});
+
+test("work starting after offline activation is requested prevents its automatic reload", async () => {
+  const worker = new FakeWorker();
+  await loadPage(worker, new MemoryStorage(), { online: false });
+  requestUpdate();
+  await settle();
+  assert.equal(worker.messages.length, 1);
+  holdUnsaved("goal-studio", true);
+  for (const listener of controllerChange) listener();
+  assert.equal(reloads, 0);
+  assert.equal(phase(), "elsewhere");
+});
+
+test("work that becomes recoverable during preparation still needs confirmation", async () => {
+  const worker = new FakeWorker();
+  const session = await loadPage(worker);
+  let kept = false;
+  requestUpdate();
+  holdWork("daily-capture", { kind: "active", label: "Your entry", keep: () => (kept = true) });
+  await microtasks();
+  assert.equal(phase(), "confirm");
+  assert.equal(kept, false);
+  assert.equal(session.getItem(HANDOVER_KEY), null);
+  confirmUpdate();
+  await microtasks();
+  assert.equal(kept, true);
+  assert.equal(assigned.length, 1);
 });

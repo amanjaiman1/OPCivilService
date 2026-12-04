@@ -47,13 +47,13 @@ export interface HeldWork extends WorkHold {
   key: string;
 }
 
-const holds = new Map<string, WorkHold>();
+const holds = new Map<string, HeldWork>();
 const listeners = new Set<() => void>();
 let uploads = 0;
 let snapshot: readonly HeldWork[] = [];
 
 function changed() {
-  snapshot = [...holds.entries()].map(([key, hold]) => ({ key, ...hold }));
+  snapshot = [...holds.values()];
   for (const listener of [...listeners]) listener();
 }
 
@@ -65,7 +65,7 @@ export function holdWork(key: string, hold: WorkHold | null): void {
     holds.delete(key);
   } else {
     if (before && before.kind === hold.kind && before.label === hold.label && before.keep === hold.keep) return;
-    holds.set(key, hold);
+    holds.set(key, { ...hold, key });
   }
   changed();
 }

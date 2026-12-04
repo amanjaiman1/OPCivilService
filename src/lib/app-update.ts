@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { HANDOVER_KEY, RELOAD_KEY, safeUpdateReturn } from "../../public/revel-handover.mjs";
 import { registerServiceWorker, settleBeforeUpdate, beforeUpdatePending } from "./pwa";
 import { heldWork, markPlannedReload, subscribeWork, uploadsRunning, type HeldWork } from "./work-in-progress";
 import { ACTIVATION_TIMEOUT_MS, HANDOVER_PATH, MAX_RELOAD_ATTEMPTS, QUIET_MS, afterReload, planUpdate, type ReloadMark } from "./update-plan";
@@ -67,7 +68,6 @@ export interface UpdateState {
 }
 
 const LATER_KEY = "doordie-update-later";
-const RELOAD_KEY = "doordie-update-reload";
 /** How long a "Later" quiets the waiting update in this tab. */
 const LATER_MS = 8 * 60 * 60 * 1000;
 
@@ -77,15 +77,33 @@ let started = false;
 let registration: ServiceWorkerRegistration | null = null;
 let waiting: ServiceWorker | null = null;
 let expecting = false;
+let reloadWork: readonly HeldWork[] = [];
 let reloading = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** On the way to the handover page (public/updating.html). */
 let leaving = false;
 let unsubscribeWork: (() => void) | null = null;
 
-/** The handover page, with the way back to this one. */
-export function handoverUrl(at: Pick<Location, "pathname" | "search" | "hash"> = window.location): string {
-  return `${HANDOVER_PATH}?to=${encodeURIComponent(`${at.pathname}${at.search}${at.hash}`)}`;
+function clearHandover() {
+  try {
+    session()?.removeItem(HANDOVER_KEY);
+  } catch {
+    // Storage is unavailable.
+  }
+}
+
+function navigateToHandover() {
+  const storage = session();
+  if (!storage) throw new Error("The update needs access to this tab's storage.");
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const { pathname, search, hash, origin } = window.location;
+  const to = safeUpdateReturn(pathname + search + hash, origin);
+  storage.setItem(HANDOVER_KEY, JSON.stringify({ token, at: Date.now(), to }));
+  const link = document.createElement("a");
+  link.href = `${HANDOVER_PATH}#${token}`;
+  link.rel = "noreferrer";
+  link.click();
 }
 
 function set(patch: Partial<UpdateState>) {
@@ -171,11 +189,29 @@ let hadController = false;
 let activatedElsewhere = false;
 
 function onControllerChange() {
+  if (reloading) return;
+  const newWork = expecting && !plannedWorkStillSafe();
+  const couldNotKeep = expecting && !newWork && heldWork().some((work) => {
+    try {
+      // Edits can change while an active hold keeps the same label and key.
+      return work.keep && work.keep() !== true;
+    } catch {
+      return true;
+    }
+  });
+  if (newWork || couldNotKeep) {
+    // A new hold appeared while the worker was activating. Offer a reload
+    // from the newer controller once the work can safely be kept.
+    expecting = false;
+    if (timer) clearTimeout(timer);
+    markPlannedReload(false);
+    writeMark(null);
+  }
   if (expecting) {
     // The worker this page asked for took over: reload once into it.
-    if (reloading) return;
     reloading = true;
     if (timer) clearTimeout(timer);
+    markPlannedReload();
     window.location.reload();
     return;
   }
@@ -199,6 +235,7 @@ function resting(): UpdatePhase {
 export function startUpdates(): void {
   if (started || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   started = true;
+  clearHandover();
   hadController = Boolean(navigator.serviceWorker.controller);
   // After a reload this update made: say it finished only if nothing is waiting any more.
   const mark = readMark();
@@ -222,10 +259,27 @@ export function startUpdates(): void {
   // The same checks as before this redesign: on load (above), hourly and when the window comes back.
   window.setInterval(() => registration?.update().catch(() => {}), 60 * 60 * 1000);
   window.addEventListener("focus", () => registration?.update().catch(() => {}));
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted || !leaving) return;
+    if (timer) clearTimeout(timer);
+    leaving = false;
+    clearHandover();
+    markPlannedReload(false);
+    writeMark(null);
+    set({ phase: resting(), work: [], error: null });
+  });
   // While the update says what it waits on, it follows that work: once it ends, Update now can go ahead.
   unsubscribeWork = subscribeWork(() => {
+    if (leaving && !plannedWorkStillSafe()) {
+      clearHandover();
+      markPlannedReload(false);
+    }
     if (state.phase === "blocked" || state.phase === "confirm") refreshPlan();
   });
+}
+
+function plannedWorkStillSafe(): boolean {
+  return uploadsRunning() === 0 && heldWork().every((work) => reloadWork.includes(work));
 }
 
 function refreshPlan() {
@@ -253,78 +307,80 @@ export function confirmUpdate(): void {
 }
 
 async function apply(keep: readonly HeldWork[]): Promise<void> {
-  // Another tab took the update (this page may have asked to keep its work first, so the phase says "confirm"):
-  // the newer worker already controls this page, and a reload is all that's left.
-  const elsewhere = activatedElsewhere;
+  clearHandover();
   set({ phase: "preparing", error: null });
   try {
-    for (const w of keep) {
-      const ok = w.keep ? await w.keep() : w.kind === "active";
-      if (!ok) return set({ phase: "blocked", work: [w], uploads: 0, error: `${w.label}: it couldn't be kept on this device, so the update waits.` });
-    }
     if (beforeUpdatePending()) set({ phase: "saving" });
     await settleBeforeUpdate();
-    // Anything that started meanwhile (a recording, an upload) still comes first.
-    const again = planUpdate(heldWork(), uploadsRunning());
-    if (again.kind === "wait") return set({ phase: "blocked", work: again.work, uploads: again.uploads });
+    const offline = navigator.onLine === false;
+    if (offline && !activatedElsewhere) await new Promise((resolve) => setTimeout(resolve, QUIET_MS));
+
+    const plan = planUpdate(heldWork(), uploadsRunning());
+    if (plan.kind === "wait") return set({ phase: "blocked", work: plan.work, uploads: plan.uploads });
+    if (plan.kind === "keep" && plan.work.some((work) => !keep.includes(work))) {
+      return set({ phase: "confirm", work: plan.work, uploads: 0 });
+    }
+    const checked = heldWork();
+    for (const work of plan.kind === "keep" ? plan.work : []) {
+      const result = work.keep?.() ?? (work.kind === "active");
+      const kept = typeof result === "boolean" ? result : await result;
+      if (!kept) return set({ phase: "blocked", work: [work], uploads: 0, error: `${work.label}: it couldn't be kept on this device, so the update waits.` });
+    }
+
     const mark = readMark();
     const attempts = mark && Date.now() - mark.at < 60_000 ? mark.attempts + 1 : 1;
     if (attempts > MAX_RELOAD_ATTEMPTS) {
-      writeMark(null);
       return set({ phase: "failed", error: "The new version didn't take over. Close the app's other tabs, then try again." });
     }
-    if (elsewhere) {
-      // The newer worker already controls this page: a reload is all that's left.
+    const worker = current();
+    if (!activatedElsewhere && !worker) return set({ phase: resting(), error: null });
+
+    set({ phase: "activating" });
+    // Recheck just before the handover, including new holds that could be
+    // kept but that the student did not agree to hand over.
+    const final = planUpdate(heldWork(), uploadsRunning());
+    if (final.kind === "wait") return set({ phase: "blocked", work: final.work, uploads: final.uploads });
+    if (final.kind === "keep" && heldWork() !== checked) return set({ phase: "confirm", work: final.work, uploads: 0 });
+
+    reloadWork = heldWork();
+    writeMark({ at: Date.now(), attempts });
+    if (activatedElsewhere) {
       markPlannedReload();
-      writeMark({ at: Date.now(), attempts });
       reloading = true;
       window.location.reload();
       return;
     }
-    const worker = current();
-    if (!worker) {
-      // Replaced or gone since it was offered: follow the newest, or say there's nothing to take.
-      return set({ phase: registration?.waiting ? "available" : "none", error: null });
-    }
-    if (worker !== waiting) offer(worker);
-    set({ phase: "activating" });
-    markPlannedReload();
-    writeMark({ at: Date.now(), attempts });
-    if (navigator.onLine !== false) {
-      // The handover happens on a quiet page of its own (public/updating.html).
-      // Chromium lets the waiting worker take over only once the current one
-      // has finished every request it's handling, and a page of the app is
-      // rarely that quiet: asking from here while the account syncs, or an
-      // image loads, can leave the new version waiting indefinitely, and this
-      // page's next navigation with it (tests/e2e/project-one.e2e.mjs, L and M).
-      // That page loads nothing else, asks, and comes back here.
+    if (!offline) {
       leaving = true;
       timer = setTimeout(() => {
-        // Still here: something kept the page from leaving (a form that asks first).
         if (!leaving) return;
         leaving = false;
+        clearHandover();
         markPlannedReload(false);
         writeMark(null);
         set({ phase: current() ? "failed" : "none", error: "The update didn't start: this page stayed open. Nothing was lost." });
       }, ACTIVATION_TIMEOUT_MS);
-      window.location.assign(handoverUrl());
+      markPlannedReload();
+      navigateToHandover();
       return;
     }
-    // Offline, that page can't load: the waiting worker is asked from here, after a quiet moment.
+
     expecting = true;
     timer = setTimeout(() => {
       if (reloading) return;
       expecting = false;
-      markPlannedReload(false);
       writeMark(null);
       set({ phase: current() ? "failed" : "none", error: "The new version didn't take over in time. Nothing was lost." });
-    }, ACTIVATION_TIMEOUT_MS);
-    await new Promise((r) => setTimeout(r, QUIET_MS));
-    worker.postMessage({ type: "SKIP_WAITING" });
-  } catch (e) {
+    }, ACTIVATION_TIMEOUT_MS - QUIET_MS);
+    worker?.postMessage({ type: "SKIP_WAITING" });
+  } catch {
+    if (timer) clearTimeout(timer);
     expecting = false;
+    leaving = false;
+    clearHandover();
+    writeMark(null);
     markPlannedReload(false);
-    set({ phase: "failed", error: e instanceof Error && e.message ? e.message : "The update didn't finish. Nothing was lost." });
+    set({ phase: "failed", error: "The update didn't finish. Nothing was lost." });
   }
 }
 
@@ -386,6 +442,7 @@ export function resetUpdatesForTests(): void {
   registration = null;
   waiting = null;
   expecting = false;
+  reloadWork = [];
   reloading = false;
   leaving = false;
   timer = null;

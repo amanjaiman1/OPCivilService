@@ -245,9 +245,16 @@ export function CaptureWorkspace({
       const entry = s.journal.find((j) => j.date === day) ?? null;
       const life = s.lifeLog.find((l) => l.date === day) ?? null;
       const stash = keepDrafts ? readDraft(accountId, day) : null;
-      baseRef.current = stash?.base ?? { journal: entry, life };
+      baseRef.current = {
+        journal: stash?.base?.journal === undefined ? entry : (stash.base.journal && entry?.attachments
+          ? { ...stash.base.journal, attachments: entry.attachments } : stash.base.journal),
+        life: stash?.base?.life === undefined ? life : stash.base.life,
+      };
       baseLinksRef.current = stash?.baseLinks ?? linkedGoalIds(s.goals, day);
-      resetJournal(entry ?? emptyEntry(day), stash?.journal);
+      resetJournal(entry ?? emptyEntry(day), stash?.journal && {
+        ...stash.journal,
+        draft: entry?.attachments ? { ...stash.journal.draft, attachments: entry.attachments } : stash.journal.draft,
+      });
       if (stash?.links) setGoalIds(stash.links);
       loadLife(day, stash?.life);
       setGoalDrafts(stash?.goals ?? {});
@@ -326,8 +333,11 @@ export function CaptureWorkspace({
     if (!anyDirty && !openQuestions.length) return writeDraft(accountId, date, null) || true;
     const pick = <T,>(ids: string[], from: Record<string, T>) => Object.fromEntries(ids.map((id) => [id, from[id]]));
     return writeDraft(accountId, date, {
-      base: baseRef.current,
-      baseLinks: baseLinksRef.current,
+      base: {
+        journal: dirty.day ? baseRef.current.journal : undefined,
+        life: dirty.life ? baseRef.current.life : undefined,
+      },
+      baseLinks: linkDiff.length ? baseLinksRef.current : undefined,
       journal: dirty.day ? journalEd.snapshot() : undefined,
       links: linkDiff.length ? journalEd.goalIds : undefined,
       life: dirty.life ? lifeEd.draft : undefined,
