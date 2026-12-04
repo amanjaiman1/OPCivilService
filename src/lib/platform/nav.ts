@@ -17,8 +17,8 @@ import {
 import type { Permission } from "./roles";
 
 /**
- * Release Studio exists only where Project DISCOVER does (never in production
- * before Phase 04: src/lib/discover/mode.ts). Read inline, so the build
+ * Release Studio exists only where Project DISCOVER does (in production only
+ * once it is set to live: src/lib/discover/mode.ts). Read inline, so the build
  * replaces it and a production bundle carries no entry at all.
  */
 const RELEASE_STUDIO = process.env.NEXT_PUBLIC_DISCOVER_MODE === "preview" || process.env.NEXT_PUBLIC_DISCOVER_MODE === "live";

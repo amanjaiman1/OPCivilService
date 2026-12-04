@@ -27,13 +27,15 @@ import { hideDemoGuide, signInUi, signUpApi } from "../solace/lib.mjs";
 
 const ONLY = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",") ?? null;
 const wants = (p) => !ONLY || ONLY.includes(p);
-const OUT = join(root, "docs/discover/evidence/phase02");
+// --out=phase04 writes into docs/discover/evidence/phase04 instead (the phone sources always go to phase02: the app's WebP is made from them).
+const PHASE = (process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? "phase02").replace(/[^a-z0-9-]/gi, "");
+const OUT = join(root, `docs/discover/evidence/${PHASE}`);
 const shots = {
-  desktop: shooter("../../discover/evidence/phase02/desktop"),
-  phone: shooter("../../discover/evidence/phase02/phone"),
-  themes: shooter("../../discover/evidence/phase02/themes"),
-  widths: shooter("../../discover/evidence/phase02/widths"),
-  motion: shooter("../../discover/evidence/phase02/motion"),
+  desktop: shooter(`../../discover/evidence/${PHASE}/desktop`),
+  phone: shooter(`../../discover/evidence/${PHASE}/phone`),
+  themes: shooter(`../../discover/evidence/${PHASE}/themes`),
+  widths: shooter(`../../discover/evidence/${PHASE}/widths`),
+  motion: shooter(`../../discover/evidence/${PHASE}/motion`),
 };
 const RELEASE = "the-next-chapter";
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
@@ -74,7 +76,8 @@ async function go(page, path = "") {
   await page.goto(`${APP}/discover${path}`);
   await page.getByTestId("discover").waitFor({ timeout: 30_000 });
   const skip = page.getByTestId("discover-skip-intro");
-  if (await skip.isVisible().catch(() => false)) await skip.click();
+  // Through the DOM: on a small screen the demo's bar and guide can stand over the welcome.
+  if (await skip.count()) await skip.evaluate((el) => el.click()).catch(() => undefined);
   await hideDemoGuide(page);
   await sleep(500);
 }
@@ -126,10 +129,11 @@ async function phoneSources(browser) {
   await page.goto(`${APP}/habits`);
   await page.waitForSelector(".app-root");
   await hideDemoGuide(page);
-  const btn = page.locator("header [data-walkthrough-button]").first();
+  // Beside the page title (in its header before #112 regenerated My Habits, in its own head since).
+  const btn = page.locator("main [data-walkthrough-button]").first();
   await btn.waitFor({ state: "visible", timeout: 15_000 });
   await sleep(900);
-  const dir = join(OUT, "source");
+  const dir = join(root, "docs/discover/evidence/phase02/source");
   mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: join(dir, "how-to-fill-phone.png") });
   await btn.click();

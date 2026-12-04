@@ -55,7 +55,7 @@ export function HomeCard({ summary, className, quietClassName }: { summary: Disc
           <Sparkles className="h-[1.1rem] w-[1.1rem]" />
         </span>
         <div className="min-w-0">
-          <p className="eyebrow">
+          <p className="eyebrow flex flex-wrap items-center gap-y-1">
             What&apos;s new{preview && <PreviewTag />}
           </p>
           <h2 className="mt-0.5 text-[0.98rem] font-semibold leading-snug text-paper">{headline}</h2>
@@ -66,7 +66,7 @@ export function HomeCard({ summary, className, quietClassName }: { summary: Disc
       </div>
       <AppLink
         href={href}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg shadow-accent transition hover:brightness-[1.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-accent px-5 py-1.5 text-sm font-semibold text-accent-fg shadow-accent transition hover:brightness-[1.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
         data-testid="discover-home-card-action"
       >
         {action.label} <ArrowRight className="h-4 w-4" aria-hidden />

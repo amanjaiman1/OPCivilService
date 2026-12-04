@@ -150,8 +150,8 @@ const IMMUTABLE = { key: "Cache-Control", value: "public, max-age=31536000, immu
 /**
  * Project DISCOVER (src/lib/discover/mode.ts): "preview" (the code catalog's
  * draft, for the owner) on a Vercel Preview, local builds and the tests;
- * "live" (only what Release Studio published) where it is set outside
- * production; and off in production whatever is set, until Phase 04.
+ * "live" (only what Release Studio published) where it is set; production is
+ * off unless NEXT_PUBLIC_DISCOVER_MODE=live is set there, and never "preview".
  */
 const { mode: discoverMode, warning: discoverWarning } = resolveDiscoverMode(process.env.NEXT_PUBLIC_DISCOVER_MODE, process.env.VERCEL_ENV);
 if (discoverWarning) console.warn(discoverWarning);
@@ -207,6 +207,16 @@ const nextConfig = {
       // Public reviews lived at /testimonials for a short while.
       { source: "/testimonials", destination: "/reviews", permanent: true },
     ];
+  },
+  // Where Discover is off (production until the owner sets NEXT_PUBLIC_DISCOVER_MODE=live), its
+  // addresses are real 404s before any page runs: its pages sit inside the app's and the Admin
+  // Center's loading boundaries, where a page's own notFound() answers 200 with the not-found page.
+  // "/_discover-off" is no route at all (an underscore folder is private in the app directory).
+  async rewrites() {
+    if (discoverMode !== "off") return [];
+    return {
+      beforeFiles: ["/discover", "/discover/:path*", "/admin/releases", "/admin/releases/:path*", "/release-preview", "/whats-new", "/whats-new/:path*"].map((source) => ({ source, destination: "/_discover-off" })),
+    };
   },
   // Says nothing useful to a visitor, and tells a scanner which framework to probe.
   poweredByHeader: false,

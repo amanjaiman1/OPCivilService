@@ -486,6 +486,10 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
   const inventory = new Map(ctx.inventory.map((f) => [f.id, f]));
   const placed = new Set<string>();
   const chapterIds = new Set<string>();
+  // A release presents only what its own pull requests changed: an improvement told in an earlier
+  // release can't be told again as new, and a later one can't slip into an earlier release.
+  const own = new Set(isObj(r.source) && Array.isArray(r.source.includedPrs) ? r.source.includedPrs.filter((n): n is number => typeof n === "number") : []);
+  const fromOwnPrs = (prs: readonly number[]) => own.size === 0 || prs.some((n) => own.has(n));
   if (!Array.isArray(r.chapters) || r.chapters.length === 0 || r.chapters.length > 12) {
     issues.push({ path: "release.chapters", code: "shape", message: "Expected 1 to 12 chapters." });
   } else {
@@ -526,6 +530,7 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
           const entry = typeof id === "string" ? inventory.get(id) : undefined;
           if (!entry) return issues.push({ path: `${fp}.feature`, code: "reference", message: `"${String(id)}" isn't in the inventory.` });
           if (placed.has(entry.id)) issues.push({ path: `${fp}.feature`, code: "duplicate", message: `"${entry.id}" is in more than one place.` });
+          if (!fromOwnPrs(entry.sourcePrs)) issues.push({ path: `${fp}.feature`, code: "source", message: `"${entry.id}" comes from pull requests outside this release (#${entry.sourcePrs.join(", #")}).` });
           placed.add(entry.id);
           mine.push(entry.id);
           if (entry.notesOnly || AUDIT_ONLY_CATEGORIES.includes(entry.category) || entry.category === "restricted") {
@@ -587,6 +592,7 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
       if (seen.has(n.id)) issues.push({ path: `release.releaseNotes[${i}]`, code: "duplicate", message: `"${n.id}" twice.` });
       seen.add(n.id);
       if (!n.studentVisible) issues.push({ path: `release.releaseNotes[${i}]`, code: "placement", message: `"${n.id}" is for administrators or developers.` });
+      if (!fromOwnPrs(n.sourcePrs)) issues.push({ path: `release.releaseNotes[${i}]`, code: "source", message: `"${n.id}" comes from pull requests outside this release (#${n.sourcePrs.join(", #")}).` });
       issues.push(...textIssues(n.title, `releaseNotes.${n.id}.title`, TEXT_LIMITS.featureName), ...textIssues(n.detail, `releaseNotes.${n.id}.detail`, TEXT_LIMITS.featureDetail));
     });
   }

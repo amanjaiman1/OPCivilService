@@ -149,8 +149,8 @@ export function ReleaseEditorPage({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="Stages" className="lg:sticky lg:top-4 lg:self-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav aria-label="Stages" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           <ol className="no-scrollbar flex gap-2 overflow-x-auto lg:flex-col" data-testid="release-stages">
             {STUDIO_STAGES.map((s) => {
               const st = stageState(s.id);

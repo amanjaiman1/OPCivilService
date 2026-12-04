@@ -369,7 +369,7 @@ export function PublicationStage({
         open={archiving}
         onClose={() => setArchiving(false)}
         title={`Archive ${title}?`}
-        description="It goes from Home, Help, Settings, /discover and /whats-new. Students' progress stays in their own profiles. Its announcement, if live, is no longer shown."
+        description="It goes from Home, Help, Settings, /discover and /whats-new. Students' progress stays in their own profiles. Its announcement, if live, is no longer shown. This is final: an archived release can't be published again, and no later release can include its pull requests. To hide it for a while, turn Discover off instead."
         label="Why"
         confirmLabel="Archive"
         onConfirm={async (reason) => {

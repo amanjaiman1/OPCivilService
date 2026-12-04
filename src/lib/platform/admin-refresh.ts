@@ -42,7 +42,7 @@ export const ADMIN_RESOURCE_IDS = [
   "crashes",
   "announcements",
   "popups",
-  // Release Studio, only where Project DISCOVER exists (never in production before Phase 04).
+  // Release Studio, only where Project DISCOVER exists (in production only once it is set to live).
   ...(RELEASE_STUDIO ? (["releases"] as const) : []),
   "changelog",
   "settings",

@@ -2,7 +2,7 @@
    PROJECT DISCOVER — the entry points, as the rest of the app gets them
    Home's card, Settings' Product updates, Help's row, and the popup
    host's two rules for a release's announcement. Where Discover is off
-   (production, before Phase 04: lib/discover/mode.ts) each is a
+   (production unless set to live: lib/discover/mode.ts) each is a
    stand-in that draws or decides nothing, and the build leaves out
    everything behind it (docs/discover/PHASE_03_REPORT.md, Performance).
 

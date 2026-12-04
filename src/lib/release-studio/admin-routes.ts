@@ -11,7 +11,7 @@
    then checks the lifecycle, the version and what was reviewed again,
    and audits in the same transaction.
 
-   None of it exists where Discover is off (production, before Phase 04):
+   None of it exists where Discover is off (production, unless set to live):
    DISCOVER_ROUTES is empty there, so /api/admin/releases is a 404.
    ════════════════════════════════════════════════════════════════ */
 

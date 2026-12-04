@@ -492,7 +492,7 @@ async function checkCompleteness(entries, kinds) {
       continue;
     }
     // What's new (Project DISCOVER) is listed only while a release is published for the public. Until
-    // then it is a 404 (Discover off, as in production before Phase 04) or a noindex page.
+    // then it is a 404 (Discover off, as in production until it is set to live) or a noindex page.
     if (path === "/whats-new") {
       const r = await get(toTarget(`${SITE}${path}`));
       const robots = r.status === 200 ? analyseHtml(r.body).robots : null;

@@ -40,9 +40,9 @@ function NotSetUp() {
       </span>
       <h2 className="mt-4 text-lg font-semibold tracking-snugg text-paper">Release Studio isn&apos;t set up on this project yet</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-paper/65">
-        Its database update hasn&apos;t been applied here, so nothing can be created or published. Phase 04 applies{" "}
+        Its database update hasn&apos;t been applied here, so nothing can be created or published. Apply{" "}
         <code className="rounded bg-paper/[0.06] px-1 text-[0.8rem]">supabase/migrations/20261228120000_discover_release_studio.sql</code> in the Supabase SQL Editor, as{" "}
-        <code className="rounded bg-paper/[0.06] px-1 text-[0.8rem]">docs/discover/PHASE_04_INTEGRATION_GUIDE.md</code> describes.
+        <code className="rounded bg-paper/[0.06] px-1 text-[0.8rem]">docs/discover/OWNER_DEPLOYMENT_GUIDE.md</code> describes.
       </p>
       <p className="mt-3 text-sm leading-relaxed text-paper/65">Students see nothing of Release Studio meanwhile.</p>
     </Card>

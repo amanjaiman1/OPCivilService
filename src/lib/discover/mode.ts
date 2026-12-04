@@ -9,14 +9,15 @@
               search. A Vercel Preview, local builds, development and
               the tests. Release Studio is there too, and works once
               its migration has been applied to that project.
-     live     what students would get: only releases published in
-              Release Studio, read from the database. Nothing appears
-              until the owner publishes one. Never set in production in
-              Phase 03 (scripts/discover-mode.mjs refuses it there);
-              Phase 04 activates it (docs/discover/PHASE_04_INTEGRATION_GUIDE.md).
+     live     what students get: only releases published in Release
+              Studio, read from the database. Nothing appears until the
+              owner publishes one. In production only when
+              NEXT_PUBLIC_DISCOVER_MODE=live is set there, the owner's
+              step once the migration is applied
+              (docs/discover/OWNER_DEPLOYMENT_GUIDE.md).
      off      nowhere: /discover and /whats-new are 404s, no entry point
-              shows, Release Studio has no page. Production, whatever
-              is set, until Phase 04.
+              shows, Release Studio has no page. Production when nothing
+              (or anything but "live") is set: the preview never reaches it.
 
    Anything else means off, so a mistyped value fails closed.
    ════════════════════════════════════════════════════════════════ */

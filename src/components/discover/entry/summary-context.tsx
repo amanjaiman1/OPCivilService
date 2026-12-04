@@ -12,7 +12,7 @@ import { usePlatformUpdates } from "@/lib/platform/live-updates";
    here: Home's card, Help & feedback, Settings and the popup host all
    read the same small list, with no request of their own, so nothing
    appears late or moves a page. Null where Discover is off (production
-   before Phase 04): then no entry point draws anything.
+   unless set to live): then no entry point draws anything.
 
    When Release Studio publishes, rolls back, archives or links an
    announcement, every open app hears it (the `discover` live area) and

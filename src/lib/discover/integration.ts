@@ -8,7 +8,7 @@ import { isDiscoverId } from "./schema";
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — where Discover meets the rest of DoOrDie
    The rules the entry points follow. Every entry point exists only
-   where Discover does (mode.ts): never in production before Phase 04.
+   where Discover does (mode.ts): in production only once it is set to live.
 
    Entry points (Phase 03):
      home-card          a compact card on Home: "Explore what's new",

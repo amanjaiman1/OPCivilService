@@ -16,7 +16,7 @@ import { loadDiscoverView } from "@/lib/release-studio/published";
      live     only revisions published in Release Studio, built the
               first time someone opens them, then kept until the next
               publication, rollback or archive clears them, or a day
-     off      no addresses at all (production, before Phase 04)
+     off      no addresses at all (production, unless set to live)
 
    An unknown address is the not-found page. It is resolved inside the
    app's loading boundary, where Next has already answered 200, so its

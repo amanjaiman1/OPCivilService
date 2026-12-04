@@ -17,8 +17,8 @@ import { ACTION_KINDS, type ActionKind, type PopupAction, type PopupDefinition, 
 
 /**
  * Project DISCOVER's workspace (/discover), a page a button may open only
- * where Discover exists (src/lib/discover/mode.ts): never in production
- * before Phase 04. Read inline, so the build replaces it.
+ * where Discover exists (src/lib/discover/mode.ts): in production only
+ * once it is set to live. Read inline, so the build replaces it.
  */
 const DISCOVER_ON = process.env.NEXT_PUBLIC_DISCOVER_MODE === "preview" || process.env.NEXT_PUBLIC_DISCOVER_MODE === "live";
 

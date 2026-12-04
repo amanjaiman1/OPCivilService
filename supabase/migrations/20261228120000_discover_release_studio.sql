@@ -1,12 +1,13 @@
 -- ════════════════════════════════════════════════════════════════
 -- Project DISCOVER, Release Studio: product releases, published on purpose
 --
--- NOT APPLIED ANYWHERE YET. Phase 03 writes and tests this migration locally
--- (npm run test:db, and the mock Supabase the end-to-end tests run on);
--- Phase 04 applies it, in the Supabase SQL Editor, after the earlier
--- migrations (docs/discover/PHASE_04_INTEGRATION_GUIDE.md). Additive and
--- safe to re-run. Nothing existing is dropped or rewritten. One existing
--- object grows:
+-- Applied by the owner in the Supabase SQL Editor, after the earlier
+-- migrations, between supabase/checks/discover_preflight.sql and
+-- discover_postflight.sql (docs/discover/OWNER_DEPLOYMENT_GUIDE.md). Tested
+-- by npm run test:db and the mock Supabase the end-to-end tests run on.
+-- Additive and safe to re-run. Nothing existing is dropped or rewritten.
+-- Removed, if ever needed, by supabase/rollback/discover_release_studio_down.sql.
+-- One existing object grows:
 --   platform_role_permissions  three new permissions, the same matrix as
 --                              src/lib/platform/roles.ts
 --
@@ -81,6 +82,23 @@ immutable
 set search_path = ''
 as $$
   select p is not null and char_length(p) <= 48 and p ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' and p <> 'history'
+$$;
+
+-- A release's state in words, for the audit log and its refusals ("published, next revision in review").
+create or replace function public.platform_discover_state(p_status text, p_working text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_status = 'draft' then 'draft'
+    when p_status = 'review' then 'in review'
+    when p_status = 'published' and p_working = 'review' then 'published, next revision in review'
+    when p_status = 'published' then 'published'
+    when p_status = 'archived' then 'archived'
+    else coalesce(p_status, 'unknown')
+  end
 $$;
 
 create table if not exists public.platform_discover_releases (
@@ -451,7 +469,7 @@ begin
     raise exception 'platform:conflict'
       using detail = format('The release changed after you opened it (it is now at version %s). Look at it again first.', r.version);
   end if;
-  was := r.status || '/' || r.working_state;
+  was := public.platform_discover_state(r.status, r.working_state);
   if p_action = 'submit' and r.status <> 'archived' and r.working_state = 'draft' then
     update public.platform_discover_releases
        set working_state = 'review', status = case when status = 'draft' then 'review' else status end,
@@ -474,10 +492,10 @@ begin
      where id = p_id returning * into r;
     act := 'discover.archived';
   else
-    raise exception 'platform:invalid' using detail = format('A release that is %s can''t be changed that way.', replace(was, '/', ', its working copy '));
+    raise exception 'platform:invalid' using detail = format('A release that is %s can''t be changed that way.', was);
   end if;
   perform public.platform_audit(p_actor, role, act, 'discover', r.id::text, p_reason,
-    jsonb_build_object('key', r.release_key, 'from', was, 'to', r.status || '/' || r.working_state, 'version', r.version));
+    jsonb_build_object('key', r.release_key, 'from', was, 'to', public.platform_discover_state(r.status, r.working_state), 'version', r.version));
   return public.platform_discover_admin_json(r);
 end
 $$;
