@@ -1,0 +1,827 @@
+{
+  "generated": "2026-12-03T23:26:07.025Z",
+  "browser": "Chromium (Playwright), emulated; no physical devices",
+  "axe": [
+    {
+      "page": "discover-overview · lavender",
+      "violations": []
+    },
+    {
+      "page": "discover-chapter · lavender",
+      "violations": []
+    },
+    {
+      "page": "discover-all-changes · lavender",
+      "violations": []
+    },
+    {
+      "page": "discover-closing · lavender",
+      "violations": []
+    },
+    {
+      "page": "discover-history · lavender",
+      "violations": []
+    },
+    {
+      "page": "home-card · lavender",
+      "violations": []
+    },
+    {
+      "page": "settings-updates · lavender",
+      "violations": []
+    },
+    {
+      "page": "help-entry · lavender",
+      "violations": []
+    },
+    {
+      "page": "discover-overview · light",
+      "violations": []
+    },
+    {
+      "page": "discover-chapter · light",
+      "violations": []
+    },
+    {
+      "page": "discover-all-changes · light",
+      "violations": []
+    },
+    {
+      "page": "discover-closing · light",
+      "violations": []
+    },
+    {
+      "page": "discover-history · light",
+      "violations": []
+    },
+    {
+      "page": "home-card · light",
+      "violations": []
+    },
+    {
+      "page": "settings-updates · light",
+      "violations": []
+    },
+    {
+      "page": "help-entry · light",
+      "violations": []
+    },
+    {
+      "page": "discover-overview · dark",
+      "violations": []
+    },
+    {
+      "page": "discover-chapter · dark",
+      "violations": []
+    },
+    {
+      "page": "discover-all-changes · dark",
+      "violations": []
+    },
+    {
+      "page": "discover-closing · dark",
+      "violations": []
+    },
+    {
+      "page": "discover-history · dark",
+      "violations": []
+    },
+    {
+      "page": "home-card · dark",
+      "violations": []
+    },
+    {
+      "page": "settings-updates · dark",
+      "violations": []
+    },
+    {
+      "page": "help-entry · dark",
+      "violations": []
+    },
+    {
+      "page": "discover-overview · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "discover-chapter · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "discover-all-changes · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "discover-closing · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "discover-history · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "home-card · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "settings-updates · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "help-entry · crimson-liquid-glass",
+      "violations": []
+    },
+    {
+      "page": "whats-new · 1280px",
+      "violations": []
+    },
+    {
+      "page": "whats-new · 390px",
+      "violations": []
+    },
+    {
+      "page": "studio-overview",
+      "violations": []
+    },
+    {
+      "page": "studio-identity",
+      "violations": []
+    },
+    {
+      "page": "studio-inventory",
+      "violations": []
+    },
+    {
+      "page": "studio-experience",
+      "violations": []
+    },
+    {
+      "page": "studio-availability",
+      "violations": []
+    },
+    {
+      "page": "studio-preview",
+      "violations": []
+    },
+    {
+      "page": "studio-publication",
+      "violations": []
+    }
+  ],
+  "overflow": [
+    {
+      "page": "whats-new",
+      "width": 1280,
+      "height": 860,
+      "fits": true
+    },
+    {
+      "page": "whats-new",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 768,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 768,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 1024,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 1024,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "studio-overview",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "studio-inventory",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 320,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 360,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 390,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 430,
+      "height": 844,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 768,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 1024,
+      "height": 1024,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 1280,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 1440,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 1920,
+      "height": 900,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 740,
+      "height": 360,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "discover-all-changes",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "discover-closing",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "discover-history",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "home-card",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    },
+    {
+      "page": "settings-updates",
+      "width": 1280,
+      "height": 600,
+      "fits": true
+    }
+  ],
+  "forcedColors": [
+    {
+      "page": "discover-overview",
+      "action": "discover-explore",
+      "visible": true
+    },
+    {
+      "page": "discover-chapter",
+      "action": "discover-forward",
+      "visible": true
+    },
+    {
+      "page": "home-card",
+      "action": "discover-home-card-action",
+      "visible": true
+    }
+  ],
+  "largeText": [
+    {
+      "page": "discover-overview",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 390,
+      "fits": false
+    },
+    {
+      "page": "home-card",
+      "width": 390,
+      "fits": true
+    },
+    {
+      "page": "discover-overview",
+      "width": 1280,
+      "fits": true
+    },
+    {
+      "page": "discover-chapter",
+      "width": 1280,
+      "fits": false
+    },
+    {
+      "page": "home-card",
+      "width": 1280,
+      "fits": true
+    }
+  ]
+}

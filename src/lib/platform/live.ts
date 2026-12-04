@@ -48,6 +48,7 @@ export const LIVE_AREAS = [
   "popups",
   "popup_activity",
   "features",
+  "discover",
 ] as const;
 
 /**
@@ -71,6 +72,9 @@ export const LIVE_AREAS = [
  * - `popup_activity`: students seeing and answering campaigns, for Popup Studio's figures
  * - `features`: a Platform setting changed, which may be one of Echo's or Focus's runtime
  *   controls (lib/runtime-features.ts): every open app asks for its account's controls again
+ * - `discover`: Release Studio's releases (Admin Center); a release students may see being
+ *   published, revised, rolled back, archived or given its announcement (every open app,
+ *   which reloads the releases its entry points show)
  */
 export type LiveArea = (typeof LIVE_AREAS)[number];
 
@@ -144,6 +148,9 @@ export function adminAreasFor(path: string): LiveArea[] {
     case "popups":
       // Campaigns and their figures; the figures reload at most every few seconds (useAdmin).
       return ["popups", "popup_activity"];
+    case "releases":
+      // Releases and their history, and the announcement campaign's state.
+      return ["discover", "popups"];
     default:
       return [];
   }

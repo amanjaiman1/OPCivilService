@@ -8,6 +8,7 @@ import type { Reflection } from "@/lib/types";
 import { AUTOSAVE_MS, decideSave, draftSignature, hasWords, letGoOfEmpty, tidyEntry, type Durability, type SaveStatus } from "@/lib/diary-session";
 import { uid } from "@/lib/utils";
 import type { SessionFile } from "@/components/attachments/attachment-tray";
+import { useUnsavedWork } from "@/lib/work-in-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT SOLACE — the one way an entry is saved
@@ -161,6 +162,9 @@ export function useDiarySaver({ entry, isNew, mode }: { entry: Reflection; isNew
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [save, deleteEntry, setDraft, mode],
   );
+
+  // Writing: nothing that waits for a calm moment (a release's announcement) appears over the diary.
+  useUnsavedWork("diary-writing", true);
 
   // Changes not saved yet: the 1.2 s pause, or a file still uploading.
   const sig = draftSignature(draft);

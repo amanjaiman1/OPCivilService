@@ -45,6 +45,7 @@ import { requireAdmin, type AuthDeps } from "./auth";
 import { bearerToken } from "./rpc";
 import { DATA_GUARDIAN_ROUTES, type DataGuardianDeps } from "@/lib/data-guardian/admin-routes";
 import { POPUP_ROUTES, type PopupDeps } from "@/lib/popups/server/admin-routes";
+import { DISCOVER_ROUTES } from "@/lib/release-studio/admin-routes";
 
 export { PUBLIC_TAGS };
 
@@ -78,6 +79,12 @@ export interface AdminRoute {
   permission: Permission;
   /** Largest request body accepted, in bytes (default 64 KB). */
   maxBody?: number;
+  /**
+   * A POST that changes nothing (a check of a body too large for an address):
+   * still same-site only, but not counted against the administrator's limit
+   * of changes.
+   */
+  readOnly?: true;
   run: (ctx: Ctx) => Promise<unknown>;
 }
 
@@ -545,6 +552,9 @@ export const ADMIN_ROUTES: AdminRoute[] = [
   /* ── Popup Studio (popups.*: lib/popups/server/admin-routes.ts) ── */
   ...POPUP_ROUTES,
 
+  /* ── Release Studio (releases.*: lib/release-studio/admin-routes.ts), where Discover exists ── */
+  ...DISCOVER_ROUTES,
+
   /* ── Data Guardian: Super Admin only (recovery.manage) ── */
   ...DATA_GUARDIAN_ROUTES,
 ];
@@ -613,7 +623,7 @@ export async function handleAdminRequest(request: Request, segments: string[], d
       throw new PlatformError(404, "not_found", "No such address in the Admin API.");
     }
     const actor = await requireAdmin(request, match.route.permission, deps);
-    if (mutating && !deps.allowMutation(actor.userId)) {
+    if (mutating && !match.route.readOnly && !deps.allowMutation(actor.userId)) {
       throw new PlatformError(429, "rate_limited", "That's a lot of changes in a short time. Wait a few minutes.");
     }
     const body = mutating ? await readJson(request, match.route.maxBody) : undefined;

@@ -19,7 +19,7 @@ project means losing the data.
 | Data | Backed up by | Restorable through |
 | --- | --- | --- |
 | Students' preparation snapshots (`public.chronicle_state`) | **Data Guardian**, plus the in-database recovery copies, plus the student's own downloads | Admin Center Data Guardian, Restore from file, SQL Editor |
-| The other 40 tables in `public` | Nothing | — |
+| The other 43 tables in `public` (40, plus Release Studio's 3 once its migration is applied) | Nothing | — |
 | Sign-in identities (`auth` schema) | Nothing | — |
 | Storage files (attachments, feedback screenshots, Popup Studio images) | Nothing | — |
 | Project configuration (Auth settings, keys, Vercel variables) | Nothing; keep notes | Re-entered by hand |
@@ -93,6 +93,9 @@ production backup has succeeded; no scheduled run has been seen
 | `platform_popup_test_accounts` | The test list | No | Add them again |
 | `platform_popup_tests` | Tests sent, for a day | No | — |
 | `platform_popup_config` | The global pause and delivery limits | No | Defaults (not paused); set them again |
+| `platform_discover_releases` | Release Studio's releases and their working copies (Project DISCOVER; migration `20261228120000_discover_release_studio.sql`, not applied anywhere yet) | No | Releases gone; students see none. Import a downloaded working copy or revision (Release Studio → Publication → Download) and publish again |
+| `platform_discover_revisions` | Every published revision, frozen (what students read) | No | Revision history gone; the downloaded revision files are the off-site copy |
+| `platform_discover_insights` | A 10-minute cache of Release Studio's figures | No | Nothing: the figures are counted again from `chronicle_state` |
 
 ## Outside `public`
 

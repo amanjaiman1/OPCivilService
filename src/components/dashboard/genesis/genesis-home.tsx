@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { GenesisWorld } from "./genesis-world";
 import { GenesisToday } from "./genesis-today";
 import { GenesisGrowth } from "./genesis-growth";
@@ -47,7 +47,7 @@ function useArrival(): boolean {
   return arrive;
 }
 
-export function GenesisHome() {
+export function GenesisHome({ whatsNew }: { whatsNew?: ReactNode }) {
   const model = useHomeModel();
   const arrive = useArrival();
   const beginning = model.stage === "beginning";
@@ -65,6 +65,8 @@ export function GenesisHome() {
     <div className={styles.home} data-stage={model.stage} data-phase={model.phase} data-genesis="">
       <GenesisWorld model={model} arrive={arrive} onPutOff={onPutOff} />
       <GenesisToday model={model} compact={beginning} />
+      {/* Release updates remain secondary to today's preparation and render nothing when unavailable. */}
+      {whatsNew}
       {beginning ? <GenesisExplore model={model} /> : <GenesisGrowth model={model} arrive={arrive} />}
     </div>
   );

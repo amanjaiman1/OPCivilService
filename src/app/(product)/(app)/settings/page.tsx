@@ -18,6 +18,9 @@ import { ReviewSettings } from "@/components/settings/review-settings";
 import { InstallCard } from "@/components/pwa/install-prompt";
 import { WalkthroughLibrary } from "@/components/settings/walkthrough-library";
 import { HtfMark } from "@/components/walkthrough/htf-glyph";
+// Project DISCOVER's Product updates: nothing where Discover is off, and no code of it in that build.
+import { ProductUpdates, useHasProductUpdates } from "@/components/discover/entry/gate";
+import { useDiscoverSummary } from "@/components/discover/entry/summary-context";
 
 const JUMPS = [
   { id: "profile", label: "Profile & exam" },
@@ -26,6 +29,7 @@ const JUMPS = [
   { id: "notifications", label: "Notifications" },
   { id: "app", label: "App" },
   { id: "walkthroughs", label: "Walkthroughs" },
+  { id: "updates", label: "Product updates", releasesOnly: true },
   { id: "review", label: "Review DoOrDie", cloudOnly: true },
   { id: "data", label: "Data" },
   { id: "danger", label: "Delete" },
@@ -94,6 +98,8 @@ export default function SettingsPage() {
   const hydrated = useHasHydrated();
   const notify = useChronicle((s) => s.notify);
   const { mode } = useAccount();
+  const discover = useDiscoverSummary();
+  const hasReleases = useHasProductUpdates(discover);
   // A cold deep link may arrive before the account has hydrated and its
   // anchor exists. Scroll inside the actual application stage once it does.
   useEffect(() => {
@@ -117,7 +123,7 @@ export default function SettingsPage() {
       />
 
       <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
-        {JUMPS.filter((j) => mode === "cloud" || !j.cloudOnly).map((j) => (
+        {JUMPS.filter((j) => (mode === "cloud" || !j.cloudOnly) && (hasReleases || !j.releasesOnly)).map((j) => (
           <a
             key={j.id}
             href={`#${j.id}`}
@@ -161,6 +167,8 @@ export default function SettingsPage() {
       >
         <WalkthroughLibrary />
       </SettingsSection>
+
+      {hasReleases && discover && <ProductUpdates summary={discover} />}
 
       {mode === "cloud" && (
         <DeferredSettingsSection id="review" title="Review DoOrDie">

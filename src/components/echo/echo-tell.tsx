@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ThreeBody } from "@/components/ui/loaders/three-body";
 import { ECHO_LIMITS } from "@/lib/echo/config";
 import type { CorrectionEdit } from "@/lib/echo/session/corrections";
-import { useChronicle } from "@/lib/store";
+import { useEchoRecords } from "./echo-runtime";
 import { cn } from "@/lib/utils";
 import { draftOf, type EchoController, type EchoViewState } from "./controller";
 import { VoiceSetup } from "./echo-model";
@@ -65,8 +65,8 @@ export function TellStage({
 }) {
   const step = tellStep(state, voiceOffered);
   const screen = screenOf(step);
-  const subjects = useChronicle((s) => s.subjects);
-  const books = useChronicle((s) => s.books);
+  const subjects = useEchoRecords((s) => s.subjects);
+  const books = useEchoRecords((s) => s.books);
   const examples = useMemo(() => echoExamples({ subjects, books }), [subjects, books]);
   const toTyped = () => controller.choose("typed");
   const fill = (text: string) => {

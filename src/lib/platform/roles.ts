@@ -6,7 +6,7 @@
 
    The same table exists in SQL (`platform_role_permissions`, first in
    supabase/migrations/20261204120000_platform_admin.sql and last redefined
-   in 20261226120000_popup_studio.sql), checked again inside every admin
+   in 20261228120000_discover_release_studio.sql), checked again inside every admin
    database function. The admin e2e test compares the two. A role is never
    a product entitlement: see lib/features.ts.
    ════════════════════════════════════════════════════════════════ */
@@ -35,6 +35,12 @@ export const PERMISSIONS = [
   "popups.critical.publish",
   /** Pausing every popup at once, and the delivery limits. Super Admin only. */
   "popups.emergency.manage",
+  /** Release Studio (Project DISCOVER): drafts, previews, review, and the announcement campaign. */
+  "releases.manage",
+  /** Publishing a release's revision, rolling back and archiving. Super Admin only. */
+  "releases.publish",
+  /** Release Studio's aggregate figures. */
+  "releases.analytics.read",
   "settings.manage",
   "access.manage",
   "audit.read",
@@ -61,6 +67,8 @@ const MATRIX: Record<PlatformRole, readonly Permission[]> = {
     "popups.manage",
     "popups.publish",
     "popups.analytics.read",
+    "releases.manage",
+    "releases.analytics.read",
   ],
   moderator: ["admin.access", "reviews.moderate"],
 };
@@ -82,8 +90,8 @@ export const ROLE_LABEL: Record<PlatformRole, string> = {
 };
 
 export const ROLE_SUMMARY: Record<PlatformRole, string> = {
-  super_admin: "Everything, including settings, access, the audit log, critical popups, pausing every popup and Data Guardian recovery.",
-  admin: "Users, reviews, feedback, announcements, Popup Studio, changelog and figures; the audit log if the setting allows it.",
+  super_admin: "Everything, including settings, access, the audit log, critical popups, pausing every popup, publishing releases and Data Guardian recovery.",
+  admin: "Users, reviews, feedback, announcements, Popup Studio, preparing releases, changelog and figures; the audit log if the setting allows it.",
   moderator: "Reviews (hiding them if the setting allows it), and feedback if the setting allows it.",
 };
 
