@@ -488,6 +488,14 @@
 .supportItem > summary > :last-child { flex: 0 1 auto; max-width: 100%; }
 .supportItem > summary:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; border-radius: var(--d-radius-md); }
 .supportBody { display: grid; gap: 0.5rem; padding: 0 1.1rem 1.1rem; }
+/* "Experience it" without a sample: how an improvement works, in a few numbered steps (Discover ONE). */
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0.85rem; }
+.howCard { min-width: 0; padding: 1.15rem 1.2rem 1.25rem; border: 1px solid var(--d-line); border-radius: var(--d-radius-md); background: rgb(var(--card) / 0.7); }
+.howTitle { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: var(--d-ink); }
+.howSteps { display: grid; gap: 0.7rem; margin-top: 0.85rem; counter-reset: none; list-style: none; padding: 0; }
+.howStep { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+.howNumber { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--d-accent); background: rgb(var(--accent) / 0.12); box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.25); }
+.howText { font-size: 0.93rem; line-height: 1.55; color: var(--d-quiet); overflow-wrap: anywhere; }
 .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0.85rem; }
 .whyItem { padding: 1.1rem 1.2rem; border-radius: var(--d-radius-md); background: rgb(var(--paper) / 0.035); }
 .whyItem b { display: block; margin-bottom: 0.35rem; font-weight: 600; color: var(--d-ink); }

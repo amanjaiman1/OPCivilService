@@ -1,0 +1,287 @@
+{
+  "format": "doordie.discover-package",
+  "formatVersion": 1,
+  "prepared": {
+    "by": "Discover ONE example (prepared in the repository)",
+    "at": "2026-12-04T08:30:00Z",
+    "notes": "Covers #112 to #114. Each improvement was checked in the merged code at 4b642f8. Unpublished: an example of the package format."
+  },
+  "release": {
+    "id": "the-next-evolution",
+    "schemaVersion": 1,
+    "revision": 1,
+    "slug": "the-next-evolution",
+    "kind": "major",
+    "category": "major-release",
+    "name": "December 2026 release",
+    "title": "The Next Evolution",
+    "subtitle": "Goals, habits and plans, each with room of its own.",
+    "summary": "Short Term Goals, My Habits and the Roadmap now open one view at a time, with a studio to create in. Settings fits a phone, and What's new is always within reach.",
+    "status": "draft",
+    "previousReleaseId": "the-next-chapter",
+    "source": {
+      "repository": "amanjaiman1/OPCivilService",
+      "firstPr": 112,
+      "lastPr": 114,
+      "baseCommit": "2be09772b3af60160762af21a9df0bb22f4d0a89",
+      "targetCommit": "4b642f8fbbe732e20e2e614b8337d5019de5d7e7",
+      "auditedAt": "2026-12-04T08:30:00Z",
+      "includedPrs": [112, 113, 114],
+      "excludedPrs": []
+    },
+    "availability": { "students": true, "demo": true, "public": true },
+    "announcement": {
+      "enabled": true,
+      "announceRevision": 1,
+      "invitation": {
+        "eyebrow": "THE NEXT EVOLUTION",
+        "headline": "Room to grow.",
+        "message": "Goals, habits and plans now open one view at a time. See what changed, chapter by chapter.",
+        "action": "Explore what's new",
+        "appearance": "spotlight",
+        "audience": "everyone",
+        "timing": "next_opening"
+      }
+    },
+    "gallery": [
+      {
+        "id": "rhythm",
+        "feature": "rhythm-habit-views",
+        "chapter": "your-daily-rhythm",
+        "label": "RHYTHM",
+        "headline": "See what's left today",
+        "statement": "Today's Rhythm counts what's done out of what's due, without scolding you for yesterday.",
+        "art": "focus-ring",
+        "size": "hero"
+      },
+      {
+        "id": "ascend",
+        "feature": "ascend-goal-spaces",
+        "chapter": "goals-with-room",
+        "label": "ASCEND",
+        "headline": "One goal at a time",
+        "statement": "Each goal has a workspace of its own, with what remains, its steps and its history.",
+        "art": "intent-structure",
+        "size": "large"
+      },
+      {
+        "id": "horizon",
+        "feature": "horizon-roadmap-views",
+        "chapter": "plans-in-four-steps",
+        "label": "HORIZON",
+        "headline": "A plan, one decision at a time",
+        "statement": "Planning goes Direction, Intention, Actions, Review.",
+        "art": "flow-stages",
+        "size": "wide"
+      },
+      {
+        "id": "settings",
+        "feature": "mobile-settings",
+        "chapter": "settings-in-your-hand",
+        "label": "SETTINGS",
+        "headline": "Settings that fit a phone",
+        "statement": "Sections wrap instead of scrolling sideways, and every setting is in reach of a thumb.",
+        "art": "trust",
+        "size": "standard"
+      }
+    ],
+    "chapters": [
+      {
+        "id": "your-daily-rhythm",
+        "eyebrow": "Chapter 01",
+        "title": "Your Daily Rhythm",
+        "headline": "Begin. Repeat. Recover. Continue.",
+        "introduced": "My Habits opens on Today's Rhythm: what's due today, what's done, and the one action each habit needs.",
+        "matters": "A missed day is a plain open ring, never red, so picking a habit up again feels easy.",
+        "features": [{ "feature": "rhythm-habit-views", "role": "lead" }],
+        "presentation": { "layout": "editorial", "art": "horizon", "motion": "calm" },
+        "actions": [
+          { "kind": "open", "label": "Open My Habits", "destination": "habits" },
+          { "kind": "walkthrough", "label": "How to fill a habit", "walkthrough": "habits" }
+        ]
+      },
+      {
+        "id": "goals-with-room",
+        "eyebrow": "Chapter 02",
+        "title": "Goals with Room to Grow",
+        "headline": "Decide. Begin. Progress.",
+        "introduced": "Short Term Goals opens on one space: your focus right now, your goals, and what the Roadmap asks of this week.",
+        "matters": "Creating, editing and reading a goal no longer happen in dialogs stacked over a long list: each goal has room for its details.",
+        "features": [{ "feature": "ascend-goal-spaces", "role": "lead" }],
+        "presentation": { "layout": "gallery", "art": "notebook", "motion": "still" },
+        "actions": [
+          { "kind": "open", "label": "Open Short Term Goals", "destination": "goals" },
+          { "kind": "open", "label": "Write a new goal", "destination": "goals-new" }
+        ]
+      },
+      {
+        "id": "plans-in-four-steps",
+        "eyebrow": "Chapter 03",
+        "title": "Plans in Four Steps",
+        "headline": "A plan takes shape one decision at a time.",
+        "introduced": "The Roadmap opens on your journey. Planning goes Direction, Intention, Actions and Review, each with its own view.",
+        "matters": "Planning the weeks ahead no longer means one long page of controls, and Short Term Goals still reads the week's objectives from it.",
+        "features": [{ "feature": "horizon-roadmap-views", "role": "lead" }],
+        "presentation": { "layout": "editorial", "art": "walkthrough", "motion": "calm" },
+        "actions": [
+          { "kind": "open", "label": "Open the Roadmap", "destination": "roadmap" },
+          { "kind": "walkthrough", "label": "How to fill a plan", "walkthrough": "roadmap" }
+        ]
+      },
+      {
+        "id": "settings-in-your-hand",
+        "eyebrow": "Chapter 04",
+        "title": "Settings in Your Hand",
+        "headline": "Every setting within reach.",
+        "introduced": "On a phone, Settings' sections wrap instead of scrolling sideways, and the heavier sections open when you reach them.",
+        "matters": "Changing a setting on a small screen is quick, and a link to a section of Settings opens that section.",
+        "features": [{ "feature": "mobile-settings", "role": "lead" }],
+        "presentation": { "layout": "quiet", "art": "shield", "motion": "still" },
+        "actions": [
+          { "kind": "open", "label": "Open Settings", "destination": "settings" },
+          { "kind": "release-notes", "label": "See all changes" }
+        ]
+      }
+    ],
+    "releaseNotes": ["password-change-busy", "whats-new-within-reach"],
+    "completion": {
+      "headline": "Steady progress, one day at a time.",
+      "message": "Open My Habits and see what's due today."
+    },
+    "definitions": {
+      "features": [
+        {
+          "id": "rhythm-habit-views",
+          "project": "RHYTHM",
+          "name": "My Habits, with a rhythm you can see",
+          "summary": "Today's Rhythm counts what's done out of what's due, and every habit shows the one action that fits it.",
+          "detail": "The Habit Studio starts from one sentence, What would you like to do consistently?, and says whether your records will keep the habit or you check it off yourself. Each habit has a journey with its streaks and calendar.",
+          "problem": "Habits were a list of controls that didn't say which ones were due or done.",
+          "benefit": "You see at a glance what's left today, without being scolded for yesterday.",
+          "destination": "habits",
+          "sourcePrs": [112],
+          "sourceFiles": ["src/components/habits/rhythm-app.tsx", "src/components/habits/rhythm-today.tsx", "src/components/habits/rhythm-studio.tsx", "src/components/habits/rhythm-calendar.tsx"],
+          "commits": ["eccea9f2b0c8aa45bc7b09f4c3b4d87b0809d6cf"],
+          "evidence": "In the merged code, rhythm-app.tsx opens /habits on Today's Rhythm, and the studio still reads a sentence with INTENT's capabilities (rhythm-studio.tsx).",
+          "category": "redesign",
+          "availability": { "kind": "feature", "feature": "habits" },
+          "reach": "any",
+          "limitations": ["Reads English."],
+          "demonstration": "intent-habit",
+          "walkthrough": "habits",
+          "steps": [
+            "Open My Habits: Today's Rhythm shows what's due and what's done.",
+            "Tick a habit's one action when you've done it.",
+            "Open a habit to see its journey, streaks and calendar.",
+            "A missed day is a plain ring, so you can simply carry on."
+          ],
+          "visual": "spotlight",
+          "publicSafe": true,
+          "notesOnly": false
+        },
+        {
+          "id": "ascend-goal-spaces",
+          "project": "ASCEND",
+          "name": "Short Term Goals, one view at a time",
+          "summary": "Goals open on one space: your focus right now, your goals, and what the Roadmap asks of this week.",
+          "detail": "The Goal Studio asks one question first, What would you like to achieve?, then shows how it will track the goal. Finish saves once and says whether the goal is saved on this device or synced. Each goal has its own workspace with what remains, its steps and its history.",
+          "problem": "Creating, editing and reading a goal happened in dialogs stacked over a long list.",
+          "benefit": "Each goal has its own space, and saving says exactly how far it went.",
+          "destination": "goals",
+          "sourcePrs": [112],
+          "sourceFiles": ["src/components/goals/ascend-app.tsx", "src/components/goals/ascend-studio.tsx", "src/components/goals/goal-studio-fields.tsx", "src/components/goals/use-goal-saver.ts"],
+          "commits": ["eccea9f2b0c8aa45bc7b09f4c3b4d87b0809d6cf"],
+          "evidence": "In the merged code, ascend-app.tsx gives the space, a goal's workspace and the studio their own addresses, and use-goal-saver.ts reports Saved on this device or Synced only after a sync.",
+          "category": "redesign",
+          "availability": { "kind": "feature", "feature": "goals" },
+          "reach": "any",
+          "limitations": ["Reads English."],
+          "walkthrough": "goals",
+          "steps": [
+            "Open Short Term Goals and choose New goal.",
+            "Answer one question: what would you like to achieve?",
+            "Check how it will be tracked, then Finish.",
+            "Open the goal to see what remains, its steps and its history."
+          ],
+          "visual": "spotlight",
+          "publicSafe": true,
+          "notesOnly": false
+        },
+        {
+          "id": "horizon-roadmap-views",
+          "project": "HORIZON",
+          "name": "A Roadmap you plan in steps",
+          "summary": "The Roadmap opens on your journey, and planning goes Direction, Intention, Actions, Review.",
+          "detail": "Plans, the Execution Workspace and the Review each have their own view and address. Short Term Goals still reads the week's objectives from the Roadmap.",
+          "problem": "Planning the weeks ahead meant one long page of controls.",
+          "benefit": "A plan takes shape one decision at a time.",
+          "destination": "roadmap",
+          "sourcePrs": [112],
+          "sourceFiles": ["src/components/roadmap/horizon-app.tsx", "src/components/roadmap/horizon-studio.tsx", "src/components/roadmap/horizon-review.tsx"],
+          "commits": ["eccea9f2b0c8aa45bc7b09f4c3b4d87b0809d6cf"],
+          "evidence": "In the merged code, horizon-studio.tsx plans in four steps (Direction, Intention, Actions, Review) and horizon-review.tsx holds the Review.",
+          "category": "redesign",
+          "availability": { "kind": "feature", "feature": "roadmap" },
+          "reach": "any",
+          "limitations": [],
+          "walkthrough": "roadmap",
+          "steps": [
+            "Open the Roadmap: your journey comes first.",
+            "Start a plan and choose its direction.",
+            "Say what you intend, then the actions that get you there.",
+            "Review the plan when its week is done."
+          ],
+          "visual": "spotlight",
+          "publicSafe": true,
+          "notesOnly": false
+        },
+        {
+          "id": "mobile-settings",
+          "project": "SETTINGS",
+          "name": "Settings that fit a phone",
+          "summary": "On a phone, Settings' sections wrap instead of scrolling sideways, and heavier sections load when you reach them.",
+          "detail": "Typing in a small field no longer zooms the page on iPhones, theme previews shrink to fit, and a link to a Settings section opens it even when the app starts from it.",
+          "problem": "Settings on a small phone scrolled sideways and could be slow to open.",
+          "benefit": "Every setting is within reach of a thumb.",
+          "destination": "settings",
+          "sourcePrs": [114],
+          "sourceFiles": ["src/app/(product)/(app)/settings/page.tsx", "src/components/settings/section.tsx", "src/components/layout/appearance.tsx"],
+          "commits": ["24813ef276f884f1c321ec7aebb2eba2615b2ae7"],
+          "evidence": "In the merged code, the Settings page wraps its section links and defers the review and data sections on small and touch screens.",
+          "category": "reliability",
+          "availability": { "kind": "feature", "feature": "settings" },
+          "reach": "any",
+          "limitations": [],
+          "steps": [
+            "Open Settings on your phone.",
+            "Tap a section name: the list wraps, so every section is in view.",
+            "Sections further down open as you reach them."
+          ],
+          "visual": "card",
+          "publicSafe": true,
+          "notesOnly": false
+        }
+      ],
+      "notes": [
+        {
+          "id": "password-change-busy",
+          "title": "Changing your password can't get stuck",
+          "detail": "If the request to change your password is refused, the button is ready again, and the current-password check is kept.",
+          "category": "reliability",
+          "sourcePrs": [114],
+          "sourceFiles": ["src/components/settings/account-settings.tsx"],
+          "commits": ["24813ef276f884f1c321ec7aebb2eba2615b2ae7"]
+        },
+        {
+          "id": "whats-new-within-reach",
+          "title": "What's new is always within reach",
+          "detail": "Home, Help & feedback and Settings' Product updates open the latest release, and its History lists the earlier ones.",
+          "category": "guidance",
+          "sourcePrs": [113],
+          "sourceFiles": ["src/components/discover/entry/home-card.tsx", "src/components/discover/entry/help-entry.tsx", "src/components/discover/entry/product-updates.tsx"],
+          "commits": ["4b642f8fbbe732e20e2e614b8337d5019de5d7e7"]
+        }
+      ]
+    }
+  }
+}
