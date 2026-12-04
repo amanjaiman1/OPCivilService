@@ -64,7 +64,10 @@ They are all safe to run again.
     `20261216120000_sync_safety.sql` through
     `20261224120000_feedback_seen_scope.sql`, then
     `20261225120000_data_guardian.sql` (Data Guardian: backup history and
-    recovery, see [DATA_GUARDIAN_ADMIN_SETUP.md](DATA_GUARDIAN_ADMIN_SETUP.md))
+    recovery, see [DATA_GUARDIAN_ADMIN_SETUP.md](DATA_GUARDIAN_ADMIN_SETUP.md)),
+    and on to `20261229120000_admin_users_activity.sql` (Users, activity first:
+    one read-only function; until it runs, Users lists the newest accounts
+    first and says so)
 
 If you use the Supabase CLI, `supabase db push` runs the same migrations.
 
@@ -162,9 +165,23 @@ Both are refused for the last Super Admin.
 ### Accounts
 
 **Users** lists every account with what's needed to run the platform: email,
-when it joined, its last visit, when it last signed in, whether its email is
-confirmed, whether it's suspended, and its role. Never anything the person
-wrote in DoOrDie. Search by email or paste an account id.
+when it joined, when it was last active and its latest visit, whether its
+email is confirmed, whether it's suspended, and its role. Never anything the
+person wrote in DoOrDie. Search by email or paste an account id.
+
+It opens with the accounts on the site now first (latest report first), then
+everyone else from the most recently active to the least, then the accounts
+with no recorded activity; ties go to the newer account, then the account id,
+so pages never overlap. Above the list, four figures count every account
+whatever the filters (total, online now, active in the last 24 hours,
+inactive for 30+ days), and each opens exactly those accounts. Filters
+combine across four groups (activity, account status, role, when the account
+joined, with a custom date range), the order can be changed (least recently
+active, newest or oldest accounts, email A–Z or Z–A), and the database
+applies all of it to every account before a page is cut
+(`20261229120000_admin_users_activity.sql`). Reset filters goes back to the
+opening order. While the pointer, the keyboard or an account's dialog is on
+the list, a new order waits ("New activity · Show") instead of moving rows.
 
 **Last visit** says whether the account is on the site right now, and
 otherwise when it left and when that visit began. The account's dialog has
@@ -195,10 +212,12 @@ it or comes back. Only times are kept, never what the person did:
   the database's clock. `platform_last_active` keeps one row per account,
   no browser can read it, and it goes when the account is deleted.
 
-"Not recorded" means the account hasn't opened the app since
+"No recorded activity" means the account hasn't opened the app since
 `20261215120000_presence.sql` ran (an account seen only before that shows when
-it was last seen, without an opening time). Last sign-in is different: it
-changes only when someone signs in again, which can be weeks apart.
+it was last seen, without an opening time). Last active is the last moment
+the app was on the account's screen, by the database's clock. Last sign-in is
+different: it changes only when someone signs in again, which can be weeks
+apart, and is never used to order the list.
 
 Suspending an account (Admin or Super Admin, with a reason and a length)
 blocks new sign-ins at once through Supabase Auth's ban. A session that's

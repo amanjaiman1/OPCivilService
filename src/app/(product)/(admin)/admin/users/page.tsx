@@ -1,22 +1,54 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Ban, RotateCcw, ShieldCheck, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Ban, RotateCcw, Users, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Segmented } from "@/components/ui/misc";
 import { Field, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { AdminHeader, ErrorPanel, HistoryList, LoadingRows, Pager, ReasonDialog, SearchBox, When } from "@/components/admin/ui";
 import { useAdminActor } from "@/components/admin/admin-context";
+import { Ago, OnlineNow, PresenceDot, exactTime, isOnline, lasted, soFar, useDbNow, useRefreshWhenVisitsMayEnd } from "@/components/admin/users/activity";
+import { ActivityOverview } from "@/components/admin/users/overview";
+import { ActiveFilters, FilterButton, FilterPanel } from "@/components/admin/users/filters";
+import { SortMenu } from "@/components/admin/users/sort-menu";
+import { StatusBadges, UserTable } from "@/components/admin/users/user-table";
 import { adminApi, useAdmin } from "@/lib/platform/client";
 import type { ViewReport } from "@/lib/platform/admin-refresh";
+import type { LiveArea } from "@/lib/platform/live";
 import { ROLE_LABEL } from "@/lib/platform/roles";
 import { REVIEW_STATUS } from "@/lib/platform/content";
 import { SUSPENSION_LENGTHS } from "@/lib/platform/validate";
-import type { AccountBrief, Page, Presence, UserDetail, UserPage, VisitsStatus } from "@/lib/platform/types";
+import {
+  DEFAULT_VIEW,
+  activeFilters,
+  isDefaultView,
+  usersApiPath,
+  viewFromParams,
+  viewToParams,
+  withoutFilter,
+  type UserActivity,
+  type UserView,
+} from "@/lib/platform/user-directory";
+import type { UserDetail, UserPage, VisitsStatus } from "@/lib/platform/types";
+import { cn } from "@/lib/utils";
+
+/* ════════════════════════════════════════════════════════════════
+   ADMIN → USERS (Project PULSE)
+   Every account, the most recently active first: those on the site now,
+   then everyone else from the latest to the earliest, then those with no
+   recorded activity. The overview counts every account; the filters,
+   the search and the order are applied by the database to all of them
+   before a page is cut (supabase/migrations/20261229120000_admin_users_activity.sql).
+
+   Live: an account arriving, leaving or coming back reloads the list
+   (live area "activity", at most every few seconds), and a visit that
+   ends without a word is caught when its time is up, by the database's
+   clock. While the pointer, the keyboard or the account dialog is on the
+   list, rows don't move under it: a new order waits, says so, and goes
+   on screen as soon as they leave (or on Show).
+   ════════════════════════════════════════════════════════════════ */
 
 /** Visit times come with every answer here: how they fared, for Refresh Data's status panel. */
 function visitsReport(answer: { visits?: VisitsStatus } | null): ViewReport {
@@ -30,238 +62,266 @@ function visitsReport(answer: { visits?: VisitsStatus } | null): ViewReport {
   }
 }
 
-const FILTERS = [
-  { value: "all", label: "All" },
-  { value: "recent", label: "Joined in 30 days" },
-  { value: "suspended", label: "Suspended" },
-  { value: "unconfirmed", label: "Unconfirmed" },
-  { value: "staff", label: "Staff" },
-] as const;
-type Filter = (typeof FILTERS)[number]["value"];
 const LIMIT = 25;
+/** What the list shows: accounts, roles and visits. Reviews and feedback move nothing here (the account dialog follows those). */
+const LIST_LIVE: readonly LiveArea[] = ["users", "access", "activity"];
+/** After the pointer or a tap leaves the list, how long before a waiting update goes on screen. */
+const SETTLE_MS = 700;
+const TOUCH_HOLD_MS = 2_500;
 
-/* ── visits ("Last visit": supabase/migrations/20261215120000_presence.sql) ── */
+const n = (v: number) => v.toLocaleString("en-IN");
 
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-const dayClock = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const fullClock = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
-/** "14:30" on the same day as `ref`, "19 Nov, 14:30" in the same year, the full date otherwise. */
-function shortTime(at: string, ref: Date = new Date()): string {
-  const d = new Date(at);
-  if (d.toDateString() === ref.toDateString()) return clock.format(d);
-  return (d.getFullYear() === ref.getFullYear() ? dayClock : fullClock).format(d);
+function fromAddress(): { view: UserView; id: string | null } {
+  if (typeof window === "undefined") return { view: DEFAULT_VIEW, id: null };
+  const params = new URLSearchParams(window.location.search);
+  // "?id=…" opens one account, for links from Reviews and Feedback.
+  const id = params.get("id");
+  return { view: viewFromParams(params), id: id && /^[0-9a-f-]{36}$/i.test(id) ? id.toLowerCase() : null };
 }
 
-/** "40 s", "22 min", "1 h 5 min". */
-function lasted(from: string, to: string | Date): string {
-  const s = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000));
-  if (s < 60) return `${s} s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m} min`;
-  return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
-}
+/** The same accounts in the same order: an update that only changes what rows say can go straight on screen. */
+const sameRows = (a: UserPage, b: UserPage) => a.items.length === b.items.length && a.items.every((u, i) => u.id === b.items[i]?.id);
 
 /**
- * Looks again when someone's "on the site" may have run out. A visit that
- * starts or ends updates the page at once (live updates), but one that ended
- * without saying so (the browser was killed) only shows when its time is
- * up. Timed by the database's clock (`checkedAt`), so a fast or slow clock
- * on this computer changes nothing.
+ * What the list draws. A new answer for the same address that would move
+ * rows waits while `holding()` says the admin is on the list; anything
+ * else (another filter, page or order, a change made here) goes on screen
+ * at once.
  */
-function useRefreshWhenVisitsMayEnd(visits: readonly (Presence | null | undefined)[], refresh: () => void) {
-  const latest = useRef(refresh);
-  latest.current = refresh;
-  let wait: number | null = null;
-  let key = "";
-  for (const v of visits) {
-    if (!v?.online || !v.onlineUntil) continue;
-    const ms = Date.parse(v.onlineUntil) - Date.parse(v.checkedAt);
-    if (Number.isFinite(ms) && (wait === null || ms < wait)) wait = ms;
-    key += `${v.checkedAt}|`;
-  }
+function useSteadyPage(data: UserPage | null, path: string, holding: () => boolean, force: React.MutableRefObject<boolean>) {
+  const [state, setState] = useState<{ shown: UserPage | null; path: string | null; pending: UserPage | null }>({ shown: null, path: null, pending: null });
+  const current = useRef(state);
+  current.current = state;
   useEffect(() => {
-    if (wait === null) return;
-    // A moment after, so the database agrees it has run out.
-    const timer = setTimeout(() => latest.current(), Math.max(0, wait) + 3_000);
-    return () => clearTimeout(timer);
-  }, [wait, key]);
-}
-
-function OnSite() {
-  return (
-    <span className="inline-flex items-center gap-1.5 font-medium text-positive">
-      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-positive" />
-      On the site now
-    </span>
-  );
-}
-
-/** The latest visit, in a table cell: on the site now, or when it left, and when it began. */
-function LastVisit({ presence: p }: { presence: Presence | null | undefined }) {
-  if (!p) return <span className="text-paper/45">Not recorded</span>;
-  if (p.online) {
-    return (
-      <span className="block">
-        <OnSite />
-        {p.openedAt && <span className="block text-xs text-paper/55">since {shortTime(p.openedAt)}</span>}
-      </span>
-    );
-  }
-  const left = p.leftAt ?? p.seenAt;
-  return (
-    <span className="block">
-      <span>
-        Left <time dateTime={new Date(left).toISOString()} title={fullClock.format(new Date(left))}>{shortTime(left)}</time>
-      </span>
-      {p.openedAt && (
-        <span className="block text-xs text-paper/55">
-          opened {shortTime(p.openedAt, new Date(left))} · {lasted(p.openedAt, left)}
-        </span>
-      )}
-    </span>
-  );
-}
-
-function StatusBadges({ user }: { user: AccountBrief }) {
-  return (
-    <span className="flex flex-wrap gap-1.5">
-      {/* Wide screens show it in its own column ("Last visit"). */}
-      {user.presence?.online && (
-        <Badge tone="positive" className="lg:hidden">
-          On the site
-        </Badge>
-      )}
-      {user.suspended && <Badge tone="danger">Suspended</Badge>}
-      {!user.emailConfirmedAt && <Badge tone="warning">Email unconfirmed</Badge>}
-      {user.role && (
-        <Badge tone="accent">
-          <ShieldCheck className="mr-1 h-3 w-3" aria-hidden />
-          {ROLE_LABEL[user.role]}
-        </Badge>
-      )}
-      {!user.suspended && user.emailConfirmedAt && !user.role && <Badge tone="ghost">Active</Badge>}
-    </span>
-  );
+    const s = current.current;
+    // Nothing new (the address changed and its answer isn't here yet, or this one is already placed).
+    if (!data || s.shown === data || s.pending === data) return;
+    const wait = !force.current && s.shown !== null && s.path === path && !sameRows(s.shown, data) && holding();
+    force.current = false;
+    setState(wait ? { ...s, pending: data } : { shown: data, path, pending: null });
+  }, [data, path, holding, force]);
+  const release = useCallback(() => setState((s) => (s.pending ? { shown: s.pending, path: s.path, pending: null } : s)), []);
+  return { page: state.shown, shownFor: state.path, pending: state.pending !== null, release };
 }
 
 export default function AdminUsersPage() {
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [start] = useState(fromAddress);
+  const [view, setView] = useState<UserView>(start.view);
   const [offset, setOffset] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(start.id);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterButton = useRef<HTMLButtonElement>(null);
 
+  // The address says what's on screen, so a reload or a shared link opens the same view.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const f = params.get("filter");
-    if (f && FILTERS.some((x) => x.value === f)) setFilter(f as Filter);
-    // "?id=…" opens one account, for links from Reviews and Feedback.
-    const id = params.get("id");
-    if (id && /^[0-9a-f-]{36}$/i.test(id)) setOpen(id.toLowerCase());
-  }, []);
+    const p = viewToParams(view);
+    if (open) p.set("id", open);
+    const next = `${window.location.pathname}${p.toString() ? `?${p}` : ""}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
+  }, [view, open]);
 
-  const path = useMemo(() => {
-    const p = new URLSearchParams({ filter, limit: String(LIMIT), offset: String(offset) });
-    if (q) p.set("q", q);
-    return `users?${p}`;
-  }, [q, filter, offset]);
-  const list = useAdmin<UserPage>(path, { report: visitsReport });
-  useRefreshWhenVisitsMayEnd(list.data?.items.map((u) => u.presence) ?? [], list.refresh);
+  const change = useCallback((next: UserView) => {
+    setView(next);
+    setOffset(0);
+  }, []);
+  const reset = useCallback(() => change(DEFAULT_VIEW), [change]);
+
+  const path = useMemo(() => usersApiPath(view, offset, LIMIT), [view, offset]);
+  const list = useAdmin<UserPage>(path, { report: visitsReport, live: LIST_LIVE });
+  const directory = list.data?.directory;
+  const fallback = Boolean(directory && directory.state !== "ok");
+
+  // Is the admin on the list? The pointer over it, the keyboard in it, a tap just now, or an account open.
+  const pointerIn = useRef(false);
+  const focusIn = useRef(false);
+  const touchedAt = useRef(0);
+  const dialogOpen = useRef(false);
+  dialogOpen.current = open !== null;
+  const holding = useCallback(
+    () => pointerIn.current || focusIn.current || dialogOpen.current || Date.now() - touchedAt.current < TOUCH_HOLD_MS,
+    [],
+  );
+  const force = useRef(false);
+  const steady = useSteadyPage(list.data, path, holding, force);
+  const { release, pending } = steady;
+  // A waiting update goes on screen once they've left the list.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(() => {
+      if (!holding()) release();
+    }, SETTLE_MS);
+    return () => window.clearInterval(timer);
+  }, [pending, holding, release]);
+
+  // The soonest "online now" anywhere running out, by the database's clock; in the fallback, this page's.
+  const latest = list.data;
+  useRefreshWhenVisitsMayEnd(
+    directory?.state === "ok"
+      ? [{ online: Boolean(directory.nextExpiryAt), onlineUntil: directory.nextExpiryAt, checkedAt: directory.checkedAt ?? "" }]
+      : (latest?.items.map((u) => u.presence) ?? []),
+    list.refresh,
+  );
+  const now = useDbNow(directory?.checkedAt ?? latest?.items.find((u) => u.presence)?.presence?.checkedAt);
+
+  // Rows of an earlier filter never stand in for one that failed to load.
+  const page = list.error && steady.shownFor !== path ? null : steady.page;
+  const filters = activeFilters(view);
+  const filtered = filters.length > 0 || Boolean(view.q);
+  const changingView = list.loading && Boolean(page);
+  // The card whose accounts are exactly what the list shows, whatever the order.
+  const selectedCard: UserActivity | null = useMemo(() => {
+    const keys = [...viewToParams(view).keys()].filter((k) => k !== "sort");
+    if (!keys.length) return "all";
+    return keys.length === 1 && keys[0] === "activity" ? view.activity : null;
+  }, [view]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminHeader
         icon={Users}
         title="Users"
-        description="Every account, with what's needed to run the platform: email, dates, visits, status and role. What anyone writes in DoOrDie is never shown here."
+        description="Every account, most recently active first: who is on the site now, when each was last active, status and role. What anyone writes in DoOrDie is never shown here."
       />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <SearchBox
-          value={q}
-          onChange={(v) => {
-            setQ(v);
-            setOffset(0);
-          }}
-          placeholder="Search by email, or paste an account id"
-          label="Search accounts"
-        />
-        <Segmented
-          label="Show"
-          compact
-          options={FILTERS.map((f) => ({ value: f.value, label: f.label }))}
-          value={filter}
-          onChange={(v) => {
-            setFilter(v);
-            setOffset(0);
-          }}
-        />
-      </div>
-      <ErrorPanel error={list.error} onRetry={list.reload} />
-      {list.loading && !list.data ? <LoadingRows /> : list.data && <UserTable page={list.data} onOpen={setOpen} />}
-      {list.data && <Pager total={list.data.total} limit={list.data.limit} offset={list.data.offset} onChange={setOffset} />}
-      <UserDialog id={open} onClose={() => setOpen(null)} onChanged={list.reload} />
-    </div>
-  );
-}
 
-function UserTable({ page, onOpen }: { page: Page<AccountBrief>; onOpen: (id: string) => void }) {
-  if (!page.items.length) {
-    return (
-      <Card className="p-8 text-center">
-        <p className="text-sm font-medium text-paper">No accounts match.</p>
-        <p className="mt-1 text-xs text-paper/55">Try part of the email, or another filter.</p>
-      </Card>
-    );
-  }
-  return (
-    <Card className="overflow-hidden">
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">Accounts</caption>
-        <thead className="border-b border-line bg-paper/[0.02] text-xs text-paper/55">
-          <tr>
-            <th scope="col" className="px-5 py-3 font-medium">Account</th>
-            <th scope="col" className="hidden px-3 py-3 font-medium md:table-cell">Joined</th>
-            <th scope="col" className="hidden px-3 py-3 font-medium lg:table-cell">Last visit</th>
-            <th scope="col" className="hidden px-3 py-3 font-medium xl:table-cell">Last sign-in</th>
-            <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">Status</th>
-            <th scope="col" className="px-5 py-3 text-right font-medium">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {page.items.map((u) => (
-            <tr key={u.id} className="transition-colors hover:bg-paper/[0.02]">
-              {/* w-full with max-w-0: the column takes the room left, and long emails truncate instead of widening the table. */}
-              <td className="w-full max-w-0 px-5 py-3">
-                <p className="truncate font-medium text-paper">{u.email}</p>
-                <p className="hidden truncate font-mono text-[0.68rem] text-paper/45 sm:block">{u.id}</p>
-                <div className="mt-1.5 sm:hidden">
-                  <StatusBadges user={u} />
-                </div>
-              </td>
-              <td className="hidden whitespace-nowrap px-3 py-3 text-paper/70 md:table-cell">
-                <When at={u.createdAt} date />
-              </td>
-              <td className="hidden whitespace-nowrap px-3 py-3 text-paper/70 lg:table-cell">
-                <LastVisit presence={u.presence} />
-              </td>
-              <td className="hidden whitespace-nowrap px-3 py-3 text-paper/70 xl:table-cell">
-                <When at={u.lastSignInAt} />
-              </td>
-              <td className="hidden px-3 py-3 sm:table-cell">
-                <StatusBadges user={u} />
-              </td>
-              <td className="px-5 py-3 text-right">
-                <Button size="sm" variant="ghost" onClick={() => onOpen(u.id)} aria-label={`Manage ${u.email}`}>
-                  Manage
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+      <ActivityOverview
+        directory={directory}
+        loading={list.loading}
+        selected={selectedCard}
+        onPick={(target) => change({ ...DEFAULT_VIEW, activity: target })}
+      />
+
+      {directory && directory.state !== "ok" && (
+        <Card role="status" className="flex items-start gap-3 border-warning/30 p-4" data-testid="users-fallback">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-warning/10 text-warning">
+            <Wrench className="h-4 w-4" aria-hidden />
+          </span>
+          <div className="min-w-0 text-sm">
+            <p className="font-semibold text-paper">
+              {directory.state === "not_set_up" ? "Activity-first order isn't switched on yet" : "Activity couldn't be read just now"}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-paper/65">
+              {directory.state === "not_set_up" ? (
+                <>
+                  Run <code className="break-all">supabase/migrations/20261229120000_admin_users_activity.sql</code> in the Supabase SQL Editor. Until then
+                  this list is in its fallback order, newest accounts first, with one filter at a time.
+                </>
+              ) : (
+                "This list is in its fallback order, newest accounts first, with one filter at a time, until activity can be read again. Refresh Data tries again."
+              )}
+            </p>
+          </div>
+        </Card>
+      )}
+
+      <div className="space-y-3">
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+          <SearchBox value={view.q} onChange={(q) => change({ ...view, q })} placeholder="Search by email or account id" label="Search accounts" />
+          <div className="flex gap-2.5">
+            <FilterButton count={filters.length} open={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} buttonRef={filterButton} className="shrink-0" />
+            <SortMenu
+              value={fallback ? "newest" : view.sort}
+              only={fallback ? "newest" : null}
+              onChange={(sort) => change({ ...view, sort })}
+              className="min-w-0 flex-1 md:w-[16.5rem] md:flex-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="tabular text-xs font-medium text-paper/60">
+              <span aria-live="polite" data-testid="users-result-count">
+                {page ? `${n(page.total)} ${page.total === 1 ? "account" : "accounts"}${filtered ? " match" : ""}` : list.loading ? "Loading accounts…" : ""}
+              </span>
+              {changingView && <span className="text-paper/45"> · Updating…</span>}
+            </p>
+            <ActiveFilters view={view} onRemove={(group) => change(withoutFilter(view, group))} />
+            {!isDefaultView(view) && (
+              <button
+                type="button"
+                onClick={reset}
+                className="rounded-full px-1 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+          {pending && (
+            <button
+              type="button"
+              onClick={release}
+              className="inline-flex animate-fade-in-fast items-center gap-2 rounded-full border border-positive/30 bg-positive/10 px-3 py-1.5 text-xs font-semibold text-positive transition-colors hover:bg-positive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-positive/45 motion-reduce:animate-none"
+              data-testid="users-pending"
+            >
+              <PresenceDot state="online" />
+              New activity · Show
+            </button>
+          )}
+          <span role="status" className="sr-only">
+            {pending ? "There's new activity. The list updates when you leave it, or press Show." : ""}
+          </span>
+        </div>
+      </div>
+
+      <ErrorPanel error={list.error} onRetry={list.reload} />
+      <div
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") pointerIn.current = true;
+        }}
+        onPointerLeave={() => {
+          pointerIn.current = false;
+        }}
+        onPointerDown={(e) => {
+          if (e.pointerType !== "mouse") touchedAt.current = Date.now();
+        }}
+        onFocus={() => {
+          focusIn.current = true;
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusIn.current = false;
+        }}
+      >
+        {!page && list.loading ? (
+          <LoadingRows />
+        ) : (
+          page && (
+            <UserTable
+              users={page.items}
+              now={now}
+              visitsUnavailable={page.visits === "not_set_up" || page.visits === "failed"}
+              onOpen={setOpen}
+              busy={changingView}
+              filtered={filtered}
+              onReset={reset}
+            />
+          )
+        )}
+      </div>
+      {page && <Pager total={page.total} limit={page.limit} offset={page.offset} onChange={setOffset} />}
+
+      <FilterPanel
+        open={filtersOpen}
+        anchor={filterButton}
+        view={view}
+        onChange={change}
+        onReset={reset}
+        onClose={() => {
+          setFiltersOpen(false);
+          filterButton.current?.focus();
+        }}
+        fallback={fallback}
+        total={list.data && !list.loading ? list.data.total : null}
+        loading={list.loading}
+      />
+      <UserDialog
+        id={open}
+        onClose={() => setOpen(null)}
+        onChanged={() => {
+          force.current = true;
+          list.reload();
+        }}
+      />
+    </div>
   );
 }
 
@@ -274,7 +334,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
-/** One account: its metadata, suspension, and what administrators have done to it. */
+/** One account: its metadata, its latest activity, suspension, and what administrators have done to it. */
 function UserDialog({ id, onClose, onChanged }: { id: string | null; onClose: () => void; onChanged: () => void }) {
   const { actor, can } = useAdminActor();
   const toast = useToast();
@@ -284,8 +344,11 @@ function UserDialog({ id, onClose, onChanged }: { id: string | null; onClose: ()
   const u = id && user.data?.id === id ? user.data : null;
   const visit = u?.presence ?? null;
   useRefreshWhenVisitsMayEnd([visit], user.refresh);
+  const now = useDbNow(visit?.checkedAt, 15_000);
+  const online = isOnline(visit, now);
   const self = u?.id === actor.userId;
   const mayChange = can("users.suspend") && u && !self && !u.role;
+  const visitsUnavailable = u?.visits === "not_set_up" || u?.visits === "failed";
 
   async function act(kind: "suspend" | "restore", reason: string) {
     if (!u) return;
@@ -301,7 +364,20 @@ function UserDialog({ id, onClose, onChanged }: { id: string | null; onClose: ()
       {!u && !user.error && <LoadingRows rows={2} />}
       {u && (
         <div className="space-y-5">
-          <StatusBadges user={u} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className={cn("inline-flex items-center gap-1.5 text-sm", online ? "" : "text-paper/65")} data-testid="user-presence">
+              {online ? (
+                <OnlineNow />
+              ) : visit ? (
+                <>
+                  <PresenceDot state="offline" /> Offline
+                </>
+              ) : (
+                <span className="text-paper/55">{visitsUnavailable ? "Activity unavailable" : "No recorded activity"}</span>
+              )}
+            </span>
+            <StatusBadges user={u} />
+          </div>
           <dl className="divide-y divide-line rounded-2xl border border-line px-4">
             <Detail label="Account id">
               <span className="break-all font-mono text-xs">{u.id}</span>
@@ -312,19 +388,31 @@ function UserDialog({ id, onClose, onChanged }: { id: string | null; onClose: ()
             <Detail label="Email confirmed">
               <When at={u.emailConfirmedAt} fallback="Not yet" />
             </Detail>
+            <Detail label="Last active">
+              {online ? (
+                <OnlineNow />
+              ) : visit ? (
+                <span className="block">
+                  <Ago at={visit.seenAt} now={now} />
+                  <span className="block text-xs text-paper/55">{exactTime(visit.seenAt)}</span>
+                </span>
+              ) : (
+                <span className="text-paper/45">{visitsUnavailable ? "Unavailable" : "No recorded activity"}</span>
+              )}
+            </Detail>
             <Detail label="Opened the site">
               <When at={visit?.openedAt} seconds fallback="Not recorded" />
             </Detail>
             <Detail label="Left the site">
-              {visit?.online ? <OnSite /> : <When at={visit ? (visit.leftAt ?? visit.seenAt) : null} seconds fallback="Not recorded" />}
+              {online ? <OnlineNow /> : <When at={visit ? (visit.leftAt ?? visit.seenAt) : null} seconds fallback="Not recorded" />}
             </Detail>
             {visit?.openedAt && (
               <Detail label="Time on the site">
-                {visit.online ? `${lasted(visit.openedAt, new Date())} so far` : lasted(visit.openedAt, visit.leftAt ?? visit.seenAt)}
+                {online ? soFar(visit.openedAt, now) : lasted(visit.openedAt, visit.leftAt ?? visit.seenAt)}
               </Detail>
             )}
             <Detail label="Last sign-in">
-              <When at={u.lastSignInAt} />
+              <When at={u.lastSignInAt} fallback="Not recorded" />
             </Detail>
             {u.suspended && (
               <Detail label="Suspended until">
@@ -334,6 +422,10 @@ function UserDialog({ id, onClose, onChanged }: { id: string | null; onClose: ()
             <Detail label="Review">{u.reviewStatus ? REVIEW_STATUS.label[u.reviewStatus] : "None"}</Detail>
             <Detail label="Feedback sent">{u.feedbackCount}</Detail>
           </dl>
+          <p className="-mt-2 px-1 text-[0.72rem] leading-relaxed text-paper/50">
+            Last active is the last moment the app was on this account&apos;s screen, by the database&apos;s clock. Last sign-in changes only when someone
+            signs in afresh.
+          </p>
 
           {can("users.suspend") && (
             <div className="rounded-2xl border border-line bg-paper/[0.02] p-4">

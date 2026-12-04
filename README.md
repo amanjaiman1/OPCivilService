@@ -234,6 +234,10 @@ In the Supabase SQL Editor, run these files in order:
      `platform_last_active.previous_active_at`. Until it runs the app shows no
      popups and works as before. See
      [`docs/popup-studio/DEPLOYMENT_GUIDE.md`](docs/popup-studio/DEPLOYMENT_GUIDE.md).
+   - `20261229120000_admin_users_activity.sql`: Admin → Users, activity first.
+     One read-only function that orders, filters and counts every account by
+     its last activity before a page is cut; nothing is stored or collected.
+     Until it runs, Users lists the newest accounts first and says so.
 
 All of them are additive and safe to re-run: nothing is dropped or rewritten, and
 existing data keeps working. A SQL file in the repo does nothing until you run it.

@@ -20,6 +20,21 @@ import {
   type ModerationCode,
 } from "./content";
 import { FEATURE_KEYS } from "@/lib/features";
+import {
+  LEGACY_FILTER_MEANS,
+  LEGACY_USER_FILTERS,
+  USER_ACTIVITY,
+  USER_JOINED,
+  USER_ROLE_FILTER,
+  USER_SORTS,
+  USER_STATUS,
+  type LegacyUserFilter,
+  type UserActivity,
+  type UserJoined,
+  type UserRoleFilter,
+  type UserSort,
+  type UserStatus,
+} from "./user-directory";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 const ok = <T>(value: T): Parsed<T> => ({ ok: true, value });
@@ -55,11 +70,90 @@ export function parsePage(params: URLSearchParams, defaultLimit = 25): { limit: 
   return { limit: int(params.get("limit"), defaultLimit, 1, 100), offset: int(params.get("offset"), 0, 0, 1_000_000) };
 }
 
-const USER_FILTERS = ["all", "suspended", "unconfirmed", "staff", "recent"] as const;
-export function parseUserQuery(params: URLSearchParams): Parsed<{ search: string | null; filter: string; limit: number; offset: number }> {
-  const filter = params.get("filter") ?? "all";
-  if (!(USER_FILTERS as readonly string[]).includes(filter)) return bad("Unknown filter.");
-  return ok({ search: text(params.get("q"), 200), filter, ...parsePage(params) });
+/** One page of Admin → Users, as platform_admin_users_page() takes it (lib/platform/user-directory.ts). */
+export interface UserQuery {
+  search: string | null;
+  activity: UserActivity;
+  status: UserStatus;
+  role: UserRoleFilter;
+  joined: UserJoined;
+  /** A custom range's first instant, included (ISO). */
+  joinedAfter: string | null;
+  /** A custom range's end, excluded (ISO). */
+  joinedBefore: string | null;
+  sort: UserSort;
+  limit: number;
+  offset: number;
+}
+
+/** An ISO 8601 instant with its offset: "2026-11-01T00:00:00.000Z". */
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+export function parseUserQuery(params: URLSearchParams): Parsed<UserQuery> {
+  const pick = <T extends string>(name: string, list: readonly T[], fallback: T): T | null => {
+    const v = params.get(name);
+    if (v === null || v === "") return fallback;
+    return (list as readonly string[]).includes(v) ? (v as T) : null;
+  };
+  const legacy = pick("filter", LEGACY_USER_FILTERS, "all");
+  if (!legacy) return bad("Unknown filter.");
+  const activity = pick("activity", USER_ACTIVITY, "all");
+  if (!activity) return bad("Unknown activity filter.");
+  let status = pick("status", USER_STATUS, "all");
+  if (!status) return bad("Unknown account status.");
+  let role = pick("role", USER_ROLE_FILTER, "all");
+  if (!role) return bad("Unknown role.");
+  let joined = pick("joined", USER_JOINED, "any");
+  if (!joined) return bad("Unknown registration period.");
+  const sort = pick("sort", USER_SORTS, "active");
+  if (!sort) return bad("Unknown order.");
+
+  // The previous version's single filter sets its own group, and can't contradict that group.
+  if (legacy !== "all") {
+    const means = LEGACY_FILTER_MEANS[legacy];
+    const given = { status, role, joined } as Record<string, string>;
+    const defaults: Record<string, string> = { status: "all", role: "all", joined: "any" };
+    for (const [group, value] of Object.entries(means)) {
+      if (given[group] !== defaults[group] && given[group] !== value) return bad(`Use either filter or ${group}, not both.`);
+    }
+    status = means.status ?? status;
+    role = means.role ?? role;
+    joined = means.joined ?? joined;
+  }
+
+  const instant = (name: string): string | null | undefined => {
+    const v = params.get(name);
+    if (v === null || v === "") return null;
+    return ISO_INSTANT.test(v) && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : undefined;
+  };
+  const joinedAfter = instant("joinedAfter");
+  const joinedBefore = instant("joinedBefore");
+  if (joinedAfter === undefined || joinedBefore === undefined) return bad("Dates must be ISO times, like 2026-11-01T00:00:00Z.");
+  if (joined === "range") {
+    if (!joinedAfter && !joinedBefore) return bad("Give the date range a start, an end or both.");
+    if (joinedAfter && joinedBefore && joinedAfter >= joinedBefore) return bad("The date range has to start before it ends.");
+  } else if (joinedAfter || joinedBefore) {
+    return bad("Dates go with joined=range only.");
+  }
+
+  return ok({ search: text(params.get("q"), 200), activity, status, role, joined, joinedAfter, joinedBefore, sort, ...parsePage(params) });
+}
+
+/**
+ * What the previous version's list can show for this query, with no
+ * activity: one filter at most, newest first. Null when it can't, so the
+ * fallback never quietly drops a filter.
+ */
+export function legacyFilterFor(q: Pick<UserQuery, "activity" | "status" | "role" | "joined">): LegacyUserFilter | null {
+  if (q.activity !== "all") return null;
+  const set: LegacyUserFilter[] = [];
+  if (q.status === "suspended" || q.status === "unconfirmed") set.push(q.status);
+  else if (q.status !== "all") return null;
+  if (q.role === "staff") set.push("staff");
+  else if (q.role !== "all") return null;
+  if (q.joined === "30d") set.push("recent");
+  else if (q.joined !== "any") return null;
+  return set.length > 1 ? null : (set[0] ?? "all");
 }
 
 /** How long a suspension lasts, as Supabase Auth's `ban_duration`. */

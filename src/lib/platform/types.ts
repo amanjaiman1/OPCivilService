@@ -1,6 +1,7 @@
 /* The shapes the platform functions return (supabase/migrations/20261204120000_platform_admin.sql). */
 
 import type { PlatformRole } from "./roles";
+import type { UserSort } from "./user-directory";
 import type {
   AnnouncementCategory,
   AnnouncementState,
@@ -74,6 +75,36 @@ export type VisitsStatus = "ok" | "not_set_up" | "failed";
 /** A page of Users. */
 export interface UserPage extends Page<AccountBrief> {
   visits?: VisitsStatus;
+  /** How the list was put together (Project PULSE). Absent from a server older than it. */
+  directory?: UserDirectoryInfo;
+}
+
+/**
+ * How a page of Users was ordered and counted. `ok`: by activity, in the
+ * database, across every account (supabase/migrations/20261229120000_admin_users_activity.sql).
+ * Otherwise the fallback, newest accounts first with the previous version's
+ * filters: `not_set_up` before that migration has run, `failed` when it
+ * couldn't be used just now.
+ */
+export interface UserDirectoryInfo {
+  state: "ok" | "not_set_up" | "failed";
+  /** The order the rows are actually in. Always "newest" in the fallback. */
+  sort: UserSort;
+  /** Every account, whatever the filters. Null where it couldn't be counted. */
+  summary: UserSummary | null;
+  /** The database's time when it answered; null in the fallback. */
+  checkedAt: string | null;
+  /** When the soonest "online now" anywhere runs out unless that account reports again. */
+  nextExpiryAt: string | null;
+}
+
+/** Counts across every account. An activity figure is null when it couldn't be known, never a made-up zero. */
+export interface UserSummary {
+  total: number;
+  online: number | null;
+  active24h: number | null;
+  inactive30d: number | null;
+  noActivity: number | null;
 }
 
 export interface UserDetail extends AccountBrief {
