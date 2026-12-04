@@ -30,7 +30,23 @@ function labelOf(path: string, view: DiscoverView): string {
   return "Closing";
 }
 
-export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; draft: DiscoverRelease; issues: StageIssues; onPreviewed: (fingerprint: string) => void }) {
+export function PreviewStage({
+  id,
+  draft,
+  issues,
+  onPreviewed,
+  surface = "student",
+  heading = true,
+}: {
+  id: string;
+  draft: DiscoverRelease;
+  issues: StageIssues;
+  onPreviewed: (fingerprint: string) => void;
+  /** The student's Discover pages, or the public /whats-new page (Discover ONE). */
+  surface?: "student" | "public";
+  /** Creative Studio's stage heading; Express Studio has its own. */
+  heading?: boolean;
+}) {
   const [options, setOptions] = useState<PreviewOptions>({ ...DEFAULT_PREVIEW, device: "desktop" });
   const [viewer, setViewer] = useState<"student" | "demo">("student");
   const [answer, setAnswer] = useState<CheckResponse | null>(null);
@@ -53,7 +69,7 @@ export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; d
           if (!live) return;
           setAnswer(r);
           if (r.views && r.check.fingerprint) onPreviewed(r.check.fingerprint);
-          setPath((p) => (p && r.views?.[p] ? p : `/discover/${draft.id}`));
+          setPath((p) => (surface === "public" ? "/whats-new" : p && r.views?.[p] ? p : `/discover/${draft.id}`));
         })
         .catch((e: unknown) => live && setFailed(e instanceof Error ? e.message : "The preview couldn't be drawn."));
     }, 300);
@@ -61,7 +77,7 @@ export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; d
       live = false;
       window.clearTimeout(t);
     };
-  }, [id, draft, onPreviewed]);
+  }, [id, draft, onPreviewed, surface]);
 
   useEffect(() => {
     const el = box.current;
@@ -75,10 +91,10 @@ export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; d
   const post = useCallback(() => {
     if (!answer?.views || !path) return;
     frame.current?.contentWindow?.postMessage(
-      { type: "doordie:release-preview", views: answer.views, path, viewer, theme: options.theme, reducedTransparency: options.reducedTransparency, reducedMotion: options.reducedMotion },
+      { type: "doordie:release-preview", views: answer.views, path, viewer, theme: options.theme, reducedTransparency: options.reducedTransparency, reducedMotion: options.reducedMotion, publicView: surface === "public" ? answer.publicView ?? null : null },
       window.location.origin,
     );
-  }, [answer, path, viewer, options]);
+  }, [answer, path, viewer, options, surface]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -101,16 +117,17 @@ export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; d
   const size = SIZE[options.device];
   const scale = width ? Math.min(1, width / size.w) : 0;
   const views = answer?.views ?? null;
-  const pages = views ? Object.entries(views).filter(([p, v]) => labelOf(p, v)) : [];
+  const pages = views && surface === "student" ? Object.entries(views).filter(([p, v]) => labelOf(p, v)) : [];
+  const publicOff = surface === "public" && answer?.views && !answer.publicView;
   const DeviceIcon = options.device === "phone" ? Smartphone : options.device === "tablet" ? Tablet : Monitor;
 
   return (
     <section className="space-y-4" aria-labelledby="stage-preview-title" data-testid="stage-preview">
-      <StageHead id="stage-preview-title" number={stage.number} title={stage.title} purpose={stage.purpose} />
+      {heading ? <StageHead id="stage-preview-title" number={stage.number} title={stage.title} purpose={stage.purpose} /> : <h3 id="stage-preview-title" className="sr-only">Preview</h3>}
       <StageIssueList issues={issues} stage="preview" />
       <div className="flex flex-wrap items-center gap-2">
         <PreviewControls value={options} onChange={setOptions} compact />
-        <Segmented label="Viewer" compact options={[{ value: "student", label: "A student" }, { value: "demo", label: "The demo" }]} value={viewer} onChange={setViewer} />
+        {surface === "student" && <Segmented label="Viewer" compact options={[{ value: "student", label: "A student" }, { value: "demo", label: "The demo" }]} value={viewer} onChange={setViewer} />}
       </div>
       {pages.length > 0 && (
         <label className="flex flex-wrap items-center gap-2 text-xs text-paper/70">
@@ -128,6 +145,10 @@ export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; d
         <p role="alert" className="rounded-xl border border-danger/30 bg-danger/[0.05] px-3 py-2 text-xs text-danger">
           {failed}
         </p>
+      ) : publicOff ? (
+        <p role="status" className="rounded-xl border border-line bg-paper/[0.03] px-3 py-2 text-xs text-paper/70" data-testid="preview-public-off">
+          This release won&apos;t appear on the public website. Turn on Show on the public website when you publish, and only its public-safe improvements appear there.
+        </p>
       ) : answer && !views ? (
         <p role="status" className="rounded-xl border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-paper/80" data-testid="preview-blocked">
           The preview appears once the release passes its checks: {answer.check.issues.length} thing{answer.check.issues.length === 1 ? "" : "s"} to fix in the other stages.
@@ -140,13 +161,13 @@ export function PreviewStage({ id, draft, issues, onPreviewed }: { id: string; d
         <div ref={box} className="w-full">
           {!answer && !failed ? (
             <LoadingState scope="section" label="Drawing the preview" className="min-h-72" />
-          ) : views ? (
+          ) : views && !publicOff ? (
             <div className="relative mx-auto overflow-hidden rounded-[1.4rem] border border-line bg-ink shadow-soft" style={{ width: size.w * scale, height: size.h * scale }}>
               {scale > 0 && (
                 <iframe
                   ref={frame}
                   src="/release-preview"
-                  title={`Preview of the release on a ${options.device}`}
+                  title={surface === "public" ? `Preview of the public page on a ${options.device}` : `Preview of the release on a ${options.device}`}
                   className="absolute left-0 top-0 origin-top-left border-0"
                   style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}
                   onLoad={() => setReady(true)}
