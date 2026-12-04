@@ -174,6 +174,8 @@ test("every route and entry point Discover adds exists only where Discover does:
       "src/app/(marketing)/whats-new/[release]",
       "src/app/(product)/(admin)/admin/releases",
       "src/app/(product)/(admin)/admin/releases/[id]",
+      "src/app/(product)/(admin)/admin/releases/new",
+      "src/app/(product)/(admin)/admin/releases/prepare",
       "src/app/(product)/(app)/discover",
       "src/app/(product)/(app)/discover/[[...path]]",
       "src/app/release-preview",
@@ -188,7 +190,7 @@ test("every route and entry point Discover adds exists only where Discover does:
   const route = readFileSync(join(root, "src/app/(product)/(app)/discover/[[...path]]/page.tsx"), "utf8");
   assert.match(route, /if \(discoverMode\(\) !== "preview"\) return \[\];/);
   assert.match(route, /if \(discoverMode\(\) === "off"\) notFound\(\);/);
-  for (const f of ["src/app/release-preview/page.tsx", "src/app/(product)/(admin)/admin/releases/page.tsx", "src/app/(product)/(admin)/admin/releases/[id]/page.tsx"]) {
+  for (const f of ["src/app/release-preview/page.tsx", "src/app/(product)/(admin)/admin/releases/page.tsx", "src/app/(product)/(admin)/admin/releases/[id]/page.tsx", "src/app/(product)/(admin)/admin/releases/new/page.tsx", "src/app/(product)/(admin)/admin/releases/prepare/page.tsx"]) {
     assert.match(readFileSync(join(root, f), "utf8"), /if \(!discoverEnabled\(\)\) notFound\(\);/, f);
   }
   assert.match(readFileSync(join(root, "src/lib/release-studio/published.ts"), "utf8"), /if \(mode === "off"\) return null;/);
