@@ -1,0 +1,294 @@
+{
+  "fps": 60,
+  "duration": 120,
+  "sections": [
+    {
+      "id": "S01",
+      "name": "The unseen journey",
+      "from": 0,
+      "to": 12.9
+    },
+    {
+      "id": "S02",
+      "name": "The problem",
+      "from": 12.9,
+      "to": 18.9
+    },
+    {
+      "id": "S03",
+      "name": "The grand revelation",
+      "from": 18.9,
+      "to": 27.3
+    },
+    {
+      "id": "S04",
+      "name": "The architecture of ambition",
+      "from": 27.3,
+      "to": 35.7
+    },
+    {
+      "id": "S05",
+      "name": "The living ecosystem",
+      "from": 35.7,
+      "to": 46.3
+    },
+    {
+      "id": "S06",
+      "name": "Knowledge and memory",
+      "from": 46.3,
+      "to": 52.8
+    },
+    {
+      "id": "S07",
+      "name": "Intelligence and improvement",
+      "from": 52.8,
+      "to": 60.0
+    },
+    {
+      "id": "S08",
+      "name": "Discipline and focus",
+      "from": 60.0,
+      "to": 65.8
+    },
+    {
+      "id": "S09",
+      "name": "Beyond the examination",
+      "from": 65.8,
+      "to": 77.0
+    },
+    {
+      "id": "S10",
+      "name": "Echo",
+      "from": 77.0,
+      "to": 95.8
+    },
+    {
+      "id": "S11",
+      "name": "The price revelation",
+      "from": 95.8,
+      "to": 109.7
+    },
+    {
+      "id": "S12",
+      "name": "The final statement",
+      "from": 109.7,
+      "to": 120.0
+    }
+  ],
+  "vo": [
+    {
+      "id": "L01",
+      "t": 0.8
+    },
+    {
+      "id": "L02",
+      "t": 4.85
+    },
+    {
+      "id": "L03",
+      "t": 6.42
+    },
+    {
+      "id": "L04",
+      "t": 7.95
+    },
+    {
+      "id": "L06",
+      "t": 10.95
+    },
+    {
+      "id": "L07",
+      "t": 13.45
+    },
+    {
+      "id": "L08",
+      "t": 16.65
+    },
+    {
+      "id": "L09",
+      "t": 19.6
+    },
+    {
+      "id": "L10",
+      "t": 21.95
+    },
+    {
+      "id": "L11",
+      "t": 27.55
+    },
+    {
+      "id": "L12",
+      "t": 30.05
+    },
+    {
+      "id": "L13",
+      "t": 32.25
+    },
+    {
+      "id": "L14",
+      "t": 36.05
+    },
+    {
+      "id": "L15",
+      "t": 40.55
+    },
+    {
+      "id": "L16",
+      "t": 42.55
+    },
+    {
+      "id": "L17",
+      "t": 46.6
+    },
+    {
+      "id": "L18",
+      "t": 48.9
+    },
+    {
+      "id": "L19",
+      "t": 53.1
+    },
+    {
+      "id": "L20",
+      "t": 55.95
+    },
+    {
+      "id": "L21",
+      "t": 60.3
+    },
+    {
+      "id": "L22",
+      "t": 62.75
+    },
+    {
+      "id": "L23",
+      "t": 66.2
+    },
+    {
+      "id": "L24",
+      "t": 69.9
+    },
+    {
+      "id": "L26",
+      "t": 72.45
+    },
+    {
+      "id": "L27",
+      "t": 77.4
+    },
+    {
+      "id": "L28",
+      "t": 84.2
+    },
+    {
+      "id": "L29",
+      "t": 85.85
+    },
+    {
+      "id": "L30",
+      "t": 90.7
+    },
+    {
+      "id": "L31",
+      "t": 92.55
+    },
+    {
+      "id": "L32",
+      "t": 93.95
+    },
+    {
+      "id": "L33",
+      "t": 96.1
+    },
+    {
+      "id": "L34",
+      "t": 98.15
+    },
+    {
+      "id": "L35",
+      "t": 100.4
+    },
+    {
+      "id": "L36",
+      "t": 103.45
+    },
+    {
+      "id": "L37",
+      "t": 105.0
+    },
+    {
+      "id": "L38",
+      "t": 110.4
+    },
+    {
+      "id": "L39",
+      "t": 111.9
+    },
+    {
+      "id": "L40",
+      "t": 113.75
+    },
+    {
+      "id": "L41",
+      "t": 115.8
+    },
+    {
+      "id": "L42",
+      "t": 117.35
+    }
+  ],
+  "cues": {
+    "lampOn": 0.55,
+    "dawnCut": 4.8,
+    "nightCut": 6.32,
+    "textbookCut": 7.85,
+    "wideCut": 10.55,
+    "chaosPeak": 16.2,
+    "align": 17.75,
+    "flood": 18.55,
+    "markRing": 19.35,
+    "markNode": 20.2,
+    "dashboardRise": 22.1,
+    "horizon": 27.3,
+    "gate": 30.05,
+    "weekOpen": 31.6,
+    "roadmapMatch": 33.4,
+    "captureWheel": 36.2,
+    "captureSave": 40.9,
+    "pulse": 42.25,
+    "networkResolve": 44.9,
+    "syllabus": 46.3,
+    "rings": 48.9,
+    "recalled": 51.25,
+    "currentAffairs": 52.0,
+    "mock": 52.8,
+    "deconstruct": 53.6,
+    "reveal": 56.6,
+    "coach": 58.8,
+    "focus": 60.0,
+    "focusStart": 61.3,
+    "habits": 62.7,
+    "solace": 65.8,
+    "sleep": 69.7,
+    "diary": 72.2,
+    "echoForms": 77.0,
+    "echoSilence": 82.4,
+    "orb": 83.1,
+    "meetEcho": 84.2,
+    "echoTell": 85.6,
+    "echoRecords": 89.0,
+    "echoReview": 90.6,
+    "echoConfirm": 92.6,
+    "echoDone": 93.2,
+    "assembly": 95.8,
+    "costQuestion": 100.4,
+    "silence": 102.15,
+    "rupee": 103.35,
+    "free": 103.95,
+    "finalMark": 109.7,
+    "ambition": 111.9,
+    "system": 113.75,
+    "cta": 115.6,
+    "resolve": 118.3
+  }
+}

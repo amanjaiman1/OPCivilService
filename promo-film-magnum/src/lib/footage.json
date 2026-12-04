@@ -1,0 +1,1141 @@
+{
+ "C-ca-build": {
+  "frames": 144,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 91
+   },
+   "card:Monetary policy review: key points": {
+    "x": 409,
+    "y": 362,
+    "w": 563,
+    "h": 212
+   },
+   "card:Notes on a new biodiversity report": {
+    "x": 984,
+    "y": 362,
+    "w": 563,
+    "h": 212
+   },
+   "card:Bilateral summit: outcomes to remember": {
+    "x": 409,
+    "y": 586,
+    "w": 563,
+    "h": 212
+   },
+   "card:A Supreme Court judgment on federalism": {
+    "x": 984,
+    "y": 586,
+    "w": 563,
+    "h": 212
+   },
+   "card:Union scheme for rural housing: features": {
+    "x": 409,
+    "y": 809,
+    "w": 563,
+    "h": 212
+   },
+   "card:Space mission milestones this month": {
+    "x": 984,
+    "y": 809,
+    "w": 563,
+    "h": 212
+   }
+  }
+ },
+ "C-capture-log": {
+  "frames": 483,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {
+   "wheel": 39,
+   "open": 90,
+   "hours": 165,
+   "search": 204,
+   "topic": 249,
+   "save": 303
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   }
+  }
+ },
+ "C-dashboard-build": {
+  "frames": 192,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 873
+   }
+  }
+ },
+ "C-echo-flow": {
+  "frames": 792,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {
+   "wheel": 45,
+   "tell": 96,
+   "typing": 171,
+   "typed": 357,
+   "review": 387,
+   "allowed": 474,
+   "scroll": 546,
+   "confirm": 648
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   },
+   "dialog": {
+    "x": 400,
+    "y": 50,
+    "w": 800,
+    "h": 800
+   }
+  }
+ },
+ "C-echo-habits": {
+  "frames": 192,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {
+   "scroll": 78
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": -313,
+    "w": 1138,
+    "h": 248
+   }
+  }
+ },
+ "C-echo-health": {
+  "frames": 132,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 67
+   },
+   "card:Not logged": {
+    "x": 434,
+    "y": 285,
+    "w": 263,
+    "h": 91
+   },
+   "card:2km": {
+    "x": 709,
+    "y": 285,
+    "w": 263,
+    "h": 91
+   },
+   "card:Not logged #2": {
+    "x": 984,
+    "y": 285,
+    "w": 263,
+    "h": 91
+   },
+   "card:Not logged #3": {
+    "x": 1259,
+    "y": 285,
+    "w": 263,
+    "h": 91
+   },
+   "card:Not logged #4": {
+    "x": 434,
+    "y": 389,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #5": {
+    "x": 709,
+    "y": 389,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #6": {
+    "x": 984,
+    "y": 389,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #7": {
+    "x": 1259,
+    "y": 389,
+    "w": 263,
+    "h": 81
+   },
+   "card:Sleep · Last night": {
+    "x": 409,
+    "y": 527,
+    "w": 1138,
+    "h": 713
+   }
+  }
+ },
+ "C-goals-build": {
+  "frames": 156,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 446,
+    "y": 155,
+    "w": 736,
+    "h": 178
+   }
+  }
+ },
+ "C-habits-build": {
+  "frames": 156,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 248
+   }
+  }
+ },
+ "C-revision-recall": {
+  "frames": 225,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {
+   "recalled": 99
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": -120,
+    "w": 1138,
+    "h": 114
+   },
+   "card:4": {
+    "x": 409,
+    "y": 26,
+    "w": 276,
+    "h": 114
+   },
+   "card:5": {
+    "x": 697,
+    "y": 26,
+    "w": 276,
+    "h": 114
+   },
+   "card:9": {
+    "x": 984,
+    "y": 26,
+    "w": 276,
+    "h": 114
+   },
+   "card:2.7/5": {
+    "x": 1272,
+    "y": 26,
+    "w": 276,
+    "h": 114
+   },
+   "card:The fortnight ahead": {
+    "x": 409,
+    "y": 172,
+    "w": 753,
+    "h": 307
+   },
+   "card:How well it’s sticking": {
+    "x": 1178,
+    "y": 172,
+    "w": 369,
+    "h": 307
+   },
+   "card:Advent of Europeans": {
+    "x": 409,
+    "y": 626,
+    "w": 1138,
+    "h": 85
+   },
+   "card:Indus Valley": {
+    "x": 409,
+    "y": 721,
+    "w": 1138,
+    "h": 85
+   },
+   "card:Salient Features": {
+    "x": 409,
+    "y": 815,
+    "w": 1138,
+    "h": 85
+   }
+  }
+ },
+ "C-roadmap-build": {
+  "frames": 180,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 140,
+    "w": 540,
+    "h": 177
+   }
+  }
+ },
+ "C-roadmap-scroll": {
+  "frames": 180,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": -500,
+    "w": 540,
+    "h": 177
+   }
+  }
+ },
+ "C-subjects-build": {
+  "frames": 156,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 91
+   },
+   "card:Syllabus confidence": {
+    "x": 409,
+    "y": 240,
+    "w": 276,
+    "h": 118
+   },
+   "card:4/108": {
+    "x": 697,
+    "y": 240,
+    "w": 276,
+    "h": 118
+   },
+   "card:20%": {
+    "x": 984,
+    "y": 240,
+    "w": 276,
+    "h": 118
+   },
+   "card:11": {
+    "x": 1272,
+    "y": 240,
+    "w": 276,
+    "h": 118
+   },
+   "card:Where the syllabus stands": {
+    "x": 409,
+    "y": 390,
+    "w": 1138,
+    "h": 86
+   },
+   "card:Weakest ground": {
+    "x": 409,
+    "y": 508,
+    "w": 561,
+    "h": 346
+   },
+   "card:Gone cold": {
+    "x": 986,
+    "y": 508,
+    "w": 561,
+    "h": 346
+   },
+   "card:Coverage": {
+    "x": 409,
+    "y": 886,
+    "w": 1138,
+    "h": 438
+   }
+  }
+ },
+ "D-coach-build": {
+  "frames": 156,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 114
+   },
+   "card:Arav": {
+    "x": 409,
+    "y": 263,
+    "w": 1138,
+    "h": 252
+   },
+   "card:Today · 04 Dec 2026": {
+    "x": 409,
+    "y": 617,
+    "w": 1138,
+    "h": 314
+   }
+  }
+ },
+ "D-focus-run": {
+  "frames": 381,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {
+   "wheel": 39,
+   "open": 90,
+   "start": 189
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   },
+   "dialog": {
+    "x": 336,
+    "y": 34,
+    "w": 928,
+    "h": 832
+   }
+  }
+ },
+ "D-mistakes-reveal": {
+  "frames": 231,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {
+   "reveal": 123
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 114
+   },
+   "card:16": {
+    "x": 409,
+    "y": 255,
+    "w": 180,
+    "h": 91
+   },
+   "card:12": {
+    "x": 601,
+    "y": 255,
+    "w": 180,
+    "h": 91
+   },
+   "card:5": {
+    "x": 792,
+    "y": 255,
+    "w": 180,
+    "h": 91
+   },
+   "card:4": {
+    "x": 984,
+    "y": 255,
+    "w": 180,
+    "h": 91
+   },
+   "card:25%": {
+    "x": 1176,
+    "y": 255,
+    "w": 180,
+    "h": 91
+   },
+   "card:4 #2": {
+    "x": 1367,
+    "y": 255,
+    "w": 180,
+    "h": 91
+   },
+   "card:Review queue": {
+    "x": 409,
+    "y": 370,
+    "w": 561,
+    "h": 327
+   },
+   "card:Recurring mistakes": {
+    "x": 986,
+    "y": 370,
+    "w": 561,
+    "h": 327
+   },
+   "card:Error categories": {
+    "x": 409,
+    "y": 722,
+    "w": 561,
+    "h": 309
+   },
+   "card:By subject": {
+    "x": 986,
+    "y": 722,
+    "w": 561,
+    "h": 309
+   }
+  }
+ },
+ "D-mocks-build": {
+  "frames": 180,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 137
+   },
+   "card:Latest": {
+    "x": 409,
+    "y": 340,
+    "w": 1138,
+    "h": 89
+   },
+   "card:Score": {
+    "x": 409,
+    "y": 453,
+    "w": 1138,
+    "h": 402
+   },
+   "card:Accuracy trend": {
+    "x": 409,
+    "y": 879,
+    "w": 561,
+    "h": 329
+   },
+   "card:Negative marking": {
+    "x": 986,
+    "y": 879,
+    "w": 561,
+    "h": 329
+   }
+  }
+ },
+ "D-mocks-lower": {
+  "frames": 156,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": -703,
+    "w": 1138,
+    "h": 137
+   },
+   "card:Score": {
+    "x": 409,
+    "y": -367,
+    "w": 1138,
+    "h": 402
+   },
+   "card:Accuracy trend": {
+    "x": 409,
+    "y": 59,
+    "w": 561,
+    "h": 329
+   },
+   "card:Negative marking": {
+    "x": 986,
+    "y": 59,
+    "w": 561,
+    "h": 329
+   },
+   "card:Why your marks are moving": {
+    "x": 409,
+    "y": 412,
+    "w": 1138,
+    "h": 253
+   },
+   "card:Subject-wise accuracy": {
+    "x": 409,
+    "y": 689,
+    "w": 561,
+    "h": 646
+   },
+   "card:Recommendations": {
+    "x": 986,
+    "y": 689,
+    "w": 561,
+    "h": 646
+   }
+  }
+ },
+ "L-diary-write": {
+  "frames": 493,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "lavender",
+  "marks": {
+   "write": 72,
+   "title": 126,
+   "body": 214
+  },
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 724
+   }
+  }
+ },
+ "L-health-build": {
+  "frames": 156,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "lavender",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 67
+   },
+   "card:Not logged": {
+    "x": 434,
+    "y": 285,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #2": {
+    "x": 709,
+    "y": 285,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #3": {
+    "x": 984,
+    "y": 285,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #4": {
+    "x": 1259,
+    "y": 285,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #5": {
+    "x": 434,
+    "y": 379,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #6": {
+    "x": 709,
+    "y": 379,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #7": {
+    "x": 984,
+    "y": 379,
+    "w": 263,
+    "h": 81
+   },
+   "card:Not logged #8": {
+    "x": 1259,
+    "y": 379,
+    "w": 263,
+    "h": 81
+   },
+   "card:Sleep · Last night": {
+    "x": 409,
+    "y": 551,
+    "w": 1138,
+    "h": 713
+   }
+  }
+ },
+ "L-sleep-build": {
+  "frames": 144,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "lavender",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 409,
+    "y": 151,
+    "w": 1138,
+    "h": 114
+   },
+   "card:7.2h": {
+    "x": 409,
+    "y": 297,
+    "w": 276,
+    "h": 122
+   },
+   "card:+1.8%": {
+    "x": 697,
+    "y": 297,
+    "w": 276,
+    "h": 122
+   },
+   "card:8.0h": {
+    "x": 984,
+    "y": 297,
+    "w": 276,
+    "h": 122
+   },
+   "card:69%": {
+    "x": 1272,
+    "y": 297,
+    "w": 276,
+    "h": 122
+   },
+   "card:By day": {
+    "x": 409,
+    "y": 450,
+    "w": 1138,
+    "h": 337
+   },
+   "card:Rhythm": {
+    "x": 409,
+    "y": 819,
+    "w": 561,
+    "h": 307
+   },
+   "card:Reading it": {
+    "x": 986,
+    "y": 819,
+    "w": 561,
+    "h": 307
+   }
+  }
+ },
+ "P-dashboard-scroll": {
+  "frames": 210,
+  "w": 1170,
+  "h": 2532,
+  "cssW": 390,
+  "cssH": 844,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 0,
+    "y": 80,
+    "w": 390,
+    "h": 764
+   },
+   "header": {
+    "x": 17,
+    "y": -1196,
+    "w": 356,
+    "h": 466
+   },
+   "card:Study": {
+    "x": 16,
+    "y": -667,
+    "w": 358,
+    "h": 1441
+   }
+  }
+ },
+ "V-theme-crimson-liquid-glass": {
+  "frames": 1,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "crimson-liquid-glass",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   }
+  }
+ },
+ "V-theme-dark": {
+  "frames": 1,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "dark",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   }
+  }
+ },
+ "V-theme-lavender": {
+  "frames": 1,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "lavender",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   }
+  }
+ },
+ "V-theme-light": {
+  "frames": 1,
+  "w": 3840,
+  "h": 2160,
+  "cssW": 1600,
+  "cssH": 900,
+  "theme": "light",
+  "marks": {},
+  "boxes": {
+   "stage": {
+    "x": 368,
+    "y": 84,
+    "w": 1220,
+    "h": 804
+   },
+   "header": {
+    "x": 410,
+    "y": 118,
+    "w": 625,
+    "h": 416
+   },
+   "card:Your World": {
+    "x": 409,
+    "y": 117,
+    "w": 1138,
+    "h": 418
+   },
+   "card:Study": {
+    "x": 409,
+    "y": 604,
+    "w": 1138,
+    "h": 887
+   }
+  }
+ }
+}

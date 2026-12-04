@@ -1,0 +1,1710 @@
+{
+ "lines": [
+  {
+   "id": "L01",
+   "spoken": "Every extraordinary dream begins with an ordinary day.",
+   "caption": "Every extraordinary dream begins with an ordinary day.",
+   "speed": 0.88,
+   "duration": 3.57,
+   "heard": "Every extraordinary dream begins with an ordinary day.",
+   "errors": 0,
+   "refWords": 8,
+   "words": [
+    {
+     "w": "Every",
+     "s": 0.0,
+     "e": 0.3
+    },
+    {
+     "w": "extraordinary",
+     "s": 0.3,
+     "e": 1.04
+    },
+    {
+     "w": "dream",
+     "s": 1.04,
+     "e": 1.54
+    },
+    {
+     "w": "begins",
+     "s": 1.54,
+     "e": 2.24
+    },
+    {
+     "w": "with",
+     "s": 2.24,
+     "e": 2.48
+    },
+    {
+     "w": "an",
+     "s": 2.48,
+     "e": 2.58
+    },
+    {
+     "w": "ordinary",
+     "s": 2.58,
+     "e": 3.06
+    },
+    {
+     "w": "day.",
+     "s": 3.06,
+     "e": 3.4
+    }
+   ]
+  },
+  {
+   "id": "L02",
+   "spoken": "The early mornings.",
+   "caption": "The early mornings.",
+   "speed": 0.88,
+   "duration": 1.26,
+   "heard": "the early mornings.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "the",
+     "s": 0.0,
+     "e": 0.18
+    },
+    {
+     "w": "early",
+     "s": 0.18,
+     "e": 0.5
+    },
+    {
+     "w": "mornings.",
+     "s": 0.5,
+     "e": 0.88
+    }
+   ]
+  },
+  {
+   "id": "L03",
+   "spoken": "The late nights.",
+   "caption": "The late nights.",
+   "speed": 0.88,
+   "duration": 1.1,
+   "heard": "The Late Nights",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "The",
+     "s": 0.0,
+     "e": 0.2
+    },
+    {
+     "w": "Late",
+     "s": 0.2,
+     "e": 0.46
+    },
+    {
+     "w": "Nights",
+     "s": 0.46,
+     "e": 0.86
+    }
+   ]
+  },
+  {
+   "id": "L04",
+   "spoken": "The pages that never seem to end.",
+   "caption": "The pages that never seem to end.",
+   "speed": 0.88,
+   "duration": 2.17,
+   "heard": "the pages that never seem to end.",
+   "errors": 0,
+   "refWords": 7,
+   "words": [
+    {
+     "w": "the",
+     "s": 0.0,
+     "e": 0.14
+    },
+    {
+     "w": "pages",
+     "s": 0.14,
+     "e": 0.58
+    },
+    {
+     "w": "that",
+     "s": 0.58,
+     "e": 0.86
+    },
+    {
+     "w": "never",
+     "s": 0.86,
+     "e": 1.2
+    },
+    {
+     "w": "seem",
+     "s": 1.2,
+     "e": 1.48
+    },
+    {
+     "w": "to",
+     "s": 1.48,
+     "e": 1.7
+    },
+    {
+     "w": "end.",
+     "s": 1.7,
+     "e": 1.96
+    }
+   ]
+  },
+  {
+   "id": "L05",
+   "spoken": "And somewhere between ambition and exhaustion, a question remains.",
+   "caption": "And somewhere between ambition and exhaustion, a question remains.",
+   "speed": 0.88,
+   "duration": 4.18,
+   "heard": "and somewhere between ambition and exhaustion, a question remains.",
+   "errors": 0,
+   "refWords": 9,
+   "words": [
+    {
+     "w": "and",
+     "s": 0.0,
+     "e": 0.2
+    },
+    {
+     "w": "somewhere",
+     "s": 0.2,
+     "e": 0.6
+    },
+    {
+     "w": "between",
+     "s": 0.6,
+     "e": 1.04
+    },
+    {
+     "w": "ambition",
+     "s": 1.04,
+     "e": 1.54
+    },
+    {
+     "w": "and",
+     "s": 1.54,
+     "e": 1.82
+    },
+    {
+     "w": "exhaustion,",
+     "s": 1.82,
+     "e": 2.4
+    },
+    {
+     "w": "a",
+     "s": 2.88,
+     "e": 3.02
+    },
+    {
+     "w": "question",
+     "s": 3.02,
+     "e": 3.36
+    },
+    {
+     "w": "remains.",
+     "s": 3.36,
+     "e": 3.82
+    }
+   ]
+  },
+  {
+   "id": "L06",
+   "spoken": "Am I moving forward?",
+   "caption": "Am I moving forward?",
+   "speed": 0.86,
+   "duration": 1.475,
+   "heard": "Am I moving forward?",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Am",
+     "s": 0.0,
+     "e": 0.22
+    },
+    {
+     "w": "I",
+     "s": 0.22,
+     "e": 0.48
+    },
+    {
+     "w": "moving",
+     "s": 0.48,
+     "e": 0.76
+    },
+    {
+     "w": "forward?",
+     "s": 0.76,
+     "e": 1.18
+    }
+   ]
+  },
+  {
+   "id": "L07",
+   "spoken": "Preparation is already difficult.",
+   "caption": "Preparation is already difficult.",
+   "speed": 0.88,
+   "duration": 2.31,
+   "heard": "Preparation is already difficult.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Preparation",
+     "s": 0.0,
+     "e": 0.8
+    },
+    {
+     "w": "is",
+     "s": 0.8,
+     "e": 1.16
+    },
+    {
+     "w": "already",
+     "s": 1.16,
+     "e": 1.56
+    },
+    {
+     "w": "difficult.",
+     "s": 1.56,
+     "e": 2.02
+    }
+   ]
+  },
+  {
+   "id": "L08",
+   "spoken": "Managing it shouldn't be.",
+   "caption": "Managing it shouldn't be.",
+   "speed": 0.86,
+   "duration": 1.725,
+   "heard": "Managing it shouldn't be.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Managing",
+     "s": 0.0,
+     "e": 0.58
+    },
+    {
+     "w": "it",
+     "s": 0.58,
+     "e": 0.92
+    },
+    {
+     "w": "shouldn't",
+     "s": 0.92,
+     "e": 1.34
+    },
+    {
+     "w": "be.",
+     "s": 1.34,
+     "e": 1.52
+    }
+   ]
+  },
+  {
+   "id": "L09",
+   "spoken": "Introducing [Do or Die](/d\u02c8u\u02d0 \u0254\u02d0 d\u02c8a\u026a/).",
+   "caption": "Introducing DoOrDie.",
+   "speed": 0.86,
+   "duration": 1.75,
+   "heard": "Introducing do or die.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Introducing",
+     "s": 0.0,
+     "e": 0.82
+    },
+    {
+     "w": "do",
+     "s": 0.82,
+     "e": 1.06
+    },
+    {
+     "w": "or",
+     "s": 1.06,
+     "e": 1.26
+    },
+    {
+     "w": "die.",
+     "s": 1.26,
+     "e": 1.48
+    }
+   ]
+  },
+  {
+   "id": "L10",
+   "spoken": "A personal operating system for your civil services preparation.",
+   "caption": "A personal operating system for your civil services preparation.",
+   "speed": 0.9,
+   "duration": 4.24,
+   "heard": "a personal operating system for your civil services preparation.",
+   "errors": 0,
+   "refWords": 9,
+   "words": [
+    {
+     "w": "a",
+     "s": 0.0,
+     "e": 0.2
+    },
+    {
+     "w": "personal",
+     "s": 0.2,
+     "e": 0.68
+    },
+    {
+     "w": "operating",
+     "s": 0.68,
+     "e": 1.2
+    },
+    {
+     "w": "system",
+     "s": 1.2,
+     "e": 1.72
+    },
+    {
+     "w": "for",
+     "s": 1.72,
+     "e": 2.26
+    },
+    {
+     "w": "your",
+     "s": 2.26,
+     "e": 2.46
+    },
+    {
+     "w": "civil",
+     "s": 2.46,
+     "e": 2.78
+    },
+    {
+     "w": "services",
+     "s": 2.78,
+     "e": 3.34
+    },
+    {
+     "w": "preparation.",
+     "s": 3.34,
+     "e": 3.98
+    }
+   ]
+  },
+  {
+   "id": "L11",
+   "spoken": "Turn your ambition into direction.",
+   "caption": "Turn your ambition into direction.",
+   "speed": 0.9,
+   "duration": 2.115,
+   "heard": "Turn your ambition into direction.",
+   "errors": 0,
+   "refWords": 5,
+   "words": [
+    {
+     "w": "Turn",
+     "s": 0.0,
+     "e": 0.26
+    },
+    {
+     "w": "your",
+     "s": 0.26,
+     "e": 0.54
+    },
+    {
+     "w": "ambition",
+     "s": 0.54,
+     "e": 0.98
+    },
+    {
+     "w": "into",
+     "s": 0.98,
+     "e": 1.4
+    },
+    {
+     "w": "direction.",
+     "s": 1.4,
+     "e": 1.76
+    }
+   ]
+  },
+  {
+   "id": "L12",
+   "spoken": "Your direction into plans.",
+   "caption": "Your direction into plans.",
+   "speed": 0.9,
+   "duration": 1.8,
+   "heard": "your direction into plans.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "your",
+     "s": 0.0,
+     "e": 0.26
+    },
+    {
+     "w": "direction",
+     "s": 0.26,
+     "e": 0.76
+    },
+    {
+     "w": "into",
+     "s": 0.76,
+     "e": 1.1
+    },
+    {
+     "w": "plans.",
+     "s": 1.1,
+     "e": 1.48
+    }
+   ]
+  },
+  {
+   "id": "L13",
+   "spoken": "And your plans into meaningful daily progress.",
+   "caption": "And your plans into meaningful daily progress.",
+   "speed": 0.9,
+   "duration": 3.115,
+   "heard": "and your plans into meaningful daily progress.",
+   "errors": 0,
+   "refWords": 7,
+   "words": [
+    {
+     "w": "and",
+     "s": 0.0,
+     "e": 0.18
+    },
+    {
+     "w": "your",
+     "s": 0.18,
+     "e": 0.36
+    },
+    {
+     "w": "plans",
+     "s": 0.36,
+     "e": 0.9
+    },
+    {
+     "w": "into",
+     "s": 0.9,
+     "e": 1.38
+    },
+    {
+     "w": "meaningful",
+     "s": 1.38,
+     "e": 1.9
+    },
+    {
+     "w": "daily",
+     "s": 1.9,
+     "e": 2.34
+    },
+    {
+     "w": "progress.",
+     "s": 2.34,
+     "e": 2.8
+    }
+   ]
+  },
+  {
+   "id": "L14",
+   "spoken": "Capture your study hours, completed topics, goals and habits.",
+   "caption": "Capture your study hours, completed topics, goals and habits.",
+   "speed": 0.9,
+   "duration": 3.805,
+   "heard": "Capture your study hours, completed topics, goals, and habits.",
+   "errors": 0,
+   "refWords": 9,
+   "words": [
+    {
+     "w": "Capture",
+     "s": 0.0,
+     "e": 0.36
+    },
+    {
+     "w": "your",
+     "s": 0.36,
+     "e": 0.56
+    },
+    {
+     "w": "study",
+     "s": 0.56,
+     "e": 0.86
+    },
+    {
+     "w": "hours,",
+     "s": 0.86,
+     "e": 1.3
+    },
+    {
+     "w": "completed",
+     "s": 1.64,
+     "e": 1.98
+    },
+    {
+     "w": "topics,",
+     "s": 1.98,
+     "e": 2.5
+    },
+    {
+     "w": "goals,",
+     "s": 2.76,
+     "e": 3.02
+    },
+    {
+     "w": "and",
+     "s": 3.2,
+     "e": 3.26
+    },
+    {
+     "w": "habits.",
+     "s": 3.26,
+     "e": 3.6
+    }
+   ]
+  },
+  {
+   "id": "L15",
+   "spoken": "Record your work once.",
+   "caption": "Record your work once.",
+   "speed": 0.88,
+   "duration": 1.565,
+   "heard": "Record your work once.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Record",
+     "s": 0.0,
+     "e": 0.48
+    },
+    {
+     "w": "your",
+     "s": 0.48,
+     "e": 0.74
+    },
+    {
+     "w": "work",
+     "s": 0.74,
+     "e": 1.0
+    },
+    {
+     "w": "once.",
+     "s": 1.0,
+     "e": 1.36
+    }
+   ]
+  },
+  {
+   "id": "L16",
+   "spoken": "Let your preparation come together.",
+   "caption": "Let your preparation come together.",
+   "speed": 0.88,
+   "duration": 2.025,
+   "heard": "Let your preparation come together.",
+   "errors": 0,
+   "refWords": 5,
+   "words": [
+    {
+     "w": "Let",
+     "s": 0.0,
+     "e": 0.28
+    },
+    {
+     "w": "your",
+     "s": 0.28,
+     "e": 0.5
+    },
+    {
+     "w": "preparation",
+     "s": 0.5,
+     "e": 1.12
+    },
+    {
+     "w": "come",
+     "s": 1.12,
+     "e": 1.44
+    },
+    {
+     "w": "together.",
+     "s": 1.44,
+     "e": 1.8
+    }
+   ]
+  },
+  {
+   "id": "L17",
+   "spoken": "Understand what you've learned.",
+   "caption": "Understand what you've learned.",
+   "speed": 0.9,
+   "duration": 1.69,
+   "heard": "Understand what you've learned.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Understand",
+     "s": 0.0,
+     "e": 0.62
+    },
+    {
+     "w": "what",
+     "s": 0.62,
+     "e": 0.96
+    },
+    {
+     "w": "you've",
+     "s": 0.96,
+     "e": 1.24
+    },
+    {
+     "w": "learned.",
+     "s": 1.24,
+     "e": 1.48
+    }
+   ]
+  },
+  {
+   "id": "L18",
+   "spoken": "Know what to revise.",
+   "caption": "Know what to revise.",
+   "speed": 0.9,
+   "duration": 1.415,
+   "heard": "Know what to revise.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Know",
+     "s": 0.0,
+     "e": 0.32
+    },
+    {
+     "w": "what",
+     "s": 0.32,
+     "e": 0.56
+    },
+    {
+     "w": "to",
+     "s": 0.56,
+     "e": 0.72
+    },
+    {
+     "w": "revise.",
+     "s": 0.72,
+     "e": 1.06
+    }
+   ]
+  },
+  {
+   "id": "L19",
+   "spoken": "Discover where you need to improve.",
+   "caption": "Discover where you need to improve.",
+   "speed": 0.9,
+   "duration": 2.25,
+   "heard": "Discover where you need to improve.",
+   "errors": 0,
+   "refWords": 6,
+   "words": [
+    {
+     "w": "Discover",
+     "s": 0.0,
+     "e": 0.52
+    },
+    {
+     "w": "where",
+     "s": 0.52,
+     "e": 1.0
+    },
+    {
+     "w": "you",
+     "s": 1.0,
+     "e": 1.14
+    },
+    {
+     "w": "need",
+     "s": 1.14,
+     "e": 1.32
+    },
+    {
+     "w": "to",
+     "s": 1.32,
+     "e": 1.52
+    },
+    {
+     "w": "improve.",
+     "s": 1.52,
+     "e": 1.9
+    }
+   ]
+  },
+  {
+   "id": "L20",
+   "spoken": "Because every mistake has something to teach you.",
+   "caption": "Because every mistake has something to teach you.",
+   "speed": 0.88,
+   "duration": 2.72,
+   "heard": "because every mistake has something to teach you.",
+   "errors": 0,
+   "refWords": 8,
+   "words": [
+    {
+     "w": "because",
+     "s": 0.0,
+     "e": 0.3
+    },
+    {
+     "w": "every",
+     "s": 0.3,
+     "e": 0.72
+    },
+    {
+     "w": "mistake",
+     "s": 0.72,
+     "e": 1.22
+    },
+    {
+     "w": "has",
+     "s": 1.22,
+     "e": 1.64
+    },
+    {
+     "w": "something",
+     "s": 1.64,
+     "e": 1.9
+    },
+    {
+     "w": "to",
+     "s": 1.9,
+     "e": 2.12
+    },
+    {
+     "w": "teach",
+     "s": 2.12,
+     "e": 2.38
+    },
+    {
+     "w": "you.",
+     "s": 2.38,
+     "e": 2.6
+    }
+   ]
+  },
+  {
+   "id": "L20B",
+   "spoken": "Find clarity in your next step.",
+   "caption": "Find clarity in your next step.",
+   "speed": 0.9,
+   "duration": 1.84,
+   "heard": "Find clarity in your next step.",
+   "errors": 0,
+   "refWords": 6,
+   "words": [
+    {
+     "w": "Find",
+     "s": 0.0,
+     "e": 0.3
+    },
+    {
+     "w": "clarity",
+     "s": 0.3,
+     "e": 0.76
+    },
+    {
+     "w": "in",
+     "s": 0.76,
+     "e": 1.0
+    },
+    {
+     "w": "your",
+     "s": 1.0,
+     "e": 1.1
+    },
+    {
+     "w": "next",
+     "s": 1.1,
+     "e": 1.3
+    },
+    {
+     "w": "step.",
+     "s": 1.3,
+     "e": 1.66
+    }
+   ]
+  },
+  {
+   "id": "L21",
+   "spoken": "Focus without distractions.",
+   "caption": "Focus without distractions.",
+   "speed": 0.9,
+   "duration": 1.83,
+   "heard": "Focus without distractions.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "Focus",
+     "s": 0.0,
+     "e": 0.5
+    },
+    {
+     "w": "without",
+     "s": 0.5,
+     "e": 0.92
+    },
+    {
+     "w": "distractions.",
+     "s": 0.92,
+     "e": 1.5
+    }
+   ]
+  },
+  {
+   "id": "L22",
+   "spoken": "Build discipline that lasts.",
+   "caption": "Build discipline that lasts.",
+   "speed": 0.9,
+   "duration": 1.735,
+   "heard": "Build discipline that lasts.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Build",
+     "s": 0.0,
+     "e": 0.28
+    },
+    {
+     "w": "discipline",
+     "s": 0.28,
+     "e": 0.8
+    },
+    {
+     "w": "that",
+     "s": 0.8,
+     "e": 1.06
+    },
+    {
+     "w": "lasts.",
+     "s": 1.06,
+     "e": 1.46
+    }
+   ]
+  },
+  {
+   "id": "L23",
+   "spoken": "And remember, preparation isn't only about studying.",
+   "caption": "And remember, preparation isn't only about studying.",
+   "speed": 0.9,
+   "duration": 3.295,
+   "heard": "And remember, preparation isn't only about studying.",
+   "errors": 0,
+   "refWords": 7,
+   "words": [
+    {
+     "w": "And",
+     "s": 0.0,
+     "e": 0.2
+    },
+    {
+     "w": "remember,",
+     "s": 0.2,
+     "e": 0.62
+    },
+    {
+     "w": "preparation",
+     "s": 1.1,
+     "e": 1.6
+    },
+    {
+     "w": "isn't",
+     "s": 1.6,
+     "e": 2.08
+    },
+    {
+     "w": "only",
+     "s": 2.08,
+     "e": 2.32
+    },
+    {
+     "w": "about",
+     "s": 2.32,
+     "e": 2.62
+    },
+    {
+     "w": "studying.",
+     "s": 2.62,
+     "e": 3.06
+    }
+   ]
+  },
+  {
+   "id": "L24",
+   "spoken": "It's about taking care of yourself.",
+   "caption": "It's about taking care of yourself.",
+   "speed": 0.88,
+   "duration": 1.955,
+   "heard": "It's about taking care of yourself.",
+   "errors": 0,
+   "refWords": 6,
+   "words": [
+    {
+     "w": "It's",
+     "s": 0.0,
+     "e": 0.26
+    },
+    {
+     "w": "about",
+     "s": 0.26,
+     "e": 0.46
+    },
+    {
+     "w": "taking",
+     "s": 0.46,
+     "e": 0.82
+    },
+    {
+     "w": "care",
+     "s": 0.82,
+     "e": 1.14
+    },
+    {
+     "w": "of",
+     "s": 1.14,
+     "e": 1.3
+    },
+    {
+     "w": "yourself.",
+     "s": 1.3,
+     "e": 1.66
+    }
+   ]
+  },
+  {
+   "id": "L25",
+   "spoken": "Finding balance.",
+   "caption": "Finding balance.",
+   "speed": 0.88,
+   "duration": 1.195,
+   "heard": "Finding Balance",
+   "errors": 0,
+   "refWords": 2,
+   "words": [
+    {
+     "w": "Finding",
+     "s": 0.0,
+     "e": 0.46
+    },
+    {
+     "w": "Balance",
+     "s": 0.46,
+     "e": 0.82
+    }
+   ]
+  },
+  {
+   "id": "L26",
+   "spoken": "For the thoughts that belong only to you, there's a little space of your own.",
+   "caption": "For the thoughts that belong only to you, there's a little space of your own.",
+   "speed": 0.88,
+   "duration": 4.2,
+   "heard": "For the thoughts that belong only to you, there's a little space of your own.",
+   "errors": 0,
+   "refWords": 15,
+   "words": [
+    {
+     "w": "For",
+     "s": 0.0,
+     "e": 0.14
+    },
+    {
+     "w": "the",
+     "s": 0.14,
+     "e": 0.34
+    },
+    {
+     "w": "thoughts",
+     "s": 0.34,
+     "e": 0.64
+    },
+    {
+     "w": "that",
+     "s": 0.64,
+     "e": 0.84
+    },
+    {
+     "w": "belong",
+     "s": 0.84,
+     "e": 1.16
+    },
+    {
+     "w": "only",
+     "s": 1.16,
+     "e": 1.56
+    },
+    {
+     "w": "to",
+     "s": 1.56,
+     "e": 1.78
+    },
+    {
+     "w": "you,",
+     "s": 1.78,
+     "e": 2.04
+    },
+    {
+     "w": "there's",
+     "s": 2.44,
+     "e": 2.58
+    },
+    {
+     "w": "a",
+     "s": 2.58,
+     "e": 2.7
+    },
+    {
+     "w": "little",
+     "s": 2.7,
+     "e": 2.92
+    },
+    {
+     "w": "space",
+     "s": 2.92,
+     "e": 3.32
+    },
+    {
+     "w": "of",
+     "s": 3.32,
+     "e": 3.54
+    },
+    {
+     "w": "your",
+     "s": 3.54,
+     "e": 3.68
+    },
+    {
+     "w": "own.",
+     "s": 3.68,
+     "e": 4.02
+    }
+   ]
+  },
+  {
+   "id": "L27",
+   "spoken": "After an entire day of preparation, the last thing you need is another task.",
+   "caption": "After an entire day of preparation, the last thing you need is another task.",
+   "speed": 0.9,
+   "duration": 4.995,
+   "heard": "After an entire day of preparation, the last thing you need is another task.",
+   "errors": 0,
+   "refWords": 14,
+   "words": [
+    {
+     "w": "After",
+     "s": 0.0,
+     "e": 0.36
+    },
+    {
+     "w": "an",
+     "s": 0.36,
+     "e": 0.54
+    },
+    {
+     "w": "entire",
+     "s": 0.54,
+     "e": 1.04
+    },
+    {
+     "w": "day",
+     "s": 1.04,
+     "e": 1.3
+    },
+    {
+     "w": "of",
+     "s": 1.3,
+     "e": 1.5
+    },
+    {
+     "w": "preparation,",
+     "s": 1.5,
+     "e": 2.08
+    },
+    {
+     "w": "the",
+     "s": 2.62,
+     "e": 2.74
+    },
+    {
+     "w": "last",
+     "s": 2.74,
+     "e": 3.0
+    },
+    {
+     "w": "thing",
+     "s": 3.0,
+     "e": 3.22
+    },
+    {
+     "w": "you",
+     "s": 3.22,
+     "e": 3.38
+    },
+    {
+     "w": "need",
+     "s": 3.38,
+     "e": 3.68
+    },
+    {
+     "w": "is",
+     "s": 3.68,
+     "e": 4.0
+    },
+    {
+     "w": "another",
+     "s": 4.0,
+     "e": 4.3
+    },
+    {
+     "w": "task.",
+     "s": 4.3,
+     "e": 4.76
+    }
+   ]
+  },
+  {
+   "id": "L28",
+   "spoken": "Meet Echo.",
+   "caption": "Meet Echo.",
+   "speed": 0.85,
+   "duration": 1.055,
+   "heard": "Meet Echo.",
+   "errors": 0,
+   "refWords": 2,
+   "words": [
+    {
+     "w": "Meet",
+     "s": 0.0,
+     "e": 0.34
+    },
+    {
+     "w": "Echo.",
+     "s": 0.34,
+     "e": 0.76
+    }
+   ]
+  },
+  {
+   "id": "L29",
+   "spoken": "Simply tell Echo about your day, in your own words.",
+   "caption": "Simply tell Echo about your day, in your own words.",
+   "speed": 0.9,
+   "duration": 3.085,
+   "heard": "Simply tell Echo about your day in your own words.",
+   "errors": 0,
+   "refWords": 10,
+   "words": [
+    {
+     "w": "Simply",
+     "s": 0.0,
+     "e": 0.36
+    },
+    {
+     "w": "tell",
+     "s": 0.36,
+     "e": 0.66
+    },
+    {
+     "w": "Echo",
+     "s": 0.66,
+     "e": 0.98
+    },
+    {
+     "w": "about",
+     "s": 0.98,
+     "e": 1.28
+    },
+    {
+     "w": "your",
+     "s": 1.28,
+     "e": 1.48
+    },
+    {
+     "w": "day",
+     "s": 1.48,
+     "e": 1.78
+    },
+    {
+     "w": "in",
+     "s": 1.78,
+     "e": 2.16
+    },
+    {
+     "w": "your",
+     "s": 2.16,
+     "e": 2.32
+    },
+    {
+     "w": "own",
+     "s": 2.32,
+     "e": 2.5
+    },
+    {
+     "w": "words.",
+     "s": 2.5,
+     "e": 2.9
+    }
+   ]
+  },
+  {
+   "id": "L30",
+   "spoken": "Review what you've shared.",
+   "caption": "Review what you've shared.",
+   "speed": 0.9,
+   "duration": 1.37,
+   "heard": "Review what you've shared.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "Review",
+     "s": 0.0,
+     "e": 0.34
+    },
+    {
+     "w": "what",
+     "s": 0.34,
+     "e": 0.58
+    },
+    {
+     "w": "you've",
+     "s": 0.58,
+     "e": 0.88
+    },
+    {
+     "w": "shared.",
+     "s": 0.88,
+     "e": 1.12
+    }
+   ]
+  },
+  {
+   "id": "L31",
+   "spoken": "Confirm.",
+   "caption": "Confirm.",
+   "speed": 0.86,
+   "duration": 0.9,
+   "heard": "Confirm.",
+   "errors": 0,
+   "refWords": 1,
+   "words": [
+    {
+     "w": "Confirm.",
+     "s": 0.0,
+     "e": 0.7
+    }
+   ]
+  },
+  {
+   "id": "L32",
+   "spoken": "And get back to what matters.",
+   "caption": "And get back to what matters.",
+   "speed": 0.88,
+   "duration": 1.71,
+   "heard": "and get back to what matters.",
+   "errors": 0,
+   "refWords": 6,
+   "words": [
+    {
+     "w": "and",
+     "s": 0.0,
+     "e": 0.2
+    },
+    {
+     "w": "get",
+     "s": 0.2,
+     "e": 0.4
+    },
+    {
+     "w": "back",
+     "s": 0.4,
+     "e": 0.66
+    },
+    {
+     "w": "to",
+     "s": 0.66,
+     "e": 0.86
+    },
+    {
+     "w": "what",
+     "s": 0.86,
+     "e": 0.98
+    },
+    {
+     "w": "matters.",
+     "s": 0.98,
+     "e": 1.34
+    }
+   ]
+  },
+  {
+   "id": "L33",
+   "spoken": "An entire ecosystem.",
+   "caption": "An entire ecosystem.",
+   "speed": 0.88,
+   "duration": 1.755,
+   "heard": "an entire ecosystem.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "an",
+     "s": 0.0,
+     "e": 0.18
+    },
+    {
+     "w": "entire",
+     "s": 0.18,
+     "e": 0.7
+    },
+    {
+     "w": "ecosystem.",
+     "s": 0.7,
+     "e": 1.22
+    }
+   ]
+  },
+  {
+   "id": "L34",
+   "spoken": "Designed around your journey.",
+   "caption": "Designed around your journey.",
+   "speed": 0.88,
+   "duration": 1.675,
+   "heard": "designed around your journey.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "designed",
+     "s": 0.0,
+     "e": 0.52
+    },
+    {
+     "w": "around",
+     "s": 0.52,
+     "e": 0.94
+    },
+    {
+     "w": "your",
+     "s": 0.94,
+     "e": 1.14
+    },
+    {
+     "w": "journey.",
+     "s": 1.14,
+     "e": 1.46
+    }
+   ]
+  },
+  {
+   "id": "L35",
+   "spoken": "And what does all of this cost?",
+   "caption": "And what does all of this cost?",
+   "speed": 0.88,
+   "duration": 1.725,
+   "heard": "And what does all of this cost?",
+   "errors": 0,
+   "refWords": 7,
+   "words": [
+    {
+     "w": "And",
+     "s": 0.0,
+     "e": 0.2
+    },
+    {
+     "w": "what",
+     "s": 0.2,
+     "e": 0.38
+    },
+    {
+     "w": "does",
+     "s": 0.38,
+     "e": 0.56
+    },
+    {
+     "w": "all",
+     "s": 0.56,
+     "e": 0.82
+    },
+    {
+     "w": "of",
+     "s": 0.82,
+     "e": 0.98
+    },
+    {
+     "w": "this",
+     "s": 0.98,
+     "e": 1.14
+    },
+    {
+     "w": "cost?",
+     "s": 1.14,
+     "e": 1.38
+    }
+   ]
+  },
+  {
+   "id": "L36",
+   "spoken": "Nothing.",
+   "caption": "Nothing.",
+   "speed": 0.84,
+   "duration": 0.84,
+   "heard": "Nothing",
+   "errors": 0,
+   "refWords": 1,
+   "words": [
+    {
+     "w": "Nothing",
+     "s": 0.0,
+     "e": 0.46
+    }
+   ]
+  },
+  {
+   "id": "L37",
+   "spoken": "Because the tools that help you pursue your dream shouldn't stand between you and it.",
+   "caption": "Because the tools that help you pursue your dream shouldn't stand between you and it.",
+   "speed": 0.9,
+   "duration": 4.695,
+   "heard": "Because the tools that help you pursue your dream shouldn't stand between you and it.",
+   "errors": 0,
+   "refWords": 15,
+   "words": [
+    {
+     "w": "Because",
+     "s": 0.0,
+     "e": 0.26
+    },
+    {
+     "w": "the",
+     "s": 0.26,
+     "e": 0.52
+    },
+    {
+     "w": "tools",
+     "s": 0.52,
+     "e": 0.86
+    },
+    {
+     "w": "that",
+     "s": 0.86,
+     "e": 1.08
+    },
+    {
+     "w": "help",
+     "s": 1.08,
+     "e": 1.28
+    },
+    {
+     "w": "you",
+     "s": 1.28,
+     "e": 1.46
+    },
+    {
+     "w": "pursue",
+     "s": 1.46,
+     "e": 1.76
+    },
+    {
+     "w": "your",
+     "s": 1.76,
+     "e": 2.02
+    },
+    {
+     "w": "dream",
+     "s": 2.02,
+     "e": 2.44
+    },
+    {
+     "w": "shouldn't",
+     "s": 2.44,
+     "e": 3.24
+    },
+    {
+     "w": "stand",
+     "s": 3.24,
+     "e": 3.48
+    },
+    {
+     "w": "between",
+     "s": 3.48,
+     "e": 3.86
+    },
+    {
+     "w": "you",
+     "s": 3.86,
+     "e": 4.18
+    },
+    {
+     "w": "and",
+     "s": 4.18,
+     "e": 4.4
+    },
+    {
+     "w": "it.",
+     "s": 4.4,
+     "e": 4.6
+    }
+   ]
+  },
+  {
+   "id": "L38",
+   "spoken": "Do or Die.",
+   "caption": "DoOrDie.",
+   "speed": 0.86,
+   "duration": 0.96,
+   "heard": "Do or die.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "Do",
+     "s": 0.0,
+     "e": 0.28
+    },
+    {
+     "w": "or",
+     "s": 0.28,
+     "e": 0.46
+    },
+    {
+     "w": "die.",
+     "s": 0.46,
+     "e": 0.72
+    }
+   ]
+  },
+  {
+   "id": "L39",
+   "spoken": "You bring the ambition.",
+   "caption": "You bring the ambition.",
+   "speed": 0.88,
+   "duration": 1.45,
+   "heard": "You bring the ambition.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "You",
+     "s": 0.0,
+     "e": 0.18
+    },
+    {
+     "w": "bring",
+     "s": 0.18,
+     "e": 0.46
+    },
+    {
+     "w": "the",
+     "s": 0.46,
+     "e": 0.68
+    },
+    {
+     "w": "ambition.",
+     "s": 0.68,
+     "e": 1.14
+    }
+   ]
+  },
+  {
+   "id": "L40",
+   "spoken": "We bring the system.",
+   "caption": "We bring the system.",
+   "speed": 0.88,
+   "duration": 1.35,
+   "heard": "We bring the system.",
+   "errors": 0,
+   "refWords": 4,
+   "words": [
+    {
+     "w": "We",
+     "s": 0.0,
+     "e": 0.22
+    },
+    {
+     "w": "bring",
+     "s": 0.22,
+     "e": 0.5
+    },
+    {
+     "w": "the",
+     "s": 0.5,
+     "e": 0.72
+    },
+    {
+     "w": "system.",
+     "s": 0.72,
+     "e": 1.02
+    }
+   ]
+  },
+  {
+   "id": "L41",
+   "spoken": "Start your journey.",
+   "caption": "Start your journey.",
+   "speed": 0.9,
+   "duration": 1.235,
+   "heard": "Start your journey.",
+   "errors": 0,
+   "refWords": 3,
+   "words": [
+    {
+     "w": "Start",
+     "s": 0.0,
+     "e": 0.38
+    },
+    {
+     "w": "your",
+     "s": 0.38,
+     "e": 0.62
+    },
+    {
+     "w": "journey.",
+     "s": 0.62,
+     "e": 0.96
+    }
+   ]
+  },
+  {
+   "id": "L42",
+   "spoken": "For free.",
+   "caption": "For free.",
+   "speed": 0.88,
+   "duration": 0.955,
+   "heard": "For free.",
+   "errors": 0,
+   "refWords": 2,
+   "words": [
+    {
+     "w": "For",
+     "s": 0.0,
+     "e": 0.28
+    },
+    {
+     "w": "free.",
+     "s": 0.28,
+     "e": 0.66
+    }
+   ]
+  }
+ ],
+ "voice": "af_heart:0.75+hf_alpha:0.25",
+ "lang": "b",
+ "sr": 48000,
+ "wer": 0.0,
+ "total": 92.08
+}
