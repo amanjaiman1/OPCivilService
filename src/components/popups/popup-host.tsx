@@ -18,6 +18,12 @@
         at a safe moment is shown in an opening that already had one, and
         a campaign paused or ended meanwhile is taken off the screen.
 
+   A release's announcement (Project DISCOVER) is a campaign like any
+   other, with two rules more (lib/discover/announcement.ts): it appears
+   only for the latest release, only to a student who hasn't explored or
+   dismissed it and joined before it was published, and it also waits
+   for unsaved work, diary writing and uploads (lib/work-in-progress.ts).
+
    Nothing is cached between openings or written to storage except the
    opening itself and, offline, the student's own pending actions, both
    per account. If anything here fails, the app carries on without it.
@@ -51,6 +57,10 @@ import {
   type OpeningState,
 } from "@/lib/popups/delivery";
 import { parseDefinition } from "@/lib/popups/schema";
+import { useAccount } from "@/components/account/account-session";
+import { useDiscoverSummary } from "@/components/discover/entry/summary-context";
+import { campaignDecision, discoverHold, studentHasRelease } from "@/components/discover/entry/gate";
+import { workInProgress } from "@/lib/work-in-progress";
 import { watchUrl } from "@/lib/popups/youtube";
 import type { DismissOption, MyPopups, PopupAction, PopupAnswer, StudentAct, StudentCampaign } from "@/lib/popups/types";
 import { PopupCard, popupWidthClass, type RespondResult, type Slot } from "./popup-card";
@@ -59,6 +69,8 @@ import type { VideoEvent } from "./youtube-video";
 const OPENING_KEY = (id: string) => `doordie:popups:opening:${id}`;
 const QUEUE_KEY = (id: string) => `doordie:popups:queue:${id}`;
 const MAX_QUEUE = 20;
+/** How long a release's announcement waits for this device to take the account's latest progress. */
+const RELEASE_SYNC_WAIT_MS = 4_000;
 
 interface Showing {
   campaign: StudentCampaign;
@@ -133,6 +145,18 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
   const access = useFeatureAccess();
   const zoneSetting = useChronicle((s) => s.profile.timezone);
   const targetExam = useChronicle((s) => s.profile.targetExam);
+  const discover = useDiscoverSummary();
+  const { syncAndWait } = useAccount();
+  const summaryRef = useRef(discover);
+  summaryRef.current = discover;
+  const syncRef = useRef(syncAndWait);
+  syncRef.current = syncAndWait;
+  const releaseSynced = useRef(false);
+  /** Whether a campaign is a release's announcement, and whether this student gets it now (from the store as it is this moment). */
+  const releaseDecision = useCallback((id: string) => {
+    const { discover: records, onboardedAt } = useChronicle.getState().profile;
+    return campaignDecision(id, summaryRef.current, { records, onboardedAt });
+  }, []);
   const api = useMemo(() => popupApi(supabase!), []);
   const headingId = useId();
 
@@ -239,21 +263,33 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
     };
   }, []);
 
+  /** Why a campaign must wait now, or null. A release's announcement also waits for work in progress. */
+  const holdNow = useCallback(
+    (opts: { critical?: boolean; test?: boolean; release?: boolean }) => {
+      const s = signals();
+      if (!opts.release) return holdReason(s, Date.now(), opts);
+      const work = workInProgress();
+      // Focus and Echo are in `blocked` already (the shell's FocusBusy and EchoBusy).
+      return discoverHold({ ...s, focusActive: false, echoActive: false, unsavedWork: work.unsaved, uploadsPending: work.uploading, accountTransition: false, popupShowing: false }, Date.now());
+    },
+    [signals],
+  );
+
   /** Resolves true at the next safe moment, false if the app went off screen or it took too long. */
   const waitSafe = useCallback(
-    (opts: { critical?: boolean; test?: boolean }) =>
+    (opts: { critical?: boolean; test?: boolean; release?: boolean }) =>
       new Promise<boolean>((resolve) => {
         const until = Date.now() + SAFE_WAIT_MAX_MS;
         const check = () => {
           if (!alive.current) return resolve(false);
-          const hold = holdReason(signals(), Date.now(), opts);
+          const hold = holdNow(opts);
           if (hold === null) return resolve(true);
           if (hold === "hidden" || Date.now() > until) return resolve(false);
           window.setTimeout(check, 700);
         };
         check();
       }),
-    [signals],
+    [holdNow],
   );
 
   const show = useCallback(
@@ -290,11 +326,26 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
           }
         }
 
+        // A release's announcement this student shouldn't get is never even claimed.
+        for (const item of data.items) if (releaseDecision(item.id) === "skip") skip.current.add(item.id);
+
         for (let tries = 0; tries < 3; tries++) {
           const cand = pickCandidate(data.items, { opening: o, occasion, pathname: live.current.pathname, skip: skip.current });
           if (!cand) return;
           const critical = cand.priority === "critical";
-          if (!(await waitSafe({ critical })) || showingRef.current) return;
+          const release = releaseDecision(cand.id) === "announce";
+          // A release's announcement is only for a student who hasn't explored it, perhaps on another
+          // device: once an opening, this device takes the account's latest progress first.
+          if (release && !releaseSynced.current) {
+            releaseSynced.current = true;
+            await syncRef.current(RELEASE_SYNC_WAIT_MS).catch(() => false);
+            if (!alive.current) return;
+            if (releaseDecision(cand.id) !== "announce") {
+              skip.current.add(cand.id);
+              continue;
+            }
+          }
+          if (!(await waitSafe({ critical, release })) || showingRef.current) return;
           const claimId = crypto.randomUUID();
           const r = await api.claim(cand.id, claimId, env.current.zone, env.current.ctx);
           if (!r.ok || !r.data.ok) {
@@ -304,7 +355,7 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
           const claimed = r.data;
           const def = parseDefinition(claimed.campaign.definition, { draft: false });
           // The moment passed while the claim was on its way, or the content doesn't check out: give it back.
-          if (!def.ok || holdReason(signals(), Date.now(), { critical }) !== null || !alive.current || showingRef.current) {
+          if (!def.ok || holdNow({ critical, release }) !== null || !alive.current || showingRef.current) {
             skip.current.add(cand.id);
             void api.release(cand.id, claimId);
             if (!def.ok) console.warn(`[popups] campaign ${cand.id} was left out: ${def.error}`);
@@ -320,7 +371,7 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
         running.current = false;
       }
     },
-    [api, fetchList, show, signals, waitSafe],
+    [api, fetchList, show, holdNow, waitSafe, releaseDecision],
   );
   const attemptRef = useRef(attempt);
   attemptRef.current = attempt;
@@ -454,8 +505,9 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
       canOpen: (f) => canAccessFeature(access, f),
       helpAvailable: Boolean(help),
       captureAvailable: capture.available,
+      discoverAvailable: studentHasRelease(discover),
     }),
-    [media, access, help, capture.available],
+    [media, access, help, capture.available, discover],
   );
 
   const close = useCallback(() => {

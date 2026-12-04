@@ -146,8 +146,9 @@ declare
 begin
   -- With the default switches (supabase/tests/platform_trust.sql tries the others).
   -- 13 since Data Guardian added recovery.manage (Super Admin only; supabase/tests/data_guardian.sql),
-  -- 18 since Popup Studio added its five (supabase/tests/popup_studio.sql).
-  if cardinality(public.platform_permissions('super_admin')) <> 18
+  -- 18 since Popup Studio added its five (supabase/tests/popup_studio.sql),
+  -- 21 since Release Studio added its three (supabase/tests/discover_release.sql).
+  if cardinality(public.platform_permissions('super_admin')) <> 21
      or not ('recovery.manage' = any (public.platform_permissions('super_admin')))
      or 'settings.manage' = any (public.platform_permissions('admin'))
      or 'access.manage' = any (public.platform_permissions('admin'))

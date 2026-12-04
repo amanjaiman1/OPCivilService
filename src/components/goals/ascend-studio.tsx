@@ -14,6 +14,7 @@ import { GoalReview, GoalStudioFields } from "./goal-studio-fields";
 import { useGoalDraft } from "./use-goal-draft";
 import { useGoalSaver, type FinishOutcome } from "./use-goal-saver";
 import styles from "./ascend.module.css";
+import { useUnsavedWork } from "@/lib/work-in-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ASCEND — the Goal Studio
@@ -72,6 +73,8 @@ export function AscendStudio({
   doneRef.current = onDone;
 
   dirtyRef.current = draft.dirty && !leaving.current;
+  // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
+  useUnsavedWork("ascend-studio", draft.dirty);
 
   // The account changed under the Studio: nothing more is saved here.
   useEffect(() => {

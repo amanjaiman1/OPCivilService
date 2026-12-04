@@ -359,7 +359,44 @@ export const POPUP_TEMPLATES: readonly PopupTemplate[] = [
   },
 ];
 
-export const templateByKey = (key: string | null | undefined) => POPUP_TEMPLATES.find((t) => t.key === key) ?? null;
+/**
+ * A release's announcement (Project DISCOVER). Not one of the starting points
+ * above: Release Studio makes it from a published release (and links the two),
+ * so the app can tell it apart and never show it to a student who has already
+ * explored the release, or one who joined after it (lib/discover/summary.ts).
+ * The campaign is then a draft in Popup Studio like any other, reviewed and
+ * published there. The eyebrow is the release's own title.
+ */
+export const RELEASE_ANNOUNCEMENT_TEMPLATE: PopupTemplate & { key: "discover_release" } = {
+  key: "discover_release",
+  name: "What's new release",
+  description: "Invites students to explore a published release in Discover, once, at the start of a visit.",
+  priority: "normal",
+  mode: "once",
+  delivery: { interrupt: "next_opening" },
+  audience: everyone,
+  build: () => releaseAnnouncement("The Next Chapter"),
+};
+
+/** The announcement's content for a release with this title. */
+export function releaseAnnouncement(title: string): PopupDefinition {
+  const def = base({
+    category: "feature",
+    eyebrow: title.toUpperCase().slice(0, 40),
+    headline: "A lot has changed.",
+    subtitle: "Discover the improvements we have been building around your preparation.",
+    media: { kind: "illustration", icon: "sparkles", tone: "accent" },
+    blocks: [],
+    primary: { kind: "navigate", label: "Explore what's new", target: "discover" },
+    secondary: { kind: "remind_later", label: "Maybe later", target: null },
+    options: [],
+    design: { layout: "large", icon: "sparkles" },
+  });
+  // "Maybe later" asks again on another day, never within the same few hours.
+  return { ...def, dismissal: { ...def.dismissal, snoozeHours: 24 } };
+}
+
+export const templateByKey = (key: string | null | undefined) => POPUP_TEMPLATES.find((t) => t.key === key) ?? (key === RELEASE_ANNOUNCEMENT_TEMPLATE.key ? RELEASE_ANNOUNCEMENT_TEMPLATE : null);
 
 /** A blank campaign: what "Start from scratch" opens. */
 export function blankDefinition(): PopupDefinition {

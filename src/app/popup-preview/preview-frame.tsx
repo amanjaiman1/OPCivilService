@@ -101,6 +101,7 @@ export function PreviewFrame() {
                 canOpen: () => true,
                 helpAvailable: true,
                 captureAvailable: true,
+                discoverAvailable: true,
               }}
               onClose={() => { setOpen(false); tell("Closed with ×. In the app it comes back only if its delivery mode brings it back."); }}
               onButton={(a) => tell(`“${a.label || a.kind}” pressed: in the app this ${describe(a.kind, a.target)}.`)}

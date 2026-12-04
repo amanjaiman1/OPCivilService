@@ -22,6 +22,7 @@ import { useOptionalWalkthrough } from "@/components/walkthrough/walkthrough-con
 import { leaveDemo } from "@/lib/demo/mode";
 import { isCloudConfigured } from "@/lib/supabase";
 import type { WalkthroughId } from "@/lib/walkthroughs/types";
+import { WhatsNewHelpEntry } from "@/components/discover/entry/gate";
 import { HelpContext, type HelpValue } from "./help-context";
 
 const WALKS: { id: WalkthroughId; title: string; body: string; icon: LucideIcon }[] = [
@@ -60,6 +61,7 @@ export function DemoHelp({ children }: { children: React.ReactNode }) {
       {children}
       <Modal open={isOpen} onClose={() => setOpen(false)} title="Help" description="How DoOrDie works, shown on the sample records." placement="corner" className="sm:max-w-md">
         <div className="space-y-5" data-testid="demo-help">
+          <WhatsNewHelpEntry onOpen={() => setOpen(false)} />
           <section aria-labelledby="demo-help-basics" className="space-y-1.5">
             <h3 id="demo-help-basics" className="text-sm font-semibold text-paper">
               How DoOrDie works

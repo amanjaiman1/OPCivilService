@@ -19,6 +19,7 @@ import { dropReview, keepReview, keptReview } from "./horizon-drafts";
 import { PlanReviewEvidence } from "./plan-review-evidence";
 import { useToday } from "./shared";
 import styles from "./horizon.module.css";
+import { useUnsavedWork } from "@/lib/work-in-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT HORIZON — looking back
@@ -64,6 +65,9 @@ export function HorizonReview({ plan, plans, onFinished }: { plan: RoadmapPlan; 
   const noun = plan.level;
   const canCarry = !archived && plan.level !== "year" && carryable(plans, plan).length > 0;
   const reviewedOn = plan.review?.reviewedAt ? formatDay(toISODate(new Date(plan.review.reviewedAt))) : null;
+
+  // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
+  useUnsavedWork("horizon-review", dirty);
 
   useEffect(() => {
     if (!dirty) return;

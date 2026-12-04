@@ -37,11 +37,10 @@ import { Disclosure } from "@/components/ui/misc";
 import { ThreeBody } from "@/components/ui/loaders/three-body";
 import type { ConfirmationContract, ConfirmationItem } from "@/lib/echo/confirmation";
 import type { ActionProposal, EchoPermissions, ModuleId } from "@/lib/echo/types";
-import { useChronicle } from "@/lib/store";
 import type { JournalEntry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { focusOverlap, withPrerequisites, type EchoController, type EchoViewState } from "./controller";
-import { useEchoInternals } from "./echo-runtime";
+import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { RepeatNotice } from "./echo-tell";
 import { refusalText } from "./labels";
 import { changeCard, excludedCount, placesOf, reviewStep, type FlowChoices, type PermissionAsk, type Question } from "./presentation";
@@ -386,7 +385,7 @@ function QuestionStep({
 /* ── the changes ──────────────────────────────────────────────── */
 
 function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { state: EchoViewState; controller: EchoController; demo: boolean; onEditWords: () => void; onAnswer: (changeKey: string) => void }) {
-  const journal = useChronicle((s) => s.journal);
+  const journal = useEchoRecords((s) => s.journal);
   const c = state.contract!;
   const r = state.result!;
   const saving = state.save?.phase === "saving";

@@ -41,14 +41,14 @@ import styles from "./echo.module.css";
 const fresh = (key: string): FlowChoices => ({ key, skipped: [], declined: [], editing: false });
 
 export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null }) {
-  const { controller, mode, focusActive, close, paused, inputs } = useEchoInternals();
+  const { controller, mode, focusActive, close, paused, inputs, sample } = useEchoInternals();
   const state = useEchoState(controller);
   const [view, setView] = useState<"flow" | "settings">("flow");
   const walkthrough = useWalkthrough();
   const demo = mode === "demo";
   // The build's voice, and for a signed-in account its runtime control too.
   const voiceOffered = inputs.voice;
-  const voiceOff = echoVoiceOffered() ? "Voice isn't switched on for your account yet." : "Voice isn't offered in this version.";
+  const voiceOff = sample ? "This sample is typed only: the microphone isn't used here." : echoVoiceOffered() ? "Voice isn't switched on for your account yet." : "Voice isn't offered in this version.";
   const v = state.voice;
   const root = useRef<HTMLDivElement>(null);
 
@@ -95,7 +95,7 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
       onClose={close}
       ariaLabel="Echo"
       returnFocus={returnFocus}
-      className="echo-workspace sm:max-w-[min(50rem,calc(100vw-2rem))] max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(50rem,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)]"
+      className="echo-workspace sm:max-w-[min(50rem,calc(100vw-2rem))] h-full max-h-full max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(50rem,100%)]"
       bodyClassName="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-6 sm:pt-4"
     >
       <div
@@ -123,20 +123,22 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
               {v.microphoneOn ? <Mic className="h-3.5 w-3.5" aria-hidden /> : <MicOff className="h-3.5 w-3.5" aria-hidden />}
               <span className={cn(!v.microphoneOn && "max-sm:sr-only")}>{v.microphoneOn ? "Microphone on" : "Microphone off"}</span>
             </span>
-            <button
-              type="button"
-              className={styles.round}
-              onClick={() => walkthrough.open("echo")}
-              onPointerEnter={walkthrough.prepare}
-              onFocus={walkthrough.prepare}
-              aria-haspopup="dialog"
-              aria-expanded={walkthrough.isOpen}
-              aria-label="How to use Echo"
-              title="How to use Echo: watch it work on sample records. Nothing is saved."
-              data-walkthrough-button=""
-            >
-              <CircleHelp className="h-4 w-4" aria-hidden />
-            </button>
+            {!sample && (
+              <button
+                type="button"
+                className={styles.round}
+                onClick={() => walkthrough.open("echo")}
+                onPointerEnter={walkthrough.prepare}
+                onFocus={walkthrough.prepare}
+                aria-haspopup="dialog"
+                aria-expanded={walkthrough.isOpen}
+                aria-label="How to use Echo"
+                title="How to use Echo: watch it work on sample records. Nothing is saved."
+                data-walkthrough-button=""
+              >
+                <CircleHelp className="h-4 w-4" aria-hidden />
+              </button>
+            )}
             <button type="button" className={styles.round} onClick={openSettings} aria-pressed={view === "settings"} aria-label="Echo settings" title="Settings" data-testid="echo-settings-button">
               <Settings2 className="h-4 w-4" aria-hidden />
             </button>

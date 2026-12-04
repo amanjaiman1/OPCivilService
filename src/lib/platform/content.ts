@@ -246,4 +246,14 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "data_guardian.recovery_rolled_back": "Recovery rolled back",
   "data_guardian.settings_changed": "Data Guardian settings changed",
   ...POPUP_AUDIT_LABEL,
+  // Release Studio (lib/discover/studio.ts STUDIO_AUDIT_LABEL; tests/discover-studio.test.ts holds the two equal).
+  "discover.created": "Release created",
+  "discover.saved": "Release draft saved",
+  "discover.submitted": "Release submitted for review",
+  "discover.returned": "Release returned to draft",
+  "discover.published": "Release published",
+  "discover.rolled_back": "Release rolled back",
+  "discover.archived": "Release archived",
+  "discover.popup_linked": "Release announcement created",
+  "discover.deleted": "Release draft deleted",
 };

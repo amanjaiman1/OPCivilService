@@ -41,9 +41,21 @@ export interface SitemapSources {
   /** Only true when the database answered that there are no entries: the index is then noindex. */
   changelogKnownEmpty: boolean;
   reviews: SitemapReview[];
+  /**
+   * Project DISCOVER's public releases, newest first: /whats-new is listed
+   * only while one is published for the public (never a draft or a preview),
+   * dated by its last revision, and each earlier one at its own address.
+   */
+  whatsNew?: SitemapRelease[];
   pages?: PublicPage[];
   posts?: PostMeta[];
   now?: Date;
+}
+
+export interface SitemapRelease {
+  slug: string;
+  publishedAt: string | null;
+  revisedAt: string | null;
 }
 
 /** A recorded date, or undefined when it can't be read or hasn't happened yet. */
@@ -57,8 +69,9 @@ export function recordedDate(value: string | null | undefined, now: Date): strin
 const later = (a: string, b: string | null) => (b && Date.parse(b) > Date.parse(a) ? b : a);
 
 /** Whether a page belongs in the sitemap at all. */
-export function isListed(page: PublicPage, sources: Pick<SitemapSources, "changelogKnownEmpty">): boolean {
+export function isListed(page: PublicPage, sources: Pick<SitemapSources, "changelogKnownEmpty" | "whatsNew">): boolean {
   if (page.path === PAGES.changelog.path && sources.changelogKnownEmpty) return false;
+  if (page.path === PAGES.whatsNew.path && !sources.whatsNew?.length) return false;
   return true;
 }
 
@@ -74,7 +87,14 @@ export function sitemapEntries(sources: SitemapSources): MetadataRoute.Sitemap {
     out.push(lastModified ? { url, lastModified } : { url });
   };
 
-  for (const page of sources.pages ?? ALL_PAGES) if (isListed(page, sources)) add(page.path, page.updated);
+  const releases = (sources.whatsNew ?? []).filter((r) => SLUG.test(r.slug) && recordedDate(r.publishedAt, now));
+  for (const page of sources.pages ?? ALL_PAGES) {
+    if (!isListed(page, { ...sources, whatsNew: releases })) continue;
+    // The newest release's page is /whats-new itself, dated by its latest revision.
+    const latest = page.path === PAGES.whatsNew.path ? releases[0] : undefined;
+    add(page.path, latest ? (recordedDate(latest.revisedAt, now) ?? latest.publishedAt) : page.updated);
+  }
+  for (const r of releases.slice(1)) add(`${PAGES.whatsNew.path}/${r.slug}`, recordedDate(r.revisedAt, now) ?? r.publishedAt);
   for (const post of sources.posts ?? POSTS) add(postPath(post.slug), post.updated);
   for (const entry of sources.changelog) {
     // Published, with a readable slug, and not dated in the future (the database never returns those anyway).

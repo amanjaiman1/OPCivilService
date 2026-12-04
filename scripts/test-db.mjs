@@ -87,6 +87,7 @@ async function main() {
     ["supabase/tests/data_guardian.sql", "All data guardian checks passed"],
     ["supabase/tests/popup_studio.sql", "All popup studio checks passed"],
     ["supabase/tests/echo_release.sql", "All Echo release checks passed"],
+    ["supabase/tests/discover_release.sql", "All release studio checks passed"],
   ];
   for (const [file, expected] of checks) {
     const results = await db.exec(read(file));

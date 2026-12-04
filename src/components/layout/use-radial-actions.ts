@@ -9,6 +9,18 @@ import { helpButtonLabel, useHelpFeedback } from "@/components/help/help-feedbac
 import { canAccessFeature } from "@/lib/features";
 import { ECHO_ACTION, placeActions, type PlacedRadialAction } from "@/lib/radial-actions";
 
+export type { EchoOffer } from "@/components/echo/echo-provider";
+
+/**
+ * What this build offers of Echo (the workspace for this kind of account, for
+ * signed-in accounts at all, voice), for a page that explains Echo without
+ * opening it. The provider answers from Echo's own switches, so nothing here
+ * or in the page works it out again.
+ */
+export function useEchoOffer() {
+  return useEcho().offer;
+}
+
 /**
  * The command wheel's actions, bound to the app (lib/radial-actions.ts holds
  * what they are). Each reuses what already does the job: Daily Capture

@@ -3,7 +3,7 @@
 import { AppLink as Link } from "./app-link";
 import { warmOverlays } from "./overlays";
 import { usePathname } from "next/navigation";
-import { CalendarClock, Command, Palette, PanelLeftClose, Search } from "lucide-react";
+import { CalendarClock, Command, Palette, PanelLeftClose, Search, X } from "lucide-react";
 import { isActivePath, navGroups, type NavItem } from "@/lib/nav";
 import { useVisibleNavGroups } from "@/components/features/feature-access";
 import { cn, daysBetween } from "@/lib/utils";
@@ -95,7 +95,7 @@ export function Sidebar({
       aria-label="Navigation"
       className={cn(
         "flex h-full w-64 flex-col",
-        variant === "drawer" && "drawer-surface w-[17.5rem]",
+        variant === "drawer" && "drawer-surface w-[min(17.5rem,100vw)]",
         variant === "docked" && "chrome-glass rounded-[1.75rem]",
         // Over the page, so firmer than the docked glass: nothing reads through.
         variant === "flyout" && "drawer-surface rounded-[1.75rem] border border-line shadow-lift",
@@ -114,6 +114,11 @@ export function Sidebar({
             <span className="block truncate text-[0.7rem] text-paper/55">Prep, documented</span>
           </span>
         </Link>
+        {drawer && onCollapse && (
+          <IconButton label="Close menu" onClick={onCollapse}>
+            <X className="h-4 w-4" />
+          </IconButton>
+        )}
         {variant === "docked" && onCollapse && (
           <IconButton label="Collapse sidebar" size="sm" onClick={onCollapse}>
             <PanelLeftClose className="h-4 w-4" />
@@ -140,7 +145,7 @@ export function Sidebar({
         </div>
       )}
 
-      <nav aria-label="Main" className="no-scrollbar mask-fade-b flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-2">
+      <nav aria-label="Main" className="no-scrollbar mask-fade-b min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-6 pt-2">
         {groups.map((group) => (
           <div key={group.label}>
             <p className="px-3 pb-1.5 text-[0.72rem] font-medium text-paper/55">{group.label}</p>

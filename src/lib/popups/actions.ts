@@ -15,8 +15,20 @@ import { FEATURES, type FeatureKey } from "@/lib/features";
 import { isSafeExternalUrl, normaliseLink } from "./links";
 import { ACTION_KINDS, type ActionKind, type PopupAction, type PopupDefinition, type StudentAct } from "./types";
 
-/** The app's pages a button may open, by feature key. */
-export const NAV_TARGETS: Partial<Record<FeatureKey, { href: string; label: string }>> = {
+/**
+ * Project DISCOVER's workspace (/discover), a page a button may open only
+ * where Discover exists (src/lib/discover/mode.ts): in production only
+ * once it is set to live. Read inline, so the build replaces it.
+ */
+const DISCOVER_ON = process.env.NEXT_PUBLIC_DISCOVER_MODE === "preview" || process.env.NEXT_PUBLIC_DISCOVER_MODE === "live";
+
+/** A page a button may open that isn't a product feature of its own. */
+export type NavExtra = "discover";
+export type NavTarget = FeatureKey | NavExtra;
+
+/** The app's pages a button may open, by feature key (and Discover, where it exists). */
+export const NAV_TARGETS: Partial<Record<NavTarget, { href: string; label: string }>> = {
+  ...(DISCOVER_ON ? { discover: { href: "/discover", label: "What's new (Discover)" } } : {}),
   dashboard: { href: "/dashboard", label: "Home" },
   roadmap: { href: "/roadmap", label: FEATURES.roadmap.label },
   goals: { href: "/goals", label: FEATURES.goals.label },
@@ -38,7 +50,7 @@ export const NAV_TARGETS: Partial<Record<FeatureKey, { href: string; label: stri
   settings: { href: "/settings", label: FEATURES.settings.label },
 };
 
-export const isNavTarget = (v: unknown): v is FeatureKey => typeof v === "string" && Object.prototype.hasOwnProperty.call(NAV_TARGETS, v);
+export const isNavTarget = (v: unknown): v is NavTarget => typeof v === "string" && Object.prototype.hasOwnProperty.call(NAV_TARGETS, v);
 
 type TargetKind = "feature" | "announcement" | "changelog" | "url" | null;
 
@@ -126,7 +138,7 @@ export function actionFitProblem(action: PopupAction, def: Pick<PopupDefinition,
 /** What pressing a button means, on any platform. */
 export type ActionPlan =
   | { type: "close"; act: StudentAct }
-  | { type: "route"; href: string; feature: FeatureKey | null }
+  | { type: "route"; href: string; feature: NavTarget | null }
   | { type: "overlay"; overlay: "appearance" | "capture" | "help" }
   | { type: "link"; href: string; act: StudentAct | null }
   | { type: "submit" }
@@ -140,6 +152,8 @@ export interface PlanContext {
   /** Whether Help & feedback is offered here. */
   helpAvailable: boolean;
   captureAvailable: boolean;
+  /** Whether a published release is there to explore (/discover). Off unless the app says so. */
+  discoverAvailable?: boolean;
 }
 
 /** Turns a button into a plan, or "unavailable" when it can't work here (it isn't drawn then). */
@@ -157,6 +171,7 @@ export function planAction(action: PopupAction, ctx: PlanContext): ActionPlan {
     case "navigate": {
       if (!isNavTarget(action.target)) return { type: "unavailable" };
       const t = NAV_TARGETS[action.target];
+      if (action.target === "discover") return t && ctx.discoverAvailable ? { type: "route", href: t.href, feature: "discover" } : { type: "unavailable" };
       return t && ctx.canOpen(action.target) ? { type: "route", href: t.href, feature: action.target } : { type: "unavailable" };
     }
     case "open_announcement":

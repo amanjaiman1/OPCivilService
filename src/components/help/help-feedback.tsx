@@ -33,6 +33,7 @@ import { LoadingState } from "@/components/ui/loaders";
 
 import { HelpContext, type HelpValue, type HelpView } from "./help-context";
 import { DemoHelp } from "./demo-help";
+import { WhatsNewHelpEntry } from "@/components/discover/entry/gate";
 
 export { useHelpFeedback, type HelpView } from "./help-context";
 
@@ -140,6 +141,7 @@ function HelpFeedbackOn({ children }: { children: React.ReactNode }) {
         placement="corner"
         className="sm:max-w-md"
       >
+        <WhatsNewHelpEntry onOpen={() => setOpen(false)} />
         <Segmented
           label="Help & feedback"
           options={[

@@ -91,7 +91,7 @@ export function FocusWorkspace({ returnFocus }: { returnFocus: HTMLElement | nul
       onClose={close}
       ariaLabel="Focus Mode"
       returnFocus={returnFocus}
-      className="focus-workspace sm:max-w-[min(58rem,calc(100vw-2rem))] max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(52rem,calc(100dvh-2rem))] sm:max-h-[calc(100dvh-2rem)]"
+      className="focus-workspace sm:max-w-[min(58rem,calc(100vw-2rem))] h-full max-h-full max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] sm:h-[min(52rem,100%)]"
       bodyClassName="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-6 sm:pt-4"
     >
       <div ref={root} className={cn(styles.workspace, "flex min-h-0 flex-1 flex-col")} data-testid="focus-workspace" data-stage={shown} data-quiet={view === "session" && active ? "true" : "false"} data-keyboard={keyboard ? "open" : "closed"}>

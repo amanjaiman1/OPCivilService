@@ -18,8 +18,8 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24" aria-labelledby={`${id}-title`}>
-      <Card className={cn("p-5 sm:p-6", tone === "danger" && "border-danger/30")}>
+    <section id={id} className="min-w-0 scroll-mt-3 sm:scroll-mt-24" aria-labelledby={`${id}-title`}>
+      <Card className={cn("p-3.5 sm:p-6", tone === "danger" && "border-danger/30")}>
         <div className="mb-5 flex items-start gap-3">
           <span
             className={cn(

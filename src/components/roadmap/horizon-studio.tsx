@@ -73,6 +73,7 @@ import { LevelMark, useHorizon } from "./horizon-bits";
 import { dropStudio, keepStudio, keptStudio } from "./horizon-drafts";
 import { useToday, useWeekStart } from "./shared";
 import styles from "./horizon.module.css";
+import { useUnsavedWork } from "@/lib/work-in-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT HORIZON — the Planning Studio
@@ -238,6 +239,9 @@ export function HorizonStudio({ request, plans, onFinished }: { request: StudioR
     watch.observe(bar);
     return () => watch.disconnect();
   }, []);
+
+  // Unsaved changes: nothing that waits for a calm moment (a release's announcement) interrupts them.
+  useUnsavedWork("horizon-studio", dirty);
 
   // Closing or reloading the tab with something unsaved asks first.
   useEffect(() => {

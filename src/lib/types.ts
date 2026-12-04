@@ -7,6 +7,7 @@ import type { FocusAccountData, FocusJournalCredit } from "./focus/types";
    ════════════════════════════════════════════════════════════════ */
 
 import type { WalkthroughRecords } from "./walkthroughs/types";
+import type { DiscoverRecords } from "./discover/progress";
 
 export type ISODate = string; // "yyyy-mm-dd"
 export type Theme = "dark" | "light";
@@ -944,6 +945,15 @@ export interface Profile {
    * devices disagree the merge keeps the further-along record.
    */
   walkthroughs?: WalkthroughRecords;
+  /**
+   * What the person has explored of each Discover release (lib/discover/
+   * progress.ts): the revision, started or completed, the chapters finished,
+   * where to resume and the announcement already seen. Nothing typed in a
+   * demonstration, no timings, no counts. Written only when it changes;
+   * synced; merged by lib/sync/merge.ts like walkthrough records. Absent
+   * until Discover is first opened.
+   */
+  discover?: DiscoverRecords;
   /**
    * Whether the app sends a crash report on its own when something breaks.
    * Absent means yes. A report holds the error and the page's path, never

@@ -232,7 +232,7 @@ export function TodayRow({
         <Icon className={compact ? "h-4 w-4" : "h-[1.1rem] w-[1.1rem]"} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-baseline justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           {onOpen ? (
             <button
               type="button"
