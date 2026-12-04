@@ -15,7 +15,13 @@ connection. No PWA framework is used — the pieces are small and explicit.
 | Icon generator, for both | `scripts/generate-icons.py` |
 | Pictures in the install dialog | `public/screenshots/*.jpg`, written by `scripts/seo-screenshots.ts` |
 | The app: install banner, Settings and Appearance card | `src/components/pwa/install-prompt.tsx` |
-| The app: SW registration, update toast, offline pill | `src/components/pwa/pwa-layer.tsx` |
+| The app: SW registration, offline pill, the update where no top bar is mounted | `src/components/pwa/pwa-layer.tsx` |
+| The app: where an update shows, and loading its code only when needed (REVEL) | `src/components/pwa/update-entry.tsx` |
+| The app: the update capsule, banner and quiet reminder (REVEL) | `src/components/pwa/update-capsule.tsx`, `update-capsule.module.css` |
+| The waiting worker, "Update now" and the reload guard (REVEL) | `src/lib/app-update.ts` |
+| When an update may go ahead, and its timings (pure, REVEL) | `src/lib/update-plan.ts` |
+| What a reload would cost right now: the app's work holds | `src/lib/work-in-progress.ts` |
+| The quiet page where a newer version takes over (REVEL) | `public/updating.html` |
 | The public site: SW registration, "Install app" in the header, the offer on the home page | `src/components/marketing/install-app.tsx` |
 | Registration, install state and hooks, for both | `src/lib/pwa.ts` |
 | `theme-color` ↔ surface sync | `src/components/pwa/theme-color-sync.tsx` |
@@ -99,15 +105,124 @@ as the connection returns.
 ### Rolling out a new version
 
 Documents are network-first, so a fresh build is picked up on the next online
-navigation. When a new worker finishes installing, a *"A new version is
-ready → Reload"* toast appears; accepting gives pending changes up to 2.5 s to
-reach the cloud, then posts `SKIP_WAITING` and reloads once the new worker takes
-control. A tab still running an older version can't save over data written by a
-newer one: the server refuses it and the app asks for a reload. Registrations are also re-checked on window focus
-and hourly.
+navigation. A tab still running an older version can't save over data written
+by a newer one: the server refuses it and the app asks for a reload.
+Registrations are checked on load, on window focus and hourly, as before.
+
+**REVEL (Project ONE, 4 December 2026)** replaced the old *"A new version is
+ready → Reload"* toast, which sat over the dock and reloaded over whatever was
+open. The service-worker lifecycle is the same: a newer worker installs in the
+background and waits until the student takes it. `public/sw.js` didn't change.
+
+**Where it shows.** Nothing is drawn while no update waits, and no space is
+kept for it. When one waits:
+
+- On a computer, a capsule in the top bar: **A better DoOrDie is ready.**
+  with **Later** and **Update now**.
+- On a phone, a short banner under the top bar: the same, with a second
+  line, "Update when you're ready." It is in the page's flow, so it covers
+  nothing.
+- Quietly, as a small "Update ready" glyph in the top bar that opens a panel
+  with the same words: after Later, while work is open, while a dialog is up,
+  or while files upload (`updateProminence`).
+- On the sign-in screens, which have no top bar, as a capsule at the top of
+  the screen (`UpdateFallback`, from the layer under every page).
+
+In the panel and the phone banner, **See what's new** opens Discover where a
+release has really been published for the student. A waiting build is never
+presented as an announcement.
+
+**Later** quiets it for 8 hours in this tab (`doordie-update-later` in
+`sessionStorage`).
+
+| A newer version waiting (computer) | On a phone | After Later |
+| --- | --- | --- |
+| ![The update capsule in the top bar](project-one/evidence/k-update-ready-1440.jpg) | ![The update banner under the top bar](project-one/evidence/k-update-banner-390.jpg) | ![The quiet reminder](project-one/evidence/k-update-later-390.jpg) |
+
+**Update now never reloads over work that would be lost.** Each part of the
+app says what a reload would cost it right now (`holdWork` and `useWorkHold`
+in `lib/work-in-progress.ts`), and `planUpdate` (`lib/update-plan.ts`) decides:
+
+| Hold | Examples | What Update now does |
+| --- | --- | --- |
+| none | | Updates |
+| `active`: nothing would be lost | Your day's unfinished entry (kept as a draft in this tab), a diary entry (saved first), an account's Focus session (carries on after the reload) | "Your work stays on this device. It's kept before DoOrDie reloads, and it's here again after the update." **Update and keep it** runs each hold's `keep`, then updates |
+| `unsaved` with a `keep` | | The same |
+| `unsaved` without one | A goal, habit, weekly review or plan being set up; onboarding | Waits: "Finish what you're doing first", listing them. Once they end, Update now works |
+| `busy`: a reload would cut it short | Echo listening, reading or saving, or holding words or a review in memory; Your day saving; files uploading; signing in, switching account, restoring or signing out | Waits, the same way |
+
+If a `keep` fails ("…it couldn't be kept on this device"), the update waits.
+Anything that started while it was getting ready (a recording, an upload)
+still comes first.
+
+**Getting ready.** "Preparing your update…" while drafts are kept, then
+"Saving your changes before updating…" only while the account really has
+changes on their way to the cloud (`beforeUpdatePending`). The account gets up
+to 2.5 s to send them, as before (`settleBeforeUpdate`), and they're on this
+device either way.
+
+**The handover.** Online, the page then goes to `/updating.html?to=<the path
+it was on>`. That page is standalone: inline styles in the account's theme, no
+app JavaScript, no build chunks. It says "Updating DoOrDie…" and "Your work is
+kept on this device. You'll be back where you were in a moment." After 400 ms
+it posts `SKIP_WAITING` to the waiting worker, goes back with
+`location.replace(to)` when `controllerchange` fires, and goes back after
+10 s either way. It accepts `to` only as a path on this site
+(`/^\/(?![\/\\])/`, so no `//host` or `/\host`), and otherwise goes to
+`/dashboard`.
+
+Why a page of its own: Chromium lets a waiting worker take over only once the
+current one has finished every request it's handling. While building this,
+posting `SKIP_WAITING` from a busy app page (an account sync, or fetches right
+after it) left the new worker in `installed` indefinitely in headless
+Chromium, and the page's next navigations and reloads hung behind it. A fixed
+quiet delay on the app page helped but wasn't reliable. Re-posting, calling
+`registration.update()` and forcing a reload were tried and rejected. With the
+quiet page, the browser scenarios K, L and M have passed on every run since.
+This was seen in headless Chromium only; Safari and Firefox weren't tested.
+
+**Offline**, that page can't load, so the app asks the waiting worker itself
+after a 400 ms quiet moment (`QUIET_MS`) and reloads once it has taken over.
+
+**Back in the app**, a mark in `sessionStorage` (`doordie-update-reload`)
+says the reload was the update's own:
+
+- No worker waiting any more: "You're up to date.", once, briefly.
+- A worker still waiting: "The new version didn't take over. Nothing was
+  lost: your work is on this device." with **Try again**. It never reloads
+  again by itself.
+- More than two attempts within a minute (`MAX_RELOAD_ATTEMPTS`): it stops
+  and says "Close the app's other tabs, then try again."
+- The page never left for the handover within 10 s
+  (`ACTIVATION_TIMEOUT_MS`): "The update didn't start: this page stayed open.
+  Nothing was lost." Offline, a worker that doesn't take over in 10 s: "The
+  new version didn't take over in time. Nothing was lost."
+- Another tab, or the browser, activated the newer worker under this page:
+  "DoOrDie was updated in another tab." and "Reload this tab when you're
+  ready to finish updating." It doesn't reload under the student. No tab can
+  stop another from updating; drafts kept in storage are what survive either
+  way.
+
+| Waiting for work | Keeping work | Didn't take over | Updated elsewhere |
+| --- | --- | --- | --- |
+| ![The update waits for a goal being set up](project-one/evidence/l-update-waits-1440.jpg) | ![The update says what it keeps](project-one/evidence/l-update-keeps-1440.jpg) | ![The update reports it didn't finish, nothing lost](project-one/evidence/m-update-failed-1440.jpg) | ![Another tab took the update](project-one/evidence/m-updated-elsewhere-1440.jpg) |
+
+**What each page carries.** `update-entry.tsx`, mounted on every app page, is
+small. Once the page is idle (`requestIdleCallback`, at most 3 s) it loads the
+watcher (`lib/app-update.ts`), and it loads the capsule (`update-capsule.tsx`)
+only once a newer version is waiting. The public site registers the worker
+through `lib/pwa.ts` alone and never loads any of this.
+
+**Tests.** `tests/project-one-revel.test.ts` (15 tests, a fake service
+worker) covers the plan, the phases, the reload guard and another tab taking
+the update. `npm run test:e2e:project-one` scenarios K, L and M change
+`public/sw.js` on disk while the server runs, so a newer worker really
+installs and waits (in M, one that never takes over), and put the file back
+afterwards.
 
 Bump `CACHE_VERSION` in `public/sw.js` to discard every previous cache on the
 next activation (do this if a caching rule changes, not for ordinary releases).
+REVEL didn't bump it.
 
 `sw.js` and the manifest are served with `max-age=0, must-revalidate` via
 `next.config.mjs`, so an update can never be blocked by a stale worker.
