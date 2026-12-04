@@ -354,6 +354,15 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
           }
           const claimed = r.data;
           const def = parseDefinition(claimed.campaign.definition, { draft: false });
+          // A campaign whose main button opens Discover (a release's announcement) is never shown where there's
+          // no release to open: Discover off in this build, the release archived, or the summary unreadable.
+          // It would invite students to something they can't reach. Given back, uncounted; it shows once it can.
+          const opensDiscover = def.ok && def.value.actions.primary?.kind === "navigate" && def.value.actions.primary.target === "discover";
+          if (opensDiscover && !studentHasRelease(summaryRef.current)) {
+            skip.current.add(cand.id);
+            void api.release(cand.id, claimId);
+            continue;
+          }
           // The moment passed while the claim was on its way, or the content doesn't check out: give it back.
           if (!def.ok || holdNow({ critical, release }) !== null || !alive.current || showingRef.current) {
             skip.current.add(cand.id);

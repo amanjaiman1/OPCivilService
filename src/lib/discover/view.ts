@@ -211,7 +211,7 @@ const chapterSummary = (c: DiscoverRelease["chapters"][number]): ChapterSummary 
 /** A frozen feature as the page shows it: its words, and what it needs to be used today. */
 function shown(f: SnapshotFeature, source: ViewSource): ChangeItem {
   const { prs, ...rest } = f;
-  return { ...rest, availability: currentRequirement(f.id, f.availability, source.inventory ?? null), prs: [...prs] };
+  return { ...rest, availability: currentRequirement(f.id, f.availability, source.inventory ?? null, f.origin), prs: [...prs] };
 }
 
 /** A snapshot's chapters, resolved: the words come from the snapshot alone. */
@@ -256,7 +256,7 @@ export function discoverView(route: DiscoverRoute, source: ViewSource): Discover
     case "release": {
       const gallery = (raw.gallery ?? []).flatMap((x) => {
         const f = snap.features[x.feature];
-        return f ? [{ ...x, featureName: f.name, availability: currentRequirement(f.id, f.availability, source.inventory ?? null) }] : [];
+        return f ? [{ ...x, featureName: f.name, availability: currentRequirement(f.id, f.availability, source.inventory ?? null, f.origin) }] : [];
       });
       return { kind: "overview", gallery, ...base };
     }

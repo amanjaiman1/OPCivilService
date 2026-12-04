@@ -1,4 +1,5 @@
 import { DEFAULT_CONTEXT, resolveRelease, type ResolvedFeature } from "./catalog";
+import { contextWith } from "./definitions";
 import { DESTINATIONS, isDestinationId } from "./destinations";
 import { demonstration } from "./demonstrations";
 import { canonicalJson, fingerprint } from "./fingerprint";
@@ -10,6 +11,7 @@ import {
   EXHIBIT_ARTS,
   EXHIBIT_SIZES,
   MOTION_PROFILES,
+  PACKAGE_AVAILABILITY_KINDS,
   RELEASE_CATEGORIES,
   isDiscoverId,
   type AvailabilityRequirement,
@@ -21,7 +23,7 @@ import {
   type FeatureEntry,
   type GalleryExhibit,
 } from "./schema";
-import { availabilityIssues, TEXT_LIMITS, WALKTHROUGH_IDS, type ValidationContext } from "./validate";
+import { availabilityIssues, MAX_STEPS, STEP_MAX, TEXT_LIMITS, WALKTHROUGH_IDS, type ValidationContext } from "./validate";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — a revision, frozen
@@ -72,8 +74,9 @@ export interface ReleaseSnapshot {
 }
 
 /** What students read, from a valid release. Throws on an unknown reference: validate first. */
-export function snapshotRelease(release: DiscoverRelease, ctx: Pick<ValidationContext, "inventory" | "notes"> = DEFAULT_CONTEXT): ReleaseSnapshot {
-  const resolved = resolveRelease(release, ctx);
+export function snapshotRelease(release: DiscoverRelease, base: Pick<ValidationContext, "inventory" | "notes"> = DEFAULT_CONTEXT): ReleaseSnapshot {
+  const resolved = resolveRelease(release, base);
+  const ctx = contextWith(release, base);
   const inventory = new Map(ctx.inventory.map((f) => [f.id, f]));
   const noteSources = new Map(ctx.notes.map((n) => [n.id, n]));
   const prs = (id: string) => inventory.get(id)?.sourcePrs.slice() ?? [];
@@ -113,9 +116,18 @@ export const MAX_SNAPSHOT_BYTES = 400_000;
  * was removed, archived or dropped from the inventory. A snapshot never
  * offers more than the code does now.
  */
-export function currentRequirement(id: string, frozen: AvailabilityRequirement, inventory: ReadonlyMap<string, Pick<FeatureEntry, "status" | "availability">> | null): AvailabilityRequirement {
+export function currentRequirement(
+  id: string,
+  frozen: AvailabilityRequirement,
+  inventory: ReadonlyMap<string, Pick<FeatureEntry, "status" | "availability">> | null,
+  origin?: "package",
+): AvailabilityRequirement {
   if (!inventory) return frozen;
   const now = inventory.get(id);
+  // An improvement the release described itself (Discover ONE) isn't in the code: what it froze
+  // stands, within what a package may declare at all. The resolver still asks the running app
+  // (build switches, runtime controls, the account) whether it can be used.
+  if (!now && origin === "package") return (PACKAGE_AVAILABILITY_KINDS as readonly string[]).includes(frozen.kind) ? frozen : { kind: "archived" };
   if (!now || now.status === "removed" || now.status === "superseded") return { kind: "archived" };
   return now.availability;
 }
@@ -173,6 +185,16 @@ function readFeature(id: string, raw: unknown): SnapshotFeature | null {
   if (isDestinationId(raw.destination)) out.destination = raw.destination;
   if (typeof raw.demonstration === "string" && demonstration(raw.demonstration)) out.demonstration = raw.demonstration;
   if ((WALKTHROUGH_IDS as readonly string[]).includes(String(raw.walkthrough))) out.walkthrough = raw.walkthrough as string;
+  if (raw.steps !== undefined) {
+    if (!Array.isArray(raw.steps) || raw.steps.length === 0 || raw.steps.length > MAX_STEPS || !raw.steps.every((t) => plain(t, STEP_MAX))) return null;
+    out.steps = [...(raw.steps as string[])];
+  }
+  if (raw.origin !== undefined) {
+    if (raw.origin !== "package") return null;
+    out.origin = "package";
+    // What a package may declare at all; anything else reads as retired.
+    if (!(PACKAGE_AVAILABILITY_KINDS as readonly string[]).includes(out.availability.kind)) out.availability = { kind: "archived" };
+  }
   return out;
 }
 

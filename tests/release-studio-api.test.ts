@@ -98,7 +98,12 @@ test("every Release Studio route names its permission: Super Admin publishes, Ad
     "GET releases": "releases.manage",
     "GET releases/reference": "releases.manage",
     "POST releases": "releases.manage",
+    "POST releases/package/check": "releases.manage",
+    "GET releases/kit": "releases.manage",
     "GET releases/:id": "releases.manage",
+    "POST releases/:id/package/check": "releases.manage",
+    "POST releases/:id/package": "releases.manage",
+    "GET releases/:id/package": "releases.manage",
     "PATCH releases/:id": "releases.manage",
     "DELETE releases/:id": "releases.manage",
     "POST releases/:id/check": "releases.manage",
@@ -106,11 +111,15 @@ test("every Release Studio route names its permission: Super Admin publishes, Ad
     "POST releases/:id/publish": "releases.publish",
     "POST releases/:id/rollback": "releases.publish",
     "GET releases/:id/revision": "releases.manage",
+    "GET releases/:id/announcement": "releases.manage",
     "POST releases/:id/announcement": "releases.manage",
+    "POST releases/:id/announcement/action": "releases.manage",
     "GET releases/:id/insights": "releases.analytics.read",
   });
-  for (const r of routes.RELEASE_STUDIO_ROUTES) if (["PATCH releases/:id", "POST releases", "POST releases/:id/check"].includes(`${r.method} ${r.path}`)) assert.equal(r.maxBody, routes.RELEASE_MAX_BODY);
-  assert.deepEqual(routes.RELEASE_STUDIO_ROUTES.filter((r) => r.readOnly).map((r) => r.path), ["releases/:id/check"], "only the check is a read sent as a POST");
+  for (const r of routes.RELEASE_STUDIO_ROUTES) {
+    if (["PATCH releases/:id", "POST releases", "POST releases/:id/check", "POST releases/package/check", "POST releases/:id/package/check", "POST releases/:id/package"].includes(`${r.method} ${r.path}`)) assert.equal(r.maxBody, routes.RELEASE_MAX_BODY);
+  }
+  assert.deepEqual(routes.RELEASE_STUDIO_ROUTES.filter((r) => r.readOnly).map((r) => r.path), ["releases/package/check", "releases/:id/package/check", "releases/:id/check"], "only the checks are reads sent as a POST");
   // Where Discover exists, the Admin API serves them; elsewhere it has none.
   assert.equal(routes.DISCOVER_ROUTES.length, routes.RELEASE_STUDIO_ROUTES.length);
   for (const r of routes.RELEASE_STUDIO_ROUTES) assert.ok(api.ADMIN_ROUTES.includes(r));

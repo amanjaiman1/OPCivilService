@@ -12,7 +12,10 @@ import { STATUS_LABEL, applyWeeklyTargets, weeklyTargets } from "../roadmap";
 import { weeklyGoalItems } from "../weekly-goal-items";
 import { creditTopics } from "../topic-credit";
 import { subjectMastery } from "../selectors";
-import { fromISODate, round } from "../utils";
+import { formatDayShort, fromISODate, round } from "../utils";
+import { goalsModel, habitsModel, homeStage, planModel, revisionModel, studyModel } from "../genesis/home-context";
+import { nextSteps } from "../genesis/next-step";
+import { momentsOfProgress } from "../genesis/moments";
 import type { Habit, JournalEntry, MockType, Subject } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
@@ -434,6 +437,84 @@ export function habitsOutcomes(_w: DemoWorld): Connection[] {
       kind: "automatic",
       after: "Today's habits and streaks",
       detail: "Today's habits show on Home and in the coach's briefing.",
+    },
+  ];
+}
+
+/**
+ * Home, worked out on the example world by Home's own readers and its Next
+ * Step Engine (lib/genesis), the same ones the real Home runs: the step it
+ * leads with, what Your Today says, the last fourteen days and the moments,
+ * before and after the example day is recorded in Daily Capture.
+ */
+export function homeExample(w: DemoWorld) {
+  const target = 6;
+  const day = exampleDay(w);
+  const study = studyModel(w.journal, w.mocks, w.revisions, w.today, target);
+  const after = studyModel([...w.journal, day], w.mocks, w.revisions, w.today, target);
+  const revision = revisionModel(w.revisions, w.today);
+  const plan = planModel(w.plans, w.today, w.weekStart);
+  const gd = goalData(w);
+  const goals = goalsModel(w.goals, gd, w.today);
+  const ctx = habitContext({ journal: w.journal, lifeLog: w.lifeLog, revisions: w.revisions, plans: w.plans, subjects: w.subjects, profile: { weekStart: w.weekStart } }, w.today);
+  const habits = habitsModel(w.habits, todayHabits(w.habits, ctx));
+  const stage = homeStage({ study, plan, goals, habits: w.habits, revisions: w.revisions.length });
+  const steps = nextSteps({
+    today: w.today,
+    phase: "afternoon",
+    stage,
+    study,
+    revision,
+    plan,
+    goals,
+    habits,
+    life: { tracksSleep: true, sleepRecorded: true },
+    review: { lastWeek: null, lived: false, written: false },
+    coach: [],
+    coachIds: new Set(),
+    can: () => true,
+    putOff: {},
+  });
+  const moments = momentsOfProgress({ study, goals, plan, revision }, formatDayShort);
+  return { target, study, after, revision, plan, habits, steps, moments, goal: hoursGoalShift(w) };
+}
+
+/** What recording the example day in Daily Capture changes, as Home and the modules it reads show it. */
+export function homeOutcomes(w: DemoWorld): Connection[] {
+  const ex = homeExample(w);
+  const h = (n: number) => `${round(n, 1)}h`;
+  return [
+    {
+      module: "Home",
+      icon: "LayoutDashboard",
+      kind: "derived",
+      before: `Study · ${ex.study.todayHours > 0 ? `${h(ex.study.todayHours)} of ${h(ex.target)}` : "nothing recorded yet"}`,
+      after: `Study · ${h(ex.after.todayHours)} of ${h(ex.target)} recorded`,
+      detail: "Your Today reads the journal's own entry for today; nothing is copied into Home.",
+    },
+    {
+      module: "Your Growth",
+      icon: "BarChart3",
+      kind: "derived",
+      before: `${h(ex.study.total14)} in the last 14 days`,
+      after: `${h(ex.after.total14)}, today's lantern lit`,
+      detail: "The last fourteen days add today's hours, and today's mark on the road lights up.",
+    },
+    {
+      module: "My Habits",
+      icon: "ListChecks",
+      kind: "automatic",
+      before: "Daily study · not yet",
+      after: "Daily study · done",
+      detail: "A habit that reads your hours completes from them, with nothing to tick.",
+    },
+    {
+      module: "Short Term Goals",
+      icon: "Target",
+      kind: "automatic",
+      before: `Study 40 hours a week · ${ex.goal.before}%`,
+      after: `${ex.goal.after}%`,
+      detail: "Goals that count study hours move from the same entry.",
     },
   ];
 }

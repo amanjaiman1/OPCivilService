@@ -1,0 +1,1117 @@
+{
+  "generated": "2026-12-04T06:53:16.720Z",
+  "states": {
+    "01-new-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 1.8,
+      "height": 1342,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 5,
+        "firstScreen": 4
+      },
+      "headingNames": [
+        "Home",
+        "Your Today",
+        "Study",
+        "My Habits",
+        "Explore DoOrDie"
+      ],
+      "actions": {
+        "total": 17,
+        "firstScreen": 8
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 7,
+        "firstScreen": 7
+      },
+      "words": {
+        "total": 199,
+        "firstScreen": 100
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "02-partial-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 1.7,
+      "height": 1253,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 7,
+        "firstScreen": 5
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "My Health",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 13,
+        "firstScreen": 7
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 17,
+        "firstScreen": 7
+      },
+      "words": {
+        "total": 175,
+        "firstScreen": 110
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "03-established-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 2.7,
+      "height": 1989,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 6
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 7
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 1
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 15
+      },
+      "words": {
+        "total": 294,
+        "firstScreen": 97
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "04-demo-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 2.8,
+      "height": 2068,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 4
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 29,
+        "firstScreen": 9
+      },
+      "accentActions": {
+        "total": 2,
+        "firstScreen": 2
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 1
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 10
+      },
+      "words": {
+        "total": 321,
+        "firstScreen": 108
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "01-new-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 2.7,
+      "height": 1885,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 5,
+        "firstScreen": 3
+      },
+      "headingNames": [
+        "Home",
+        "Your Today",
+        "Study",
+        "My Habits",
+        "Explore DoOrDie"
+      ],
+      "actions": {
+        "total": 17,
+        "firstScreen": 3
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 7,
+        "firstScreen": 5
+      },
+      "words": {
+        "total": 198,
+        "firstScreen": 73
+      },
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "02-partial-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 2.5,
+      "height": 1784,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 7,
+        "firstScreen": 4
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "My Health",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 13,
+        "firstScreen": 4
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 0,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 17,
+        "firstScreen": 7
+      },
+      "words": {
+        "total": 174,
+        "firstScreen": 83
+      },
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "03-established-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 4,
+      "height": 2847,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 4
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 4
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 1
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 10
+      },
+      "words": {
+        "total": 293,
+        "firstScreen": 76
+      },
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "04-demo-phone": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screens": 4.3,
+      "height": 3012,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 1
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 2
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 29,
+        "firstScreen": 7
+      },
+      "accentActions": {
+        "total": 2,
+        "firstScreen": 2
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 7
+      },
+      "words": {
+        "total": 312,
+        "firstScreen": 82
+      },
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      }
+    },
+    "10-sidebar-collapsed-1440": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 2.6,
+      "height": 1899,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 6
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 8
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 2
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 18
+      },
+      "words": {
+        "total": 294,
+        "firstScreen": 120
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "10-sidebar-docked-1280": {
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "screens": 2.7,
+      "height": 1997,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 6
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 7
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 1
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 18
+      },
+      "words": {
+        "total": 294,
+        "firstScreen": 106
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1280,
+        "vw": 1280,
+        "sideways": []
+      }
+    },
+    "11-long-name-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": 2.9,
+      "height": 2125,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 2
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 3
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 4
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 7
+      },
+      "words": {
+        "total": 317,
+        "firstScreen": 94
+      },
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      }
+    },
+    "11-long-name-phone": {
+      "viewport": {
+        "width": 320,
+        "height": 640
+      },
+      "screens": 6.4,
+      "height": 3210,
+      "surfaces": {
+        "total": 3,
+        "firstScreen": 1
+      },
+      "headings": {
+        "total": 11,
+        "firstScreen": 2
+      },
+      "headingNames": [
+        "Home",
+        "Your next step",
+        "Your Today",
+        "Study",
+        "Revision",
+        "This week's plan",
+        "Short Term Goals",
+        "My Health",
+        "My Habits",
+        "Your Growth",
+        "Moments of progress"
+      ],
+      "actions": {
+        "total": 26,
+        "firstScreen": 2
+      },
+      "accentActions": {
+        "total": 1,
+        "firstScreen": 1
+      },
+      "charts": {
+        "total": 1,
+        "firstScreen": 0
+      },
+      "progressBars": {
+        "total": 4,
+        "firstScreen": 0
+      },
+      "figures": {
+        "total": 40,
+        "firstScreen": 6
+      },
+      "words": {
+        "total": 307,
+        "firstScreen": 72
+      },
+      "fit": {
+        "ok": true,
+        "doc": 320,
+        "vw": 320,
+        "sideways": []
+      }
+    }
+  },
+  "interactions": {
+    "established-desktop": {
+      "captureControlScreens": 0.78,
+      "captureMs": [
+        869,
+        151,
+        154
+      ],
+      "revisionLinkScreens": 0.91,
+      "revisionMs": 144,
+      "pressesToRecord": 1,
+      "pressesToRevision": 1
+    },
+    "established-phone": {
+      "captureControlScreens": 0.99,
+      "captureMs": [
+        433,
+        74,
+        71
+      ],
+      "revisionLinkScreens": 1.18,
+      "revisionMs": 88,
+      "pressesToRecord": 1,
+      "pressesToRevision": 1
+    }
+  },
+  "widths": {
+    "320": {
+      "fit": {
+        "ok": true,
+        "doc": 320,
+        "vw": 320,
+        "sideways": []
+      },
+      "screens": 4.9,
+      "primaryScreens": 0.75
+    },
+    "360": {
+      "fit": {
+        "ok": true,
+        "doc": 360,
+        "vw": 360,
+        "sideways": []
+      },
+      "screens": 4.5,
+      "primaryScreens": 0.68
+    },
+    "375": {
+      "fit": {
+        "ok": true,
+        "doc": 375,
+        "vw": 375,
+        "sideways": []
+      },
+      "screens": 4.4,
+      "primaryScreens": 0.64
+    },
+    "390": {
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      },
+      "screens": 4.3,
+      "primaryScreens": 0.62
+    },
+    "430": {
+      "fit": {
+        "ok": true,
+        "doc": 430,
+        "vw": 430,
+        "sideways": []
+      },
+      "screens": 4.2,
+      "primaryScreens": 0.63
+    },
+    "768": {
+      "fit": {
+        "ok": true,
+        "doc": 768,
+        "vw": 768,
+        "sideways": []
+      },
+      "screens": 3,
+      "primaryScreens": 0.45
+    },
+    "1024": {
+      "fit": {
+        "ok": true,
+        "doc": 1024,
+        "vw": 1024,
+        "sideways": []
+      },
+      "screens": 2.7,
+      "primaryScreens": 0.47
+    },
+    "1280": {
+      "fit": {
+        "ok": true,
+        "doc": 1280,
+        "vw": 1280,
+        "sideways": []
+      },
+      "screens": 2.7,
+      "primaryScreens": 0.47
+    },
+    "1440": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "screens": 2.7,
+      "primaryScreens": 0.48
+    },
+    "1920": {
+      "fit": {
+        "ok": true,
+        "doc": 1920,
+        "vw": 1920,
+        "sideways": []
+      },
+      "screens": 2.6,
+      "primaryScreens": 0.45
+    },
+    "844x390": {
+      "fit": {
+        "ok": true,
+        "doc": 844,
+        "vw": 844,
+        "sideways": []
+      },
+      "primaryScreens": 1.14
+    },
+    "320x568": {
+      "fit": {
+        "ok": true,
+        "doc": 320,
+        "vw": 320,
+        "sideways": []
+      },
+      "primaryScreens": 0.89
+    }
+  },
+  "themes": {
+    "themes/lavender-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "lavender"
+    },
+    "themes/lavender-reduced-transparency-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "lavender"
+    },
+    "themes/lavender-phone": {
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      },
+      "surface": "lavender"
+    },
+    "themes/light-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "white"
+    },
+    "themes/light-reduced-transparency-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "white"
+    },
+    "themes/light-phone": {
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      },
+      "surface": "white"
+    },
+    "themes/dark-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "black"
+    },
+    "themes/dark-reduced-transparency-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "black"
+    },
+    "themes/dark-phone": {
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      },
+      "surface": "black"
+    },
+    "themes/crimson-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "crimson"
+    },
+    "themes/crimson-reduced-transparency-desktop": {
+      "fit": {
+        "ok": true,
+        "doc": 1440,
+        "vw": 1440,
+        "sideways": []
+      },
+      "surface": "crimson"
+    },
+    "themes/crimson-phone": {
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      },
+      "surface": "crimson"
+    },
+    "themes/crimson-reduced-transparency-phone": {
+      "fit": {
+        "ok": true,
+        "doc": 390,
+        "vw": 390,
+        "sideways": []
+      },
+      "surface": "crimson"
+    }
+  },
+  "axe": {
+    "fresh-desktop": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 34
+        }
+      ]
+    },
+    "partial-desktop": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 35
+        }
+      ]
+    },
+    "established-desktop": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 36
+        }
+      ]
+    },
+    "fresh-phone": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 22
+        }
+      ]
+    },
+    "partial-phone": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 26
+        }
+      ]
+    },
+    "established-phone": {
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 24
+        }
+      ]
+    }
+  },
+  "checks": {
+    "01-new-desktop": {
+      "primaryScreens": 0.36,
+      "pageErrors": []
+    },
+    "02-partial-desktop": {
+      "primaryScreens": 0.45,
+      "pageErrors": []
+    },
+    "03-established-desktop": {
+      "primaryScreens": 0.48,
+      "pageErrors": []
+    },
+    "after-capture-desktop": {
+      "primaryHit": true,
+      "scrollable": true,
+      "inert": false
+    },
+    "not-now-desktop": {
+      "from": "coach:revision:overdue",
+      "to": "coach:neglected:essay"
+    },
+    "01-new-phone": {
+      "primaryScreens": 0.53,
+      "pageErrors": []
+    },
+    "02-partial-phone": {
+      "primaryScreens": 0.58,
+      "pageErrors": []
+    },
+    "03-established-phone": {
+      "primaryScreens": 0.58,
+      "pageErrors": []
+    },
+    "after-capture-phone": {
+      "primaryHit": true,
+      "scrollable": true,
+      "inert": false
+    },
+    "not-now-phone": {
+      "from": "coach:revision:overdue",
+      "to": "coach:neglected:essay"
+    },
+    "phase-dawn-desktop": {
+      "phase": "dawn",
+      "next": "coach:revision:overdue"
+    },
+    "phase-morning-desktop": {
+      "phase": "morning",
+      "next": "coach:revision:overdue"
+    },
+    "phase-afternoon-desktop": {
+      "phase": "afternoon",
+      "next": "coach:revision:overdue"
+    },
+    "phase-evening-desktop": {
+      "phase": "evening",
+      "next": "coach:revision:overdue"
+    },
+    "phase-night-desktop": {
+      "phase": "night",
+      "next": "continue-entry"
+    },
+    "phase-dawn-phone": {
+      "phase": "dawn",
+      "next": "coach:revision:overdue"
+    },
+    "phase-morning-phone": {
+      "phase": "morning",
+      "next": "coach:revision:overdue"
+    },
+    "phase-afternoon-phone": {
+      "phase": "afternoon",
+      "next": "coach:revision:overdue"
+    },
+    "phase-evening-phone": {
+      "phase": "evening",
+      "next": "coach:revision:overdue"
+    },
+    "phase-night-phone": {
+      "phase": "night",
+      "next": "continue-entry"
+    },
+    "first-entry-desktop": {
+      "stage": "direction",
+      "next": "habits-pending"
+    },
+    "moment-replayed-desktop": 0,
+    "first-entry-phone": {
+      "stage": "direction",
+      "next": "habits-pending"
+    },
+    "moment-replayed-phone": 0,
+    "walkthrough-isolated-desktop": true,
+    "walkthrough-isolated-phone": true,
+    "offline": {
+      "home": true,
+      "insights": true
+    },
+    "15-clear": "clear",
+    "15-night-rest": "night"
+  },
+  "errors": {}
+}

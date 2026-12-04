@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   HeartPulse,
   Layers,
+  LayoutDashboard,
   ListChecks,
   MessageCircleQuestion,
   Moon,
@@ -80,13 +81,29 @@ export interface WalkthroughMeta {
 
 export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   {
+    // Project GENESIS: Home's own walkthrough. Like Daily Capture's before it, it never opens by
+    // itself on Home, so a first visit isn't met by a tutorial (and two never follow each other).
+    id: "home",
+    version: 1,
+    title: "Home",
+    purpose: "See where you are, what matters today and what to do next, then record the day in Daily Capture.",
+    icon: LayoutDashboard,
+    feature: "dashboard",
+    routes: [{ path: "/dashboard", auto: false }],
+    forms: [],
+    minutes: 2,
+    cta: { kind: "close", label: "Back to Home" },
+    related: ["daily-capture", "habits", "goals"],
+  },
+  {
     id: "daily-capture",
     version: 1,
     title: "Daily Capture",
     purpose: "Record a whole day in one place: study, life, goals and habits, saved together.",
     icon: PenSquare,
     feature: "journal",
-    routes: [{ path: "/dashboard", auto: false }],
+    // Opened from Daily Capture's own How to fill, and by itself on the form's first use.
+    routes: [],
     forms: ["daily-capture"],
     minutes: 3,
     cta: { kind: "capture", label: "Start my entry" },

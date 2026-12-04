@@ -378,19 +378,37 @@ export const RELEASE_ANNOUNCEMENT_TEMPLATE: PopupTemplate & { key: "discover_rel
   build: () => releaseAnnouncement("The Next Chapter"),
 };
 
-/** The announcement's content for a release with this title. */
-export function releaseAnnouncement(title: string): PopupDefinition {
+/** The words and look Release Studio may set for a release's announcement (Discover ONE). */
+export interface ReleaseInvitationWords {
+  eyebrow?: string;
+  headline?: string;
+  message?: string;
+  action?: string;
+  appearance?: "spotlight" | "calm" | "celebration";
+}
+
+/** The three approved looks: Popup Studio's own icons, tones and layouts, nothing else. */
+export const RELEASE_APPEARANCES = Object.freeze({
+  spotlight: { label: "Spotlight", icon: "sparkles", tone: "accent", layout: "large" },
+  calm: { label: "Calm", icon: "compass", tone: "info", layout: "standard" },
+  celebration: { label: "Celebration", icon: "party", tone: "positive", layout: "celebration" },
+} as const satisfies Record<string, { label: string; icon: PopupDefinition["design"]["icon"]; tone: PopupDefinition["design"]["accent"]; layout: PopupDefinition["design"]["layout"] }>);
+
+/** The announcement's content for a release with this title, in its own words where it has them. */
+export function releaseAnnouncement(title: string, words: ReleaseInvitationWords = {}): PopupDefinition {
+  const look = RELEASE_APPEARANCES[words.appearance ?? "spotlight"] ?? RELEASE_APPEARANCES.spotlight;
   const def = base({
     category: "feature",
-    eyebrow: title.toUpperCase().slice(0, 40),
-    headline: "A lot has changed.",
-    subtitle: "Discover the improvements we have been building around your preparation.",
-    media: { kind: "illustration", icon: "sparkles", tone: "accent" },
+    eyebrow: (words.eyebrow ?? title.toUpperCase()).slice(0, 40),
+    headline: words.headline ?? "A lot has changed.",
+    subtitle: words.message ?? "Discover the improvements we have been building around your preparation.",
+    media: { kind: "illustration", icon: look.icon, tone: look.tone },
     blocks: [],
-    primary: { kind: "navigate", label: "Explore what's new", target: "discover" },
+    // The primary button always opens Discover: a release's announcement never sends anyone anywhere else.
+    primary: { kind: "navigate", label: words.action ?? "Explore what's new", target: "discover" },
     secondary: { kind: "remind_later", label: "Maybe later", target: null },
     options: [],
-    design: { layout: "large", icon: "sparkles" },
+    design: { layout: look.layout, icon: look.icon, accent: look.tone },
   });
   // "Maybe later" asks again on another day, never within the same few hours.
   return { ...def, dismissal: { ...def.dismissal, snoozeHours: 24 } };

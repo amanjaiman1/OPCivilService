@@ -1,0 +1,433 @@
+{
+  "label": "before",
+  "at": "2026-12-04T00:01:30.813Z",
+  "runs": 5,
+  "profiles": {
+    "desktop": {
+      "established": {
+        "cold": {
+          "heading": 844,
+          "primaryUsable": 919,
+          "fcp": 212,
+          "lcp": 212,
+          "cls": 0.001,
+          "tbt": 17,
+          "longTasks": 2,
+          "longestTask": 63,
+          "domNodes": 1542,
+          "mainNodes": 1142,
+          "jsKb": 656,
+          "requests": 80,
+          "heapMb": 12.2
+        },
+        "runs": [
+          {
+            "heading": 844,
+            "primaryUsable": 922,
+            "fcp": 212,
+            "lcp": 212,
+            "cls": 0.001,
+            "tbt": 17,
+            "longTasks": 2,
+            "longestTask": 59,
+            "domNodes": 1542,
+            "mainNodes": 1142,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 11.3
+          },
+          {
+            "heading": 836,
+            "primaryUsable": 905,
+            "fcp": 212,
+            "lcp": 212,
+            "cls": 0.001,
+            "tbt": 13,
+            "longTasks": 2,
+            "longestTask": 58,
+            "domNodes": 1542,
+            "mainNodes": 1142,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 12.2
+          },
+          {
+            "heading": 834,
+            "primaryUsable": 914,
+            "fcp": 208,
+            "lcp": 208,
+            "cls": 0.001,
+            "tbt": 17,
+            "longTasks": 2,
+            "longestTask": 63,
+            "domNodes": 1542,
+            "mainNodes": 1142,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 13.7
+          },
+          {
+            "heading": 849,
+            "primaryUsable": 919,
+            "fcp": 216,
+            "lcp": 216,
+            "cls": 0.001,
+            "tbt": 19,
+            "longTasks": 2,
+            "longestTask": 63,
+            "domNodes": 1541,
+            "mainNodes": 1142,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 13.4
+          },
+          {
+            "heading": 845,
+            "primaryUsable": 924,
+            "fcp": 208,
+            "lcp": 208,
+            "cls": 0.001,
+            "tbt": 22,
+            "longTasks": 2,
+            "longestTask": 68,
+            "domNodes": 1542,
+            "mainNodes": 1142,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 11.4
+          }
+        ],
+        "behaviour": {
+          "minuteUntouched": {
+            "commits": 5,
+            "components": 21,
+            "elapsedMs": 60004,
+            "longestInteraction": 0
+          },
+          "habitCheckIn": {
+            "commits": 5,
+            "components": 107,
+            "elapsedMs": 79,
+            "longestInteraction": 64
+          },
+          "returnHome": {
+            "commits": 8,
+            "components": 505,
+            "elapsedMs": 167,
+            "longestInteraction": 40
+          }
+        },
+        "offline": {
+          "reload": true,
+          "navigateAway": true,
+          "navigateBack": false,
+          "error": "locator.click: Timeout 30000ms exceeded."
+        }
+      },
+      "heavy": {
+        "cold": {
+          "heading": 892,
+          "primaryUsable": 961,
+          "fcp": 212,
+          "lcp": 212,
+          "cls": 0.001,
+          "tbt": 45,
+          "longTasks": 2,
+          "longestTask": 91,
+          "domNodes": 1541,
+          "mainNodes": 1141,
+          "jsKb": 656,
+          "requests": 80,
+          "heapMb": 14.8
+        },
+        "runs": [
+          {
+            "heading": 890,
+            "primaryUsable": 962,
+            "fcp": 212,
+            "lcp": 212,
+            "cls": 0.001,
+            "tbt": 38,
+            "longTasks": 2,
+            "longestTask": 81,
+            "domNodes": 1541,
+            "mainNodes": 1141,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 14.8
+          },
+          {
+            "heading": 897,
+            "primaryUsable": 960,
+            "fcp": 212,
+            "lcp": 212,
+            "cls": 0.001,
+            "tbt": 45,
+            "longTasks": 2,
+            "longestTask": 91,
+            "domNodes": 1542,
+            "mainNodes": 1141,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 14.8
+          },
+          {
+            "heading": 892,
+            "primaryUsable": 953,
+            "fcp": 212,
+            "lcp": 212,
+            "cls": 0.001,
+            "tbt": 45,
+            "longTasks": 2,
+            "longestTask": 92,
+            "domNodes": 1540,
+            "mainNodes": 1141,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 14.8
+          },
+          {
+            "heading": 892,
+            "primaryUsable": 961,
+            "fcp": 208,
+            "lcp": 208,
+            "cls": 0.001,
+            "tbt": 42,
+            "longTasks": 2,
+            "longestTask": 82,
+            "domNodes": 1541,
+            "mainNodes": 1141,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 14.8
+          },
+          {
+            "heading": 908,
+            "primaryUsable": 976,
+            "fcp": 208,
+            "lcp": 208,
+            "cls": 0.001,
+            "tbt": 54,
+            "longTasks": 2,
+            "longestTask": 97,
+            "domNodes": 1541,
+            "mainNodes": 1141,
+            "jsKb": 656,
+            "requests": 80,
+            "heapMb": 14.7
+          }
+        ]
+      }
+    },
+    "mobile": {
+      "established": {
+        "cold": {
+          "heading": 4387,
+          "primaryUsable": 4626,
+          "fcp": 920,
+          "lcp": 920,
+          "cls": 0,
+          "tbt": 673,
+          "longTasks": 8,
+          "longestTask": 232,
+          "domNodes": 1365,
+          "mainNodes": 1138,
+          "jsKb": 665,
+          "requests": 104,
+          "heapMb": 13.5
+        },
+        "runs": [
+          {
+            "heading": 4387,
+            "primaryUsable": 4634,
+            "fcp": 916,
+            "lcp": 916,
+            "cls": 0,
+            "tbt": 686,
+            "longTasks": 8,
+            "longestTask": 232,
+            "domNodes": 1366,
+            "mainNodes": 1138,
+            "jsKb": 665,
+            "requests": 104,
+            "heapMb": 13.6
+          },
+          {
+            "heading": 4427,
+            "primaryUsable": 4679,
+            "fcp": 920,
+            "lcp": 920,
+            "cls": 0,
+            "tbt": 736,
+            "longTasks": 8,
+            "longestTask": 273,
+            "domNodes": 1366,
+            "mainNodes": 1138,
+            "jsKb": 661,
+            "requests": 104,
+            "heapMb": 11.4
+          },
+          {
+            "heading": 4387,
+            "primaryUsable": 4618,
+            "fcp": 936,
+            "lcp": 936,
+            "cls": 0,
+            "tbt": 637,
+            "longTasks": 8,
+            "longestTask": 233,
+            "domNodes": 1365,
+            "mainNodes": 1138,
+            "jsKb": 665,
+            "requests": 104,
+            "heapMb": 13.6
+          },
+          {
+            "heading": 4362,
+            "primaryUsable": 4626,
+            "fcp": 920,
+            "lcp": 920,
+            "cls": 0,
+            "tbt": 673,
+            "longTasks": 7,
+            "longestTask": 232,
+            "domNodes": 1365,
+            "mainNodes": 1138,
+            "jsKb": 665,
+            "requests": 104,
+            "heapMb": 13.5
+          },
+          {
+            "heading": 4390,
+            "primaryUsable": 4618,
+            "fcp": 936,
+            "lcp": 936,
+            "cls": 0,
+            "tbt": 634,
+            "longTasks": 8,
+            "longestTask": 225,
+            "domNodes": 1365,
+            "mainNodes": 1138,
+            "jsKb": 661,
+            "requests": 104,
+            "heapMb": 11.5
+          }
+        ],
+        "behaviour": {
+          "minuteUntouched": {
+            "commits": 3,
+            "components": 9,
+            "elapsedMs": 60004,
+            "longestInteraction": 0
+          },
+          "habitCheckIn": {
+            "commits": 5,
+            "components": 105,
+            "elapsedMs": 271,
+            "longestInteraction": 152
+          },
+          "returnHome": {
+            "commits": 8,
+            "components": 402,
+            "elapsedMs": 753,
+            "longestInteraction": 48
+          }
+        }
+      },
+      "heavy": {
+        "cold": {
+          "heading": 4580,
+          "primaryUsable": 4787,
+          "fcp": 960,
+          "lcp": 960,
+          "cls": 0,
+          "tbt": 831,
+          "longTasks": 11,
+          "longestTask": 312,
+          "domNodes": 1367,
+          "mainNodes": 1139,
+          "jsKb": 661,
+          "requests": 104,
+          "heapMb": 15
+        },
+        "runs": [
+          {
+            "heading": 4626,
+            "primaryUsable": 4858,
+            "fcp": 948,
+            "lcp": 948,
+            "cls": 0,
+            "tbt": 886,
+            "longTasks": 11,
+            "longestTask": 345,
+            "domNodes": 1366,
+            "mainNodes": 1139,
+            "jsKb": 665,
+            "requests": 104,
+            "heapMb": 15
+          },
+          {
+            "heading": 4580,
+            "primaryUsable": 4785,
+            "fcp": 964,
+            "lcp": 964,
+            "cls": 0,
+            "tbt": 786,
+            "longTasks": 10,
+            "longestTask": 312,
+            "domNodes": 1367,
+            "mainNodes": 1139,
+            "jsKb": 661,
+            "requests": 104,
+            "heapMb": 15
+          },
+          {
+            "heading": 4590,
+            "primaryUsable": 4793,
+            "fcp": 972,
+            "lcp": 972,
+            "cls": 0,
+            "tbt": 831,
+            "longTasks": 10,
+            "longestTask": 328,
+            "domNodes": 1367,
+            "mainNodes": 1139,
+            "jsKb": 661,
+            "requests": 104,
+            "heapMb": 15
+          },
+          {
+            "heading": 4493,
+            "primaryUsable": 4716,
+            "fcp": 924,
+            "lcp": 924,
+            "cls": 0,
+            "tbt": 831,
+            "longTasks": 12,
+            "longestTask": 311,
+            "domNodes": 1365,
+            "mainNodes": 1139,
+            "jsKb": 661,
+            "requests": 104,
+            "heapMb": 15
+          },
+          {
+            "heading": 4579,
+            "primaryUsable": 4787,
+            "fcp": 960,
+            "lcp": 960,
+            "cls": 0,
+            "tbt": 778,
+            "longTasks": 11,
+            "longestTask": 309,
+            "domNodes": 1367,
+            "mainNodes": 1139,
+            "jsKb": 661,
+            "requests": 104,
+            "heapMb": 15
+          }
+        ]
+      }
+    }
+  }
+}

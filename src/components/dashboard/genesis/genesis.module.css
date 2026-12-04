@@ -1,0 +1,1243 @@
+/* ════════════════════════════════════════════════════════════════
+   PROJECT GENESIS — Home's look
+   No palette of its own: it reads the theme's tokens (--paper, --line,
+   --accent, --accent-ink, --card, --quiet, the glass inner tint) and the
+   app's own materials (bg-card for each surface, bg-accent for the one
+   dominant action), so Lavender, Light, Dark and Crimson Liquid Glass
+   each look like themselves. Three surfaces, one per zone, instead of a
+   wall of cards; hairlines and whitespace do the rest.
+
+   Layout follows the width Home actually has (a container query on Home
+   itself), so a docked or collapsed sidebar is accounted for, not the
+   window. One DOM for every width, in reading order.
+
+   Motion: opacity, transform and stroke offsets, once. Reduced motion
+   stills it; reduced transparency makes the few see-through fills solid;
+   forced colours drop the picture and outline the controls.
+   ════════════════════════════════════════════════════════════════ */
+
+.home {
+  container: genesis / inline-size;
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+  --g-ink: rgb(var(--paper));
+  --g-soft: rgb(var(--paper) / 0.72);
+  --g-quiet: rgb(var(--paper) / var(--quiet, 0.62));
+  --g-line: rgb(var(--line));
+  --g-accent: rgb(var(--accent));
+  --g-accent-ink: rgb(var(--accent-ink));
+  --g-tint: rgb(var(--accent) / 0.1);
+  --g-well: rgb(var(--glass-inner-tint) / var(--glass-inner-a));
+  --g-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --g-touch: 2.75rem;
+  /* A print's grain over the landscape, as SOLACE's paper has (diary.module.css). */
+  --g-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:global(html[data-graphics="lite"]) .home {
+  --g-grain: none;
+}
+@media (min-width: 1024px) {
+  .home {
+    gap: 2rem;
+  }
+}
+
+.home :where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.6);
+  outline-offset: 2px;
+}
+
+/* ── Zone 01 · Your World ────────────────────────────────────── */
+
+.world {
+  min-width: 0;
+}
+
+.worldCard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.75rem;
+}
+
+/* The landscape lies under the words, at the card's right, and melts into it. */
+.worldArt {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 52%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 36%);
+}
+.worldArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--g-grain);
+}
+
+.worldBody {
+  display: flex;
+  flex-direction: column;
+  width: 55%;
+  min-height: 23rem;
+  padding: 1.75rem 0 1.75rem 2rem;
+}
+
+.worldMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  min-height: var(--g-touch);
+}
+
+.homeTitle {
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--g-ink);
+}
+
+.metaDot {
+  width: 3px;
+  height: 3px;
+  flex: none;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.metaDate {
+  font-size: 0.82rem;
+  color: var(--g-quiet);
+}
+
+.htf {
+  margin-left: auto;
+}
+
+.greetingLead {
+  margin-top: 1.25rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--g-soft);
+  overflow-wrap: anywhere;
+}
+
+.greeting {
+  margin-top: 1.25rem;
+  font-size: clamp(1.7rem, 1.1rem + 2.2cqi, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.greetingLead + .greeting {
+  margin-top: 0.3rem;
+}
+.greeting[data-long] {
+  font-size: clamp(1.4rem, 0.9rem + 2cqi, 2.2rem);
+}
+
+.tagline {
+  margin-top: 0.5rem;
+  max-width: 34rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--g-soft);
+  text-wrap: pretty;
+}
+
+.ambition {
+  margin-top: 0.85rem;
+}
+
+.ambitionLine {
+  max-width: 34rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--g-quiet);
+  text-wrap: pretty;
+}
+
+.ambitionDay {
+  font-weight: 600;
+  color: var(--g-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.mission {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+  max-width: 34rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--g-soft);
+  overflow-wrap: anywhere;
+}
+.mission > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.inlineLink {
+  font-weight: 600;
+  color: var(--g-accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.examDay {
+  font-weight: 600;
+  color: var(--g-accent-ink);
+}
+
+/* The countdown hangs in the sky, top right: compact, beside the greeting rather than over it. */
+.countdown {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.6rem;
+}
+.countdown :global(.flap) {
+  width: 2.05rem;
+  height: 2.7rem;
+  border-radius: 0.66rem;
+  font-size: 1.62rem;
+}
+.countdown :global(.flap-label) {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(var(--card) / 0.8);
+}
+.countdown[data-settled] :global(.flap-reel) {
+  animation: none;
+}
+
+/* ── the next step ───────────────────────────────────────────── */
+
+.next {
+  margin-top: auto;
+  padding: 1.05rem 1.15rem 0.8rem;
+  border-radius: 1.25rem;
+  background: var(--g-well);
+  box-shadow: inset 0 0 0 1px var(--g-line);
+}
+.ambition + .next,
+.ambition + .beginActions {
+  margin-top: 1.4rem;
+}
+
+.nextLabel {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--g-accent-ink);
+  border-radius: 0.4rem;
+}
+
+.nextTitle {
+  margin-top: 0.35rem;
+  font-size: clamp(1.05rem, 0.95rem + 0.45cqi, 1.25rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.nextReason {
+  margin-top: 0.3rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--g-soft);
+  text-wrap: pretty;
+}
+
+.nextQuiet .nextTitle {
+  font-weight: 600;
+}
+
+.nextActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-top: 0.9rem;
+}
+
+/* Not now beside the action, the other suggestions at the far side; on a line of their own when they wrap. */
+.nextAside {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.25rem;
+}
+.nextAside:empty {
+  display: none;
+}
+
+.beginActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+
+.cta,
+.ctaQuiet {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.15rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
+  transition: transform 0.2s var(--g-ease), filter 0.2s var(--g-ease), border-color 0.2s ease, background-color 0.2s ease;
+}
+.cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.ctaQuiet {
+  border: 1px solid var(--g-line);
+  color: var(--g-ink);
+}
+.ctaQuiet:hover {
+  border-color: rgb(var(--paper) / 0.25);
+}
+
+.ctaPlain {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0 0.7rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--g-accent-ink);
+}
+.ctaPlain:hover {
+  background: var(--g-tint);
+}
+
+.notNow {
+  min-height: var(--g-touch);
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--g-soft);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.notNow:hover {
+  color: var(--g-ink);
+  background: rgb(var(--paper) / 0.05);
+}
+
+.othersToggle {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--g-soft);
+}
+.othersToggle:hover {
+  color: var(--g-ink);
+}
+
+.othersCount {
+  display: inline-grid;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  place-items: center;
+  border-radius: 999px;
+  padding: 0 0.3rem;
+  background: var(--g-tint);
+  color: var(--g-accent-ink);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.othersList {
+  display: grid;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--g-line);
+  padding: 0.15rem 0 0.25rem;
+}
+.othersList[hidden] {
+  display: none;
+}
+
+.otherItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.3rem 0;
+}
+.otherItem + .otherItem {
+  border-top: 1px dashed var(--g-line);
+}
+
+.otherTitle {
+  min-width: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+}
+
+.otherFoot {
+  border-top: 1px dashed var(--g-line);
+  padding-top: 0.2rem;
+}
+
+/* ── Zones 02 and 03 ─────────────────────────────────────────── */
+
+.zone {
+  min-width: 0;
+  scroll-margin-top: 1rem;
+}
+
+.zoneHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.8rem;
+  margin: 0 0.35rem 0.75rem;
+}
+
+.zoneTitle {
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--g-ink);
+  border-radius: 0.4rem;
+}
+
+.zoneLead {
+  font-size: 0.84rem;
+  color: var(--g-quiet);
+}
+
+/* ── Your Today: one ledger ──────────────────────────────────── */
+
+.ledger {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  padding: 0 1.25rem;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 2.75rem;
+}
+
+/* Each line's rule sits on its top edge; the first line's is tucked under the card's edge. */
+.row {
+  min-width: 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--g-line);
+  padding: 1rem 0;
+}
+
+.rowHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.25rem 0.85rem;
+}
+
+.rowIcon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--g-tint);
+  color: var(--g-accent-ink);
+}
+
+.rowMain {
+  min-width: 0;
+}
+
+.rowLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--g-quiet);
+  border-radius: 0.3rem;
+}
+
+.rowValue {
+  margin-top: 0.12rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowBar {
+  margin-top: 0.55rem;
+  height: 0.375rem;
+  max-width: 22rem;
+}
+
+/* Today's study leads the ledger: the one line everyone has, a size up. */
+.row[data-genesis-row="study"] .rowValue {
+  font-size: 1.12rem;
+}
+.row[data-genesis-row="study"] .rowBar {
+  max-width: 30rem;
+}
+
+.rowNote {
+  margin-top: 0.3rem;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--g-soft);
+  overflow-wrap: anywhere;
+}
+
+.noteStrong {
+  font-weight: 600;
+  color: var(--g-ink);
+}
+
+.rowAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  align-self: center;
+}
+
+.rowLink,
+.rowLinkButton {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0 0.85rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--g-accent-ink);
+  transition: background-color 0.2s ease;
+}
+.rowLink:hover,
+.rowLinkButton:hover {
+  background: var(--g-tint);
+}
+.rowAction .ctaQuiet {
+  padding: 0 0.95rem;
+  font-size: 0.84rem;
+}
+
+.goalList,
+.habitList {
+  margin: 0.4rem 0 0 calc(2.25rem + 0.85rem);
+}
+.goalItem {
+  padding: 0.55rem 0;
+}
+.goalItem + .goalItem,
+.habitList > li + li {
+  border-top: 1px dashed var(--g-line);
+}
+.goalTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.goalName {
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+}
+.goalName:hover {
+  text-decoration: underline;
+}
+.goalHealth {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--g-soft);
+}
+.goalHealth[data-health="achieved"],
+.goalHealth[data-health="onTrack"] {
+  color: rgb(var(--positive));
+}
+.goalHealth[data-health="atRisk"] {
+  color: rgb(var(--warning));
+}
+.goalHealth[data-health="behind"],
+.goalHealth[data-health="missed"] {
+  color: rgb(var(--danger));
+}
+
+.moreLink {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  align-items: center;
+  margin-left: calc(2.25rem + 0.85rem);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--g-accent-ink);
+}
+
+/* ── Your Growth: one surface, two halves ────────────────────── */
+
+.growth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+.effort {
+  min-width: 0;
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.effortHead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.effortLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--g-quiet);
+}
+.effortFigure {
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--g-ink);
+}
+.effortNote {
+  font-size: 0.8rem;
+  color: var(--g-soft);
+}
+
+.effortPlot {
+  position: relative;
+  height: 9rem;
+  margin-top: 1rem;
+  --g-tick: 1.35rem;
+}
+.effortPlot::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 var(--g-tick) 0;
+  height: 1px;
+  background: var(--g-line);
+}
+
+.effortTarget {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed rgb(var(--accent) / 0.45);
+}
+.effortTargetLabel {
+  position: absolute;
+  right: 0;
+  bottom: 0.2rem;
+  padding: 0 0.3rem;
+  border-radius: 0.4rem;
+  background: rgb(var(--card) / 0.85);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--g-accent-ink);
+}
+
+.effortDays {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+}
+
+.effortDay {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: var(--g-tick);
+}
+
+.effortBar {
+  display: block;
+  width: min(0.9rem, 56%);
+  height: calc(var(--h) * 1%);
+  min-height: 0.375rem;
+  border-radius: 999px 999px 0.3rem 0.3rem;
+  background: linear-gradient(180deg, rgb(var(--accent-2)), rgb(var(--accent)));
+  opacity: 0.78;
+  transform-origin: bottom;
+}
+.effortDay[data-today] .effortBar {
+  opacity: 1;
+  box-shadow: 0 6px 16px -8px rgb(var(--accent) / var(--accent-glow, 0.5));
+}
+.effortDay[data-rest] .effortBar {
+  width: 0.34rem;
+  height: 0.34rem;
+  min-height: 0;
+  margin-bottom: -0.17rem;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.22);
+  opacity: 1;
+}
+.effortDay[data-rest][data-today] .effortBar {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-bottom: -0.35rem;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--accent));
+}
+
+.effortTick {
+  position: absolute;
+  bottom: 0;
+  font-size: 0.64rem;
+  line-height: var(--g-tick);
+  color: var(--g-quiet);
+  white-space: nowrap;
+}
+.effortDay[data-today] .effortTick {
+  font-weight: 600;
+  color: var(--g-accent-ink);
+}
+
+.effortPlot[data-arrive] .effortBar {
+  animation: g-grow 0.9s var(--g-ease) both;
+  animation-delay: calc(0.15s + var(--i) * 35ms);
+}
+
+.momentsWrap {
+  min-width: 0;
+  border-top: 1px solid var(--g-line);
+  padding: 1.25rem;
+}
+
+.momentsTitle {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--g-quiet);
+}
+
+.momentsEmpty {
+  margin-top: 0.6rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--g-soft);
+}
+
+.moments {
+  margin-top: 0.6rem;
+}
+
+.moment {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+/* A thread from one checkpoint to the next, like the road. */
+.moment:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0.8rem;
+  top: 2.15rem;
+  bottom: -0.45rem;
+  width: 1px;
+  background: var(--g-line);
+}
+
+.momentMark {
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.momentSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.momentHalo {
+  fill: rgb(var(--accent) / 0.12);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.momentRing {
+  fill: none;
+  stroke: rgb(var(--accent));
+  stroke-width: 1.6;
+}
+.momentCheck {
+  fill: none;
+  stroke: rgb(var(--accent-ink));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.moment[data-kind="streak"] .momentCheck,
+.moment[data-kind="goal-reached"] .momentCheck {
+  stroke: rgb(var(--accent));
+}
+
+.momentText {
+  min-width: 0;
+  padding-top: 0.1rem;
+}
+.momentTitle {
+  display: block;
+  min-height: 1.5rem;
+  font-size: 0.87rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+}
+a.momentTitle:hover {
+  text-decoration: underline;
+}
+.momentDetail {
+  margin-top: 0.1rem;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--g-soft);
+}
+
+/* A moment new since the last visit: its checkpoint lights once, when it is first seen. */
+.moment[data-fresh]:not([data-lit]) .momentRing,
+.moment[data-fresh]:not([data-lit]) .momentCheck {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.moment[data-fresh]:not([data-lit]) .momentHalo {
+  opacity: 0;
+}
+.moment[data-lit] .momentHalo {
+  animation: g-glow 1.6s var(--g-ease) both;
+}
+.moment[data-lit] .momentRing,
+.moment[data-lit] .momentCheck {
+  stroke-dasharray: 1;
+  animation: g-trace 0.8s var(--g-ease) both 0.2s;
+}
+.moment[data-lit] .momentCheck {
+  animation-delay: 0.75s;
+}
+.moment[data-lit] .momentTitle {
+  animation: g-ink 1.2s var(--g-ease) both 0.3s;
+}
+
+.insightsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0.35rem 0;
+}
+
+.insightsToggle {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--g-line);
+  border-radius: 999px;
+  padding: 0 1rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--g-ink);
+}
+.insightsToggle:hover {
+  border-color: rgb(var(--paper) / 0.25);
+}
+
+.insightsLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.35rem;
+}
+.insightsLinks a {
+  display: inline-flex;
+  min-height: var(--g-touch);
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--g-accent-ink);
+}
+.insightsLinks a:hover {
+  background: var(--g-tint);
+}
+
+.insightsPanel[hidden] {
+  display: none;
+}
+
+.insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+/* ── Explore DoOrDie (a new account) ─────────────────────────── */
+
+.explore {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  padding: 0 1.25rem;
+}
+
+.places {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 2.5rem;
+}
+
+.place {
+  display: flex;
+  min-height: 3.6rem;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: -1px;
+  border-top: 1px solid var(--g-line);
+  padding: 0.8rem 0;
+}
+.place:hover .placeName {
+  text-decoration: underline;
+}
+
+.placeText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.placeName {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--g-ink);
+}
+.placeLine {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--g-soft);
+}
+
+/* ── widths: what Home actually has ──────────────────────────── */
+
+/* A phone: the landscape becomes a strip above the words. */
+@container genesis (max-width: 39.99rem) {
+  .worldArt {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: clamp(6.5rem, 31cqi, 9rem);
+    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
+    mask-image: linear-gradient(180deg, #000 72%, transparent);
+  }
+  /* Framed closer, so the road, the lanterns and the light read at a phone's size. */
+  .worldArt > svg {
+    width: 148%;
+    margin-left: -48%;
+  }
+  .worldBody {
+    width: auto;
+    min-height: 0;
+    padding: 0.35rem 1.15rem 1.15rem;
+  }
+  .nextActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nextCta {
+    justify-content: center;
+  }
+  .nextAside {
+    margin-left: -0.75rem;
+  }
+  .greeting,
+  .greetingLead {
+    margin-top: 0.6rem;
+  }
+  /* The countdown sits over the sky at the strip's left, leaving the road and its light in view. */
+  .countdown {
+    top: 0.7rem;
+    right: auto;
+    left: 0.75rem;
+  }
+  .countdown > div {
+    align-items: flex-start;
+  }
+  .countdown :global(.flap) {
+    width: 1.72rem;
+    height: 2.28rem;
+    border-radius: 0.55rem;
+    font-size: 1.34rem;
+  }
+  .next {
+    margin-top: 1.1rem;
+    padding: 0.95rem 1rem 0.65rem;
+  }
+  .ledger,
+  .explore {
+    padding: 0 1rem;
+  }
+  .effort,
+  .momentsWrap {
+    padding: 1.1rem 1rem;
+  }
+}
+
+/* A narrow phone: a line's action goes under its words. */
+@container genesis (max-width: 29.99rem) {
+  .rowHead {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rowAction {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin-left: -0.85rem;
+  }
+  .goalList,
+  .habitList,
+  .moreLink {
+    margin-left: 0;
+  }
+  .weekday {
+    display: none;
+  }
+  .worldMeta {
+    gap: 0.4rem 0.5rem;
+  }
+  .htf {
+    padding-inline: 0.8rem;
+  }
+  /* A long exam name or mission keeps to two lines and one, so the next step stays on the first screen. */
+  .ambitionLine {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .mission > span {
+    -webkit-line-clamp: 1;
+  }
+  .greeting[data-long] + .tagline {
+    display: none;
+  }
+}
+
+/* A tablet or a laptop with the sidebar docked. */
+@container genesis (min-width: 40rem) and (max-width: 59.99rem) {
+  .worldArt {
+    width: 48%;
+  }
+  .worldBody {
+    width: 60%;
+    min-height: 21rem;
+    padding: 1.5rem 0 1.5rem 1.6rem;
+  }
+}
+
+@container genesis (min-width: 46rem) {
+  .rows,
+  .places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rowWide {
+    grid-column: 1 / -1;
+  }
+  .ledger,
+  .explore {
+    padding: 0 1.6rem;
+  }
+}
+
+@container genesis (min-width: 48rem) {
+  .growth {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .momentsWrap {
+    border-top: 0;
+    border-left: 1px solid var(--g-line);
+  }
+  .effort,
+  .momentsWrap {
+    padding: 1.4rem 1.6rem;
+  }
+  .insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insightWide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A short screen (a small phone, or one on its side): the strip, and the line under the greeting, make way. */
+@media (max-height: 700px) {
+  @container genesis (max-width: 39.99rem) {
+    .worldArt {
+      height: 4.5rem;
+    }
+    .greeting,
+    .greetingLead {
+      margin-top: 0.4rem;
+    }
+    .ambition {
+      margin-top: 0.55rem;
+    }
+    .next,
+    .ambition + .next {
+      margin-top: 0.85rem;
+    }
+  }
+}
+@media (max-height: 600px) {
+  @container genesis (max-width: 39.99rem) {
+    .tagline {
+      display: none;
+    }
+  }
+}
+@media (max-height: 520px) {
+  .worldBody {
+    min-height: 0;
+  }
+}
+
+/* ── motion ──────────────────────────────────────────────────── */
+
+@keyframes g-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+@keyframes g-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes g-ink {
+  from {
+    color: var(--g-accent-ink);
+  }
+}
+@keyframes g-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ── preferences ─────────────────────────────────────────────── */
+
+:global(html[data-transparency="reduced"]) .countdown :global(.flap-label),
+:global(html[data-transparency="reduced"]) .effortTargetLabel {
+  background: rgb(var(--card));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .countdown :global(.flap-label),
+  .effortTargetLabel {
+    background: rgb(var(--card));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .home *::before,
+  .home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .moment[data-fresh] .momentRing,
+  .moment[data-fresh] .momentCheck {
+    stroke-dashoffset: 0;
+  }
+  .moment[data-fresh] .momentHalo {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .worldArt {
+    display: none;
+  }
+  .worldBody {
+    width: auto;
+  }
+  .cta,
+  .ctaQuiet,
+  .notNow,
+  .rowLink,
+  .rowLinkButton,
+  .insightsToggle,
+  .othersToggle {
+    border: 1px solid ButtonText;
+  }
+  .next,
+  .rowIcon {
+    border: 1px solid CanvasText;
+  }
+  .effortBar {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

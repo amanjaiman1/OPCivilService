@@ -1,0 +1,374 @@
+/* ════════════════════════════════════════════════════════════════
+   PROJECT GENESIS — the Living Horizon's look
+   No palette of its own: every colour is mixed from the theme's tokens
+   (--accent, --accent-2, --aura-1, --aura-2, --card, --paper, --ink, and
+   Light's --bloom-5 for its sunlight), so the landscape belongs to
+   whichever theme is chosen. The time of day only decides the mix.
+
+   Depth is one ladder: each phase names its sky and its nearest ground,
+   and every plane in between is a step from the horizon's light towards
+   that ground, so nearer is always deeper and the far range takes the
+   colour of the air, as distance does. Night darkens the picture, never
+   the page.
+
+   Motion is opacity, transform and one stroke offset. It rises in once a
+   visit, changes light over about two seconds when the hour crosses a
+   boundary, and today's lantern brightens when study is recorded. Nothing
+   loops. Reduced motion stills it all; lite graphics drop the glows.
+   ════════════════════════════════════════════════════════════════ */
+
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  --hz-tint: var(--accent);
+  --hz-tint-2: var(--accent-2);
+  --hz-warm: var(--aura-2);
+  --hz-cool: var(--aura-1);
+  --hz-base: var(--card);
+  --hz-deep: var(--paper);
+  --hz-white: 255 255 255;
+  /* How far towards the theme's darkest tone the ground goes, on top of each phase's own share. */
+  --hz-ground-dark: 0%;
+  --hz-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --hz-time: 1.8s;
+
+  /* Morning, the default: a refined sunrise. */
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 18%, rgb(var(--hz-base)));
+  --sky-mid: color-mix(in srgb, rgb(var(--hz-cool)) 13%, rgb(var(--hz-base)));
+  --sky-low: color-mix(in srgb, rgb(var(--hz-warm)) 36%, rgb(var(--hz-base)));
+  --ground-tint: 66%;
+  --ground-deep: 14%;
+  --halo: rgb(var(--hz-warm));
+  --halo-a: 0.55;
+  --body-in: rgb(var(--hz-white));
+  --body-out: color-mix(in srgb, rgb(var(--hz-warm)) 58%, rgb(var(--hz-white)));
+  --light: color-mix(in srgb, rgb(var(--hz-warm)) 30%, rgb(var(--hz-white)));
+  --glow: rgb(var(--hz-warm));
+  --lamp-a: 0.8;
+  --cloud: rgb(var(--hz-white) / 0.6);
+  --edge: color-mix(in srgb, var(--ground) 34%, transparent);
+  --contour: rgb(var(--hz-white) / 0.34);
+  --haze-a: 0.55;
+  --beam-a: 0.45;
+  --stars-a: 0;
+  --sun-a: 1;
+  --moon-a: 0;
+  --sx: 944px;
+  --sy: 152px;
+
+  /* The ladder: every plane mixed between the horizon's light and the ground. */
+  --ground: color-mix(in srgb, rgb(var(--hz-tint)) var(--ground-tint), color-mix(in srgb, rgb(var(--hz-deep)) calc(var(--ground-deep) + var(--hz-ground-dark)), rgb(var(--hz-base))));
+  --distant: color-mix(in srgb, var(--ground) 17%, var(--sky-low));
+  --far: color-mix(in srgb, var(--ground) 33%, var(--sky-low));
+  --mid: color-mix(in srgb, var(--ground) 50%, var(--sky-low));
+  --land-top: color-mix(in srgb, var(--ground) 56%, var(--sky-low));
+  --land-low: color-mix(in srgb, var(--ground) 86%, var(--sky-low));
+  --field-left: color-mix(in srgb, var(--ground) 70%, var(--sky-low));
+  --field-right: color-mix(in srgb, var(--ground) 77%, var(--sky-low));
+  --fore: color-mix(in srgb, var(--ground) 100%, var(--sky-low));
+  --road-near: color-mix(in srgb, var(--ground) 20%, var(--sky-low));
+  --road-far: color-mix(in srgb, var(--ground) 5%, var(--sky-low));
+  --mark: color-mix(in srgb, var(--ground) 92%, var(--sky-low));
+  --trail: color-mix(in srgb, var(--ground) 55%, var(--sky-low));
+  --ahead: var(--light);
+}
+
+/* Light's own sunlight is its amber. Crimson's ground goes towards its black, for red on porcelain and ink. */
+:global(html[data-surface="white"]) .scene {
+  --hz-warm: var(--bloom-5);
+}
+:global(html[data-surface="crimson"]) .scene {
+  --hz-ground-dark: 22%;
+}
+/* Dark stays neutral: white light on graphite, the ground going to black. */
+:global(html[data-surface="black"]) .scene {
+  --hz-tint: var(--accent-2);
+  --hz-cool: var(--accent-2);
+  --hz-warm: var(--accent);
+  --hz-deep: var(--ink);
+  --ground-tint: 0%;
+  --ground-deep: 55%;
+  --edge: rgb(var(--hz-white) / 0.16);
+  --contour: rgb(var(--hz-white) / 0.06);
+  --cloud: rgb(var(--hz-white) / 0.12);
+}
+
+.scene[data-phase="dawn"] {
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 34%, color-mix(in srgb, rgb(var(--hz-deep)) 14%, rgb(var(--hz-base))));
+  --sky-mid: color-mix(in srgb, rgb(var(--hz-cool)) 26%, rgb(var(--hz-base)));
+  --sky-low: color-mix(in srgb, rgb(var(--hz-warm)) 52%, rgb(var(--hz-base)));
+  --ground-tint: 68%;
+  --ground-deep: 26%;
+  --halo-a: 0.62;
+  --body-out: color-mix(in srgb, rgb(var(--hz-warm)) 74%, rgb(var(--hz-white)));
+  --cloud: color-mix(in srgb, rgb(var(--hz-warm)) 40%, rgb(var(--hz-white) / 0.7));
+  --edge: rgb(var(--hz-white) / 0.4);
+  --stars-a: 0.42;
+  --sx: 928px;
+  --sy: 268px;
+}
+
+.scene[data-phase="afternoon"] {
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 27%, rgb(var(--hz-base)));
+  --sky-mid: color-mix(in srgb, rgb(var(--hz-cool)) 15%, rgb(var(--hz-base)));
+  --sky-low: color-mix(in srgb, rgb(var(--hz-cool)) 6%, rgb(var(--hz-base)));
+  --ground-tint: 62%;
+  --ground-deep: 10%;
+  --halo: rgb(var(--hz-white));
+  --halo-a: 0.85;
+  --body-out: color-mix(in srgb, rgb(var(--hz-cool)) 16%, rgb(var(--hz-white)));
+  --light: rgb(var(--hz-white));
+  --glow: rgb(var(--hz-tint-2));
+  --lamp-a: 0.6;
+  --haze-a: 0.6;
+  --sx: 812px;
+  --sy: 98px;
+}
+
+.scene[data-phase="evening"] {
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 46%, color-mix(in srgb, rgb(var(--hz-deep)) 12%, rgb(var(--hz-base))));
+  --sky-mid: color-mix(in srgb, rgb(var(--hz-warm)) 42%, color-mix(in srgb, rgb(var(--hz-tint)) 18%, rgb(var(--hz-base))));
+  --sky-low: color-mix(in srgb, rgb(var(--hz-warm)) 72%, rgb(var(--hz-base)));
+  --ground-tint: 70%;
+  --ground-deep: 28%;
+  --halo-a: 0.95;
+  --body-out: color-mix(in srgb, rgb(var(--hz-warm)) 82%, rgb(var(--hz-white)));
+  --light: color-mix(in srgb, rgb(var(--hz-warm)) 40%, rgb(var(--hz-white)));
+  --lamp-a: 0.95;
+  --cloud: color-mix(in srgb, rgb(var(--hz-warm)) 55%, rgb(var(--hz-white) / 0.75));
+  --edge: rgb(var(--hz-white) / 0.5);
+  --contour: rgb(var(--hz-white) / 0.24);
+  --beam-a: 0.65;
+  --sx: 880px;
+  --sy: 228px;
+}
+
+.scene[data-phase="night"] {
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 40%, color-mix(in srgb, rgb(var(--hz-deep)) 60%, rgb(var(--hz-base))));
+  --sky-mid: color-mix(in srgb, rgb(var(--hz-tint)) 34%, color-mix(in srgb, rgb(var(--hz-deep)) 34%, rgb(var(--hz-base))));
+  --sky-low: color-mix(in srgb, rgb(var(--hz-tint)) 24%, color-mix(in srgb, rgb(var(--hz-deep)) 12%, rgb(var(--hz-base))));
+  --ground-tint: 42%;
+  --ground-deep: 78%;
+  --halo: rgb(var(--hz-white));
+  --halo-a: 0.32;
+  --body-out: color-mix(in srgb, rgb(var(--hz-cool)) 28%, rgb(var(--hz-white)));
+  --light: color-mix(in srgb, rgb(var(--hz-warm)) 50%, rgb(var(--hz-white)));
+  --glow: rgb(var(--hz-warm));
+  --lamp-a: 1;
+  --cloud: rgb(var(--hz-white) / 0.14);
+  --edge: rgb(var(--hz-white) / 0.26);
+  --contour: rgb(var(--hz-white) / 0.1);
+  --haze-a: 0.5;
+  --beam-a: 0.75;
+  --stars-a: 0.85;
+  --sun-a: 0;
+  --moon-a: 1;
+  --sx: 744px;
+  --sy: 104px;
+  --road-near: color-mix(in srgb, var(--ground) 52%, var(--sky-low));
+  --road-far: color-mix(in srgb, var(--ground) 18%, var(--sky-low));
+  --mark: rgb(var(--hz-white) / 0.42);
+  --trail: rgb(var(--hz-white) / 0.3);
+}
+
+/* Dark at night and at dawn: darker still, the light kept to the moon and the lanterns. */
+:global(html[data-surface="black"]) .scene[data-phase="night"] {
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 5%, rgb(var(--hz-deep)));
+  --sky-mid: color-mix(in srgb, rgb(var(--hz-tint)) 10%, rgb(var(--hz-base)));
+  --sky-low: color-mix(in srgb, rgb(var(--hz-tint)) 24%, rgb(var(--hz-base)));
+  --ground-deep: 80%;
+}
+:global(html[data-surface="black"]) .scene[data-phase="dawn"] {
+  --sky-top: color-mix(in srgb, rgb(var(--hz-tint)) 10%, rgb(var(--hz-deep)));
+}
+
+/* The phone's strip frames the scene closer and shows less sky (genesis.module.css): the sun and
+   moon sit lower, over the light, with the countdown on the strip's other side. */
+@container genesis (max-width: 39.99rem) {
+  .scene[data-phase="morning"] { --sx: 930px; --sy: 216px; }
+  .scene[data-phase="afternoon"] { --sx: 866px; --sy: 206px; }
+  .scene[data-phase="evening"] { --sx: 900px; --sy: 238px; }
+  .scene[data-phase="night"] { --sx: 922px; --sy: 210px; }
+  .scene[data-phase="dawn"] { --sx: 904px; --sy: 264px; }
+}
+
+/* ── paint ───────────────────────────────────────────────────── */
+
+.skyTop { stop-color: var(--sky-top); }
+.skyMid { stop-color: var(--sky-mid); }
+.skyLow { stop-color: var(--sky-low); }
+.haloIn { stop-color: var(--halo); stop-opacity: 0.85; }
+.haloMid { stop-color: var(--halo); stop-opacity: 0.28; }
+.haloOut { stop-color: var(--halo); stop-opacity: 0; }
+.bodyIn { stop-color: var(--body-in); }
+.bodyOut { stop-color: var(--body-out); }
+.lampIn { stop-color: var(--light); stop-opacity: 1; }
+.lampMid { stop-color: var(--glow); stop-opacity: 0.42; }
+.lampOut { stop-color: var(--glow); stop-opacity: 0; }
+.cloudEdge { stop-color: var(--cloud); stop-opacity: 0; }
+.cloudCore { stop-color: var(--cloud); stop-opacity: 1; }
+.hazeEdge { stop-color: var(--sky-low); stop-opacity: 0; }
+.hazeCore { stop-color: var(--sky-low); stop-opacity: 1; }
+.landTop { stop-color: var(--land-top); }
+.landLow { stop-color: var(--land-low); }
+.roadNear { stop-color: var(--road-near); }
+.roadFar { stop-color: var(--road-far); }
+.aheadNear { stop-color: var(--ahead); }
+.aheadFar { stop-color: var(--ahead); stop-opacity: 0.12; }
+.beamEdge { stop-color: var(--light); stop-opacity: 0; }
+.beamCore { stop-color: var(--light); stop-opacity: 1; }
+
+.skyTop, .skyMid, .skyLow, .haloIn, .haloMid, .haloOut, .bodyOut, .lampIn, .lampMid, .lampOut, .cloudEdge, .cloudCore,
+.hazeEdge, .hazeCore, .landTop, .landLow, .roadNear, .roadFar, .aheadNear, .aheadFar, .beamEdge, .beamCore {
+  transition: stop-color var(--hz-time) ease, stop-opacity var(--hz-time) ease;
+}
+
+.stars circle {
+  fill: rgb(var(--hz-white));
+  opacity: var(--stars-a);
+  transition: opacity var(--hz-time) ease;
+}
+
+.celestial {
+  transform: translate(var(--sx), var(--sy));
+  transition: transform 2.4s var(--hz-ease);
+}
+.halo { opacity: var(--halo-a); transition: opacity var(--hz-time) ease; }
+.sun { opacity: var(--sun-a); transition: opacity var(--hz-time) ease; }
+.moon { opacity: var(--moon-a); transition: opacity var(--hz-time) ease; }
+
+.distant { fill: var(--distant); }
+.far { fill: var(--far); }
+.edge,
+.foreEdge {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+}
+.foreEdge { opacity: 0.7; }
+.mid { fill: var(--mid); }
+.haze { opacity: var(--haze-a); transition: opacity var(--hz-time) ease; }
+.fieldLeft { fill: var(--field-left); }
+.fieldRight { fill: var(--field-right); }
+.fore { fill: var(--fore); }
+.contours path {
+  fill: none;
+  stroke: var(--contour);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.distant, .far, .edge, .foreEdge, .mid, .fieldLeft, .fieldRight, .fore, .contours path {
+  transition: fill var(--hz-time) ease, stroke var(--hz-time) ease;
+}
+
+.beam { opacity: var(--beam-a); transition: opacity var(--hz-time) ease; }
+.glint { fill: var(--light); opacity: 0.75; }
+.destHalo { opacity: 0.95; }
+.destCore { fill: rgb(var(--hz-white)); }
+
+.trail {
+  fill: none;
+  stroke: var(--trail);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-dasharray: 1.5 6;
+  vector-effect: non-scaling-stroke;
+}
+.ahead {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  vector-effect: non-scaling-stroke;
+}
+
+.aheadMarks circle { fill: var(--mark); }
+.rest {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--hz-time) ease;
+}
+.litCore { fill: var(--light); }
+.litHalo { opacity: var(--lamp-a); transition: opacity var(--hz-time) ease; }
+
+.shadow { fill: rgb(var(--hz-deep) / 0.18); }
+.travellerHalo {
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.9s var(--hz-ease), transform 0.9s var(--hz-ease);
+}
+.scene[data-today-lit] .travellerHalo {
+  opacity: 1;
+  transform: scale(1.32);
+}
+.travellerRing {
+  fill: none;
+  stroke: rgb(var(--hz-white) / 0.92);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.travellerCore { fill: var(--light); }
+
+/* ── arriving: once a visit ──────────────────────────────────── */
+
+.scene[data-arrive] .layer {
+  animation: hz-rise 1s var(--hz-ease) both;
+  animation-delay: calc(var(--i, 0) * 75ms);
+}
+.scene[data-arrive] .sun,
+.scene[data-arrive] .moon {
+  animation: hz-lift 1.6s var(--hz-ease) both 0.1s;
+}
+.scene[data-arrive] .ahead {
+  animation: hz-draw 1.5s var(--hz-ease) both 0.6s;
+}
+.scene[data-arrive] .destination > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hz-light 1.1s var(--hz-ease) both 1s;
+}
+.scene[data-arrive] .lit,
+.scene[data-arrive] .traveller {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hz-light 0.8s var(--hz-ease) both;
+  animation-delay: calc(0.45s + var(--i, 6) * 70ms);
+}
+
+@keyframes hz-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes hz-lift {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes hz-draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes hz-light {
+  from { opacity: 0; transform: scale(0.4); }
+}
+
+/* ── preferences ─────────────────────────────────────────────── */
+
+:global(html[data-graphics="lite"]) .halo,
+:global(html[data-graphics="lite"]) .destHalo,
+:global(html[data-graphics="lite"]) .litHalo,
+:global(html[data-graphics="lite"]) .travellerHalo,
+:global(html[data-graphics="lite"]) .clouds {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

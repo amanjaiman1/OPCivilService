@@ -1,36 +1,22 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpenText, DatabaseZap, Megaphone, Plus, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, BookOpenText, DatabaseZap, FilePlus2, Megaphone, PencilRuler, Sparkles, TriangleAlert, Wand2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/misc";
+import { Disclosure } from "@/components/ui/misc";
 import { useAdminActor } from "@/components/admin/admin-context";
 import { AdminHeader, ErrorPanel, LoadingRows, When, actionLabel, actorLine, metadataLine } from "@/components/admin/ui";
 import { useAdmin } from "@/lib/platform/client";
-import { JOURNEY, presentCount } from "@/lib/discover/studio";
-import type { ReleaseInsights, StudioReleaseBrief, StudioReleaseList } from "@/lib/discover/studio-api";
+import type { StudioReleaseBrief, StudioReleaseList } from "@/lib/discover/studio-api";
 import { cn } from "@/lib/utils";
-import { CreateReleaseDialog } from "./create-dialog";
 import { LifecycleBadge, prRange } from "./common";
+import { AnnouncementPill, Figures, LinkButton, campaignState } from "./one-ui";
 
-/* Release Studio's workspace: what's published now and how it's being
-   explored, what's being prepared, what came before, what needs a look,
-   and the latest changes. One primary action: Create a release. */
-
-function Journey() {
-  return (
-    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] font-semibold text-paper/55" aria-label="How a release goes">
-      {JOURNEY.map((step, i) => (
-        <li key={step} className="inline-flex items-center gap-2">
-          <span className="rounded-full border border-line px-2.5 py-0.5 text-paper/75">{step}</span>
-          {i < JOURNEY.length - 1 && <ArrowRight className="h-3 w-3 text-paper/35" aria-hidden />}
-        </li>
-      ))}
-    </ol>
-  );
-}
+/* Release Studio's home (Discover ONE). It answers four questions before
+   anything else: what is published, whether a draft needs attention,
+   whether the announcement is active, and how to create the next release.
+   Everything technical waits under Advanced management. One primary
+   action: Create a release. */
 
 function NotSetUp() {
   return (
@@ -57,9 +43,9 @@ function ReleaseRow({ r }: { r: StudioReleaseBrief }) {
         className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-soft transition hover:border-paper/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
         data-testid={`release-row-${r.key}`}
       >
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-paper">{r.title}</span>
+            <span className="min-w-0 break-words text-sm font-semibold text-paper">{r.title}</span>
             <LifecycleBadge status={r.status} workingState={r.workingState} />
           </span>
           <span className="mt-0.5 block truncate text-xs text-paper/55">
@@ -87,48 +73,42 @@ function ReleaseRow({ r }: { r: StudioReleaseBrief }) {
   );
 }
 
-function Figures({ id }: { id: string }) {
-  const insights = useAdmin<ReleaseInsights>(`releases/${id}/insights`);
-  const f = insights.data;
-  if (insights.error) return <p className="text-xs text-paper/55">Figures couldn&apos;t be read: {insights.error.message}</p>;
-  if (!f) return <p className="text-xs text-paper/50">Counting…</p>;
-  if (!f.available) return <p className="text-xs text-paper/55">{f.reason}</p>;
-  const cell = (label: string, n: number | null | undefined) => (
-    <div className="rounded-xl border border-line px-3 py-2">
-      <p className="text-[0.68rem] text-paper/55">{label}</p>
-      <p className="tabular text-sm font-semibold text-paper">{n === null || n === undefined ? `fewer than ${f.minimum ?? 5}` : presentCount(n)}</p>
-    </div>
-  );
-  return (
-    <div className="space-y-2" data-testid="release-figures">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {cell("Opened it", f.reached)}
-        {cell("Explored all of it", f.completed)}
-        {cell("Still exploring", f.inProgress)}
-        {cell("Dismissed the announcement", f.dismissed)}
-      </div>
-      <p className="text-[0.7rem] leading-relaxed text-paper/50">
-        Counted from students&apos; own synced progress, five or more at a time; staff accounts, the demo and accounts kept in one browser aren&apos;t counted. As of <When at={f.asOf} />.
-      </p>
-    </div>
-  );
-}
-
 function warningsOf(list: StudioReleaseList): { id: string; text: string; href: string }[] {
   const out: { id: string; text: string; href: string }[] = [];
   for (const r of list.releases) {
-    if (r.status === "published" && r.kind === "major" && !r.popupCampaignId) out.push({ id: `${r.id}-popup`, text: `${r.title} is published without an announcement. Create one from its Publication stage, if students should be told.`, href: `/admin/releases/${r.id}?stage=publication` });
-    if (r.status === "published" && r.popup?.status === "draft") out.push({ id: `${r.id}-draft`, text: `${r.title}'s announcement is still a draft in Popup Studio.`, href: `/admin/popups/${r.popup.id}` });
-    if (r.status === "archived" && r.popup && (r.popup.status === "published" || r.popup.status === "paused")) out.push({ id: `${r.id}-live`, text: `${r.title} is archived, but its announcement is still ${r.popup.status} in Popup Studio. Students aren't shown it; end it there to tidy up.`, href: `/admin/popups/${r.popup.id}` });
-    if (r.workingState === "review") out.push({ id: `${r.id}-review`, text: `${r.title} is waiting for review.`, href: `/admin/releases/${r.id}?stage=publication` });
+    if (r.status === "published" && r.kind === "major" && !r.popupCampaignId) out.push({ id: `${r.id}-popup`, text: `${r.title} is published without an announcement. Announce it from its page, if students should be told.`, href: `/admin/releases/${r.id}?view=manage#announcement` });
+    if (r.status === "published" && r.popup?.status === "draft") out.push({ id: `${r.id}-draft`, text: `${r.title}'s announcement is ready but not active yet.`, href: `/admin/releases/${r.id}?view=manage#announcement` });
+    if (r.status === "archived" && r.popup && (r.popup.status === "published" || r.popup.status === "paused")) out.push({ id: `${r.id}-live`, text: `${r.title} is archived, but its announcement is still ${r.popup.status} in Popup Studio. Students aren't shown it; end it to tidy up.`, href: `/admin/releases/${r.id}?view=manage#announcement` });
+    if (r.workingState === "review") out.push({ id: `${r.id}-review`, text: `${r.title} is waiting for review.`, href: `/admin/releases/${r.id}` });
   }
   return out;
+}
+
+/** One of the four answers at the top: a label, the answer, and where to act. */
+function Answer({ icon: Icon, label, children, href, testId }: { icon: React.ElementType; label: string; children: React.ReactNode; href?: string; testId?: string }) {
+  const body = (
+    <>
+      <span className="flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-paper/50">
+        <Icon className="h-3.5 w-3.5 text-accent" aria-hidden /> {label}
+      </span>
+      <span className="mt-1.5 block min-w-0 text-sm font-semibold leading-snug text-paper">{children}</span>
+    </>
+  );
+  const box = "block min-w-0 rounded-2xl border border-line bg-card px-4 py-3.5 shadow-soft";
+  return href ? (
+    <Link href={href} className={cn(box, "transition hover:border-paper/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45")} data-testid={testId}>
+      {body}
+    </Link>
+  ) : (
+    <div className={box} data-testid={testId}>
+      {body}
+    </div>
+  );
 }
 
 export function ReleaseStudioOverview() {
   const { can } = useAdminActor();
   const list = useAdmin<StudioReleaseList>("releases");
-  const [creating, setCreating] = useState(false);
   const data = list.data;
   const notSetUp = list.error?.code === "not_migrated";
 
@@ -136,30 +116,34 @@ export function ReleaseStudioOverview() {
   const published = releases.filter((r) => r.status === "published").sort((a, b) => b.lastPr - a.lastPr);
   const current = published[0] ?? null;
   const earlier = published.slice(1);
-  const preparing = releases.filter((r) => r.status === "draft" || r.status === "review");
+  const preparing = releases.filter((r) => r.status === "draft" || r.status === "review" || (r.status === "published" && r.workingState === "review"));
+  const drafts = releases.filter((r) => r.status === "draft" || r.status === "review");
   const archived = releases.filter((r) => r.status === "archived");
   const warnings = data ? warningsOf(data) : [];
+  const announcement = current ? campaignState(current.popup) : "none";
+  const nextFrom = releases.length ? Math.max(...releases.map((r) => r.lastPr)) + 1 : null;
 
   return (
-    <div className="space-y-6" data-testid="release-studio">
+    <div className="space-y-7" data-testid="release-studio">
       <AdminHeader
         icon={BookOpenText}
         title="Release Studio"
-        description={
-          <>
-            Tell students what changed in DoOrDie as a release they can explore, chapter by chapter, and publish it on purpose. Releases go live when you publish them; scheduling isn&apos;t offered.
-          </>
-        }
+        description={<>Two ways to create. One place to manage. Tell students what changed in DoOrDie as a release they can explore, and publish it when you&apos;re ready.</>}
         actions={
           can("releases.manage") &&
-          !notSetUp && (
-            <Button onClick={() => setCreating(true)} disabled={!data} data-testid="release-create-open">
-              <Plus className="h-4 w-4" aria-hidden /> Create a release
-            </Button>
+          !notSetUp &&
+          data && (
+            <span className="flex flex-wrap gap-2">
+              <LinkButton href="/admin/releases/prepare" variant="ghost" testId="release-prepare-open">
+                <Wand2 className="h-4 w-4" aria-hidden /> Prepare with AI
+              </LinkButton>
+              <LinkButton href="/admin/releases/new" variant="primary" testId="release-create-open">
+                <FilePlus2 className="h-4 w-4" aria-hidden /> Create a release
+              </LinkButton>
+            </span>
           )
         }
       />
-      <Journey />
 
       {notSetUp ? (
         <NotSetUp />
@@ -167,155 +151,169 @@ export function ReleaseStudioOverview() {
         <ErrorPanel error={list.error} onRetry={list.reload} />
       ) : !data ? (
         <LoadingRows rows={3} />
-      ) : releases.length === 0 ? (
-        <EmptyState
-          icon={<BookOpenText className="h-5 w-5" aria-hidden />}
-          title="No releases yet"
-          description={
-            data.seeds.length
-              ? `${data.seeds.map((s) => s.title).join(", ")} is ready to start from this version's catalog: Create a release, above.`
-              : "Import a manifest prepared with the release tools: Create a release, above."
-          }
-        />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-6">
-            <section aria-labelledby="releases-current">
-              <h2 id="releases-current" className="text-sm font-semibold text-paper">
-                Published now
-              </h2>
+        <>
+          <section aria-label="At a glance" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="release-glance">
+            <Answer icon={Sparkles} label="Published now" href={current ? `/admin/releases/${current.id}` : undefined} testId="glance-published">
               {current ? (
-                <Card className="mt-3 space-y-4 p-5" data-testid="release-current">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-2">
-                        <span className="text-base font-semibold text-paper">{current.title}</span>
-                        <LifecycleBadge status={current.status} workingState={current.workingState} />
-                      </p>
-                      <p className="mt-0.5 text-xs text-paper/60">
-                        Revision {current.currentRevision} · published <When at={current.publishedAt} date />
-                        {current.revisedAt && current.revisedAt !== current.publishedAt ? (
-                          <>
-                            {" "}
-                            · last revised <When at={current.revisedAt} date />
-                          </>
-                        ) : null}
-                      </p>
-                    </div>
-                    <Link href={`/admin/releases/${current.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
-                      Open <ArrowRight className="h-4 w-4" aria-hidden />
-                    </Link>
-                  </div>
-                  <p className="flex items-center gap-2 text-xs text-paper/65">
-                    <Megaphone className="h-3.5 w-3.5 text-accent" aria-hidden />
-                    {current.popup ? (
-                      <>
-                        Announcement:{" "}
-                        <Link href={`/admin/popups/${current.popup.id}`} className="font-semibold text-accent hover:underline">
-                          {current.popup.name}
-                        </Link>{" "}
-                        ({current.popup.state})
-                      </>
-                    ) : (
-                      "No announcement campaign."
-                    )}
-                  </p>
-                  {can("releases.analytics.read") && <Figures id={current.id} />}
-                </Card>
+                <>
+                  {current.title} <span className="font-normal text-paper/55">· revision {current.currentRevision}</span>
+                </>
               ) : (
-                <p className="mt-3 rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-paper/60">Nothing is published. Students see no release.</p>
+                <span className="text-paper/70">Nothing yet. Students see no release.</span>
               )}
-            </section>
+            </Answer>
+            <Answer icon={PencilRuler} label="Drafts" href={drafts[0] ? `/admin/releases/${drafts[0].id}` : undefined} testId="glance-drafts">
+              {drafts.length ? `${drafts.length} in progress${drafts.some((d) => d.workingState === "review") ? ", one waiting for review" : ""}` : <span className="text-paper/70">None waiting</span>}
+            </Answer>
+            <Answer icon={Megaphone} label="Announcement" href={current ? `/admin/releases/${current.id}?view=manage#announcement` : undefined} testId="glance-announcement">
+              {current ? <AnnouncementPill state={announcement} testId="glance-announcement-state" /> : <span className="text-paper/70">Nothing to announce yet</span>}
+            </Answer>
+            <Answer icon={FilePlus2} label="Your next release" href={can("releases.manage") ? "/admin/releases/new" : undefined} testId="glance-next">
+              {nextFrom ? `From pull request #${nextFrom}: Create a release` : "Create a release, or prepare one with AI"}
+            </Answer>
+          </section>
 
-            {preparing.length > 0 && (
+          <div className="grid gap-7 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-7">
+              <section aria-labelledby="releases-current">
+                <h2 id="releases-current" className="text-sm font-semibold text-paper">
+                  Current release
+                </h2>
+                {current ? (
+                  <Card className="mt-3 space-y-4 p-5" data-testid="release-current">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 grow basis-64">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="break-words text-lg font-semibold tracking-snugg text-paper">{current.title}</span>
+                          <LifecycleBadge status={current.status} workingState={current.workingState} />
+                        </p>
+                        <p className="mt-0.5 text-xs text-paper/60">
+                          {current.subtitle} · revision {current.currentRevision} · published <When at={current.publishedAt} date />
+                        </p>
+                      </div>
+                      <span className="flex flex-wrap gap-2">
+                        <LinkButton href={`/discover/${current.slug}`} size="sm" external>
+                          View release
+                        </LinkButton>
+                        <LinkButton href={`/admin/releases/${current.id}`} size="sm" variant="primary" testId="release-current-manage">
+                          Manage <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                        </LinkButton>
+                      </span>
+                    </div>
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-paper/65">
+                      <Megaphone className="h-3.5 w-3.5 text-accent" aria-hidden /> Announcement <AnnouncementPill state={announcement} />
+                      {current.popup && <span className="text-paper/50">{current.popup.name}</span>}
+                    </p>
+                    {can("releases.analytics.read") && <Figures id={current.id} />}
+                  </Card>
+                ) : (
+                  <div className="mt-3 rounded-2xl border border-dashed border-line px-5 py-8 text-center">
+                    <p className="text-sm font-semibold text-paper">Nothing is published</p>
+                    <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-paper/60">Students see no release until you publish one. Create it with a prepared package, or design every part yourself.</p>
+                  </div>
+                )}
+              </section>
+
+              {warnings.length > 0 && (
+                <section aria-labelledby="releases-warnings">
+                  <h2 id="releases-warnings" className="text-sm font-semibold text-paper">
+                    Needs your attention
+                  </h2>
+                  <ul className="mt-3 space-y-2" data-testid="release-warnings">
+                    {warnings.map((w) => (
+                      <li key={w.id}>
+                        <Link href={w.href} className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs leading-relaxed text-paper/80 hover:border-warning/50">
+                          <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden /> {w.text}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               <section aria-labelledby="releases-preparing">
                 <h2 id="releases-preparing" className="text-sm font-semibold text-paper">
-                  Drafts and reviews
+                  Continue a draft
                 </h2>
-                <ul className="mt-3 space-y-2">
-                  {preparing.map((r) => (
-                    <ReleaseRow key={r.id} r={r} />
-                  ))}
-                </ul>
+                {preparing.length ? (
+                  <ul className="mt-3 space-y-2">
+                    {preparing.map((r) => (
+                      <ReleaseRow key={r.id} r={r} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-xs text-paper/55">No drafts. Your next release starts with Create a release.</p>
+                )}
               </section>
-            )}
-            {earlier.length > 0 && (
-              <section aria-labelledby="releases-earlier">
-                <h2 id="releases-earlier" className="text-sm font-semibold text-paper">
-                  Earlier releases
-                </h2>
-                <ul className="mt-3 space-y-2">
-                  {earlier.map((r) => (
-                    <ReleaseRow key={r.id} r={r} />
-                  ))}
-                </ul>
-              </section>
-            )}
-            {archived.length > 0 && (
-              <section aria-labelledby="releases-archived">
-                <h2 id="releases-archived" className="text-sm font-semibold text-paper">
-                  Archived
-                </h2>
-                <ul className="mt-3 space-y-2">
-                  {archived.map((r) => (
-                    <ReleaseRow key={r.id} r={r} />
-                  ))}
-                </ul>
-              </section>
-            )}
+
+              {(earlier.length > 0 || archived.length > 0) && (
+                <section aria-labelledby="releases-earlier">
+                  <h2 id="releases-earlier" className="text-sm font-semibold text-paper">
+                    Previous releases
+                  </h2>
+                  <ul className="mt-3 space-y-2">
+                    {[...earlier, ...archived].map((r) => (
+                      <ReleaseRow key={r.id} r={r} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+
+            <aside className="min-w-0 space-y-4">
+              <Card className="space-y-3 p-5">
+                <p className="text-sm font-semibold text-paper">Two ways to create</p>
+                <p className="text-xs leading-relaxed text-paper/65">
+                  <b className="text-paper">Express Studio</b>: upload a prepared package, preview it, publish. <b className="text-paper">Creative Studio</b>: design every chapter yourself. Both work on the same release, so you can move between them at any time.
+                </p>
+                <Link href="/admin/releases/prepare" className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+                  Prepare a package with AI <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </Card>
+              <Disclosure summary="Advanced management" className="rounded-2xl border border-line bg-card px-4 py-1 shadow-soft">
+                <div className="space-y-4 pb-3">
+                  <section aria-labelledby="releases-activity">
+                    <h3 id="releases-activity" className="text-xs font-semibold text-paper">
+                      Recent changes
+                    </h3>
+                    {data.activity.length ? (
+                      <ol className="mt-2 space-y-2" data-testid="release-activity">
+                        {data.activity.slice(0, 12).map((e) => {
+                          const meta = metadataLine(e.metadata);
+                          return (
+                            <li key={e.id} className="rounded-xl border border-line bg-paper/[0.02] px-3 py-2 text-xs">
+                              <p className="flex flex-wrap items-center gap-x-2">
+                                <span className="font-semibold text-paper">{actionLabel(e.action)}</span>
+                                <span className="text-paper/50">
+                                  <When at={e.createdAt} />
+                                </span>
+                              </p>
+                              <p className="mt-0.5 text-paper/60">{actorLine({ actorEmail: e.actorEmail, actorRole: e.actorRole, metadata: e.metadata })}</p>
+                              {e.reason && <p className="mt-1 text-paper/75">“{e.reason}”</p>}
+                              {meta && <p className="mt-1 break-words text-paper/45">{meta}</p>}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ) : (
+                      <p className="mt-2 text-xs text-paper/55">Nothing yet.</p>
+                    )}
+                  </section>
+                  <p className="text-xs leading-relaxed text-paper/60">
+                    {data.seeds.length ? `${data.seeds.map((s) => s.title).join(", ")} can still be started from this version's catalog in Creative Studio. ` : ""}
+                    Announcements are Popup Studio campaigns; every one is also in{" "}
+                    <Link href="/admin/popups" className="font-semibold text-accent hover:underline">
+                      Popup Studio
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </Disclosure>
+            </aside>
           </div>
-
-          <aside className="min-w-0 space-y-6">
-            <section aria-labelledby="releases-warnings">
-              <h2 id="releases-warnings" className="text-sm font-semibold text-paper">
-                Needs a look
-              </h2>
-              {warnings.length ? (
-                <ul className="mt-3 space-y-2" data-testid="release-warnings">
-                  {warnings.map((w) => (
-                    <li key={w.id}>
-                      <Link href={w.href} className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs leading-relaxed text-paper/80 hover:border-warning/50">
-                        <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden /> {w.text}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-xs text-paper/55">Nothing waiting.</p>
-              )}
-            </section>
-            <section aria-labelledby="releases-activity">
-              <h2 id="releases-activity" className="text-sm font-semibold text-paper">
-                Recent changes
-              </h2>
-              {data.activity.length ? (
-                <ol className="mt-3 space-y-2" data-testid="release-activity">
-                  {data.activity.slice(0, 12).map((e) => {
-                    const meta = metadataLine(e.metadata);
-                    return (
-                      <li key={e.id} className={cn("rounded-xl border border-line bg-paper/[0.02] px-3 py-2 text-xs")}>
-                        <p className="flex flex-wrap items-center gap-x-2">
-                          <span className="font-semibold text-paper">{actionLabel(e.action)}</span>
-                          <span className="text-paper/50">
-                            <When at={e.createdAt} />
-                          </span>
-                        </p>
-                        <p className="mt-0.5 text-paper/60">{actorLine({ actorEmail: e.actorEmail, actorRole: e.actorRole, metadata: e.metadata })}</p>
-                        {e.reason && <p className="mt-1 text-paper/75">“{e.reason}”</p>}
-                        {meta && <p className="mt-1 text-paper/45">{meta}</p>}
-                      </li>
-                    );
-                  })}
-                </ol>
-              ) : (
-                <p className="mt-3 text-xs text-paper/55">Nothing yet.</p>
-              )}
-            </section>
-          </aside>
-        </div>
+        </>
       )}
-
-      {data && <CreateReleaseDialog open={creating} onClose={() => setCreating(false)} seeds={data.seeds} />}
     </div>
   );
 }

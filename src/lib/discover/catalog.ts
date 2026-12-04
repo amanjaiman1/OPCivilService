@@ -1,3 +1,4 @@
+import { contextWith } from "./definitions";
 import { fingerprint } from "./fingerprint";
 import { FEATURE_INVENTORY } from "./inventory";
 import { RELEASE_NOTES } from "./release-notes";
@@ -46,6 +47,10 @@ export interface ResolvedFeature {
   walkthrough?: string;
   visual: FeatureEntry["visual"];
   publicSafe: boolean;
+  /** How it works, when the release has no sample to try (FeatureEntry.steps). */
+  steps?: string[];
+  /** Described by the release itself (a package, Discover ONE), not by this version's code inventory. */
+  origin?: "package";
 }
 
 export interface ResolvedChapter extends Omit<DiscoverRelease["chapters"][number], "features"> {
@@ -73,14 +78,21 @@ export const studentFields = (f: FeatureEntry, copy?: FeatureCopy): ResolvedFeat
   ...(f.walkthrough ? { walkthrough: f.walkthrough } : {}),
   visual: f.visual,
   publicSafe: f.publicSafe,
+  ...(f.steps?.length ? { steps: [...f.steps] } : {}),
 });
 
 /** The release as students read it. Throws on an unknown reference: validate first. */
-export function resolveRelease(release: DiscoverRelease, ctx: Pick<ValidationContext, "inventory" | "notes"> = DEFAULT_CONTEXT): ResolvedRelease {
+export function resolveRelease(release: DiscoverRelease, base: Pick<ValidationContext, "inventory" | "notes"> = DEFAULT_CONTEXT): ResolvedRelease {
+  // What the release describes itself (Discover ONE) is read with the code's inventory, for this release only.
+  const ctx = contextWith(release, base);
+  const own = new Set(ctx === base ? [] : ctx.inventory.slice(base.inventory.length).map((f) => f.id));
   const byId = new Map(ctx.inventory.map((f) => [f.id, f]));
   const notes = new Map(ctx.notes.map((n) => [n.id, n]));
   const copy = release.copy ?? {};
-  const words = (f: FeatureEntry) => studentFields(f, Object.prototype.hasOwnProperty.call(copy, f.id) ? copy[f.id] : undefined);
+  const words = (f: FeatureEntry): ResolvedFeature => {
+    const w = studentFields(f, Object.prototype.hasOwnProperty.call(copy, f.id) ? copy[f.id] : undefined);
+    return own.has(f.id) ? { ...w, origin: "package" } : w;
+  };
   const get = (id: string) => {
     const f = byId.get(id);
     if (!f) throw new Error(`Unknown feature "${id}".`);

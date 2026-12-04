@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { PreviewDiscoverEnv, type PreviewViewer } from "@/components/discover/preview-env";
 import { Workspace } from "@/components/discover/workspace";
+import { WhatsNewView } from "@/components/marketing/whats-new";
+import type { PublicReleaseView } from "@/lib/discover/public-view";
 import type { DiscoverView } from "@/lib/discover/view";
 import { applyThemeMode, applyTransparency, isThemeMode, type ThemeMode } from "@/lib/theme";
 
@@ -16,6 +18,8 @@ export interface ReleasePreviewMessage {
   theme: ThemeMode;
   reducedTransparency: boolean;
   reducedMotion: boolean;
+  /** The public page's view, for "/whats-new" (Discover ONE's public preview). */
+  publicView?: PublicReleaseView | null;
 }
 
 /** What the frame says back: the page it moved to, or what a button would do. */
@@ -75,12 +79,20 @@ export function ReleasePreviewFrame() {
   const say = useCallback((what: string) => tell({ what }), []);
 
   const view = msg ? msg.views[path] : undefined;
+  const pub = msg?.publicView && path === "/whats-new" && typeof msg.publicView === "object" && msg.publicView.format === 1 ? msg.publicView : null;
   return (
     <div className="min-h-[100dvh]">
       <div aria-hidden className="app-backdrop pointer-events-none fixed inset-0 -z-10" />
       <div className="mx-auto w-full max-w-[1480px] px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pt-8">
         {!msg ? (
           <p className="p-6 text-sm text-paper/60">Waiting for the draft…</p>
+        ) : pub ? (
+          <div data-testid="release-preview-public">
+            <WhatsNewView
+              page={{ source: "preview", releases: [{ key: pub.id, slug: pub.slug, title: pub.title, subtitle: pub.subtitle, publishedAt: pub.publishedAt, revisedAt: null }], view: { ...pub, revisedAt: null }, known: true }}
+              path="/whats-new"
+            />
+          </div>
         ) : !isView(view) ? (
           <p className="p-6 text-sm text-paper/60">This address isn&apos;t part of the preview.</p>
         ) : (

@@ -2,10 +2,19 @@ import { FEATURE_KEYS } from "../features";
 import { PERMISSIONS } from "../platform/roles";
 import type { WalkthroughId } from "../walkthroughs/types";
 import { isDemonstrationId, demonstration } from "./demonstrations";
+import { contextWith } from "./definitions";
 import { isDestinationId } from "./destinations";
 import { fingerprint, FINGERPRINT_PATTERN } from "./fingerprint";
 import {
   CHANGE_CATEGORIES,
+  INVITATION_APPEARANCES,
+  INVITATION_AUDIENCES,
+  INVITATION_LIMITS,
+  INVITATION_TIMINGS,
+  PACKAGE_AVAILABILITY_KINDS,
+  PACKAGE_FEATURE_CATEGORIES,
+  PACKAGE_REACH,
+  PACKAGE_VISUALS,
   CHAPTER_ARTS,
   CHAPTER_LAYOUTS,
   DISCOVER_SURFACES,
@@ -23,6 +32,8 @@ import {
   type AvailabilityRequirement,
   type DiscoverRelease,
   type FeatureEntry,
+  type PackageFeature,
+  type PackageNote,
   type ReleaseCategory,
   type ReleaseNote,
 } from "./schema";
@@ -78,6 +89,7 @@ export interface ValidationContext {
 
 /** The walkthrough ids, for references; tests/discover-manifest.test.ts holds this equal to the registry. */
 export const WALKTHROUGH_IDS = [
+  "home",
   "daily-capture",
   "focus",
   "echo",
@@ -226,10 +238,11 @@ export function inventoryIssues(entries: readonly unknown[]): Issue[] {
       ...exactKeys(
         e,
         ["id", "project", "name", "summary", "detail", "problem", "benefit", "sourcePrs", "sourceFiles", "category", "status", "availability", "reach", "limitations", "visual", "publicSafe", "notesOnly"],
-        ["destination", "demonstration", "walkthrough", "supersededBy"],
+        ["destination", "demonstration", "walkthrough", "supersededBy", "steps"],
         path,
       ),
     );
+    issues.push(...stepsIssues(e.steps, `${path}.steps`));
     if (!isDiscoverId(e.id)) issues.push({ path: `${path}.id`, code: "id", message: "Not an id." });
     else if (ids.has(e.id)) issues.push({ path: `${path}.id`, code: "duplicate", message: `Feature "${e.id}" twice.` });
     else ids.add(e.id);
@@ -269,6 +282,153 @@ export function inventoryIssues(entries: readonly unknown[]): Issue[] {
   return issues;
 }
 
+/** How it works, in one to five short steps (FeatureEntry.steps). */
+export const MAX_STEPS = 5;
+export const STEP_MAX = 140;
+function stepsIssues(value: unknown, path: string): Issue[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_STEPS) return [{ path, code: "shape", message: `Expected 1 to ${MAX_STEPS} steps.` }];
+  return value.flatMap((t, i) => textIssues(t, `${path}[${i}]`, STEP_MAX));
+}
+
+/* ── what a release describes itself (Discover ONE) ──────────── */
+
+/** At most this many improvements and notes in one package; The Next Chapter has 51 and 20. */
+export const MAX_DEFINED_FEATURES = 80;
+export const MAX_DEFINED_NOTES = 60;
+export const MAX_SOURCE_FILES = 12;
+const REPO_PATH = /^[\w@()[\].\-/]+$/;
+const COMMIT = /^[0-9a-f]{7,40}$/;
+const isRepoPath = (f: unknown): f is string => typeof f === "string" && f.length <= 200 && REPO_PATH.test(f) && !f.includes("..") && !f.startsWith("/");
+
+function sourceRefIssues(e: Obj, path: string, own: ReadonlySet<number>, opts: { filesRequired: boolean }): Issue[] {
+  const issues = ascendingUnique(e.sourcePrs, `${path}.sourcePrs`);
+  if (Array.isArray(e.sourcePrs)) {
+    if (e.sourcePrs.length === 0) issues.push({ path: `${path}.sourcePrs`, code: "source", message: "No pull request." });
+    for (const n of e.sourcePrs) if (isInt(n, 1) && !own.has(n)) issues.push({ path: `${path}.sourcePrs`, code: "source", message: `#${n} isn't one of this release's pull requests.` });
+  }
+  const files = e.sourceFiles;
+  if (files === undefined ? opts.filesRequired : !Array.isArray(files) || files.length > MAX_SOURCE_FILES || (opts.filesRequired && files.length === 0) || !files.every(isRepoPath)) {
+    issues.push({ path: `${path}.sourceFiles`, code: "source", message: `Expected ${opts.filesRequired ? "1" : "0"} to ${MAX_SOURCE_FILES} repository paths, like src/components/goals/ascend-app.tsx.` });
+  }
+  if (e.commits !== undefined && (!Array.isArray(e.commits) || e.commits.length === 0 || e.commits.length > 12 || !e.commits.every((c) => typeof c === "string" && COMMIT.test(c)))) {
+    issues.push({ path: `${path}.commits`, code: "source", message: "Expected 1 to 12 commits (7 to 40 hex digits)." });
+  }
+  return issues;
+}
+
+/** Whether a definition has the structure the rest of the checks read (its words may still be wrong). */
+const usableFeature = (e: Obj): boolean =>
+  isDiscoverId(e.id) &&
+  ["project", "name", "summary", "detail", "problem", "benefit", "category", "reach", "visual"].every((k) => typeof e[k] === "string") &&
+  Array.isArray(e.sourcePrs) && e.sourcePrs.every((n) => isInt(n, 1)) &&
+  Array.isArray(e.sourceFiles) && e.sourceFiles.every((f) => typeof f === "string") &&
+  Array.isArray(e.limitations) && e.limitations.every((l) => typeof l === "string") &&
+  isObj(e.availability) && typeof e.availability.kind === "string" &&
+  typeof e.publicSafe === "boolean" && typeof e.notesOnly === "boolean" &&
+  (e.steps === undefined || (Array.isArray(e.steps) && e.steps.every((t) => typeof t === "string")));
+const usableNote = (n: Obj): boolean =>
+  isDiscoverId(n.id) && typeof n.title === "string" && typeof n.detail === "string" && typeof n.category === "string" && Array.isArray(n.sourcePrs) && n.sourcePrs.every((x) => isInt(x, 1)) &&
+  (n.sourceFiles === undefined || (Array.isArray(n.sourceFiles) && n.sourceFiles.every((f) => typeof f === "string")));
+
+/**
+ * `release.definitions`: improvements and notes the release describes
+ * itself. The same rules as the inventory's, and stricter: only this
+ * release's own pull requests, only what students meet, nothing staff-only
+ * or unreleased, and never an id the code already uses. Returns the
+ * entries well-formed enough to be referred to, so a chapter naming one
+ * reports that one's problem, not "unknown feature".
+ */
+export function definitionIssues(raw: unknown, ctx: Pick<ValidationContext, "inventory" | "notes">, own: ReadonlySet<number>): { issues: Issue[]; usable: { features: PackageFeature[]; notes: PackageNote[] } } {
+  const issues: Issue[] = [];
+  const usable = { features: [] as PackageFeature[], notes: [] as PackageNote[] };
+  const path = "release.definitions";
+  if (!isObj(raw)) return { issues: [{ path, code: "shape", message: "Expected the release's own improvements and notes." }], usable };
+  issues.push(...exactKeys(raw, ["features", "notes"], [], path));
+  const codeFeatures = new Set(ctx.inventory.map((f) => f.id));
+  const codeNotes = new Set(ctx.notes.map((n) => n.id));
+
+  const features = raw.features;
+  if (!Array.isArray(features) || features.length > MAX_DEFINED_FEATURES) issues.push({ path: `${path}.features`, code: "shape", message: `Expected up to ${MAX_DEFINED_FEATURES} improvements.` });
+  else {
+    const ids = new Set<string>();
+    features.forEach((rawF, i) => {
+      const fp = `${path}.features[${i}]`;
+      if (!isObj(rawF)) return issues.push({ path: fp, code: "shape", message: "Expected an improvement." });
+      const e = rawF;
+      issues.push(
+        ...exactKeys(
+          e,
+          ["id", "project", "name", "summary", "detail", "problem", "benefit", "sourcePrs", "sourceFiles", "category", "availability", "reach", "limitations", "visual", "publicSafe", "notesOnly"],
+          ["destination", "commits", "evidence", "demonstration", "walkthrough", "steps"],
+          fp,
+        ),
+      );
+      if (!isDiscoverId(e.id)) issues.push({ path: `${fp}.id`, code: "id", message: "Not an id." });
+      else if (codeFeatures.has(e.id)) issues.push({ path: `${fp}.id`, code: "duplicate", message: `"${e.id}" is already one of this version's improvements. Use another id, or leave the definition out.` });
+      else if (ids.has(e.id)) issues.push({ path: `${fp}.id`, code: "duplicate", message: `Improvement "${e.id}" twice.` });
+      issues.push(...textIssues(e.project, `${fp}.project`, 40), ...textIssues(e.name, `${fp}.name`, TEXT_LIMITS.featureName));
+      for (const k of ["summary", "problem", "benefit"] as const) issues.push(...textIssues(e[k], `${fp}.${k}`, TEXT_LIMITS.featureSentence));
+      issues.push(...textIssues(e.detail, `${fp}.detail`, TEXT_LIMITS.featureDetail), ...textIssues(e.evidence, `${fp}.evidence`, 300, { optional: true }));
+      if (!Array.isArray(e.limitations) || e.limitations.length > 6) issues.push({ path: `${fp}.limitations`, code: "shape", message: "Expected up to 6 limitations." });
+      else e.limitations.forEach((l, j) => issues.push(...textIssues(l, `${fp}.limitations[${j}]`, TEXT_LIMITS.featureSentence)));
+      issues.push(...sourceRefIssues(e, fp, own, { filesRequired: true }), ...stepsIssues(e.steps, `${fp}.steps`));
+      if (!(PACKAGE_FEATURE_CATEGORIES as readonly string[]).includes(String(e.category))) {
+        issues.push({ path: `${fp}.category`, code: "placement", message: `A package can describe ${PACKAGE_FEATURE_CATEGORIES.join(", ")} changes. Administration, developer, superseded and restricted work is described in code.` });
+      }
+      if (!(PACKAGE_REACH as readonly string[]).includes(String(e.reach))) issues.push({ path: `${fp}.reach`, code: "shape", message: `Expected ${PACKAGE_REACH.join(", ")}.` });
+      if (!(PACKAGE_VISUALS as readonly string[]).includes(String(e.visual))) issues.push({ path: `${fp}.visual`, code: "shape", message: `Expected ${PACKAGE_VISUALS.join(", ")}.` });
+      if (typeof e.publicSafe !== "boolean" || typeof e.notesOnly !== "boolean") issues.push({ path: fp, code: "shape", message: "publicSafe and notesOnly must be true or false." });
+      issues.push(...availabilityIssues(e.availability, `${fp}.availability`));
+      if (isObj(e.availability) && !(PACKAGE_AVAILABILITY_KINDS as readonly string[]).includes(String(e.availability.kind))) {
+        issues.push({ path: `${fp}.availability`, code: "availability", message: "A package can't describe staff-only, unreleased or retired work: those are described in code." });
+      }
+      if (e.destination !== undefined && !isDestinationId(e.destination)) issues.push({ path: `${fp}.destination`, code: "destination", message: "Not a registered destination." });
+      if (e.demonstration !== undefined && !isDemonstrationId(e.demonstration)) issues.push({ path: `${fp}.demonstration`, code: "demonstration", message: "Not a registered demonstration." });
+      if (e.walkthrough !== undefined && !(WALKTHROUGH_IDS as readonly string[]).includes(String(e.walkthrough))) issues.push({ path: `${fp}.walkthrough`, code: "reference", message: "Not a walkthrough." });
+      if (isDiscoverId(e.id) && !codeFeatures.has(e.id) && !ids.has(e.id) && usableFeature(e)) usable.features.push(e as unknown as PackageFeature);
+      if (isDiscoverId(e.id)) ids.add(e.id);
+    });
+  }
+
+  const notes = raw.notes;
+  if (!Array.isArray(notes) || notes.length > MAX_DEFINED_NOTES) issues.push({ path: `${path}.notes`, code: "shape", message: `Expected up to ${MAX_DEFINED_NOTES} notes.` });
+  else {
+    const ids = new Set<string>();
+    notes.forEach((rawN, i) => {
+      const np = `${path}.notes[${i}]`;
+      if (!isObj(rawN)) return issues.push({ path: np, code: "shape", message: "Expected a note." });
+      const n = rawN;
+      issues.push(...exactKeys(n, ["id", "title", "detail", "category", "sourcePrs"], ["sourceFiles", "commits"], np));
+      if (!isDiscoverId(n.id)) issues.push({ path: `${np}.id`, code: "id", message: "Not an id." });
+      else if (codeNotes.has(n.id)) issues.push({ path: `${np}.id`, code: "duplicate", message: `"${n.id}" is already one of this version's release notes. Use another id.` });
+      else if (ids.has(n.id)) issues.push({ path: `${np}.id`, code: "duplicate", message: `Note "${n.id}" twice.` });
+      issues.push(...textIssues(n.title, `${np}.title`, TEXT_LIMITS.featureName), ...textIssues(n.detail, `${np}.detail`, TEXT_LIMITS.featureDetail));
+      if (!(PACKAGE_FEATURE_CATEGORIES as readonly string[]).includes(String(n.category))) issues.push({ path: `${np}.category`, code: "placement", message: `Expected ${PACKAGE_FEATURE_CATEGORIES.join(", ")}.` });
+      issues.push(...sourceRefIssues(n, np, own, { filesRequired: false }));
+      if (isDiscoverId(n.id) && !codeNotes.has(n.id) && !ids.has(n.id) && usableNote(n)) usable.notes.push(n as unknown as PackageNote);
+      if (isDiscoverId(n.id)) ids.add(n.id);
+    });
+  }
+  return { issues, usable };
+}
+
+export function invitationIssues(raw: unknown, path: string): Issue[] {
+  if (!isObj(raw)) return [{ path, code: "announcement", message: "Expected the announcement's words." }];
+  const issues = exactKeys(raw, ["headline", "message", "action"], ["eyebrow", "appearance", "audience", "timing"], path);
+  issues.push(
+    ...textIssues(raw.eyebrow, `${path}.eyebrow`, INVITATION_LIMITS.eyebrow, { optional: true }),
+    ...textIssues(raw.headline, `${path}.headline`, INVITATION_LIMITS.headline),
+    ...textIssues(raw.message, `${path}.message`, INVITATION_LIMITS.message),
+    ...textIssues(raw.action, `${path}.action`, INVITATION_LIMITS.action),
+  );
+  if (typeof raw.headline === "string" && raw.headline.trim().length < 3) issues.push({ path: `${path}.headline`, code: "text", message: "At least 3 characters." });
+  if (raw.appearance !== undefined && !INVITATION_APPEARANCES.includes(raw.appearance as never)) issues.push({ path: `${path}.appearance`, code: "announcement", message: `Expected ${INVITATION_APPEARANCES.join(", ")}.` });
+  if (raw.audience !== undefined && !INVITATION_AUDIENCES.includes(raw.audience as never)) issues.push({ path: `${path}.audience`, code: "announcement", message: `Expected ${INVITATION_AUDIENCES.join(", ")}.` });
+  if (raw.timing !== undefined && !INVITATION_TIMINGS.includes(raw.timing as never)) issues.push({ path: `${path}.timing`, code: "announcement", message: `Expected ${INVITATION_TIMINGS.join(", ")}.` });
+  return issues;
+}
+
 /**
  * Whether a notes-only entry belongs in a release's All changes:
  * student-facing, offered to someone, from the release's own pull
@@ -291,7 +451,7 @@ export function listedInAllChanges(f: FeatureEntry, release: Pick<DiscoverReleas
 
 const RELEASE_KEYS = ["id", "schemaVersion", "revision", "slug", "kind", "title", "subtitle", "summary", "status", "source", "chapters", "availability", "announcement", "releaseNotes"];
 /** Optional: a release may leave any of these out. The last six are Release Studio's (Phase 03). */
-const RELEASE_OPTIONAL = ["previousReleaseId", "publishedAt", "gallery", "name", "category", "copy", "excluded", "superseded", "completion"];
+const RELEASE_OPTIONAL = ["previousReleaseId", "publishedAt", "gallery", "name", "category", "copy", "excluded", "superseded", "completion", "definitions"];
 const SOURCE_KEYS = ["repository", "firstPr", "lastPr", "baseCommit", "targetCommit", "auditedAt", "includedPrs", "excludedPrs"];
 const CHAPTER_KEYS = ["id", "title", "headline", "introduced", "matters", "features", "presentation", "actions"];
 /** At most this many features with words of the release's own, and this many left out. */
@@ -474,7 +634,8 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
   if (!isObj(r.announcement)) issues.push({ path: "release.announcement", code: "announcement", message: "Expected the announcement policy." });
   else {
     const a = r.announcement;
-    issues.push(...exactKeys(a, ["enabled", "announceRevision"], ["popupCampaignId"], "release.announcement"));
+    issues.push(...exactKeys(a, ["enabled", "announceRevision"], ["popupCampaignId", "invitation"], "release.announcement"));
+    if (a.invitation !== undefined) issues.push(...invitationIssues(a.invitation, "release.announcement.invitation"));
     if (typeof a.enabled !== "boolean") issues.push({ path: "release.announcement.enabled", code: "announcement", message: "Expected true or false." });
     if (!isInt(a.announceRevision, 1) || (isInt(r.revision, 1) && (a.announceRevision as number) > (r.revision as number))) {
       issues.push({ path: "release.announcement.announceRevision", code: "announcement", message: "Expected a revision from 1 up to the release's own." });
@@ -483,12 +644,18 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
     if (a.popupCampaignId !== undefined && !isUuid(a.popupCampaignId)) issues.push({ path: "release.announcement.popupCampaignId", code: "reference", message: "Not a campaign id." });
   }
 
-  const inventory = new Map(ctx.inventory.map((f) => [f.id, f]));
-  const placed = new Set<string>();
-  const chapterIds = new Set<string>();
   // A release presents only what its own pull requests changed: an improvement told in an earlier
   // release can't be told again as new, and a later one can't slip into an earlier release.
   const own = new Set(isObj(r.source) && Array.isArray(r.source.includedPrs) ? r.source.includedPrs.filter((n): n is number => typeof n === "number") : []);
+  // What the release describes itself joins the inventory for this release only (definitions.ts).
+  if (r.definitions !== undefined) {
+    const defined = definitionIssues(r.definitions, ctx, own);
+    issues.push(...defined.issues);
+    ctx = contextWith({ definitions: defined.usable }, ctx);
+  }
+  const inventory = new Map(ctx.inventory.map((f) => [f.id, f]));
+  const placed = new Set<string>();
+  const chapterIds = new Set<string>();
   const fromOwnPrs = (prs: readonly number[]) => own.size === 0 || prs.some((n) => own.has(n));
   if (!Array.isArray(r.chapters) || r.chapters.length === 0 || r.chapters.length > 12) {
     issues.push({ path: "release.chapters", code: "shape", message: "Expected 1 to 12 chapters." });
@@ -550,7 +717,9 @@ export function validateRelease(input: unknown, ctx: ValidationContext, options:
           if (d.fallback !== "explain") issues.push({ path: `${path}.demonstration.fallback`, code: "shape", message: "Expected explain." });
           const def = typeof d.id === "string" ? demonstration(d.id) : undefined;
           if (!def) issues.push({ path: `${path}.demonstration.id`, code: "demonstration", message: "Not a registered demonstration." });
-          else if (!def.features.some((f) => mine.includes(f))) issues.push({ path: `${path}.demonstration.id`, code: "demonstration", message: "It doesn't show any of this chapter's features." });
+          else if (!def.features.some((f) => mine.includes(f)) && !mine.some((f) => inventory.get(f)?.demonstration === def.id)) {
+            issues.push({ path: `${path}.demonstration.id`, code: "demonstration", message: "It doesn't show any of this chapter's features." });
+          }
         }
       }
       if (!Array.isArray(c.actions) || c.actions.length > 4) issues.push({ path: `${path}.actions`, code: "shape", message: "Expected up to 4 actions." });

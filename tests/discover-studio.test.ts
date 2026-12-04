@@ -468,5 +468,5 @@ test("published pages are kept a day unless Release Studio clears them, the same
   assert.equal(calls.length, 3, "the index, one release, the public page");
   for (const call of calls) assert.match(call[1], /PUBLIC_TAGS\.discover, DISCOVER_REVALIDATE_SECONDS$/, call[1]);
   const routes = readFileSync(join(root, "src/lib/release-studio/admin-routes.ts"), "utf8");
-  assert.equal((routes.match(/ctx\.deps\.revalidate\(\[PUBLIC_TAGS\.discover\]\)/g) ?? []).length, 4, "publish, rollback, archive and the announcement");
+  assert.equal((routes.match(/ctx\.deps\.revalidate\(\[PUBLIC_TAGS\.discover\]\)/g) ?? []).length, 6, "publish (and its announcement), rollback, archive, the announcement and its actions");
 });

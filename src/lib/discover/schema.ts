@@ -127,7 +127,47 @@ export interface ReleaseAnnouncement {
   announceRevision: number;
   /** The Popup Studio campaign that carries the announcement, once Release Studio links one (Phase 03). */
   popupCampaignId?: string;
+  /**
+   * The announcement Release Studio proposes (Discover ONE): its words and
+   * look, used when the owner chooses Publish & announce. Not part of what
+   * students read in Discover, so changing it never needs a new preview.
+   */
+  invitation?: AnnouncementInvitation;
 }
+
+/** How the announcement looks: three approved combinations of Popup Studio's icon, tone and layout. */
+export type InvitationAppearance = "spotlight" | "calm" | "celebration";
+export const INVITATION_APPEARANCES: readonly InvitationAppearance[] = ["spotlight", "calm", "celebration"];
+/** Who Popup Studio offers it to (Discover still leaves out anyone who has explored the release). */
+export type InvitationAudience = "everyone" | "active";
+export const INVITATION_AUDIENCES: readonly InvitationAudience[] = ["everyone", "active"];
+/** When in a visit it may appear: Popup Studio's two interrupt policies. */
+export type InvitationTiming = "next_opening" | "safe_moment";
+export const INVITATION_TIMINGS: readonly InvitationTiming[] = ["next_opening", "safe_moment"];
+
+export interface AnnouncementInvitation {
+  /** The small line above the headline; the release's title when absent. */
+  eyebrow?: string;
+  headline: string;
+  /** One sentence under the headline. */
+  message: string;
+  /** The button that opens the release. */
+  action: string;
+  appearance?: InvitationAppearance;
+  audience?: InvitationAudience;
+  timing?: InvitationTiming;
+}
+
+/** The announcement's words when a release doesn't propose its own (Popup Studio's What's new template). */
+export const DEFAULT_INVITATION: Readonly<Omit<AnnouncementInvitation, "eyebrow">> = Object.freeze({
+  headline: "A lot has changed.",
+  message: "Discover the improvements we have been building around your preparation.",
+  action: "Explore what's new",
+  appearance: "spotlight",
+  audience: "everyone",
+  timing: "next_opening",
+});
+export const INVITATION_LIMITS = Object.freeze({ eyebrow: 40, headline: 90, message: 160, action: 32 });
 
 /** Who may see the release at all. Availability of each feature is decided separately (availability.ts). */
 export interface ReleaseAvailability {
@@ -178,6 +218,18 @@ export interface DiscoverRelease {
   superseded?: Record<string, string>;
   /** The closing page's words (DEFAULT_COMPLETION when absent). */
   completion?: ReleaseCompletion;
+
+  /* ── Discover ONE: what a release package describes itself ── */
+
+  /**
+   * Improvements and release notes the release describes itself, for
+   * pull requests this version's code inventory doesn't know (a release
+   * prepared as a package, outside a code change). They are words and
+   * references only: what they may point at (destinations, samples,
+   * walkthroughs, product features) is still this version's allowlists,
+   * and what they say is frozen into each published revision.
+   */
+  definitions?: ReleaseDefinitions;
 }
 
 /* ── the gallery ─────────────────────────────────────────────── */
@@ -390,6 +442,78 @@ export interface FeatureEntry {
   notesOnly: boolean;
   /** For superseded entries: the entry that replaced it. */
   supersededBy?: string;
+  /**
+   * How it works, in two to five short steps: what "Experience it" shows
+   * when there's no sample to try. Words only; the app draws them.
+   */
+  steps?: string[];
+}
+
+/* ── package-defined content (Discover ONE) ─────────────────── */
+
+/**
+ * The kinds of change a package may describe: what students meet.
+ * Administration, developer, superseded and restricted work is described
+ * in code only, where a pull request is reviewed.
+ */
+export const PACKAGE_FEATURE_CATEGORIES = ["major-capability", "redesign", "navigation", "guidance", "reliability", "privacy-security"] as const satisfies readonly ChangeCategory[];
+export type PackageFeatureCategory = (typeof PACKAGE_FEATURE_CATEGORIES)[number];
+
+/**
+ * What a package-defined improvement may need, all checked by the running
+ * app (availability.ts): a package can say a feature needs less than
+ * everything, never grant it. Staff-only, unreleased and retired work
+ * can't be declared by a package.
+ */
+export const PACKAGE_AVAILABILITY_KINDS = ["feature", "background", "public", "echo", "focus"] as const satisfies readonly AvailabilityRequirement["kind"][];
+export const PACKAGE_REACH = ["any", "cloud", "demo", "public"] as const satisfies readonly AccountReach[];
+/** How a package may show an improvement: before-and-after pairs need the repository's own screenshots (evidence.ts). */
+export const PACKAGE_VISUALS = ["spotlight", "gallery", "card", "list"] as const satisfies readonly FeatureVisual[];
+
+/** One improvement a package describes: the inventory's facts, written by whoever prepared the package. */
+export interface PackageFeature {
+  id: string;
+  project: string;
+  name: string;
+  summary: string;
+  detail: string;
+  problem: string;
+  benefit: string;
+  destination?: string;
+  /** Pull requests of this release only, ascending. */
+  sourcePrs: number[];
+  /** Repository paths that implement it at the release's target commit. Not checked against GitHub. */
+  sourceFiles: string[];
+  /** Commits that implement it (7 to 40 hex digits). */
+  commits?: string[];
+  /** What the preparer checked in the merged code, in a sentence (for the owner's review; never shown to students). */
+  evidence?: string;
+  category: PackageFeatureCategory;
+  availability: AvailabilityRequirement;
+  reach: (typeof PACKAGE_REACH)[number];
+  limitations: string[];
+  demonstration?: string;
+  walkthrough?: WalkthroughId;
+  steps?: string[];
+  visual: (typeof PACKAGE_VISUALS)[number];
+  publicSafe: boolean;
+  notesOnly: boolean;
+}
+
+/** A smaller change a package describes, for All changes. Always for students. */
+export interface PackageNote {
+  id: string;
+  title: string;
+  detail: string;
+  category: PackageFeatureCategory;
+  sourcePrs: number[];
+  sourceFiles?: string[];
+  commits?: string[];
+}
+
+export interface ReleaseDefinitions {
+  features: PackageFeature[];
+  notes: PackageNote[];
 }
 
 /* ── detailed release notes (smaller fixes, engineering) ─────── */

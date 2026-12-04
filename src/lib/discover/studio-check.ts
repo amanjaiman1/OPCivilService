@@ -1,4 +1,5 @@
 import { DEFAULT_CONTEXT, RELEASE_CATALOG } from "./catalog";
+import { contextWith } from "./definitions";
 import { discoverHref, type DiscoverRoute } from "./integration";
 import { publicViewOf, type PublicReleaseView } from "./public-view";
 import type { AccountReach, AvailabilityRequirement, DiscoverRelease, FeatureEntry, ImplementationStatus } from "./schema";
@@ -81,7 +82,12 @@ export function normaliseWorking(m: DiscoverRelease, row: Pick<StudioRow, "curre
     ...rest,
     status: "draft",
     revision,
-    announcement: { enabled: m.kind === "major" && m.announcement.enabled, announceRevision: Math.min(Math.max(row.announceRevision ?? 1, 1), revision) },
+    announcement: {
+      enabled: m.kind === "major" && m.announcement.enabled,
+      announceRevision: Math.min(Math.max(row.announceRevision ?? 1, 1), revision),
+      // The announcement the release proposes stays with the working copy (Discover ONE); it isn't what students read.
+      ...(m.announcement.invitation ? { invitation: m.announcement.invitation } : {}),
+    },
   };
 }
 
@@ -146,7 +152,8 @@ function restrictionsOf(req: AvailabilityRequirement): string[] {
 const UNIVERSAL = /\b(everyone|every student|all students|available to all|for all students|anyone can)\b/i;
 
 /** What each feature of a release needs, and where the release says more than the code allows. */
-export function availabilityReview(r: DiscoverRelease, ctx: Pick<ValidationContext, "inventory"> = DEFAULT_CONTEXT): { rows: AvailabilityRow[]; conflicts: AvailabilityConflict[] } {
+export function availabilityReview(r: DiscoverRelease, base: Pick<ValidationContext, "inventory" | "notes"> = DEFAULT_CONTEXT): { rows: AvailabilityRow[]; conflicts: AvailabilityConflict[] } {
+  const ctx = contextWith(r, base);
   const inventory = new Map(ctx.inventory.map((f) => [f.id, f]));
   const rows: AvailabilityRow[] = [];
   const conflicts: AvailabilityConflict[] = [];
