@@ -52,8 +52,12 @@ export const PAGES = {
       "DoOrDie is a free UPSC study tracker and preparation planner: log study hours, track the syllabus topic by topic, schedule spaced revision and analyse mock tests.",
     primaryKeyword: "UPSC study tracker",
     kind: "home",
-    // Redesigned: the product first, how it fits together, its creator, then the film.
-    updated: "2026-12-02",
+    // Shared links name the release the page opens with.
+    socialTitle: "DoOrDie 2.0: Your preparation. Reimagined.",
+    socialDescription:
+      "DoOrDie 2.0 is a free UPSC study tracker and preparation planner: plan the year, record every study day, keep revision on schedule and see your progress, in one place.",
+    // DoOrDie 2.0: the film under the opening, Echo and Focus Mode, new screens throughout.
+    updated: "2026-12-04",
   },
   features: {
     path: "/features",
@@ -226,8 +230,8 @@ export const PAGES = {
     description:
       "What DoOrDie collects, why, where it is stored, who processes it, and how to export or delete your data.",
     kind: "legal",
-    // Cookie settings: how analytics consent is given, changed and withdrawn.
-    updated: "2026-12-02",
+    // Videos from YouTube: the home page's film, and what pressing play connects to.
+    updated: "2026-12-04",
   },
   terms: {
     path: "/terms",

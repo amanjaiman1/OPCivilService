@@ -20,7 +20,7 @@
 
 import { SITE, absoluteUrl } from "./config";
 import { PAGES } from "./pages";
-import { FILM } from "@/lib/film";
+import { FILM, filmDuration } from "@/lib/film";
 import { CREATOR, CREATOR_SAME_AS } from "@/content/creator";
 
 type Json = Record<string, unknown>;
@@ -100,6 +100,8 @@ export function softwareApplication(featureList: string[]): Json {
     browserRequirements: "Requires JavaScript. Can be installed as an app from the browser.",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+    // DoOrDie 2.0, as the home page names it.
+    softwareVersion: "2.0",
     featureList,
     inLanguage: SITE.language,
     screenshot: absoluteUrl("/product/dashboard.webp"),
@@ -264,24 +266,26 @@ export function blogPosting(post: {
 }
 
 /**
- * The 58-second film on the home page (its own section, See DoOrDie in
- * action, after the product and its creator). It describes what the film
- * shows, as it was filmed on 18 November 2026; the film is part of the
- * home page, not the page's subject, so this makes no claim that the page
- * is a watch page. The captions file is the one the player uses.
+ * The DoOrDie 2.0 film at the top of the home page: a video on DoOrDie's own
+ * YouTube channel, played in YouTube's privacy-enhanced player once someone
+ * presses play (components/marketing/home/film-facade.tsx). Its name, length
+ * and date are YouTube's own (lib/film.ts); the description says no more than
+ * its title does. The film is part of the home page, not the page's subject,
+ * so this makes no claim that the page is a watch page. There is no
+ * contentUrl: the file is YouTube's, and embedUrl is how it plays here. The
+ * thumbnail is the copy this site serves.
  */
 export function filmVideo(): Json {
   return {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: "DoOrDie in under a minute",
+    name: FILM.title,
     description:
-      "A 58-second film of DoOrDie, a free UPSC preparation tracker: logging a study day, syllabus progress, spaced revision, mock analytics, the Life Dashboard and the app's three themes, filmed with a sample account.",
-    thumbnailUrl: [absoluteUrl(FILM.poster)],
-    uploadDate: "2026-11-18",
-    duration: `PT${FILM.seconds}S`,
-    contentUrl: absoluteUrl(FILM.src),
-    caption: { "@type": "MediaObject", contentUrl: absoluteUrl(FILM.captions), encodingFormat: "text/vtt", inLanguage: "en" },
+      "DoOrDie 2.0, the Focus & Echo edition: a film from DoOrDie's YouTube channel about the free UPSC preparation tracker and its two new tools, Echo and Focus Mode.",
+    thumbnailUrl: [absoluteUrl(FILM.thumbnail.src)],
+    uploadDate: FILM.uploadDate,
+    duration: filmDuration(),
+    embedUrl: FILM.embedUrl,
     inLanguage: SITE.language,
     publisher: { "@id": ORGANIZATION_ID },
   };

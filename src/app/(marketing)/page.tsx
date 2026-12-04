@@ -3,14 +3,14 @@ import { PAGES } from "@/lib/seo/pages";
 import { filmVideo, softwareApplication } from "@/lib/seo/schema";
 import { getPublicChangelog, getYouAsked } from "@/lib/platform/public-content";
 import { SIGNING_OUT_KEY } from "@/lib/sign-out-marker";
-import { FEATURE_LIST } from "@/content/home";
 import { JsonLd } from "@/components/seo/json-ld";
 import { RevealOnScroll } from "@/components/marketing/creator/reveal";
 import { DemoInvite, ProductEvolution } from "@/components/marketing/home-sections";
 import { Hero } from "@/components/marketing/home/hero";
+import { SignatureFeatures } from "@/components/marketing/home/signature-features";
+import { homeFeatureList } from "@/components/marketing/home/signature";
 import { ConnectedSystem } from "@/components/marketing/home/connected-system";
 import { CreatorIntroduction } from "@/components/marketing/home/creator-introduction";
-import { FilmSection } from "@/components/marketing/home/film-section";
 import { EcosystemBento } from "@/components/marketing/home/ecosystem-bento";
 import { ExplorerSection } from "@/components/marketing/home/explorer-section";
 import { HomeReviews } from "@/components/marketing/home/home-reviews";
@@ -44,26 +44,27 @@ const HOME_REDIRECTS = `try{var h=location.hash;if(/(^|[#&])(access_token|error_
 const FILM_SCHEMA = filmVideo();
 
 /**
- * One story, in the order content/home.ts sets out (HOME_SECTIONS): what
- * DoOrDie is, how its parts fit together, the person who built it, the
- * film, the product (everything in it, then six screens up close), the
- * demo, what students say (or that none have yet), how data is handled,
- * what changed and what's available, guides and tools, questions, and the
- * way in. Every section is a server component; the only scripts of its
- * own are the film, the screen tabs and the scroll reveal.
+ * One story, in the order content/home.ts sets out (HOME_SECTIONS): DoOrDie
+ * 2.0 and its film, the two signature tools (Echo and Focus Mode, where the
+ * build offers them), how the parts fit together, the person who built it,
+ * the product (everything in it, then six screens up close), the demo, what
+ * students say (or that none have yet), how data is handled, what changed
+ * and what's available, guides and tools, questions, and the way in. Every
+ * section is a server component; the only scripts of its own are the film's
+ * play button, the screen tabs and the scroll reveal.
  */
 export default async function HomePage() {
   const [changelog, asked] = await Promise.all([getPublicChangelog(3), getYouAsked(3)]);
   return (
     <div id="home" className={styles.home}>
       <script dangerouslySetInnerHTML={{ __html: HOME_REDIRECTS }} />
-      <JsonLd data={softwareApplication(FEATURE_LIST)} />
+      <JsonLd data={softwareApplication(homeFeatureList())} />
       <JsonLd data={FILM_SCHEMA} />
 
       <Hero />
+      <SignatureFeatures />
       <ConnectedSystem />
       <CreatorIntroduction />
-      <FilmSection />
       <EcosystemBento />
       <ExplorerSection />
       <DemoInvite />

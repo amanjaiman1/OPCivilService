@@ -341,6 +341,8 @@ export function urlsIn(node, path = "") {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+/** YouTube's privacy-enhanced player for one video: the only off-site address a VideoObject may name. */
+const YOUTUBE_EMBED = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/;
 
 /**
  * Checks the structured data one page carries against what that kind of
@@ -359,6 +361,8 @@ export function checkStructuredData({ nodes, page, expected, site, findings, now
     for (const u of urlsIn(n)) {
       if (!/^https:\/\//.test(u.value) && !/^http:\/\/localhost/.test(u.value)) findings.fail(check, `${u.at} is not an absolute https URL: ${u.value}`, url);
       else if (u.at.startsWith("sameAs")) continue;
+      // A video's player may be YouTube's privacy-enhanced embed, and only that.
+      else if (u.at === "embedUrl" && YOUTUBE_EMBED.test(u.value)) continue;
       else if (!u.value.startsWith(site)) findings.fail(check, `${u.at} points off the canonical origin: ${u.value}`, url);
     }
   }
@@ -400,9 +404,11 @@ export function checkStructuredData({ nodes, page, expected, site, findings, now
       if (app.aggregateRating || app.review) findings.fail(check, "the home page must not carry ratings or reviews", url);
     }
     for (const v of nodesOfType(nodes, "VideoObject")) {
-      for (const k of ["name", "description", "thumbnailUrl", "uploadDate", "contentUrl"]) {
+      for (const k of ["name", "description", "thumbnailUrl", "uploadDate"]) {
         if (!v[k]) findings.fail(check, `VideoObject lacks ${k}`, url);
       }
+      // The file itself, or the player it plays in (a YouTube film has only the player).
+      if (!v.contentUrl && !v.embedUrl) findings.fail(check, "VideoObject lacks contentUrl or embedUrl", url);
       if (v.uploadDate && !ISO_DATE.test(v.uploadDate)) findings.fail(check, `VideoObject uploadDate ${v.uploadDate} is not ISO 8601`, url);
     }
   }

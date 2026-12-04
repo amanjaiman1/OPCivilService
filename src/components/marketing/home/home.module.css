@@ -1,9 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════
    THE HOME PAGE (/)
 
-   One story, top to bottom: what DoOrDie is, how its parts fit together,
-   who made it, the film, the product, the demo, what students say, how
-   data is handled, what changed, guides, questions and the way in.
+   One story, top to bottom: DoOrDie 2.0 and its film, Echo and Focus
+   Mode, how the parts fit together, who made it, the product, the demo,
+   what students say, how data is handled, what changed, guides,
+   questions and the way in.
 
    Drawn in the visitor's theme: every colour is a theme token (ink,
    card, paper, line, accent, accent-ink, aura, shadow), so Lavender,
@@ -17,14 +18,16 @@
                            rule cuts every animation, and the reveal
                            script never switches on
      No JavaScript         everything visible; the explorer shows every
-                           screen and the film is the browser's player
+                           screen and the film's frame is a link to it
+                           on YouTube
 
    Contrast, for small text (WCAG AA asks 4.5:1): body copy is paper at
    72%, about 5.2:1 on Light's sky and 6.4:1 on Lavender; quiet captions
    paper at 62%, 4.6:1 or more on a pane. Accent text is --accent-ink,
    which every theme sets for text.
    Motion: transform and opacity, on entry and once; the orbit on the
-   diagram goes round once. The only loop is the film's loading spinner.
+   diagram goes round once, Echo's voice moves three times and the Focus
+   timer fills once. The only loop is the loader while the film loads.
    Reduced motion stops all of it.
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -33,7 +36,7 @@
 .home {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
-  --fi-display: clamp(2.3rem, 1rem + 5.4vw, 5.2rem);
+  --fi-display: clamp(2.35rem, 1.3rem + 3.6vw, 4.25rem);
   --fi-h2: clamp(1.95rem, 1.2rem + 2.35vw, 3.2rem);
   --fi-lede: clamp(1.04rem, 0.98rem + 0.3vw, 1.2rem);
   --fi-pad: clamp(3.25rem, 2.2rem + 3vw, 5rem);
@@ -213,7 +216,7 @@
 .hero {
   position: relative;
   isolation: isolate;
-  padding-top: clamp(3rem, 1.4rem + 4.4vw, 5.5rem);
+  padding-top: clamp(2.5rem, 1.2rem + 3.2vw, 4.25rem);
   padding-bottom: clamp(2.75rem, 2rem + 2.2vw, 4rem);
 }
 
@@ -261,53 +264,81 @@
   text-align: center;
 }
 
-/* The H1: the product and what it is, set as the line a product page opens with. */
+/* The H1: DoOrDie 2.0, then the line the page opens with, the page's largest words. */
 .heroTitle {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.2rem);
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-  color: var(--fi-quiet);
-  text-wrap: balance;
-}
-.heroMark {
-  display: inline-block;
-  margin-right: 0.45em;
-  vertical-align: -0.24em;
-}
-.heroBrand {
-  font-family: var(--font-brand), var(--font-sans), sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.95rem, 0.7rem + 0.8vw, 1.4rem);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
   color: rgb(var(--paper));
 }
-
-/* The statement under it, in the display face: the page's largest words. */
-.heroStatement {
-  margin-top: 1.1rem;
-  font-family: var(--font-display), var(--font-sans), sans-serif;
+/* The product and its version, as a label over the headline. */
+.heroVersion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.36rem 0.5rem 0.36rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--fi-hair-strong);
+  background-color: rgb(var(--card) / 0.6);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow) / 0.06),
+    0 10px 24px -16px rgb(var(--shadow) / 0.35);
+  font-family: var(--font-brand), var(--font-sans), sans-serif;
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.heroMark {
+  display: inline-flex;
+}
+.heroBrand {
+  color: rgb(var(--paper));
+}
+.heroNumber {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background-color: rgb(var(--accent) / 0.12);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: rgb(var(--accent-ink));
+}
+.heroHeadline {
+  display: block;
   font-size: var(--fi-display);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.055em;
   text-wrap: balance;
-  color: rgb(var(--paper));
 }
-/* The second line is always its own: "greater clarity." */
+/* "Reimagined." is always its own line. */
 .heroAccent {
   display: block;
   background: linear-gradient(100deg, rgb(var(--accent-ink)) 10%, rgb(var(--accent)) 90%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  /* Room for the descenders, so the clip never cuts the y. */
+  /* Room for the descenders, so the clip never cuts the g. */
   padding-bottom: 0.08em;
 }
 
+/* Under the H1, quieter, in the display face. */
+.heroStatement {
+  margin-top: clamp(0.85rem, 0.7rem + 0.5vw, 1.15rem);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.2rem, 1.02rem + 0.8vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: rgb(var(--paper) / 0.86);
+}
+
 .heroLede {
-  margin-top: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
-  max-width: 44rem;
+  margin-top: clamp(1rem, 0.85rem + 0.6vw, 1.4rem);
+  max-width: 48rem;
   font-size: var(--fi-lede);
   line-height: 1.65;
   color: var(--fi-quiet);
@@ -320,7 +351,7 @@
   align-items: stretch;
   gap: 0.75rem;
   width: 100%;
-  margin-top: 2rem;
+  margin-top: clamp(1.6rem, 1.3rem + 1vw, 2rem);
 }
 @media (min-width: 480px) {
   .heroActions {
@@ -330,11 +361,12 @@
   }
 }
 
+/* Down to the film, just below. It never starts it. */
 .heroFilmLink {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  margin-top: 1.35rem;
+  margin-top: 1rem;
   padding: 0.35rem 0.5rem;
   border-radius: 999px;
   font-size: 0.9rem;
@@ -355,7 +387,9 @@
   border: 1px solid var(--fi-hair-strong);
   background: rgb(var(--card) / 0.7);
   color: rgb(var(--accent-ink));
-  box-shadow: 0 1px 2px rgb(var(--shadow) / 0.06), 0 6px 14px -8px rgb(var(--shadow) / 0.3);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow) / 0.06),
+    0 6px 14px -8px rgb(var(--shadow) / 0.3);
   transition: transform 0.3s var(--ease-spring);
 }
 .heroFilmIcon svg {
@@ -364,7 +398,7 @@
   margin-left: 1px;
 }
 .heroFilmLink:hover .heroFilmIcon {
-  transform: scale(1.08);
+  transform: translateY(1px) scale(1.08);
 }
 .heroFilmTime {
   font-variant-numeric: tabular-nums;
@@ -372,137 +406,342 @@
   color: var(--fi-faint);
 }
 
-/* The product: the dashboard in a window, the phone in front of it. */
-.heroStage {
+/* ── The film, under the opening ───────────────────────────────────── */
+
+.filmStage {
   position: relative;
-  max-width: 960px;
-  margin: clamp(2.75rem, 2rem + 2.6vw, 4.25rem) auto 0;
+  margin-top: clamp(1.5rem, 1rem + 1.6vw, 2.5rem);
+  /* "Watch how it works" lands with the whole frame clear of the header. */
+  scroll-margin-top: 5.5rem;
+}
+/* Soft light around the frame; the frame's own colour belongs to it alone. */
+.filmGlow {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: -1;
+  width: min(64rem, 140%);
+  aspect-ratio: 2 / 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(var(--fi-glow) / calc(var(--fi-glow-a) * 0.85)), transparent);
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+/* The frame: 16:9 from the start, its width set by the screen's, never its height. */
+.filmFrame {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: clamp(0.9rem, 0.55rem + 1.1vw, 1.5rem);
+  background-color: rgb(var(--fi-device));
+  box-shadow:
+    0 0 0 1px rgb(var(--paper) / 0.1),
+    0 2px 6px rgb(var(--shadow) / 0.12),
+    0 28px 56px -26px rgb(var(--shadow) / 0.42),
+    0 70px 110px -64px rgb(var(--shadow) / 0.45);
+}
+@media (min-width: 768px) {
+  .filmFrame {
+    max-width: 680px;
+  }
 }
 @media (min-width: 1024px) {
-  .heroStage {
-    max-width: 880px;
+  .filmFrame {
+    max-width: 800px;
   }
 }
 @media (min-width: 1280px) {
-  .heroStage {
-    max-width: 900px;
+  .filmFrame {
+    max-width: 880px;
   }
 }
-.heroGlow {
+@media (min-width: 1800px) {
+  .filmFrame {
+    max-width: 960px;
+  }
+}
+/* A lit edge inside the frame, over the picture; it never takes a click. */
+.filmFrame::after {
+  content: "";
   position: absolute;
-  inset: 4% 2% -6%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 48%, rgb(var(--fi-glow) / var(--fi-glow-a)), transparent 72%);
-  filter: blur(36px);
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: none;
 }
 
-.window {
-  display: none;
+.filmThumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease-out);
 }
-@media (min-width: 768px) {
-  .window {
-    display: block;
-    position: relative;
-    overflow: hidden;
-    border-radius: 1.15rem;
-    border: 1px solid var(--fi-hair-strong);
-    background-color: rgb(var(--card));
-    box-shadow:
-      0 1px 1px rgb(var(--shadow) / 0.05),
-      0 14px 28px -14px rgb(var(--shadow) / 0.22),
-      0 50px 100px -36px rgb(var(--shadow) / 0.36);
-  }
+.filmFacade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  color: #fff;
 }
-.windowBar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 2.15rem;
-  padding-inline: 0.9rem;
-  border-bottom: 1px solid var(--fi-hair);
-  background-color: rgb(var(--card-2) / 0.92);
+
+/* The whole frame is the button; the disc sits in the rings of the mark, in the thumbnail. */
+.filmPlay,
+.filmNoscript {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  color: #fff;
+  cursor: pointer;
 }
-.windowDots {
-  display: flex;
-  gap: 0.4rem;
+.filmPlay:focus-visible,
+.filmNoscript:focus-visible {
+  outline: 3px solid rgb(var(--accent));
+  outline-offset: -3px;
 }
-.windowDots i {
-  width: 0.56rem;
-  height: 0.56rem;
-  border-radius: 999px;
-  background: rgb(var(--paper) / 0.15);
-}
-.windowUrl {
+.filmPlayDisc {
   position: absolute;
   left: 50%;
-  transform: translateX(-50%);
-  padding: 0.18rem 0.85rem;
+  top: 39.5%;
+  display: grid;
+  place-items: center;
+  width: clamp(3.25rem, 2.4rem + 4cqi, 4.75rem);
+  height: clamp(3.25rem, 2.4rem + 4cqi, 4.75rem);
+  translate: -50% -50%;
   border-radius: 999px;
-  background: rgb(var(--paper) / 0.05);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  /* Small text: the body-copy strength, 4.5:1 or more in every theme. */
-  color: var(--fi-quiet);
-}
-.windowImg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.phone {
-  position: relative;
-  width: min(68vw, 16.5rem);
-  margin-inline: auto;
-}
-@media (min-width: 768px) {
-  .phone {
-    position: absolute;
-    right: -2%;
-    bottom: -6%;
-    width: 11.25rem;
-    margin: 0;
-  }
-}
-@media (min-width: 1024px) {
-  .phone {
-    right: -7%;
-    width: 13.75rem;
-  }
-}
-.phoneScreen {
-  overflow: hidden;
-  padding: 0.42rem;
-  border-radius: 2.15rem;
-  background: linear-gradient(155deg, rgb(var(--fi-device) / 0.92), rgb(var(--fi-device)) 45%, rgb(var(--fi-device) / 0.96));
+  background-color: rgb(14 14 18 / 0.78);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    0 2px 4px rgb(var(--shadow) / 0.12),
-    0 34px 64px -26px rgb(var(--shadow) / 0.5);
+    0 0 0 1px rgb(255 255 255 / 0.22),
+    0 12px 30px -10px rgb(0 0 0 / 0.55);
+  transition:
+    transform 0.35s var(--ease-spring),
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
-.phoneImg {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 1.75rem;
+.filmPlayDisc svg {
+  width: 40%;
+  height: 40%;
+  margin-left: 8%;
 }
-/* On a phone the top of the screen is the picture, fading out where the stats begin. */
-@media (max-width: 767px) {
-  .phoneScreen {
-    max-height: 27.5rem;
-    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+.filmPlay:hover .filmPlayDisc,
+.filmNoscript:hover .filmPlayDisc {
+  transform: scale(1.06);
+  background-color: rgb(14 14 18 / 0.88);
+}
+.filmPlay:focus-visible .filmPlayDisc {
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.95),
+    0 0 0 6px rgb(var(--accent) / 0.6),
+    0 12px 30px -10px rgb(0 0 0 / 0.55);
+}
+.filmFrame:hover .filmThumb {
+  transform: scale(1.015);
+}
+
+/* What it is and how long, in the corner; where it plays from, in the other. */
+.filmPlayLabel,
+.filmSource {
+  position: absolute;
+  bottom: max(0.55rem, 3cqi);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: clamp(1.6rem, 1.25rem + 1.6cqi, 2.15rem);
+  padding-inline: clamp(0.6rem, 0.45rem + 0.8cqi, 0.9rem);
+  border-radius: 999px;
+  background-color: rgb(14 14 18 / 0.74);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: clamp(0.72rem, 0.6rem + 0.7cqi, 0.9rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: #fff;
+}
+.filmPlayLabel {
+  left: max(0.55rem, 3cqi);
+}
+.filmSource {
+  right: max(0.55rem, 3cqi);
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.9);
+}
+.filmPlayTime {
+  padding-left: 0.5rem;
+  border-left: 1px solid rgb(255 255 255 / 0.3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.86);
+}
+/* A phone's frame: smaller chips, low in the corners, clear of the name in the thumbnail. */
+@container (max-width: 24rem) {
+  .filmPlayLabel,
+  .filmSource {
+    bottom: 0.4rem;
+    height: 1.35rem;
+    padding-inline: 0.5rem;
+    font-size: 0.68rem;
+  }
+  .filmPlayLabel {
+    left: 0.4rem;
+  }
+  .filmSource {
+    right: 0.4rem;
+  }
+}
+/* The narrowest frames have room for the length and the source, not the words too
+   (the button's name still says them). */
+@container (max-width: 21rem) {
+  .filmPlayText {
+    display: none;
+  }
+  .filmPlayText + .filmPlayTime {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 
-.heroNote {
-  margin-top: 1.25rem;
+.filmIframe {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.filmLoading {
+  position: absolute;
+  top: max(0.6rem, 2.5cqi);
+  right: max(0.6rem, 2.5cqi);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background-color: rgb(14 14 18 / 0.7);
+  color: #fff;
+  pointer-events: none;
+}
+
+/* It couldn't play here: why, in words, and the way round it. */
+.filmFailed {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+  background-color: rgb(14 14 18 / 0.84);
   text-align: center;
-  font-size: 0.76rem;
+  color: #fff;
+}
+.filmFailedIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.filmFailedText {
+  max-width: 26rem;
+  font-size: clamp(0.8rem, 0.7rem + 0.6cqi, 0.95rem);
   line-height: 1.5;
+}
+.filmFailedActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.filmFailedPrimary,
+.filmFailedSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.filmFailedPrimary {
+  background-color: #fff;
+  color: #0b0b10;
+}
+.filmFailedSecondary {
+  border: 1px solid rgb(255 255 255 / 0.4);
+  color: #fff;
+}
+.filmFailedSecondary:hover {
+  background-color: rgb(255 255 255 / 0.1);
+}
+.filmFailedPrimary:focus-visible,
+.filmFailedSecondary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.filmFailedGlyph {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Solid glass on the film where transparency is reduced. */
+:global([data-transparency="reduced"]) .filmPlayDisc,
+:global([data-transparency="reduced"]) .filmPlayLabel,
+:global([data-transparency="reduced"]) .filmSource {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: rgb(20 20 26 / 0.94);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .filmPlayDisc,
+  .filmPlayLabel,
+  .filmSource {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(20 20 26 / 0.94);
+  }
+}
+
+.filmNote {
+  max-width: 40rem;
+  margin: 1rem auto 0;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.55;
   color: var(--fi-faint);
+  text-wrap: balance;
+}
+.filmWatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: rgb(var(--accent-ink));
+  text-underline-offset: 3px;
+}
+.filmWatch:hover {
+  text-decoration-line: underline;
+}
+.filmWatchGlyph {
+  width: 0.8rem;
+  height: 0.8rem;
 }
 
 /* Four facts in a line: who it's for, what it costs, where it works, who runs it. */
@@ -553,7 +792,45 @@
   color: rgb(var(--accent-ink));
 }
 
-/* The opening's entrance: the words rise in, then the product. Never from
+/* The phone, wherever the page shows one (Echo, Focus Mode and the screens below). */
+.phoneScreen {
+  overflow: hidden;
+  padding: 0.42rem;
+  border-radius: 2.15rem;
+  background: linear-gradient(155deg, rgb(var(--fi-device) / 0.92), rgb(var(--fi-device)) 45%, rgb(var(--fi-device) / 0.96));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 2px 4px rgb(var(--shadow) / 0.12),
+    0 34px 64px -26px rgb(var(--shadow) / 0.5);
+}
+.phoneImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.75rem;
+}
+/* A window's bar, for the computer's screens. */
+.windowBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 2.15rem;
+  padding-inline: 0.9rem;
+  border-bottom: 1px solid var(--fi-hair);
+  background-color: rgb(var(--card-2) / 0.92);
+}
+.windowDots {
+  display: flex;
+  gap: 0.4rem;
+}
+.windowDots i {
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.15);
+}
+
+/* The opening's entrance: the words rise in, then the film. Never from
    full transparency, so the largest text and picture count as painted at
    once; reduced motion skips it (the global rule). */
 @media (prefers-reduced-motion: no-preference) {
@@ -564,16 +841,16 @@
     animation-delay: 0.06s;
   }
   .heroCopy > :nth-child(3) {
-    animation-delay: 0.14s;
+    animation-delay: 0.12s;
   }
   .heroCopy > :nth-child(4) {
-    animation-delay: 0.2s;
+    animation-delay: 0.18s;
   }
   .heroCopy > :nth-child(5) {
-    animation-delay: 0.26s;
+    animation-delay: 0.24s;
   }
-  .heroStage {
-    animation: stageRise 1.15s var(--ease-out) 0.18s both;
+  .filmStage {
+    animation: stageRise 1.1s var(--ease-out) 0.2s both;
   }
 }
 
@@ -590,7 +867,7 @@
 @keyframes stageRise {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 28px, 0) scale(0.985);
+    transform: translate3d(0, 24px, 0) scale(0.99);
   }
   to {
     opacity: 1;
@@ -1098,366 +1375,395 @@
   flex: none;
 }
 
-/* ── 4. The film ───────────────────────────────────────────────────── */
+/* ── 2. New in DoOrDie 2.0: Echo and Focus Mode ────────────────────── */
 
-.filmSection {
-  padding-bottom: clamp(4rem, 2.6rem + 4vw, 6.5rem);
+/* It follows the opening's fact strip, so it needs less room above. */
+.signature {
+  padding-top: clamp(3.5rem, 2rem + 3.2vw, 5rem);
 }
-.filmStage {
-  position: relative;
+
+.features {
+  display: grid;
+  gap: clamp(1.25rem, 1rem + 1vw, 1.75rem);
   margin-top: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
 }
-/* Soft light around the frame; the black belongs to the frame alone. */
-.filmGlow {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  z-index: -1;
-  width: min(62rem, 140%);
-  aspect-ratio: 2 / 1;
-  translate: -50% -50%;
-  background: radial-gradient(closest-side, rgb(var(--fi-glow) / calc(var(--fi-glow-a) * 0.85)), transparent);
-  filter: blur(24px);
-  pointer-events: none;
+
+/* One tool: what it does beside the real screen; Focus Mode the other way round. */
+.feature {
+  composes: surface;
+  position: relative;
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  scroll-margin-top: 5rem;
+}
+@media (min-width: 900px) {
+  .feature {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+  }
+  .feature[data-feature="focus"] .featureText {
+    order: 2;
+  }
 }
 
-/* The frame: 16:9 from the start, its width set by the screen's, never its height. */
-.filmFrame {
+.featureText {
+  min-width: 0;
+  max-width: 36rem;
+  padding: clamp(1.5rem, 1.1rem + 1.6vw, 2.75rem);
+}
+@media (min-width: 900px) {
+  .featureText {
+    justify-self: center;
+  }
+}
+.featureKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.55rem;
+  border-radius: 999px;
+  background-color: rgb(var(--accent) / 0.1);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: rgb(var(--accent-ink));
+}
+.featureKickerIcon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.featureTitle {
+  margin-top: 0.95rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  color: rgb(var(--paper));
+}
+.featureBody {
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--fi-quiet);
+  text-wrap: pretty;
+}
+
+/* Echo's three steps, as the app names them. */
+.featureSteps {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.4rem;
+}
+.featureStep {
+  display: flex;
+  gap: 0.8rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+.featureStepNum {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--accent) / 0.4);
+  background-color: rgb(var(--card) / 0.7);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent-ink));
+}
+.featureStepName {
+  font-weight: 650;
+  color: rgb(var(--paper));
+}
+.featureStepBody {
+  color: var(--fi-quiet);
+}
+.featureNote {
+  margin-top: 1.3rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--fi-hair-strong);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--fi-faint);
+}
+
+/* Focus Mode's four modes, two to a row. */
+.featureModes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+}
+.featureMode {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 1rem;
+  border: 1px solid var(--fi-hair);
+  background-color: rgb(var(--paper) / 0.035);
+}
+.featureModeName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: rgb(var(--paper));
+}
+.featureModeDetail {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--fi-faint);
+}
+.featurePoints {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
+}
+.featurePoints li {
   position: relative;
-  isolation: isolate;
-  width: 100%;
-  max-width: 600px;
-  margin-inline: auto;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  container-type: inline-size;
-  border-radius: clamp(0.9rem, 0.55rem + 1.1vw, 1.35rem);
-  background-color: #000;
-  box-shadow:
-    0 0 0 1px rgb(var(--paper) / 0.1),
-    0 2px 6px rgb(var(--shadow) / 0.14),
-    0 28px 56px -24px rgb(var(--shadow) / 0.45),
-    0 70px 110px -60px rgb(var(--shadow) / 0.5);
+  padding-left: 1.35rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--fi-quiet);
 }
-@media (min-width: 1024px) {
-  .filmFrame {
-    max-width: 640px;
-  }
-}
-@media (min-width: 1280px) {
-  .filmFrame {
-    max-width: 680px;
-  }
-}
-@media (min-width: 1440px) {
-  .filmFrame {
-    max-width: 720px;
-  }
-}
-@media (min-width: 1800px) {
-  .filmFrame {
-    max-width: 760px;
-  }
-}
-/* A lit edge inside the frame, over the picture; it never takes a click. */
-.filmFrame::after {
+.featurePoints li::before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: 4;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  pointer-events: none;
+  left: 0.1rem;
+  top: 0.5em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--accent));
 }
 
-.filmPlayer {
-  position: absolute;
-  inset: 0;
-  color: #fff;
-}
-.filmVideo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background-color: #000;
-  object-fit: contain;
-}
-.filmCover {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 0.6s var(--ease-out),
-    visibility 0s linear 0.6s;
-}
-.filmCover[data-shown] {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 0.6s var(--ease-out);
-}
-.filmPosterImg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Where the film's end card leaves room for an action: centred, at 81% of the height. */
-.filmSlot {
-  position: absolute;
-  inset-inline: 0;
-  top: 81%;
-  z-index: 2;
+/* The real screen on a phone, with the rings of the mark behind it. On a
+   phone the drawn part sits above or below it, in the flow; with room, it
+   floats over the phone's edge. */
+.featureVisual {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  justify-content: center;
-  padding-inline: 0.75rem;
-  translate: 0 -50%;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0.5rem 1.25rem 2.25rem;
+}
+@media (min-width: 900px) {
+  .featureVisual {
+    align-self: stretch;
+    justify-content: center;
+    padding: 2.75rem 1.5rem;
+    background: radial-gradient(60% 55% at 50% 50%, rgb(var(--fi-glow) / calc(var(--fi-glow-a) * 0.75)), transparent 75%);
+  }
+}
+.featureRings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 40rem;
+  height: 40rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, transparent 0 79px, rgb(var(--paper) / 0.07) 79px 80px);
+  -webkit-mask-image: radial-gradient(circle at center, #000 22%, transparent 62%);
+  mask-image: radial-gradient(circle at center, #000 22%, transparent 62%);
+  pointer-events: none;
+}
+/* The phone and what floats beside it. With room, the pair is centred
+   together: the phone sits right of centre by half of what overhangs it. */
+.featureDevice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .featureDevice {
+    display: block;
+    margin-left: 12.5rem;
+  }
+}
+.featurePhone {
+  width: min(52vw, 12.5rem);
+  margin: 0;
+}
+@media (min-width: 1024px) {
+  .featurePhone {
+    width: 14.5rem;
+  }
 }
 
-.filmPlay {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  height: clamp(2.5rem, 2rem + 2cqi, 3.1rem);
-  padding: 0 1.1rem 0 0.35rem;
-  border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  background-color: rgb(255 255 255 / 0.14);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+/* What the sample aspirant told Echo, with a voice drawn beside it. */
+.echoSay {
+  order: -1;
+  position: relative;
+  z-index: 2;
+  width: min(19rem, 100%);
+  margin-bottom: -1.4rem;
+  padding: 0.85rem 1rem 0.95rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--fi-hair-strong);
+  background-color: rgb(var(--card) / 0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.25),
-    0 10px 30px -12px rgb(0 0 0 / 0.6);
-  font-size: clamp(0.82rem, 0.7rem + 0.7cqi, 0.98rem);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #fff;
-  transition:
-    transform 0.3s var(--ease-spring),
-    background-color 0.2s ease;
+    0 1px 2px rgb(var(--shadow) / 0.08),
+    0 18px 40px -18px rgb(var(--shadow) / 0.45);
 }
-.filmPlay:hover:not(:disabled) {
-  transform: translateY(-1px) scale(1.02);
-  background-color: rgb(255 255 255 / 0.2);
-}
-.filmPlay:focus-visible,
-.filmTool:focus-visible,
-.filmEndPrimary:focus-visible,
-.filmEndSecondary:focus-visible,
-.filmErrorLink:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-.filmPlay:disabled {
-  cursor: progress;
-}
-.filmPlayDisc {
-  display: grid;
-  place-items: center;
-  width: clamp(1.85rem, 1.5rem + 1.6cqi, 2.35rem);
-  height: clamp(1.85rem, 1.5rem + 1.6cqi, 2.35rem);
-  border-radius: 999px;
-  background-color: #fff;
-  color: #0b0b10;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-}
-.filmPlayDisc svg {
-  width: 42%;
-  height: 42%;
-  margin-left: 8%;
-}
-.filmPlayTime {
-  padding-left: 0.65rem;
-  border-left: 1px solid rgb(255 255 255 / 0.3);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  color: rgb(255 255 255 / 0.85);
-}
-.filmSpinner {
-  width: 46%;
-  height: 46%;
-  border-radius: 999px;
-  border: 2px solid rgb(11 11 16 / 0.2);
-  border-top-color: #0b0b10;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    rotate: 360deg;
+/* Over the phone's own header, clear of the review it shows. */
+@media (min-width: 1024px) {
+  .echoSay {
+    position: absolute;
+    right: calc(100% - 3rem);
+    top: -3%;
+    width: 15.5rem;
+    margin: 0;
   }
 }
-
-/* Captions: a box of fixed size, so a new line never moves anything. */
-.filmCaption {
-  position: absolute;
-  inset-inline: 7%;
-  bottom: max(15%, 3.4rem);
-  z-index: 2;
+.echoWave {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 2.7em;
-  font-size: 0.95rem;
-  font-size: clamp(0.8rem, 2.45cqi, 1.15rem);
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
-  white-space: pre-line;
-  color: #fff;
-  text-shadow:
-    0 1px 3px rgb(0 0 0 / 0.95),
-    0 0 2px rgb(0 0 0 / 0.95);
-  pointer-events: none;
-}
-
-.filmTools {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
-  z-index: 3;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem;
-}
-.filmTool {
-  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.28);
-  background-color: rgb(12 12 16 / 0.55);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #fff;
-  transition: background-color 0.2s ease;
+  gap: 3px;
+  height: 1.5rem;
 }
-.filmTool:hover {
-  background-color: rgb(12 12 16 / 0.75);
-}
-.filmTool {
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-.filmTool[aria-pressed="true"] {
-  border-color: rgb(255 255 255 / 0.85);
-  background-color: rgb(255 255 255 / 0.92);
-  color: #0b0b10;
-}
-.filmToolIcon {
-  width: 1rem;
-  height: 1rem;
+.echoWave i {
   flex: none;
+  width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(rgb(var(--accent-ink)), rgb(var(--accent)));
+  transform: scaleY(var(--h));
+}
+.home[data-reveal-ready] .feature[data-shown] .echoWave i {
+  animation: voice 1.1s ease-in-out calc(0.35s + var(--i) * 55ms) 3;
+}
+@keyframes voice {
+  0%,
+  100% {
+    transform: scaleY(var(--h));
+  }
+  50% {
+    transform: scaleY(calc(var(--h) * 0.35));
+  }
+}
+.echoWords {
+  margin-top: 0.55rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.9);
 }
 
-.filmEnd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-.filmEndPrimary,
-.filmEndSecondary {
+/* A Focus timer, drawn: the ring fills once as the section arrives. */
+.focusTimer {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: clamp(2.2rem, 1.8rem + 1.6cqi, 2.75rem);
-  padding-inline: clamp(0.85rem, 0.6rem + 1cqi, 1.2rem);
+  gap: 0.7rem;
+  margin-top: -1.6rem;
+  padding: 0.6rem 1rem 0.6rem 0.6rem;
   border-radius: 999px;
-  font-size: clamp(0.76rem, 0.65rem + 0.6cqi, 0.92rem);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  transition: transform 0.25s var(--ease-out);
+  border: 1px solid var(--fi-hair-strong);
+  background-color: rgb(var(--card) / 0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow) / 0.08),
+    0 18px 40px -18px rgb(var(--shadow) / 0.45);
 }
-.filmEndPrimary {
-  background-color: #fff;
-  color: #0b0b10;
-  box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.6);
+@media (min-width: 1024px) {
+  .focusTimer {
+    position: absolute;
+    right: calc(100% - 3.5rem);
+    bottom: 9%;
+    margin: 0;
+    white-space: nowrap;
+  }
 }
-.filmEndSecondary {
-  border: 1px solid rgb(255 255 255 / 0.34);
-  background-color: rgb(255 255 255 / 0.1);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: #fff;
+.focusRing {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
 }
-.filmEndPrimary:hover,
-.filmEndSecondary:hover {
-  transform: translateY(-1px);
+.focusTrack {
+  fill: none;
+  stroke: rgb(var(--paper) / 0.12);
+  stroke-width: 4;
 }
-.filmError {
-  max-width: 26rem;
-  padding: 0.6rem 1rem;
-  border-radius: 1rem;
-  background-color: rgb(12 12 16 / 0.8);
-  font-size: 0.85rem;
-  line-height: 1.45;
-  text-align: center;
-  color: #fff;
+.focusArc {
+  fill: none;
+  stroke: rgb(var(--accent));
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
 }
-.filmErrorLink {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.home[data-reveal-ready] .feature[data-shown] .focusArc {
+  animation: fillRing 1.8s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+}
+@keyframes fillRing {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.focusTimerText {
+  display: grid;
+  gap: 0.1rem;
+}
+.focusTimerTime {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--paper));
+}
+.focusTimerMode {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--fi-faint);
 }
 
-/* A phone's frame is about 200px tall: the buttons get smaller and sit lower, clear of the end card's words. */
-@container (max-width: 30rem) {
-  .filmSlot {
-    top: 85%;
-  }
-  .filmPlay {
-    height: 2.15rem;
-    gap: 0.5rem;
-    padding-right: 0.85rem;
-    font-size: 0.8rem;
-  }
-  .filmPlayDisc {
-    width: 1.6rem;
-    height: 1.6rem;
-  }
-  .filmEndPrimary,
-  .filmEndSecondary {
-    height: 2.05rem;
-    padding-inline: 0.75rem;
-    font-size: 0.74rem;
-  }
-}
-
-/* Solid glass on the film where transparency is reduced. */
-:global([data-transparency="reduced"]) .filmPlay,
-:global([data-transparency="reduced"]) .filmTool,
-:global([data-transparency="reduced"]) .filmEndSecondary {
+:global([data-transparency="reduced"]) .echoSay,
+:global([data-transparency="reduced"]) .focusTimer {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background-color: rgb(20 20 26 / 0.92);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .filmPlay,
-  .filmTool,
-  .filmEndSecondary {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: rgb(20 20 26 / 0.92);
-  }
+  background-color: rgb(var(--card));
 }
 
-.filmNote {
-  margin-top: 1.1rem;
+/* Under both: how they are switched on, and where to try them. */
+.signatureFoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: 44rem;
+  margin: clamp(1.75rem, 1.5rem + 1vw, 2.5rem) auto 0;
   text-align: center;
-  font-size: 0.8rem;
-  line-height: 1.5;
+}
+.signatureNote {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--fi-quiet);
+  text-wrap: balance;
+}
+.signatureSample {
+  font-size: 0.76rem;
   color: var(--fi-faint);
 }
 
@@ -1473,13 +1779,9 @@
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 1.25rem;
   }
-  .bentoCard[data-card="roadmap"],
-  .bentoCard[data-card="mocks"] {
-    grid-column: span 7;
-  }
-  .bentoCard[data-card="journal"],
-  .bentoCard[data-card="revision"] {
-    grid-column: span 5;
+  /* Two to a row, the same width each. */
+  .bentoCard {
+    grid-column: span 6;
   }
   .groupCard {
     grid-column: span 4;
@@ -1533,18 +1835,19 @@
   margin-top: 0.95rem;
 }
 /* The screen comes up from the card's foot, as if the window carried on
-   below, and takes whatever height the row leaves it. */
+   below. It shows its region and no more (the dock is just below some of
+   them), so a taller neighbour leaves room above it, not more screen. */
 .bentoVisual {
   position: relative;
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
+  margin-top: auto;
   padding: 0.25rem clamp(1rem, 0.8rem + 1vw, 1.75rem) 0;
 }
 .bentoWindow {
   position: relative;
   display: flex;
-  flex: 1;
   flex-direction: column;
   width: 100%;
   overflow: hidden;
@@ -1572,7 +1875,7 @@
 
 .crop {
   position: relative;
-  flex: 1 0 auto;
+  flex: none;
   width: 100%;
   overflow: hidden;
   container-type: inline-size;
@@ -1593,54 +1896,6 @@
   .cropNarrow {
     display: none;
   }
-}
-
-/* The revision gaps, drawn. */
-.ladder {
-  margin-top: 1.15rem;
-  max-width: 24rem;
-}
-.ladderSteps {
-  position: relative;
-  height: 2.6rem;
-  margin-inline: 0.55rem;
-}
-.ladderSteps::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0.42rem;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgb(var(--accent) / 0.25), rgb(var(--accent)));
-}
-.ladderStep {
-  position: absolute;
-  top: 0;
-  left: calc(var(--p) * 100%);
-  display: grid;
-  justify-items: center;
-  gap: 0.3rem;
-  translate: -50% 0;
-}
-.ladderDot {
-  width: 0.95rem;
-  height: 0.95rem;
-  border-radius: 50%;
-  border: 2px solid rgb(var(--accent));
-  background-color: rgb(var(--card));
-}
-.ladderDay {
-  font-size: 0.82rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--paper));
-}
-.ladderCaption {
-  margin-top: 0.3rem;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--fi-faint);
 }
 
 /* Everything else, in three groups. */
@@ -1924,6 +2179,14 @@
   width: 100%;
   height: auto;
 }
+/* On a phone the explorer's screen is its top, fading out where the details begin. */
+@media (max-width: 767px) {
+  .panelPhone .phoneScreen {
+    max-height: 27.5rem;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  }
+}
 /* A screen not yet asked for keeps its place (its box has the picture's
    shape) but fetches nothing: a lazy picture that isn't displayed never
    loads. Pointing at, focusing or choosing its tab sets data-load. */
@@ -1997,78 +2260,6 @@
   .explorerNote {
     padding-left: 21.25rem;
   }
-}
-
-/* How it works, in three steps, under the screens. */
-.how {
-  display: grid;
-  gap: 1.25rem;
-  margin-top: clamp(2.75rem, 2.2rem + 2.2vw, 4.25rem);
-  padding-top: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
-  border-top: 1px solid var(--fi-hair);
-}
-@media (min-width: 1024px) {
-  .how {
-    grid-template-columns: 18.5rem minmax(0, 1fr);
-    align-items: start;
-    column-gap: 2.75rem;
-  }
-  .howGuide {
-    grid-column: 2;
-  }
-}
-.howTitle {
-  font-family: var(--font-display), var(--font-sans), sans-serif;
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: rgb(var(--paper));
-}
-.howSteps {
-  display: grid;
-  gap: 1rem;
-}
-@media (min-width: 768px) {
-  .howSteps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
-}
-.howStep {
-  display: flex;
-  gap: 0.85rem;
-}
-.howNum {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 50%;
-  border: 1px solid rgb(var(--accent) / 0.4);
-  background-color: rgb(var(--card) / 0.7);
-  font-size: 0.78rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--accent-ink));
-}
-.howText {
-  display: grid;
-  gap: 0.2rem;
-}
-.howName {
-  font-size: 0.98rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: rgb(var(--paper));
-}
-.howBody {
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--fi-quiet);
-}
-.howGuide {
-  justify-self: start;
 }
 
 /* ── 7. The demo ───────────────────────────────────────────────────── */
@@ -3026,7 +3217,8 @@
     animation: none !important;
   }
   .heroBackdrop,
-  .heroGlow {
+  .filmGlow,
+  .featureRings {
     display: none;
   }
 }

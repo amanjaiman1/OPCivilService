@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FEATURES } from "@/lib/features";
 import { PRODUCT_MODULES } from "@/content/product-status";
-import { ECOSYSTEM, HIGHLIGHTS, MODULE_GROUPS, REVISION_GAPS, type Highlight } from "@/content/home";
+import { ECOSYSTEM, HIGHLIGHTS, MODULE_GROUPS, type Highlight } from "@/content/home";
 import { Container } from "@/components/marketing/ui";
 import { SHOTS } from "@/components/marketing/shots";
 import { Crop } from "./crop";
@@ -12,11 +12,14 @@ import styles from "./home.module.css";
 
 /* ════════════════════════════════════════════════════════════════
    EVERYTHING IN ONE PLACE
-   Four large cards for the four things done most (plan, log, revise,
-   test), each with a part of the real screen, cropped so it can be read;
-   on a phone the part comes from the phone's own screenshot. Then every
-   other module, in three groups, each with its own one-line summary from
-   content/product-status.ts and a link to where the site explains it.
+   Four large cards, two to a row on a computer, for the parts of
+   DoOrDie 2.0 that changed the most and that the screens further down
+   don't show: Short Term Goals, My Habits, the Personal Diary and My
+   Health. Each has a part of the real screen, cropped so it can be
+   read; on a phone the part comes from the phone's own screenshot. Then
+   every other module, in three groups, each with its own one-line
+   summary from content/product-status.ts and a link to where the site
+   explains it.
    ════════════════════════════════════════════════════════════════ */
 
 const SUMMARY = Object.fromEntries(PRODUCT_MODULES.map((m) => [m.key, m.summary]));
@@ -40,31 +43,6 @@ function Visual({ id }: { id: Highlight["id"] }) {
         <Crop region={narrow} sizes={`(min-width: 640px) 1px, calc(88vw * ${zoom(narrow).toFixed(2)})`} className={styles.cropNarrow} />
       </div>
     </div>
-  );
-}
-
-/**
- * The revision gaps on a line of days: what "spaced" means, drawn. Each
- * stop sits at the square root of its day, so the gaps visibly widen and
- * the labels never collide.
- */
-function Ladder() {
-  const last = REVISION_GAPS[REVISION_GAPS.length - 1];
-  return (
-    <figure className={styles.ladder}>
-      <ol className={styles.ladderSteps} aria-label="Revision gaps, in days">
-        {REVISION_GAPS.map((d) => (
-          <li key={d} className={styles.ladderStep} style={{ "--p": (Math.sqrt(d - 1) / Math.sqrt(last - 1)).toFixed(3) } as React.CSSProperties}>
-            <span className={styles.ladderDot} aria-hidden />
-            <span className={styles.ladderDay}>
-              {d}
-              <span className="sr-only"> {d === 1 ? "day" : "days"}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <figcaption className={styles.ladderCaption}>Days between one revision and the next</figcaption>
-    </figure>
   );
 }
 
@@ -92,7 +70,6 @@ export function EcosystemBento() {
                   {h.title}
                 </h3>
                 <p className={styles.bentoBody}>{h.body}</p>
-                {h.id === "revision" && <Ladder />}
                 <ArrowLink href={h.link.href} className={styles.bentoLink}>
                   {h.link.label}
                 </ArrowLink>

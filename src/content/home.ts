@@ -1,16 +1,21 @@
 /* ════════════════════════════════════════════════════════════════
    THE HOME PAGE'S WORDS
    Every heading, line and list the public home page (/) shows, in the
-   order the page tells it: what DoOrDie is, how it fits together, who
-   made it, the film, the product, the demo, what students say, how data
-   is handled, what changed, guides and tools, questions and the way in.
+   order the page tells it: DoOrDie 2.0 and its film, the two signature
+   tools (Echo and Focus Mode), how it fits together, who made it, the
+   product, the demo, what students say, how data is handled, what
+   changed, guides and tools, questions and the way in.
 
    Facts only. Module names are the product's own (lib/features.ts) and
    their one-line summaries come from content/product-status.ts. Each
    connection the page describes is one the app makes, as
    docs/connected-ecosystem.md records it; nothing here is planned work
-   described as released. tests/home.test.ts checks the names, the links
-   and the screenshots against the registries they come from.
+   described as released. Echo and Focus Mode are described as the code
+   does them (lib/discover/inventory.ts), with the note that the team
+   switches them on for accounts in stages, and the page shows them only
+   in a build that offers them (components/marketing/home/signature.ts).
+   tests/home.test.ts checks the names, the links and the screenshots
+   against the registries they come from.
 
    The creator's introduction lives with the rest of his public facts, in
    content/creator.ts.
@@ -26,9 +31,9 @@ export type Rich = (string | { href: string; label: string })[];
 /** The sections, top to bottom: the page renders them in this order and the tests hold it to it. */
 export const HOME_SECTIONS = [
   "hero",
+  "signature",
   "philosophy",
   "creator",
-  "film",
   "ecosystem",
   "explorer",
   "demo",
@@ -41,23 +46,42 @@ export const HOME_SECTIONS = [
 ] as const;
 export type HomeSection = (typeof HOME_SECTIONS)[number];
 
-/* ── 1. Hero ───────────────────────────────────────────────────── */
+/* ── 1. Hero, and the film ─────────────────────────────────────── */
 
 export const HERO = {
-  /** The page's one H1: the product and what it is for. */
-  title: { brand: "DoOrDie.", rest: "Your UPSC preparation, connected." },
-  /** The large line under it, in the display face. Not a heading. */
-  statement: { lead: "Great ambitions deserve", accent: "greater clarity." },
-  lede: "DoOrDie is a free UPSC study tracker and preparation planner. Plan your preparation, track every study day, stay consistent with revision and understand your progress, in one place built for Civil Services aspirants.",
+  /** The H1, in two parts: the product and its version, then the line it opens with. */
+  version: { brand: "DoOrDie", number: "2.0" },
+  title: { lead: "Your preparation.", accent: "Reimagined." },
+  /** Under the H1, quieter, in the display face. Not a heading. */
+  statement: "Less complexity. More clarity.",
+  lede: "One connected preparation system built for Civil Services aspirants. DoOrDie is a free UPSC study tracker and preparation planner: plan the year, record every study day, keep revision on schedule and see your progress, in one place.",
   primary: { label: "Start for free", href: "/signup", track: "cta_hero" },
   secondary: { label: "Explore the demo", href: PAGES.demo.path, track: "cta_hero_demo" },
-  /** Scrolls to the film. It never starts it. */
+  /** Scrolls to the film, just below. It never starts it. */
   film: { label: "Watch how it works", href: "#film", track: "hero_watch_film" },
 } as const;
 
+/** What the film's frame and the line under it say (lib/film.ts holds YouTube's own facts about it). */
+export const FILM_FRAME = {
+  /** On the play button. Its accessible name goes on to say which film, how long, and that it plays from YouTube. */
+  playLabel: "Watch the film",
+  /** The film, as the play button's accessible name names it after the label. */
+  name: "DoOrDie 2.0",
+  /** In the frame's corner, before anything loads: where pressing play connects to. */
+  source: "Plays from YouTube",
+  /** The player's title, once it loads. */
+  frameTitle: "The DoOrDie 2.0 film, on YouTube",
+  /** Under the frame: what pressing play does, and the way round it. */
+  note: "DoOrDie 2.0, the Focus & Echo edition. Nothing loads from YouTube until you press play.",
+  watch: "Watch on YouTube",
+  loading: "Loading the film from YouTube.",
+  offline: "You're offline. The film plays from YouTube once you're back online.",
+  retry: "Try again",
+};
+
 /**
  * Who it is for, what it costs, where it runs and who runs it: the four
- * questions a first visit asks, answered in one line under the product.
+ * questions a first visit asks, answered in one line under the film.
  * The FAQ and the trust section give the longer answers.
  */
 export const AT_A_GLANCE: { term: string; detail: string }[] = [
@@ -67,7 +91,57 @@ export const AT_A_GLANCE: { term: string; detail: string }[] = [
   { term: "Who runs it", detail: "Independent, not affiliated with UPSC" },
 ];
 
-/* ── 2. How it fits together ───────────────────────────────────── */
+/* ── 2. New in DoOrDie 2.0: Echo and Focus Mode ────────────────── */
+
+export const SIGNATURE = {
+  eyebrow: "New in DoOrDie 2.0",
+  title: ["Less managing.", "More preparing."] as string[],
+  /** Shown when the build offers both (signature.ts). */
+  intro:
+    "Echo and Focus Mode are the signature tools of DoOrDie 2.0. One records a study day from a sentence, and nothing is saved until you check it. The other gives your study time a clock you can trust.",
+  /** Under the tools: the honest state of things (lib/discover/inventory.ts: shipped, and switched on for accounts by the team, in stages). */
+  availability: (names: string[]) =>
+    `The team is switching ${names.join(" and ")} on for accounts in stages, so ${names.length > 1 ? "they" : "it"} may not be on for yours yet. ${names.length > 1 ? "Both are" : "It is"} ready to try in the interactive demo.`,
+  demo: { label: (names: string[]) => `Try ${names.join(" and ")} in the demo`, href: PAGES.demo.path, track: "home_signature_demo" },
+};
+
+export interface SignatureStep {
+  name: string;
+  body: string;
+}
+
+export const ECHO_FEATURE = {
+  feature: "echo" as FeatureKey,
+  title: "Your voice. Your progress.",
+  body: "Tell Echo how your study day went, in a sentence. It works out which of your records that would update, such as hours by subject, topics finished, revisions and pages read, and shows you every change before anything is saved.",
+  steps: [
+    { name: "Tell", body: "Type a sentence in English, Hindi or Hinglish, or say it in English where voice is on." },
+    { name: "Review", body: "Every proposed change is listed. Edit any of them, or leave it out." },
+    { name: "Done", body: "Confirm and save, and Echo tells you exactly what was recorded." },
+  ] satisfies SignatureStep[],
+  /** What the sample aspirant tells Echo in the screenshot beside it (scripts/seo-screenshots.ts, ECHO_WORDS). */
+  example: "Studied Polity for 2 hours, completed Fundamental Rights and revised Parliament.",
+  note: "Echo reads your words on your device, without an outside AI service.",
+};
+
+export const FOCUS_FEATURE = {
+  feature: "focus" as FeatureKey,
+  title: "Choose. Focus. Accomplish.",
+  body: "Give a study session your full attention. Choose how you want to work and what you are studying, then focus with a clock that keeps correct time, even when your phone sleeps or you switch tabs.",
+  /** Its four modes, as Focus Mode names them (components/focus/presentation.ts). */
+  modes: [
+    { name: "Quick focus", detail: "Pomodoro" },
+    { name: "Deep concentration", detail: "Deep Work" },
+    { name: "Set my own time", detail: "Countdown" },
+    { name: "Study freely", detail: "Stopwatch" },
+  ],
+  points: [
+    "When a session ends, add its time to your Daily Journal in one tap, counted once.",
+    "Minimise a session beside the dock and keep using the app.",
+  ],
+};
+
+/* ── 3. How it fits together ───────────────────────────────────── */
 
 export interface StageModule {
   /** The module it is in; its label is the product's own. */
@@ -90,9 +164,10 @@ export const PHILOSOPHY = {
   /** Set as two lines where there is room. */
   title: ["One preparation.", "One connected system."] as string[],
   intro:
-    "Your preparation should not be scattered across notebooks, spreadsheets and disconnected applications. DoOrDie brings planning, study tracking, revision and performance insights together in one place.",
+    "Your preparation should not be scattered across notebooks, spreadsheets and disconnected applications. In DoOrDie you set your direction, record your progress, then understand what to improve, with planning, study tracking, revision and performance insights in one place.",
   /** Under the diagram: how the parts share records (the Trust Center says the same). */
   note: "Each kind of record lives in one module and the others read it, so an edit shows everywhere. The Personal Diary feeds nothing else.",
+  guide: { href: "/blog/how-to-track-upsc-preparation", label: "A step-by-step guide to tracking your preparation" },
 };
 
 export const STAGES: Stage[] = [
@@ -100,14 +175,14 @@ export const STAGES: Stage[] = [
     id: "plan",
     name: "Plan",
     summary: "Decide what the year, the month and the week are for.",
-    modules: [{ feature: "roadmap" }, { feature: "goals" }, { feature: "coach", label: "Today's plan" }],
-    handoff: "This week's Roadmap targets can be ticked off in the day's capture.",
+    modules: [{ feature: "roadmap" }, { feature: "goals" }, { feature: "dashboard", label: "Your next step" }],
+    handoff: "This week's Roadmap targets can be ticked off when you record your day.",
   },
   {
     id: "execute",
     name: "Execute",
     summary: "Record each study day in a few minutes.",
-    modules: [{ feature: "journal" }, { feature: "subjects", label: "Topics completed" }, { feature: "habits" }],
+    modules: [{ feature: "journal" }, { feature: "echo" }, { feature: "focus" }, { feature: "habits" }],
     handoff: "A finished topic moves the syllabus on, and can join the revision schedule.",
   },
   {
@@ -129,19 +204,10 @@ export const STAGES: Stage[] = [
 /** A module's name as the app shows it, or the part of it the page names. */
 export const moduleLabel = (m: StageModule): string => m.label ?? FEATURES[m.feature].label;
 
-/* ── 4. The film ───────────────────────────────────────────────── */
-
-export const FILM_SECTION = {
-  eyebrow: "See DoOrDie in action",
-  title: ["One minute.", "A clearer journey."],
-  intro: "See how planning, study tracking, revision and progress come together inside DoOrDie.",
-  note: "Every screen is the real app, filmed with a sample account and made-up data.",
-};
-
 /* ── 5. Everything in one place ────────────────────────────────── */
 
 export interface Highlight {
-  id: "roadmap" | "journal" | "revision" | "mocks";
+  id: "goals" | "habits" | "diary" | "health";
   feature: FeatureKey;
   title: string;
   body: string;
@@ -155,35 +221,35 @@ export const ECOSYSTEM = {
   all: { href: PAGES.features.path, label: "See every feature" },
 };
 
-/** The four large cards, in the order of a study day: plan it, log it, revise it, test it. */
+/** The four large cards: the parts of DoOrDie 2.0 that changed the most, besides the screens below. */
 export const HIGHLIGHTS: Highlight[] = [
   {
-    id: "roadmap",
-    feature: "roadmap",
-    title: "Plan the year, the month and the week.",
-    body: "Yearly, monthly and weekly plans you write yourself, used alone or one inside another. Weeks hold activities with priorities and dates, and progress counts only the ones you finish.",
-    link: { href: `${PAGES.planner.path}#roadmap`, label: "How the Roadmap works" },
+    id: "goals",
+    feature: "goals",
+    title: "Goals you write the way you say them.",
+    body: "Type “Study 40 hours this week” and the form fills in what to measure and by when. The goal then keeps itself up to date from your journal, mocks, revision and books.",
+    link: { href: `${PAGES.features.path}#goals`, label: "How Short Term Goals work" },
   },
   {
-    id: "journal",
-    feature: "journal",
-    title: "Every study day, written down in minutes.",
-    body: "One entry a day: hours per subject, topics finished, revisions, mocks, your mood and the day's lessons. Every past day stays searchable.",
-    link: { href: PAGES.daily.path, label: "Daily study tracker" },
+    id: "habits",
+    feature: "habits",
+    title: "Habits that keep their own count.",
+    body: "Today's rhythm shows what is due. A habit your records can prove, such as study hours or sleep, fills in from what you log; the rest take one tap.",
+    link: { href: `${PAGES.features.path}#habits`, label: "How My Habits work" },
   },
   {
-    id: "revision",
-    feature: "revision",
-    title: "Spaced revision, on a schedule.",
-    body: "Topics come back at growing gaps: remember one and the gap grows; forget it and it starts again.",
-    link: { href: PAGES.revision.path, label: "UPSC revision tracker" },
+    id: "diary",
+    feature: "diary",
+    title: "A little space for yourself.",
+    body: "A calm page to write on, with a prompt if you want one. Entries save as you write, and nothing else in DoOrDie reads them: not your reviews, the coach, your habits or reminders.",
+    link: { href: `${PAGES.features.path}#reflections`, label: "About the Personal Diary" },
   },
   {
-    id: "mocks",
-    feature: "mocks",
-    title: "See where the marks go.",
-    body: "Prelims GS, CSAT, Mains GS, Essay, Optional and sectional tests, logged section by section: score and accuracy trends, the marks negative marking cost you, and time per section.",
-    link: { href: PAGES.mocks.path, label: "UPSC mock test tracker" },
+    id: "health",
+    feature: "life",
+    title: "The life around the study.",
+    body: "Sleep, exercise, water and screen time, or only what you choose to track, with reports that say how many days carry a reading.",
+    link: { href: `${PAGES.features.path}#wellbeing`, label: "How My Health works" },
   },
 ];
 
@@ -199,13 +265,23 @@ export interface ModuleGroup {
 /** Everything else, in three groups. Each line is the module's own summary (content/product-status.ts). */
 export const MODULE_GROUPS: ModuleGroup[] = [
   {
-    title: "Syllabus and goals",
-    intro: "Know what is covered, and what you are aiming at.",
+    title: "The daily essentials",
+    intro: "Plan it, record it, revise it, test it.",
+    modules: [
+      { feature: "journal", href: PAGES.daily.path },
+      { feature: "roadmap", href: PAGES.planner.path },
+      { feature: "revision", href: PAGES.revision.path },
+      { feature: "mocks", href: PAGES.mocks.path },
+    ],
+  },
+  {
+    title: "Syllabus and insight",
+    intro: "Know what is covered, and how the days add up.",
     modules: [
       { feature: "subjects", href: PAGES.syllabus.path },
-      { feature: "goals", href: `${PAGES.features.path}#goals` },
-      { feature: "habits", href: `${PAGES.features.path}#habits` },
       { feature: "heatmap", href: `${PAGES.features.path}#heatmap` },
+      { feature: "performanceReview", href: PAGES.progress.path },
+      { feature: "coach", href: `${PAGES.features.path}#dashboard` },
     ],
   },
   {
@@ -216,16 +292,6 @@ export const MODULE_GROUPS: ModuleGroup[] = [
       { feature: "currentAffairs", href: `${PAGES.features.path}#current-affairs` },
       { feature: "library", href: `${PAGES.features.path}#books` },
       { feature: "knowledgeGraph", href: `${PAGES.features.path}#knowledge-graph` },
-    ],
-  },
-  {
-    title: "Reflection and wellbeing",
-    intro: "The look back, and the life around the study.",
-    modules: [
-      { feature: "performanceReview", href: PAGES.progress.path },
-      { feature: "coach", href: `${PAGES.features.path}#dashboard` },
-      { feature: "life", href: `${PAGES.features.path}#wellbeing` },
-      { feature: "diary", href: `${PAGES.features.path}#reflections` },
     ],
   },
 ];
@@ -253,13 +319,13 @@ export const EXPLORER = {
 export const EXPLORER_PANELS: ExplorerPanel[] = [
   {
     id: "dashboard",
-    tab: "Dashboard",
-    title: "The whole preparation on one screen",
-    summary: "Today, the days to the exam, your streak and your hours.",
+    tab: "Home",
+    title: "Your preparation at a glance",
+    summary: "Your World, Your Today and Your Growth, on one page.",
     points: [
-      "Days to the exam, your streak, total hours and days studied, worked out from your records.",
-      "Revision due, mock trends, goals and habits further down, each read from the page it belongs to.",
-      "Nothing on it is typed in twice.",
+      "A greeting, the days to your exam, and one next step with the reason for it.",
+      "Today in plain sentences: activities planned and done, habits, and whether sleep is recorded, each a tap from its page.",
+      "The last 14 days of study against your target, and moments of progress drawn only from your own records.",
     ],
     link: { href: PAGES.progress.path, label: "How progress tracking works" },
     shot: "dashboard",
@@ -267,13 +333,13 @@ export const EXPLORER_PANELS: ExplorerPanel[] = [
   },
   {
     id: "journal",
-    tab: "Daily Journal",
-    title: "Log the day in a few minutes",
-    summary: "Hours by subject, topics, revisions, mocks and mood.",
+    tab: "Your day",
+    title: "Record the day in one place",
+    summary: "Study, life, goals and habits, then one review.",
     points: [
-      "Add each subject with the hours you put in, against your daily target.",
-      "Note topics completed, revisions done, books read and mocks taken, and how the day went.",
-      "Pick a revision from your queue and its schedule moves on by itself.",
+      "One press of the dock opens it: hours by subject against your daily target, topics finished, revisions and how the day went.",
+      "Quick log adds a common entry, such as half an hour of a subject or a glass of water, in one tap.",
+      "Review & finish shows every change against what is already saved before anything is recorded.",
     ],
     link: { href: PAGES.daily.path, label: "How the daily study tracker works" },
     shot: "journalEntry",
@@ -281,13 +347,13 @@ export const EXPLORER_PANELS: ExplorerPanel[] = [
   },
   {
     id: "roadmap",
-    tab: "Roadmap and Goals",
-    title: "Plans you write, goals that measure themselves",
-    summary: "Yearly, monthly and weekly plans, and goals that track themselves.",
+    tab: "Roadmap",
+    title: "Plans you write for the year, the month and the week",
+    summary: "Plan in four steps, then look back.",
     points: [
-      "Yearly, monthly and weekly plans, one inside another, with dated activities and priorities.",
-      "Progress counts only the activities you finish.",
-      "Short Term Goals measure themselves from your hours, syllabus, revision, mocks or books.",
+      "Plan the next 7 days, a month or a year in four steps: Direction, Intention, Actions and Review.",
+      "Tick off activities as you go, and carry unfinished ones forward.",
+      "A review shows what was planned, done, carried forward and left open.",
     ],
     link: { href: PAGES.planner.path, label: "How the study planner works" },
     shot: "roadmap",
@@ -313,8 +379,8 @@ export const EXPLORER_PANELS: ExplorerPanel[] = [
     title: "Revision that comes back on time",
     summary: "What is overdue, due today and due next.",
     points: [
-      "Overdue, due today and the next seven days, counted at the top.",
-      "A two-week forecast shows when the queue will be heavy.",
+      "Topics come back at growing gaps of 1, 3, 7, 14, 30 and 60 days; forget one and it starts again.",
+      "Overdue, due today and the next seven days are counted at the top, with a two-week forecast.",
       "Confidence for every item shows what is sticking and what isn't.",
     ],
     link: { href: PAGES.revision.path, label: "How the revision tracker works" },
@@ -336,17 +402,6 @@ export const EXPLORER_PANELS: ExplorerPanel[] = [
     phoneShot: "mocksMobile",
   },
 ];
-
-/** From sign-up to the first review, in three steps (the six-step version is in the FAQ). */
-export const HOW_IT_WORKS = {
-  title: "How it works",
-  steps: [
-    { title: "Set your direction", body: "Create an account and organise your preparation." },
-    { title: "Record your progress", body: "Log study sessions, completed topics, revisions and mocks." },
-    { title: "Understand and improve", body: "Review your progress, see what needs attention and refine your plans." },
-  ],
-  guide: { href: "/blog/how-to-track-upsc-preparation", label: "A step-by-step guide to tracking your preparation" },
-};
 
 /* ── 7. The demo ───────────────────────────────────────────────── */
 
@@ -481,7 +536,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         q: "How long does it take to set up?",
         a: [
-          "A few minutes. Sign up with your name, email and a password, then confirm your email. Choose your exam year and date, your optional, a daily hours target and the habits you want to keep; the syllabus and a standard book list are filled in for you. After that, the daily habit is one journal entry, and each week's numbers are measured for you.",
+          "A few minutes. Sign up with your name, email and a password, then confirm your email. Choose your exam year and date, your optional, a daily hours target and the habits you want to keep; the syllabus and a standard book list are filled in for you. After that, the daily habit is one entry for the day, and each week's numbers are measured for you.",
         ],
       },
     ],
@@ -530,7 +585,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         q: "Can I see how my preparation is progressing?",
         a: [
-          "Yes. The dashboard and study heatmap show hours, streaks and consistency. Mock analytics show score and accuracy trends. Goals and habits track themselves from your data, and weekly, monthly and custom reviews are measured for you, so you only add what the numbers meant. See the ",
+          "Yes. Home and the study heatmap show hours, streaks and consistency. Mock analytics show score and accuracy trends. Goals and habits track themselves from your data, and weekly, monthly and custom reviews are measured for you, so you only add what the numbers meant. See the ",
           { href: PAGES.progress.path, label: "progress tracker" },
           ".",
         ],
@@ -580,16 +635,23 @@ export const CLOSING = {
 export const FEATURE_LIST = [
   "Topic-wise UPSC syllabus tracker",
   "Daily study journal with hours per subject",
+  "One daily entry for study, health, goals and habits",
   "Spaced repetition revision tracker",
   "Mock test analytics with negative marking",
   "Mistake notebook with scheduled reviews",
-  "Goals measured from your own data",
+  "Short-term goals written in your own words and measured from your records",
+  "Habits that count themselves from your study log",
+  "Yearly, monthly and weekly Roadmap plans",
   "Weekly, monthly and custom performance reviews",
   "Current affairs notes linked to the syllabus",
   "Sleep and wellbeing tracking",
-  "Habits that count themselves from your study log",
-  "Yearly, monthly and weekly Roadmap plans",
   "A private Personal Diary",
   "A Study Coach that works from your own records",
   "Works offline and syncs across devices",
 ];
+
+/** The signature tools' lines in the feature list, added where the build offers them (signature.ts). */
+export const SIGNATURE_FEATURE_LIST = {
+  echo: "Echo: a study day recorded from a sentence, saved only after you confirm",
+  focus: "Focus Mode study timer: Pomodoro, deep work, countdown and stopwatch",
+} as const;

@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   BarChart3,
   BookLock,
   BookOpen,
@@ -15,13 +16,16 @@ import {
   Route,
   Sparkles,
   Target,
+  Timer,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import type { FeatureKey } from "@/lib/features";
 
-/** Each module's icon, as the app's own navigation draws it (lib/nav.ts). */
+/** Each module's icon, as the app's own navigation draws it (lib/nav.ts; Echo and Focus Mode as the dock's wheel does, lib/radial-actions.ts). */
 export const MODULE_ICON: Partial<Record<FeatureKey, LucideIcon>> = {
+  echo: AudioLines,
+  focus: Timer,
   dashboard: LayoutDashboard,
   roadmap: Route,
   goals: Target,

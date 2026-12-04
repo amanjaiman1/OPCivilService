@@ -1,49 +1,39 @@
 import { getImageProps } from "next/image";
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
-import { AT_A_GLANCE, HERO } from "@/content/home";
-import { FILM } from "@/lib/film";
+import { AT_A_GLANCE, FILM_FRAME, HERO } from "@/content/home";
+import { FILM, filmLength, filmSpokenLength } from "@/lib/film";
 import { ButtonLink, Container } from "@/components/marketing/ui";
-import { SAMPLE_NOTE, SHOTS } from "@/components/marketing/shots";
+import { FilmFacade } from "./film-facade";
 import styles from "./home.module.css";
 
 /* ════════════════════════════════════════════════════════════════
    THE OPENING
-   What DoOrDie is, who it is for, why it helps and how to begin, then
-   the product itself: the dashboard in a window, and the same screen on
-   a phone beside it. On a phone only the phone screen is shown, at a
-   size that can be read, rather than a shrunken desktop.
+   DoOrDie 2.0 in a few lines, the two ways in (Start for free and
+   Explore the demo), a link down to the film, then the film itself,
+   straight under it: one video on the page, in a frame that is a film
+   on a page rather than the page (880px wide on a computer, 960px on
+   the largest screens, the full width less the margins on a phone).
 
-   The dashboard is the page's largest picture on a computer, so it is
-   fetched first (fetchpriority high). It sits in a <picture> whose only
-   source is for screens 768px and wider: a phone gets a 43-byte stand-in
-   and never downloads it. Nothing else here is preloaded, and the film
-   lives further down, so nothing competes with the text and the CTA.
+   The film's frame holds 16:9 before anything loads, and the player
+   takes the same frame when pressed, so nothing moves. Until then the
+   frame is the film's thumbnail, served from this site, and nothing is
+   asked of YouTube (film-facade.tsx). The thumbnail is the opening's
+   largest picture, so it is fetched first (fetchpriority high).
+
+   Without JavaScript the frame is a link to the film on YouTube.
    ════════════════════════════════════════════════════════════════ */
 
-/** A transparent pixel: what <img> shows where no <source> applies. */
-const NOTHING = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-
-const filmLength = `${Math.floor(FILM.seconds / 60)}:${String(FILM.seconds % 60).padStart(2, "0")}`;
-
 export function Hero() {
-  const desktop = getImageProps({
-    src: SHOTS.dashboard.src,
-    alt: SHOTS.dashboard.alt,
-    width: SHOTS.dashboard.width,
-    height: SHOTS.dashboard.height,
-    sizes: "(min-width: 1280px) 960px, (min-width: 1024px) 880px, 92vw",
-    quality: 80,
-  }).props;
-  const phone = getImageProps({
-    src: SHOTS.dashboardMobile.src,
-    alt: SHOTS.dashboardMobile.alt,
-    width: SHOTS.dashboardMobile.width,
-    height: SHOTS.dashboardMobile.height,
-    // The phone is 13.75rem, 11.25rem, or min(68vw, 16.5rem) wide, less its 0.42rem bezel each side.
-    sizes: "(min-width: 1024px) 207px, (min-width: 768px) 167px, (min-width: 389px) 251px, calc(68vw - 14px)",
+  const thumb = getImageProps({
+    src: FILM.thumbnail.src,
+    alt: "",
+    width: FILM.thumbnail.width,
+    height: FILM.thumbnail.height,
+    // The frame's widths (home.module.css, .filmFrame), less nothing: it has no border inside.
+    sizes: "(min-width: 1800px) 960px, (min-width: 1280px) 880px, (min-width: 1024px) 800px, (min-width: 768px) 680px, (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2.5rem)",
+    quality: 75,
     loading: "eager",
-    quality: 80,
   }).props;
 
   return (
@@ -54,16 +44,18 @@ export function Hero() {
       <Container className={styles.heroInner}>
         <div className={styles.heroCopy}>
           <h1 id="hero-title" className={styles.heroTitle}>
-            <span className={styles.heroMark} aria-hidden>
-              <Logo className="h-[1.15em] w-[1.15em]" />
+            <span className={styles.heroVersion}>
+              <span className={styles.heroMark} aria-hidden>
+                <Logo className="h-[1.1em] w-[1.1em]" />
+              </span>
+              <span className={styles.heroBrand}>{HERO.version.brand}</span> <span className={styles.heroNumber}>{HERO.version.number}</span>
             </span>
-            <span>
-              <span className={styles.heroBrand}>{HERO.title.brand}</span> {HERO.title.rest}
+            <span className="sr-only">: </span>
+            <span className={styles.heroHeadline}>
+              {HERO.title.lead} <span className={styles.heroAccent}>{HERO.title.accent}</span>
             </span>
           </h1>
-          <p className={styles.heroStatement}>
-            {HERO.statement.lead} <span className={styles.heroAccent}>{HERO.statement.accent}</span>
-          </p>
+          <p className={styles.heroStatement}>{HERO.statement}</p>
           <p className={styles.heroLede}>{HERO.lede}</p>
           <div className={styles.heroActions}>
             <ButtonLink href={HERO.primary.href} arrow track={HERO.primary.track}>
@@ -82,44 +74,42 @@ export function Hero() {
             {HERO.film.label}
             <span className={styles.heroFilmTime}>
               <span className="sr-only">, a film of </span>
-              {filmLength}
+              {filmLength()}
             </span>
           </a>
         </div>
 
-        <div className={styles.heroStage}>
-          <div className={styles.heroGlow} aria-hidden />
-          <figure className={styles.window}>
-            <div className={styles.windowBar} aria-hidden>
-              <span className={styles.windowDots}>
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className={styles.windowUrl}>itsdoordie.site/dashboard</span>
-            </div>
-            <picture>
-              <source media="(min-width: 768px)" srcSet={desktop.srcSet} sizes={desktop.sizes} width={desktop.width} height={desktop.height} />
-              {/* Art direction with next/image's own props (getImageProps), through <picture>. */}
-              <img
-                src={NOTHING}
-                alt={desktop.alt}
-                width={desktop.width}
-                height={desktop.height}
-                decoding="async"
-                className={styles.windowImg}
-                {...{ fetchpriority: "high" }}
-              />
-            </picture>
-          </figure>
-          <figure className={styles.phone}>
-            <div className={styles.phoneScreen}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- next/image's props (getImageProps), without its preload */}
-              <img {...phone} alt={phone.alt} className={styles.phoneImg} />
-            </div>
-          </figure>
+        <div id="film" className={styles.filmStage}>
+          <div className={styles.filmGlow} aria-hidden />
+          <div className={styles.filmFrame} data-film-frame="">
+            {/* next/image's own props (getImageProps), without its preload: the play button says what this is. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...thumb} alt="" aria-hidden decoding="async" className={styles.filmThumb} {...{ fetchpriority: "high" }} />
+            <FilmFacade text={FILM_FRAME} />
+            <noscript>
+              <a href={FILM.watchUrl} aria-label={`${FILM_FRAME.watch}: ${FILM_FRAME.name}, ${filmSpokenLength()}`} className={styles.filmNoscript}>
+                <span className={styles.filmPlayDisc} aria-hidden>
+                  <svg viewBox="0 0 16 16">
+                    <path d="M5.2 3.4v9.2c0 .5.55.8.97.53l7.1-4.6a.62.62 0 0 0 0-1.06l-7.1-4.6a.62.62 0 0 0-.97.53Z" fill="currentColor" />
+                  </svg>
+                </span>
+                <span className={styles.filmPlayLabel}>
+                  {FILM_FRAME.watch}
+                  <span className={styles.filmPlayTime}>{filmLength()}</span>
+                </span>
+              </a>
+              <style>{"[data-film-enhanced]{display:none!important}"}</style>
+            </noscript>
+          </div>
+          <p className={styles.filmNote}>
+            {FILM_FRAME.note}{" "}
+            <a href={FILM.watchUrl} target="_blank" rel="noopener noreferrer" data-track="film_youtube_link" className={styles.filmWatch}>
+              {FILM_FRAME.watch}
+              <ExternalLink className={styles.filmWatchGlyph} aria-hidden />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
         </div>
-        <p className={styles.heroNote}>{SAMPLE_NOTE}</p>
 
         <dl className={styles.glance}>
           {AT_A_GLANCE.map((f) => (

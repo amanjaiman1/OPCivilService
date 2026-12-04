@@ -168,6 +168,17 @@ export default function PrivacyPolicyPage() {
             <div className="not-prose my-4">
               <CookieSettingsButton />
             </div>
+            <h3 id="videos">Videos from YouTube</h3>
+            <p>
+              The film on the home page, and any video in an announcement in the app, plays in YouTube&apos;s
+              privacy-enhanced player (youtube-nocookie.com). Nothing loads from YouTube until you press play. Pressing
+              play connects your browser to YouTube (Google), which may set cookies or store data in your browser and note
+              that the video was watched, under{" "}
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                Google&apos;s privacy policy
+              </a>
+              . DoOrDie sends YouTube nothing about you or your account.
+            </p>
 
             <h2 id="use">How we use it</h2>
             <ul>
