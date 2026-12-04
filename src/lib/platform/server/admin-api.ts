@@ -13,9 +13,11 @@
    ════════════════════════════════════════════════════════════════ */
 
 import type { Actor, Permission } from "../roles";
-import type { Presence, VisitsStatus } from "../types";
+import type { AccountBrief, Page, Presence, UserPage, UserSummary, VisitsStatus } from "../types";
+import type { UserSort } from "../user-directory";
 import {
   isUuid,
+  legacyFilterFor,
   parseAnnouncement,
   parseAnnouncementAction,
   parseAuditQuery,
@@ -36,6 +38,7 @@ import {
   parseSuspension,
   parseUserQuery,
   type Parsed,
+  type UserQuery,
 } from "../validate";
 import { REVIEW_STATUS } from "../content";
 import { PUBLIC_TAGS } from "../public-content";
@@ -120,6 +123,101 @@ async function withPresence<U extends { id: string }>(ctx: Ctx, users: U[]): Pro
   };
 }
 
+/** What platform_admin_users_page() answers (supabase/migrations/20261229120000_admin_users_activity.sql). */
+interface UsersPageAnswer {
+  total: number;
+  limit: number;
+  offset: number;
+  items?: (Record<string, unknown> & { id: string; presence?: unknown })[];
+  sort: UserSort;
+  summary?: UserSummary | null;
+  checkedAt?: string | null;
+  nextExpiryAt?: string | null;
+}
+
+/**
+ * Admin → Users (Project PULSE): one page, ordered, filtered and counted in
+ * the database across every account, each row with its latest visit, in one
+ * call. Until that migration has run (or if it fails just now), the
+ * previous version's list instead: newest first, one filter at most, visits
+ * looked up for the page, and the response says so. A refusal (forbidden,
+ * invalid) is never turned into the fallback.
+ */
+async function listUsers(ctx: Ctx, q: UserQuery): Promise<UserPage | null> {
+  let page: UsersPageAnswer | null;
+  try {
+    page = await ctx.deps.rpc<UsersPageAnswer | null>("platform_admin_users_page", {
+      ...actorArgs(ctx),
+      p_search: q.search,
+      p_activity: q.activity,
+      p_status: q.status,
+      p_role: q.role,
+      p_joined: q.joined,
+      p_joined_after: q.joinedAfter,
+      p_joined_before: q.joinedBefore,
+      p_sort: q.sort,
+      p_limit: q.limit,
+      p_offset: q.offset,
+    });
+  } catch (e) {
+    const state = e instanceof PlatformError ? (e.code === "not_migrated" ? "not_set_up" : e.code === "server" ? "failed" : null) : null;
+    if (!state) throw e;
+    return legacyUsers(ctx, q, state);
+  }
+  if (!page || !Array.isArray(page.items)) return null;
+  return {
+    total: page.total,
+    limit: page.limit,
+    offset: page.offset,
+    items: page.items.map((u) => ({ ...u, presence: u.presence && typeof u.presence === "object" ? (u.presence as Presence) : null }) as unknown as AccountBrief),
+    visits: "ok",
+    directory: {
+      state: "ok",
+      sort: page.sort,
+      summary: page.summary ?? null,
+      checkedAt: page.checkedAt ?? null,
+      nextExpiryAt: page.nextExpiryAt ?? null,
+    },
+  };
+}
+
+async function legacyUsers(ctx: Ctx, q: UserQuery, state: "not_set_up" | "failed"): Promise<UserPage | null> {
+  const filter = legacyFilterFor(q);
+  if (filter === null) {
+    throw state === "not_set_up"
+      ? new PlatformError(503, "not_migrated", "These filters need the Users activity update (supabase/migrations/20261229120000_admin_users_activity.sql). Until it runs, use one of: suspended, email unconfirmed, staff, or joined in the last 30 days.")
+      : new PlatformError(503, "unavailable", "Activity couldn't be read just now, so only the simpler filters work. Try again in a moment.");
+  }
+  const page = await ctx.deps.rpc<(Page<AccountBrief> & { items?: AccountBrief[] }) | null>("platform_admin_list_users", {
+    ...actorArgs(ctx),
+    p_search: q.search,
+    p_filter: filter,
+    p_limit: q.limit,
+    p_offset: q.offset,
+  });
+  if (!page?.items) return null;
+  const { users, visits } = await withPresence(ctx, page.items);
+  // Every account, for the overview's first figure. Nothing here can say who was active, so those stay unknown.
+  let total: number | null = filter === "all" && !q.search ? page.total : null;
+  if (total === null) {
+    total = await ctx.deps
+      .rpc<{ total?: number } | null>("platform_admin_list_users", { ...actorArgs(ctx), p_search: null, p_filter: "all", p_limit: 1, p_offset: 0 })
+      .then((all) => (typeof all?.total === "number" ? all.total : null), () => null);
+  }
+  return {
+    ...page,
+    items: users,
+    visits,
+    directory: {
+      state,
+      sort: "newest",
+      summary: total === null ? null : { total, online: null, active24h: null, inactive30d: null, noActivity: null },
+      checkedAt: null,
+      nextExpiryAt: null,
+    },
+  };
+}
+
 export const ADMIN_ROUTES: AdminRoute[] = [
   {
     method: "GET",
@@ -178,19 +276,7 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     method: "GET",
     path: "users",
     permission: "users.read",
-    run: async (ctx) => {
-      const q = take(parseUserQuery(ctx.query));
-      const page = await ctx.deps.rpc<{ items?: { id: string }[] } | null>("platform_admin_list_users", {
-        ...actorArgs(ctx),
-        p_search: q.search,
-        p_filter: q.filter,
-        p_limit: q.limit,
-        p_offset: q.offset,
-      });
-      if (!page?.items) return page;
-      const { users, visits } = await withPresence(ctx, page.items);
-      return { ...page, items: users, visits };
-    },
+    run: (ctx) => listUsers(ctx, take(parseUserQuery(ctx.query))),
   },
   {
     method: "GET",
