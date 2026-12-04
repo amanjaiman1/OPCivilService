@@ -18,6 +18,7 @@
  *     npm run test:e2e:releases                   # builds (live) against the mock, then runs
  *     npm run test:e2e:releases -- --no-build     # reuse the last build, if it was a live one
  *     npm run test:e2e:releases -- --evidence     # also saves docs/discover/evidence/phase03
+ *     npm run test:e2e:releases -- --evidence=phase04
  *
  * Every account here is local and thrown away at the end. The build points at
  * the mock, so build again before using the app for real.
@@ -36,8 +37,10 @@ const PASSWORD = `Releases-${randomUUID()}`;
 const RUN = Date.now().toString(36);
 const R = "the-next-chapter";
 const TITLE = "The Next Chapter";
-const EVIDENCE = process.argv.includes("--evidence");
-const SHOTS = join(root, "docs/discover/evidence/phase03");
+// --evidence saves screenshots into docs/discover/evidence/phase03; --evidence=<folder> into that folder there.
+const EVIDENCE_ARG = process.argv.find((a) => a === "--evidence" || a.startsWith("--evidence="));
+const EVIDENCE = Boolean(EVIDENCE_ARG);
+const SHOTS = join(root, "docs/discover/evidence", EVIDENCE_ARG?.includes("=") ? EVIDENCE_ARG.split("=")[1].replace(/[^a-z0-9-]/gi, "") : "phase03");
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const THEMES = [
@@ -395,10 +398,13 @@ async function run(browser) {
   const mira = await signUp("Mira Shah", `releases-mira-${RUN}@example.com`);
   // Signed up before anything is published, and not opened again until the release is archived.
   const zara = await signUp("Zara Khan", `releases-zara-${RUN}@example.com`);
+  // Writes in the diary when the announcement would appear; explores offline and signs out mid-chapter.
+  const omar = await signUp("Omar Siddiqui", `releases-omar-${RUN}@example.com`);
+  const lena = await signUp("Lena Joseph", `releases-lena-${RUN}@example.com`);
   await sql(bootstrapSql(owner.id));
   check((await api(owner.token, "POST", "/api/admin/access", { email: admin.email, role: "admin", reason: "Prepares releases" })).status === 200, "granting Admin");
   check((await api(owner.token, "POST", "/api/admin/access", { email: mod.email, role: "moderator", reason: "Moderates reviews" })).status === 200, "granting Moderator");
-  for (const s of [asha, ravi, mira, zara]) await enrol(browser, s);
+  for (const s of [asha, ravi, mira, zara, omar, lena]) await enrol(browser, s);
   let releaseId = null;
 
   await scenario("a live build with nothing published: no student sees Discover anywhere, and /whats-new has nothing", async () => {
@@ -942,6 +948,62 @@ async function run(browser) {
     await l1.page.getByTestId("discover-home-card").waitFor({ timeout: 20_000 });
     check((await homeCard(l1.page))?.action === "Explore what's new", "a student who joined later has no card");
     await l1.ctx.close();
+  });
+
+  await scenario("the announcement never interrupts writing: it waits while the diary is open, and comes once the student leaves it", async () => {
+    const { ctx, page: p } = await opening(browser, omar, {}, "/diary?new=1");
+    await p.getByTestId("diary-writing").waitFor({ timeout: 30_000 });
+    await p.getByTestId("diary-body").click();
+    await p.keyboard.type("A quiet evening of revision.", { delay: 20 });
+    await sleep(6000);
+    check(!(await p.getByRole("dialog", { name: "A lot has changed." }).count()), "the announcement appeared over the diary");
+    await p.getByTestId("diary-finish").click();
+    await p.getByTestId("diary-library").waitFor({ timeout: 20_000 });
+    await p.goto(`${APP}/dashboard`);
+    await p.getByRole("dialog", { name: "A lot has changed." }).waitFor({ timeout: 30_000 });
+    await shot(p, "student-popup-after-writing");
+    await p.getByRole("dialog", { name: "A lot has changed." }).getByRole("button", { name: "Maybe later" }).click();
+    await ctx.close();
+  });
+
+  await scenario("offline: a chapter marked explored is kept on the device and reaches the account once back online", async () => {
+    const ids = (await working(owner.token, releaseId)).working.chapters.map((c) => c.id);
+    const { ctx, page: p } = await opening(browser, lena, {}, `/discover/${R}/${ids[0]}`);
+    await p.getByTestId("discover-chapter").waitFor({ timeout: 30_000 });
+    // The next chapter's page is fetched ahead; then the connection goes.
+    await sleep(1500);
+    await ctx.setOffline(true);
+    await p.getByTestId("discover-forward").click();
+    await waitFor("the record on the device", async () => {
+      const rec = await p.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("upsc-chronicle-store:"));
+        return key ? JSON.parse(localStorage.getItem(key)).state?.profile?.discover?.["the-next-chapter"] ?? null : null;
+      });
+      return rec?.chapters?.includes(ids[0]);
+    });
+    check(!(await p.locator("[role=alert]").filter({ hasText: /went wrong|error/i }).count()), "going offline broke the page");
+    await ctx.setOffline(false);
+    // Offline, Next can't fetch the next chapter and says so in the console before trying again: expected here.
+    for (let i = errors.length - 1; i >= 0; i--) if (errors[i].startsWith(`${lena.name} console: Failed to fetch RSC payload`)) errors.splice(i, 1);
+    const cloud = await waitFor(
+      "the record in the cloud copy",
+      async () => {
+        const snap = await (await fetch(`${MOCK}/__mock/snapshot?email=${encodeURIComponent(lena.email)}`)).json();
+        const r = snap?.data?.profile?.discover?.["the-next-chapter"];
+        return r?.chapters?.includes(ids[0]) ? r : null;
+      },
+      40_000,
+    );
+    check(!Object.keys(cloud).some((k) => !["v", "status", "at", "chapters", "resume", "seen"].includes(k)), `the record holds more than progress: ${Object.keys(cloud)}`);
+    // Signing out in the middle of a chapter: the next account on this browser starts with none of it.
+    await p.getByRole("button", { name: /^Account:/ }).click();
+    await p.getByRole("dialog", { name: "Account" }).getByRole("button", { name: "Sign out" }).click();
+    await p.waitForURL(/\/welcome|\/login|\/$/, { timeout: 20_000 });
+    const leftover = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("upsc-chronicle-store:")).map((k) => localStorage.getItem(k)).join("").includes("the-next-chapter"));
+    check(!leftover, "Lena's progress stayed in the browser after signing out");
+    await p.goto(`${APP}/discover/${R}`);
+    await p.waitForURL(/\/login|\/welcome/, { timeout: 20_000 });
+    await ctx.close();
   });
 
   await scenario("the figures: counted from students' synced progress, five or more at a time, staff not counted", async () => {

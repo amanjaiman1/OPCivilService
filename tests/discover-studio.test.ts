@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_CONTEXT, RELEASE_CATALOG, resolveRelease } from "@/lib/discover/catalog";
 import { campaignDecision } from "@/lib/discover/announcement";
@@ -447,8 +447,11 @@ test("the migration and the TypeScript agree on ids, sizes and the functions the
   }
   const routes = readFileSync(join(root, "src/lib/release-studio/admin-routes.ts"), "utf8");
   for (const fn of new Set([...routes.matchAll(/"(platform_admin_discover_[a-z_]+)"/g)].map((m) => m[1]))) assert.match(sql, new RegExp(`create or replace function public\\.${fn}\\(`), fn);
-  // Not applied anywhere in Phase 03: the header says so, and Phase 04's guide applies it.
-  assert.match(sql, /NOT APPLIED ANYWHERE YET/);
+  // The owner applies it between the read-only checks, as the deployment guide says, and it can be removed.
+  for (const ref of ["supabase/checks/discover_preflight.sql", "discover_postflight.sql", "docs/discover/OWNER_DEPLOYMENT_GUIDE.md", "supabase/rollback/discover_release_studio_down.sql"]) {
+    assert.ok(sql.includes(ref), `the header names ${ref}`);
+    assert.ok(existsSync(join(root, ref.includes("/") ? ref : `supabase/checks/${ref}`)), `${ref} exists`);
+  }
   assert.ok(RELEASE_CATALOG.every((r) => r.status === "draft"), "nothing is published from code");
 });
 

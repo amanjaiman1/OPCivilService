@@ -179,6 +179,11 @@ test("every route and entry point Discover adds exists only where Discover does:
       "src/app/release-preview",
     ],
   );
+  // Where Discover is off its addresses are rewritten to no route at all, so they are real 404s
+  // before any page runs (next.config.mjs); each page also says notFound() on its own.
+  const config = readFileSync(join(root, "next.config.mjs"), "utf8");
+  assert.match(config, /if \(discoverMode !== "off"\) return \[\];/);
+  for (const source of ["/discover", "/discover/:path*", "/admin/releases", "/admin/releases/:path*", "/release-preview", "/whats-new", "/whats-new/:path*"]) assert.ok(config.includes(`"${source}"`), source);
   // Each page is a 404 where Discover is off, whatever is asked for.
   const route = readFileSync(join(root, "src/app/(product)/(app)/discover/[[...path]]/page.tsx"), "utf8");
   assert.match(route, /if \(discoverMode\(\) !== "preview"\) return \[\];/);

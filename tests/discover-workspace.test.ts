@@ -28,13 +28,15 @@ const discoverView = (route: DiscoverRoute) => viewOf(route, { releases: catalog
 
 const root = process.cwd();
 
-test("the build switch: a preview on Vercel Previews, locally and in the tests; live only where it is set; off in production whatever is set", () => {
+test("the build switch: a preview on Vercel Previews, locally and in the tests; live only where it is set; production off unless the owner sets live", () => {
+  // Production: off when nothing is set (as it is today), live only when the owner sets exactly "live".
   assert.deepEqual(resolveDiscoverMode(undefined, "production"), { mode: "off", warning: null });
+  assert.deepEqual(resolveDiscoverMode("", "production"), { mode: "off", warning: null });
+  assert.deepEqual(resolveDiscoverMode("live", "production"), { mode: "live", warning: null });
+  // The owner's preview (the code catalog's draft) never reaches production.
   assert.equal(resolveDiscoverMode("preview", "production").mode, "off");
   assert.match(resolveDiscoverMode("preview", "production").warning ?? "", /ignored in production/);
-  // Phase 03 never activates production: "live" there is ignored too, until Phase 04 changes this rule.
-  assert.equal(resolveDiscoverMode("live", "production").mode, "off");
-  assert.match(resolveDiscoverMode("live", "production").warning ?? "", /ignored in production/);
+  assert.equal(resolveDiscoverMode("LIVE", "production").mode, "off");
   assert.deepEqual(resolveDiscoverMode("live", "preview"), { mode: "live", warning: null });
   assert.deepEqual(resolveDiscoverMode("live", undefined), { mode: "live", warning: null });
   assert.deepEqual(resolveDiscoverMode("off", "production"), { mode: "off", warning: null });

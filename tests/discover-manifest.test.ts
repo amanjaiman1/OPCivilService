@@ -10,6 +10,7 @@ import type { DiscoverRelease } from "@/lib/discover/schema";
 import { claimIssues, inventoryIssues, validateRelease, WALKTHROUGH_IDS, type Issue } from "@/lib/discover/validate";
 import { WALKTHROUGHS } from "@/lib/walkthroughs/registry";
 import { FEATURE_INVENTORY } from "@/lib/discover/inventory";
+import { NEXT_FEATURES, NEXT_NOTES, nextRelease } from "./fixtures/discover/next-release";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT DISCOVER — release manifests
@@ -264,15 +265,13 @@ test("published revisions are frozen: a changed word needs a new revision", () =
 
 test("history: releases follow one another without overlapping, from one first release", () => {
   const first: DiscoverRelease = { ...clone(), status: "published", publishedAt: "2026-12-10T05:00:00Z" };
-  const second: DiscoverRelease = {
-    ...clone(),
-    id: "spring-update",
-    slug: "spring-update",
-    previousReleaseId: first.id,
-    source: { ...first.source, firstPr: 112, lastPr: 112, baseCommit: first.source.targetCommit, targetCommit: "a".repeat(40), includedPrs: [112], excludedPrs: [] },
-  };
-  const ctx = { ...DEFAULT_CONTEXT, published: { [first.id]: { 1: releaseFingerprint(first) } } };
+  // The next release presents only its own pull requests' improvements (tests/fixtures/discover/next-release.ts).
+  const second = nextRelease();
+  const ctx = { ...DEFAULT_CONTEXT, inventory: [...FEATURE_INVENTORY, ...NEXT_FEATURES], notes: [...DEFAULT_CONTEXT.notes, ...NEXT_NOTES], published: { [first.id]: { 1: releaseFingerprint(first) } } };
   assert.deepEqual(validateCatalog([first, second], ctx).issues, []);
+  // Telling The Next Chapter's improvements again, as if they were new, is refused.
+  const retold = { ...second, chapters: [...second.chapters, { ...clone().chapters[0], id: "told-again", eyebrow: "Chapter 04" }] };
+  assert.ok(validateCatalog([first, retold], ctx).issues.some((i) => i.code === "source" && /outside this release/.test(i.message)));
 
   const overlap = { ...second, source: { ...second.source, firstPr: 111, includedPrs: [111, 112] } };
   assert.ok(validateCatalog([first, overlap], ctx).issues.some((i) => i.code === "source"));
