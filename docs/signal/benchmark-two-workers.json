@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-05T08:24:52.020Z",
-  "zone": "Asia/Kolkata",
+  "ranAt": "2026-12-05T10:10:33.231Z",
+  "zone": "Europe/Moscow",
   "pushMs": 120,
   "rttMs": 25,
   "concurrency": 32,
@@ -9,56 +9,56 @@
   "results": [
     {
       "accounts": 10000,
-      "devices": 15058,
-      "setupSeconds": 7.514933078,
+      "devices": 15048,
+      "setupSeconds": 7.551991061999999,
       "ticks": [
         {
           "n": 1,
-          "seconds": 40.439386217,
-          "planned": 5550,
-          "events": 16650,
-          "queued": 8385,
-          "sent": 6500,
-          "accepted": 6324,
-          "retrying": 115,
-          "gone": 61,
+          "seconds": 40.524850109,
+          "planned": 5500,
+          "events": 16500,
+          "queued": 8262,
+          "sent": 6700,
+          "accepted": 6517,
+          "retrying": 117,
+          "gone": 66,
           "failed": 0,
           "more": true
         },
         {
           "n": 2,
-          "seconds": 40.317543242000006,
-          "planned": 4450,
-          "events": 13350,
-          "queued": 6673,
-          "sent": 7800,
-          "accepted": 7559,
-          "retrying": 160,
+          "seconds": 40.448767426,
+          "planned": 4500,
+          "events": 13500,
+          "queued": 6786,
+          "sent": 8200,
+          "accepted": 7939,
+          "retrying": 180,
           "gone": 81,
           "failed": 0,
           "more": true
         },
         {
           "n": 3,
-          "seconds": 3.2276182030000053,
+          "seconds": 1.6673442240000005,
           "planned": 0,
           "events": 0,
           "queued": 0,
-          "sent": 1033,
-          "accepted": 997,
-          "retrying": 27,
-          "gone": 9,
+          "sent": 445,
+          "accepted": 437,
+          "retrying": 4,
+          "gone": 4,
           "failed": 0,
           "more": false
         },
         {
           "n": 4,
-          "seconds": 0.2912502899999963,
+          "seconds": 0.2870705420000013,
           "planned": 0,
           "events": 0,
           "queued": 0,
-          "sent": 27,
-          "accepted": 27,
+          "sent": 4,
+          "accepted": 4,
           "retrying": 0,
           "gone": 0,
           "failed": 0,
@@ -67,56 +67,56 @@
       ],
       "ticksToPlanAll": 2,
       "ticksToFinish": 4,
-      "minutesAtCadence": 6.0048541715,
-      "planPerSecond": 275.6867275296405,
-      "pushesPerSecond": 317.3741667989842,
-      "plannerMicrosPerAccount": 857.6935799999956,
-      "idleTickMs": 80.3996749999933,
+      "minutesAtCadence": 6.004784509033333,
+      "planPerSecond": 276.48019926307524,
+      "pushesPerSecond": 329.14869573947436,
+      "plannerMicrosPerAccount": 843.5119500000018,
+      "idleTickMs": 78.5208019999991,
       "rpc": {
         "publish_due_campaigns": {
           "calls": 8,
-          "p50": 25.97085199999856,
-          "p95": 26.443982999999207
+          "p50": 25.609432999997807,
+          "p95": 26.741321999999855
         },
         "claim_accounts": {
           "calls": 206,
-          "p50": 28.743881000002148,
-          "p95": 85.0873139999967
+          "p50": 28.986841999998433,
+          "p95": 86.61030699999901
         },
         "dispatch_snapshots": {
           "calls": 200,
-          "p50": 69.44406300000264,
-          "p95": 74.33105699999942
+          "p50": 69.30379299999913,
+          "p95": 72.45700199999919
         },
         "plan_context": {
           "calls": 200,
-          "p50": 36.633428000001004,
-          "p95": 40.116894999999204
+          "p50": 36.07030599999416,
+          "p95": 39.03660099999979
         },
         "eligible_users": {
           "calls": 200,
-          "p50": 26.957997999998042,
-          "p95": 39.11048200000005
+          "p50": 30.63243799999327,
+          "p95": 38.57843300000059
         },
         "plan_commit": {
           "calls": 200,
-          "p50": 150.72453099999984,
-          "p95": 168.80184200000076
+          "p50": 161.80245100000138,
+          "p95": 172.69644499999413
         },
         "claim_deliveries": {
-          "calls": 157,
-          "p50": 53.01963499998965,
-          "p95": 66.68705199999386
+          "calls": 159,
+          "p50": 42.73775000000023,
+          "p95": 56.96703099999286
         },
         "finish_deliveries": {
           "calls": 155,
-          "p50": 87.2557850000012,
-          "p95": 94.10907900000166
+          "p50": 87.78231400000368,
+          "p95": 113.91448000000673
         }
       },
       "final": {
         "failed": 151,
-        "accepted": 14907
+        "accepted": 14897
       },
       "checks": {
         "oneInterruptionEach": true,

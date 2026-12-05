@@ -16,8 +16,8 @@ Activation is in [ACTIVATION.md](ACTIVATION.md), the load test in
 | Module | What it does | Where |
 | --- | --- | --- |
 | SIGNAL Core | The event model, the three personalities, and one interruption policy shared by the server and the open app | `src/lib/signal/model.ts`, `personality.ts`, `policy.ts`, `settings.ts` |
-| SIGNAL Relay | Plans each due account and delivers through a database queue with leases, per-device deliveries, retries and acknowledgements | `src/lib/signal/planner.ts`, `relay.ts`, `server.ts`, `supabase/migrations/20261230120000_signal.sql`, `src/app/api/push/dispatch` |
-| SIGNAL Connect | Turning on device notifications: the invitation, the iPhone Home Screen guide, what to do when the browser said no | `src/lib/signal/connect.ts`, `src/components/signal/connect-sheet.tsx` |
+| SIGNAL Relay | Decides which sender runs, plans each due account, and delivers through a database queue with leases, per-device deliveries, checks before every send, retries and acknowledgements | `src/lib/signal/dispatch.ts`, `planner.ts`, `relay.ts`, `server.ts`, `supabase/migrations/20261230120000_signal.sql`, `src/app/api/push/dispatch` |
+| SIGNAL Connect | Turning on device notifications: the dashboard's card, the invitation sheet, the iPhone Home Screen guide, what to do when the browser said no; and the invitation to Smart mode for accounts saved before SIGNAL | `src/lib/signal/connect.ts`, `upgrade.ts`, `src/components/signal/connect-card.tsx`, `connect-sheet.tsx`, `upgrade-sheet.tsx` |
 | SIGNAL Live | Banners inside the open app, in the manner of the phone's own | `src/components/signal/signal-live.tsx`, `signal-banner.tsx` |
 | SIGNAL Centre | One list of everything: what is due now, what reached the student, what the team sent | `src/lib/signal/centre.ts`, `src/components/signal/signal-centre.tsx` |
 | SIGNAL Guard | Checks, repair, the device list, a real test with "Did you receive it?" | `src/lib/signal/guard.ts`, `src/components/signal/signal-settings.tsx`, `src/app/api/push/test` |
@@ -89,6 +89,15 @@ New accounts start with Smart at onboarding. SIGNAL's choices are stored in
 fields of their own (`personality`, `summary`, `inApp`, `details`, `version`),
 so choosing in SIGNAL never changes what the earlier dispatcher would do.
 
+An account saved before SIGNAL is invited once to Smart mode (`upgrade.ts`):
+a sheet comparing what it has with Smart, about 30 seconds into a visit, at a
+calm moment, and never in the same visit as the other invitation. Only "Switch
+to Smart mode" changes anything (`choosePersonality("smart")`, which leaves
+quiet hours, mutes and the earlier digest as they were). "Keep my daily
+summary" is synced (`upgradeDeclined`); "Not now" waits 7, 14, then 30 days on
+the device. Not offered with notifications off, or to an account that chose
+two a day or fewer.
+
 ### What SIGNAL adds to the rules
 
 Only where SIGNAL serves the account (`evaluate(..., { signal: true })`);
@@ -108,7 +117,7 @@ The wording of every reminder was softened for everyone: no loss, blame or fear.
 ```
 scheduler (Supabase Cron every 2 min; GitHub Actions and Vercel Cron as fallbacks)
   └─ GET /api/push/dispatch?source=<name>   Bearer CRON_SECRET
-       ├─ signal_relay_mode()                 off | staff | everyone
+       ├─ signal_relay_mode()                 off | staff | everyone; unreadable: nothing runs, 503
        ├─ SIGNAL tick (relay.ts) for the accounts it serves
        │    1. signal_publish_due_campaigns()     scheduled team notifications
        │    2. plan, while under 20 s:
@@ -117,12 +126,20 @@ scheduler (Supabase Cron every 2 min; GitHub Actions and Vercel Cron as fallback
        │         signal_plan_context()            devices, the week's events, Focus, on screen?
        │         planAccount()                    rules → policy → events
        │         signal_plan_commit()             events + one delivery per device, only under the lease
-       │    3. deliver, while under 40 s:
-       │         signal_claim_deliveries()        due deliveries, leased, each with a one-off ack token
-       │         web-push, 32 at a time
-       │         signal_finish_deliveries()       each device's own outcome
+       │    3. deliver, while under 40 s, until a claim comes back empty:
+       │         signal_claim_deliveries()        due deliveries, each checked (signal_stop_reason), leased,
+       │                                          each with a one-off ack token
+       │         web-push, 32 at a time           signal_recheck_deliveries() at most once a second
+       │         signal_finish_deliveries()       each device's own outcome; no retry for what may not go
        └─ the earlier dispatcher for everyone else, at most once every 14 minutes
 ```
+
+Which sender runs is decided in `dispatch.ts`: only the rollout function
+itself missing (the migration not applied) lets the earlier dispatcher serve
+everyone; any other failure to read the rollout sends nothing and answers 503
+with the reason, since guessing could reach an account twice. The earlier
+dispatcher also doesn't run without the staff list (under Staff only) or its
+turn.
 
 - **Leases, not locks.** A worker that stops mid-tick leaves leases that run out;
   the next tick takes the work over. Any number of schedulers can call at once:
@@ -157,6 +174,38 @@ scheduler (Supabase Cron every 2 min; GitHub Actions and Vercel Cron as fallback
   Exactly-once delivery isn't something Web Push can promise, and SIGNAL
   doesn't claim it.
 
+### Checked again before sending
+
+What was true when a delivery was queued may not be true when it is sent. So
+`signal_stop_reason` asks, against the current records: is the device still
+this account's and not retired, is the event still wanted (not withdrawn,
+read, opened, dismissed, or a reminder put off) and not past its time, is the
+account not suspended, does the rollout still include it, and do its
+notification settings still allow this kind and category. It is asked when a
+delivery is claimed (a lease that ran out included), by the worker at most
+once a second for the part of a batch not handed over yet, and before a
+failure is retried. A delivery that fails a check is stopped with the reason
+(`suspended`, `rollout`, `withdrawn`, `reassigned`, `gone`, `cancelled`,
+`expired`, `abandoned` for a test the worker finds); the Control Room counts
+these apart from failures. A test is never sent by the worker, and a security
+notice (kind `account`) ignores the notification settings but none of the
+other checks.
+
+Two changes are also enforced at the moment they happen, by triggers:
+
+- a save of the account's records that turns notifications off, or mutes a
+  kind, stops what is queued or waiting for a retry in the same transaction
+  (it reads only an index unless something is waiting);
+- a change of `signal_relay`, or a staff role removed, stops whatever is
+  waiting for accounts SIGNAL no longer serves, so widening the rollout again
+  never sends anything from before. Plan commits and broadcast fan-outs take a
+  shared advisory lock that the change takes exclusively, so one being written
+  at that moment is stopped too, and one starting after sees the new setting.
+
+What a push service has accepted can't be recalled (Web Push has no way to);
+a push being sent at the moment of a change finishes and is recorded as it
+went.
+
 ### Acknowledgements from the service worker
 
 Each claimed delivery gets a fresh 64-character token; only its SHA-256 is
@@ -187,9 +236,10 @@ copies still on the way; "Later" puts it off for an hour.
   page tells the service worker who is signed in; a push for anyone else, or
   arriving after sign-out, shows only "You have a new notification".
 - Tests are rate limited (four in ten minutes, twenty a day per account).
-  The team's broadcasts: device notifications only to accounts that turned them
-  on and haven't muted the team's; a count to type back above 100 accounts;
-  six device broadcasts a day at most; every action in the audit log.
+  The team's broadcasts: device notifications only to accounts SIGNAL serves
+  that turned them on and haven't muted the team's (checked again before each
+  send, and stopped once read); a count to type back above 100 accounts; six
+  device broadcasts a day at most; every action in the audit log.
 
 ## In the app
 
@@ -204,6 +254,19 @@ copies still on the way; "Later" puts it off for an hour.
   notification centre, or in the background; during a Focus session only
   Focus's own news. One at a time, 30 seconds apart. A banner that goes by
   itself is never counted as read.
+- `SignalLive` also hosts the two invitation sheets, at most one a visit:
+  Smart mode first, for an account saved before SIGNAL; otherwise turning on
+  device notifications, after real use, except on the dashboard while its card
+  asks.
+- `ConnectCard`, at the top of the dashboard, for a device that isn't
+  connected once the account has a real record (not the habits and books every
+  new account starts with). The browser is asked only when Turn on is tapped.
+  Not now shares the sheet's cooldown on this device; Don't show again is
+  synced (`inviteDeclined`). It offers Reconnect where permission is granted
+  but the registration went missing, unless the device was disconnected on
+  purpose in Settings (recorded on the device).
+- Every part of the page showing this browser's subscription agrees: enabling
+  or disabling it says so on the window (`doordie:push-changed`).
 - With SIGNAL on, the earlier `Notifier` stands down; the bell opens SIGNAL's
   centre; Settings shows SIGNAL's pane. Off, all three are as before.
 

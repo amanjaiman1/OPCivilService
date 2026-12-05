@@ -12,16 +12,47 @@ It ships switched off behind one platform setting, `signal_relay`
 - Load test: [BENCHMARK.md](BENCHMARK.md)
 - What only a real phone can check: [DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md)
 
+## Pre-merge hardening
+
+Before merging, every queued push was made to prove it may still be sent, and
+the rollout was made to hold for what was already queued:
+
+- **Checked again before sending.** Each delivery is checked against the
+  current records when it is claimed (a lease that ran out included), at most
+  a second before it is handed to the push service, and before a failure is
+  retried: the account not suspended, still in the rollout, its notification
+  settings still allowing it, the device still its own, the event not
+  withdrawn, read or expired. What fails is stopped with its reason, and the
+  Control Room counts it under "Stopped before sending", apart from failures.
+- **Turning notifications off** (or device notifications, or muting a kind)
+  stops what is queued or waiting for a retry in the same save. A push being
+  sent at that moment finishes and isn't retried; one the push service
+  already accepted can't be recalled.
+- **The rollout holds.** Narrowing it (Everyone → Staff only → Nobody), or
+  removing a staff role, stops what waits for accounts it no longer serves in
+  the same save, so widening it again never sends anything from before. Plans
+  and broadcasts written at that moment are stopped too.
+- **A fail-safe dispatcher.** Only the rollout function itself missing (the
+  migration not applied) lets the earlier dispatcher serve everyone. Any other
+  failure to read the rollout sends nothing, answers 503 and says why, rather
+  than risk reaching an account twice.
+- **Existing accounts** are invited once to Smart mode, with nothing changed
+  until they choose; **devices not connected** get a compact card on the
+  dashboard, which asks the browser only when tapped.
+
+[ACTIVATION.md](ACTIVATION.md#delivery-safety) has the details.
+
 ## Verification
 
 | Check | Result |
 | --- | --- |
 | Type-check (`tsc --noEmit`) | Clean |
 | Lint (`npm run lint`) | Clean |
-| Tailwind opacity guard (`npm run check:classes`) | Clean, 880 files |
-| Unit tests (`npm test`) | 1,519 pass, 0 fail, NEXUS's included. SIGNAL's own: 80 (core 41, database 21, the app's logic 9, the service worker 5, the Admin side 4) |
+| Tailwind opacity guard (`npm run check:classes`) | Clean, 884 files |
+| Unit tests (`npm test`) | 1,556 pass, 0 fail, NEXUS's included. SIGNAL's own: 117 (core 44, database 21, delivery safety 19, the dispatcher 8, the app's logic 16, the service worker 5, the Admin side 4) |
+| Delivery safety with the checks removed | Removing the claim's settings check, the rollout triggers, or the check on expired leases each fails 3 of the 19 safety tests |
 | SQL harness (`npm run test:db`) | Every suite passes, with the migration applied twice |
-| SIGNAL end to end (`npm run test:e2e:signal`) | 13 of 13 scenarios, in Chromium against the mock Supabase; run again after merging main (NEXUS): 13 of 13 |
+| SIGNAL end to end (`npm run test:e2e:signal`) | 21 of 21 scenarios, in Chromium against the mock Supabase |
 | Accounts end to end (`npm run test:e2e`) | 24 of 24 |
 | Admin Center end to end (`npm run test:e2e:admin`) | 37 of 37 |
 | Echo and Focus runtime controls (`npm run test:e2e:release`) | 20 of 20 |
@@ -34,10 +65,18 @@ by itself; the centre's tabs and sections; banners waiting for a dialog;
 "Later" for an hour on every device; acting on a banner reads it on another
 device; the invitation's exact words and "Maybe later" (three days); the
 iPhone's Home Screen guide; enabling (permission, the device registered, device
-notifications on); a test through the server's real path; the dispatcher's
-SIGNAL tick through the database claims, with discreet lock-screen text and
-nothing planned twice; the Control Room; the composer to one account by email,
-audited, seen once as a banner and in Updates.
+notifications on); a test through the server's real path; turning device
+notifications off in Settings stopping a waiting push; the dashboard card in
+all four themes, away from other pages, with Not now (three days) and Don't
+show again (every device); a new account getting the card only after its first
+record, and Turn on asking the browser only then; the Smart invitation coming
+at a calm moment, closing it and "Keep my daily summary" changing no setting,
+and "Switch to Smart mode" keeping quiet hours, mutes and the summary hour;
+the dispatcher answering 503 and sending nothing while the rollout function
+fails, then carrying on; the dispatcher's SIGNAL tick through the database
+claims, with discreet lock-screen text and nothing planned twice; the Control
+Room; the composer to one account by email, audited, seen once as a banner
+and in Updates.
 
 The browser's push service was replaced in those tests (headless Chromium has
 none), so the subscriptions were made up. The sandbox could still reach
@@ -46,16 +85,25 @@ retired those devices, and the app said "registration has ended. Reconnect
 this device". That is the real failure path, verified; a real delivery to a
 real phone is not, and is in the device checklist.
 
-### Screenshots (`docs/signal/evidence`, 59 files)
+### Screenshots (`docs/signal/evidence`, 80 files)
 
 - The banner at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px in Light, Dark,
   Lavender and Crimson Liquid Glass: 32, each checked inside the window with no
   sideways scrolling; and the run's first banner.
 - The notification centre at 390 and 1440 px in all four themes (8, checked the
-  same way), and the settings in all four (8), plus a connected device's.
-- The invitation (desktop, phone, connected, iPhone Home Screen guide), the
-  device after a test, a notification from the team as a banner.
-- The Control Room at 1440 and 390 px, and the composer.
+  same way), and the settings in all four (8), plus a connected device's and
+  an earlier account's (with its Smart mode callout).
+- The dashboard card at 390 and 1440 px in all four themes (8, checked the same
+  way), on the whole dashboard at both widths, and connected.
+- The Smart invitation at 390 and 1440 px in all four themes (8, checked the
+  same way), and after switching.
+- The invitation sheet (desktop, phone, connected, iPhone Home Screen guide),
+  the device after a test, a notification from the team as a banner.
+- The Control Room at 1440 and 390 px (with what was stopped before sending,
+  and the fail-safe run's reason), and the composer.
+
+The fonts in the sandbox's browser have no "→", so "Settings → Notifications"
+shows a box in place of the arrow in these pictures. Devices have the glyph.
 
 ### Benchmark
 
@@ -65,13 +113,15 @@ a simulated 25 ms database round trip and a simulated push service (~120 ms):
 | | Every account planned | Every first push sent |
 | --- | ---: | ---: |
 | 100 accounts | 1.7 s | 1.7 s |
-| 1,000 accounts | 14.5 s | 14.5 s |
-| 10,000 accounts | 4 min 40 s | 6 min 28 s |
-| 10,000, two workers per scheduler call | 2 min 40 s | 4 min 3 s |
+| 1,000 accounts | 14.7 s | 14.7 s |
+| 10,000 accounts | 4 min 40 s | 6 min 26 s |
+| 10,000, two workers per scheduler call | 2 min 40 s | 4 min 2 s |
 
-No duplicate events or deliveries in any run, including two workers on one
-queue. An idle scheduler call costs about 80 ms. The full method and its
-limits are in [BENCHMARK.md](BENCHMARK.md).
+Re-run after the hardening: the same number of scheduler calls at every size,
+and the checks before each claim within the run-to-run noise. No duplicate
+events or deliveries in any run, including two workers on one queue. An idle
+scheduler call costs about 80 ms. The full method and its limits are in
+[BENCHMARK.md](BENCHMARK.md).
 
 ## What changes with SIGNAL off
 
@@ -123,6 +173,17 @@ and a test holds it so.
   form; the worker file itself changed, which installs the new worker through
   the existing update flow.
 - **Default concurrency 32** (from 16), after the benchmark.
+- **Nothing queued is trusted.** Consent, the rollout and the account are
+  read again at the moment of sending, rather than cached on the delivery;
+  the benchmark shows the reads cost nothing measurable.
+- **When unsure, send nothing.** A rollout that can't be read stops both
+  senders for that call (503, with the reason) instead of falling back to the
+  earlier dispatcher, which could reach an account SIGNAL also serves.
+- **Smart mode is offered, never applied.** Accounts from before SIGNAL keep
+  their summary and limits until they tap Switch.
+- **A card on the dashboard rather than an onboarding step**, so onboarding is
+  unchanged; a new account sees it in its first session with something
+  logged.
 
 ## Assumptions and limits
 

@@ -10,8 +10,13 @@ to a staff account. Tick each line, and note the device and OS version.
 
 ## Every device
 
-- [ ] The invitation appears after a few minutes of use, not at once, and
-      "Maybe later" makes it go (it comes back in three days).
+- [ ] On the dashboard, the card "Get reminders on this device" appears at
+      the top. Opening the dashboard doesn't ask the browser anything; "Turn
+      on" asks once, then the card says "Notifications are on for this
+      device".
+- [ ] On another page, the invitation sheet appears after a few minutes of
+      use, not at once, and "Maybe later" makes it go (it comes back in three
+      days). It doesn't appear on the dashboard while the card is there.
 - [ ] "Enable smart notifications" asks the browser once, then says "You're
       connected."
 - [ ] Settings → Notifications: "Connected"; the device is in "Your connected
@@ -25,7 +30,21 @@ to a staff account. Tick each line, and note the device and OS version.
       are past their date"), never a goal's name.
 - [ ] Sign out; send a test from another staff device to this account: it
       shows only "You have a new notification. Sign in to DoOrDie to see it."
+- [ ] Turn off "Notifications on my devices" in Settings with a reminder
+      due: nothing arrives on any device afterwards, and Admin →
+      Notifications → "Stopped before sending" counts it under
+      "Notifications turned off or muted".
 - [ ] "Disconnect this device", then Admin → Notifications: one device fewer.
+      The dashboard doesn't offer to reconnect it.
+
+## An account saved before SIGNAL (with its daily summary on)
+
+- [ ] About 30 seconds into a visit, the sheet "Meet Smart notifications."
+      shows what it has now ("One summary a day, at 07:00") beside Smart.
+- [ ] Close it: nothing changes in Settings, and it doesn't come back on this
+      device for a week.
+- [ ] On a second account from before SIGNAL, "Switch to Smart mode": Settings
+      shows Smart chosen, and quiet hours and muted kinds are as they were.
 
 ## iPhone and iPad (iOS 16.4 or later)
 
@@ -65,3 +84,10 @@ to a staff account. Tick each line, and note the device and OS version.
       afterwards on another device.
 - [ ] Admin → Notifications: the schedulers Running, accepted above 90%,
       nothing waiting for more than a few minutes.
+
+## Changing the rollout (on production, once)
+
+- [ ] With a reminder waiting for a staff device, switch Project SIGNAL to
+      **Nobody**, then back to **Staff only**: the waiting reminder never
+      arrives, and "Stopped before sending" counts it under "No longer in the
+      rollout".
