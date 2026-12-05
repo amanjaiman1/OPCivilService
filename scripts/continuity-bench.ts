@@ -12,6 +12,8 @@ import { buildContext, dailyBriefing, learningSummary, type ContinuitySource } f
 import { buildPlan } from "../src/lib/continuity/planner";
 import { runScenario, scenarioBase } from "../src/lib/continuity/foresight";
 import { buildSampleChronicle } from "../src/lib/demo/sample-chronicle";
+import { progressAnswers, type AwarenessData } from "../src/lib/nexus/awareness";
+import { prioritize } from "../src/lib/continuity/priority";
 import { addDays } from "../src/lib/roadmap";
 import type { Goal, JournalEntry, RevisionItem, RoadmapPlan, Subject } from "../src/lib/types";
 
@@ -149,7 +151,29 @@ function measureHorizon(name: string, base: ContinuitySource) {
   console.log(`  a what-if's base (once per records): ${baseMs.toFixed(2)} ms; each slider step: ${(slider * 1000).toFixed(0)} µs`);
 }
 
+/* ── LUCID: "See my progress" and the home's one recommendation, after a change (p95 of 40 runs) ── */
+
+function measureLucid(name: string, base: ContinuitySource) {
+  const ctxOf = (source: ContinuitySource, accountId: string) => buildContext({ accountId, mode: "cloud", hydrated: true, today: TODAY, permissions: { health: false }, source });
+  const runs: number[] = [];
+  for (let i = 0; i < 42; i++) {
+    const source = { ...base, journal: [...base.journal], subjects: [...base.subjects], revisions: [...base.revisions], plans: [...base.plans], goals: [...base.goals] };
+    const t = performance.now();
+    const ctx = ctxOf(source, `l${i}`);
+    dailyBriefing(ctx);
+    learningSummary(ctx);
+    prioritize(ctx);
+    progressAnswers({ ...source, reflections: [] } as unknown as AwarenessData, TODAY, { health: false });
+    runs.push(performance.now() - t);
+  }
+  const s = runs.slice(2).sort((a, b) => a - b);
+  console.log(`${name}, LUCID's home and "See my progress" (briefing, learning summary, priorities, progress answers), after a change:`);
+  console.log(`  median ${s[Math.floor(s.length / 2)].toFixed(1)} ms, p95 ${s[Math.ceil(s.length * 0.95) - 1].toFixed(1)} ms, slowest ${s[s.length - 1].toFixed(1)} ms`);
+}
+
 measure("demo sample", buildSampleChronicle(new Date(`${TODAY}T09:00:00`)) as unknown as ContinuitySource);
 measure("heavy synthetic account", heavy());
 measureHorizon("demo sample", buildSampleChronicle(new Date(`${TODAY}T09:00:00`)) as unknown as ContinuitySource);
 measureHorizon("heavy synthetic account", heavy());
+measureLucid("demo sample", buildSampleChronicle(new Date(`${TODAY}T09:00:00`)) as unknown as ContinuitySource);
+measureLucid("heavy synthetic account", heavy());
