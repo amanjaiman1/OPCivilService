@@ -256,10 +256,11 @@ export function recordsIn(state: ReadState, collection: string): Map<string, str
   return out;
 }
 
-/** What a module write may touch: by record key, the properties it may change, or "new". */
-function moduleTouches(write: AppliedWrite): Map<string, Set<string> | "new"> {
+/** What module writes may touch: by record key, the properties they may change, or "new". */
+function moduleTouches(writes: readonly AppliedWrite[]): Map<string, Set<string> | "new"> {
   const allowed = new Map<string, Set<string> | "new">();
-  for (const p of write.proposals) {
+  for (const write of writes) for (const p of write.proposals) {
+    if (!p.params || !isModuleAction(p.params.action)) continue;
     const x = p.params as ModuleParams;
     for (const t of handlerOf(x.action).touches(x, write.written.get(p.proposalId))) {
       const had = allowed.get(t.recordKey);
@@ -281,9 +282,13 @@ export function moduleRecordKeys(proposals: ActionProposal[]): string[] {
   return [...keys];
 }
 
-function moduleWriteClean(write: AppliedWrite, state: ReadState): boolean {
-  const allowed = moduleTouches(write);
-  for (const [key, keys] of allowed) {
+function moduleWriteClean(write: AppliedWrite, state: ReadState, run: readonly AppliedWrite[]): boolean {
+  const own = moduleTouches([write]);
+  // What the same run's other approved module writes may change too: two changes to one plan
+  // (an activity added, another moved) each read the record after both, and neither is a stray.
+  const allowed = moduleTouches(run.includes(write) ? run : [write, ...run]);
+  for (const [key, ownKeys] of own) {
+    const keys = allowed.get(key) ?? ownKeys;
     const before = write.before.get(key);
     const after = recordFor(state, key);
     if (after === undefined) return false;
@@ -305,8 +310,8 @@ function moduleWriteClean(write: AppliedWrite, state: ReadState): boolean {
 }
 
 /** Whether a write changed nothing it shouldn't have. */
-export function writeIsClean(write: AppliedWrite, state: ReadState): boolean {
-  if (write.proposals.some((p) => p.params && isModuleAction(p.params.action))) return moduleWriteClean(write, state);
+export function writeIsClean(write: AppliedWrite, state: ReadState, run: readonly AppliedWrite[] = [write]): boolean {
+  if (write.proposals.some((p) => p.params && isModuleAction(p.params.action))) return moduleWriteClean(write, state, run);
   for (const [key, beforeRaw] of write.before) {
     if (beforeRaw === undefined) continue; // a record this write created
     const after = recordFor(state, key);

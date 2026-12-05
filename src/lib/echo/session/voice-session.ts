@@ -1,4 +1,4 @@
-import type { AccountScope, Clarification, EchoPermissions, EchoReference, EchoRequest, EchoResult } from "../types";
+import type { AccountScope, Clarification, EchoPermissions, EchoReference, EchoRequest, EchoResult, PlannedOperation } from "../types";
 import type { EchoSnapshot } from "../context";
 import type { ProposeOptions } from "../orchestrator";
 import type { EchoApproval } from "../actions/protocol";
@@ -124,6 +124,12 @@ export interface Utterance {
   /** An earlier applied utterance with the same words, said recently. */
   repeatOf: string | null;
   repeatConfirmed: boolean;
+  /**
+   * ECHO CONTINUITY: a plan the person reviewed, as the changes it asks for. The
+   * transcript is then the plan's own lines, shown in the review; editing them
+   * makes them the person's words, and the plan's changes no longer count.
+   */
+  planned?: PlannedOperation[];
 }
 
 export interface VoiceView {
@@ -347,6 +353,17 @@ export class VoiceSession {
       repeatOf: null,
       repeatConfirmed: false,
     };
+  }
+
+  /**
+   * ECHO CONTINUITY: a reviewed plan's changes, proposed like typed words. `text`
+   * is the plan's lines, one per change, as the review shows them.
+   */
+  planned(text: string, operations: PlannedOperation[]): void {
+    if (!operations.length) return;
+    this.typed(text);
+    const u = this.utterance;
+    if (u && u.typed && u.transcript === text.trim() && !u.result) u.planned = operations.map((o) => ({ ...o }));
   }
 
   /** Typed text instead of speech, for when there is no microphone or no model: read and proposed the same way. */
@@ -638,6 +655,8 @@ export class VoiceSession {
     this.proposeAbort?.abort();
     u.transcript = text;
     u.edited = true;
+    // Words the person wrote are theirs: a plan's changes no longer stand for them.
+    delete u.planned;
     u.revision++;
     // Answers given about the old words don't carry over to new ones.
     u.clarifications = [];
@@ -720,6 +739,7 @@ export class VoiceSession {
       reference: this.deps.reference(),
       permissions: this.deps.permissions(),
       ...(u.clarifications.length ? { clarifications: [...u.clarifications] } : {}),
+      ...(u.planned?.length ? { planned: u.planned.map((o) => ({ ...o })) } : {}),
     };
     const abort = new AbortController();
     this.proposeAbort?.abort();

@@ -328,6 +328,13 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
   }
   const ordered = [...groups.entries()].sort(([ga, a], [gb, b]) => ACTIONS[a[0].action!].order - ACTIONS[b[0].action!].order || ga.localeCompare(gb));
   const outcome = (p: ActionProposal) => outcomes.get(p.proposalId) as Outcome;
+  /**
+   * Each record as this run's own earlier writes left it. Two approved changes to one record in
+   * different groups (an activity added to a plan and another moved in it) were both proposed
+   * against the record as it was; the second finds it changed, but only by the first. That is no
+   * reason to refuse it. A change from anywhere else still is: the record then matches neither.
+   */
+  const ours = new Map<string, string>();
 
   for (const [group, members] of ordered) {
     const extra = folded.get(group) ?? [];
@@ -354,7 +361,11 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
     const state = target.store.getState();
     for (const p of all) {
       if (outcome(p).lifecycle.state !== "approved") continue;
-      if (p.preconditions.some((pre) => fingerprintOf(state, pre.recordKey) !== pre.fingerprint)) outcome(p).lifecycle.stop("stale_precondition");
+      const stale = p.preconditions.some((pre) => {
+        const now = fingerprintOf(state, pre.recordKey);
+        return now !== pre.fingerprint && ours.get(pre.recordKey) !== now;
+      });
+      if (stale) outcome(p).lifecycle.stop("stale_precondition");
     }
     // A diary entry with this deterministic id was written by an earlier run.
     for (const p of all) {
@@ -452,6 +463,10 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
       after.recordEchoReceipts(made, now);
       receiptsMade.push(...made);
     });
+    if (applied.length) {
+      const after = target.store.getState();
+      for (const key of keys) ours.set(key, fingerprintOf(after, key));
+    }
     for (const x of applied) {
       outcome(x).lifecycle.to("applied_locally");
       // An account's working copy isn't the account: its keys are noted once the server has saved them (the orchestrator).

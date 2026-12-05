@@ -97,7 +97,34 @@ export interface EchoRequest {
   permissions: EchoPermissions;
   /** Answers to clarifications on an earlier result for the same request. */
   clarifications?: Clarification[];
+  /**
+   * ECHO CONTINUITY: the changes a plan the person reviewed asks for, as data
+   * rather than words. Each becomes its allowlisted action's change and goes
+   * through the same reconciliation, validation, review, approval, execution
+   * and read-back as words do. `text` is then what the review shows them as.
+   */
+  planned?: PlannedOperation[];
 }
+
+/**
+ * ECHO CONTINUITY: one change a plan asks for, with the record as the plan saw
+ * it (`expected`). A record that no longer looks like that is left out
+ * (`changed_since_plan`) rather than written over: the plan is made again.
+ */
+export type PlannedOperation =
+  | { kind: "roadmap.plan.create"; level: "week"; at: ISODate; words: string }
+  | { kind: "roadmap.item.create"; planId: string; title: string; subjectId?: string; targetDate?: ISODate; priority?: PlanPriority; words: string }
+  | {
+      kind: "roadmap.item.update";
+      planId: string;
+      itemId: string;
+      targetDate?: ISODate;
+      status?: PlanItemStatus;
+      expected: { title: string; status: PlanItemStatus; targetDate?: ISODate };
+      words: string;
+    }
+  | { kind: "revision.item.reschedule"; itemId: string; nextDue: ISODate; expectedNextDue: ISODate; words: string }
+  | { kind: "goal.update"; goalId: string; target?: number; deadline?: ISODate; expected: { target: number | null; deadline: ISODate | null }; words: string };
 
 /* ── language ──────────────────────────────────────────────── */
 
@@ -851,6 +878,8 @@ export const REASON_CODES = [
   "correction_conflict",
   "revision_not_due",
   "already_completed",
+  /** ECHO CONTINUITY: the record changed after the plan asking for this was made. */
+  "changed_since_plan",
   // validation
   "field_not_registered",
   "field_not_writable",

@@ -125,6 +125,7 @@ export const REASON_TEXT: Readonly<Record<ReasonCode, string>> = {
   approval_expired: "That approval has expired. Say it again to see what it would change now.",
   execution_locked: "Another change is being applied for your account. Try again in a moment.",
   concurrent_change: "Another change reached this record at the same time. Have a look at it.",
+  changed_since_plan: "This changed after the plan was made, so it's left out. Make the plan again to include it.",
   receipt_unresolved: "This was applied before and the record has changed since; it wasn't applied again.",
   production_execution_disabled: "Echo doesn't apply changes to real accounts yet.",
   not_synthetic_account: "Only test accounts can be changed for now.",

@@ -41,6 +41,7 @@ const STATE_OF: Partial<Record<ReasonCode, ProposalState>> = {
   correction_target_missing: "invalid",
   plan_item_not_completable: "invalid",
   entity_missing: "invalid",
+  changed_since_plan: "invalid",
   habit_not_active: "invalid",
   measured_goal_not_writable: "invalid",
   automatic_habit_not_writable: "invalid",
