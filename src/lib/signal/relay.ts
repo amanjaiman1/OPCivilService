@@ -9,8 +9,11 @@
      2. plan: claim the accounts that are due (an indexed time, never a
         scan of every account), work out each one (planner.ts), and
         commit the events and per-device deliveries atomically;
-     3. deliver: claim the deliveries that are due, send them a few at
-        a time, and record each device's own outcome.
+     3. deliver: claim the deliveries that are due (the claim checks each
+        one may still be sent: the account, the rollout, its settings, the
+        device's owner, the event's state), send them a few at a time,
+        asking again at most once a second while a batch goes out, and
+        record each device's own outcome.
 
    Claims are leases. A worker that dies mid-tick leaves leases that
    expire, and the next tick takes the work over. Sending is
@@ -109,6 +112,12 @@ export interface SignalTickDeps {
   /** Gives claimed accounts back unplanned (their data couldn't be read), to try again at `nextAt`. */
   releaseAccounts: (userIds: string[], nextAt: Date) => Promise<void>;
   claimDeliveries: (limit: number, leaseSeconds: number) => Promise<ClaimedDelivery[] | null>;
+  /**
+   * Asks again about claimed deliveries not sent yet; the database stops
+   * those that may no longer be sent and names them, with why. Null when
+   * it couldn't be asked.
+   */
+  recheckDeliveries?: (ids: string[]) => Promise<Map<string, string> | null>;
   finishDeliveries: (results: DeliveryResult[]) => Promise<void>;
   send: (d: ClaimedDelivery, payload: SignalPushPayload, options: { TTL: number; urgency: "high" | "normal"; topic: string }) => Promise<void>;
   /** Bedtime's "Sleeping now" credential for one device and night; false when it exists already. */
@@ -128,6 +137,8 @@ export interface TickOptions {
   planBudgetMs?: number;
   /** Nothing new starts after this. */
   budgetMs?: number;
+  /** While a batch is being sent, what isn't sent yet is checked again this often. */
+  recheckMs?: number;
 }
 
 export interface TickResult {
@@ -243,6 +254,7 @@ export async function runSignalTick(deps: SignalTickDeps, options: TickOptions =
     leaseSeconds = 120,
     planBudgetMs = 20_000,
     budgetMs = 40_000,
+    recheckMs = 1000,
   } = options;
   const random = deps.random ?? Math.random;
   const r: TickResult = { ok: true, campaigns: 0, planned: 0, events: 0, queued: 0, sent: 0, accepted: 0, retrying: 0, failed: 0, gone: 0, expired: 0, cancelled: 0, more: false };
@@ -297,7 +309,8 @@ export async function runSignalTick(deps: SignalTickDeps, options: TickOptions =
       break;
     }
     if (batch.length === 0) break;
-    const results = await mapWithConcurrency(batch, concurrency, (d) => deliverOne(deps, d, random));
+    const { results, stopped, unchecked } = await sendBatch(deps, batch, concurrency, recheckMs, random);
+    // Those stopped on the second look are already recorded; those that couldn't be checked go back when their lease runs out.
     await deps.finishDeliveries(results);
     for (const x of results) {
       if (x.outcome === "accepted") r.accepted++;
@@ -308,15 +321,78 @@ export async function runSignalTick(deps: SignalTickDeps, options: TickOptions =
       else r.failed++;
       if (x.attempted) r.sent++;
     }
-    if (batch.length < deliveriesPerClaim) break;
-    if (deps.elapsed() >= budgetMs) r.more = true;
+    r.cancelled += stopped;
+    if (unchecked > 0) {
+      r.ok = false;
+      r.error = r.error ?? "Deliveries couldn't be checked again before sending.";
+      break;
+    }
+    // Until a claim comes back empty: a claim that stopped many on the way may return fewer than asked with more still due.
+    if (deps.elapsed() >= budgetMs) r.more = batch.length >= deliveriesPerClaim;
   }
 
   if (deps.cleanup) await deps.cleanup().catch(() => undefined);
   return r;
 }
 
-async function deliverOne(deps: SignalTickDeps, d: ClaimedDelivery, random: () => number): Promise<DeliveryResult> {
+/**
+ * Sends one claimed batch, `concurrency` at a time. While it is being sent,
+ * what isn't sent yet is checked again (one call for all of it) at most
+ * every `recheckMs`: a student who turns notifications off, or reads the
+ * reminder on another device, a moment after the claim stops whatever
+ * hasn't reached the push service yet. What a push service has accepted
+ * can't be called back: Web Push has no way to. If the check can't be
+ * made, nothing more of the batch is sent; its leases run out and the next
+ * claim checks it again.
+ */
+export async function sendBatch(
+  deps: Pick<SignalTickDeps, "elapsed" | "recheckDeliveries" | "now" | "send" | "issueAction" | "revokeAction" | "token" | "sha256">,
+  batch: readonly ClaimedDelivery[],
+  concurrency: number,
+  recheckMs: number,
+  random: () => number,
+): Promise<{ results: DeliveryResult[]; stopped: number; unchecked: number }> {
+  const recheck = deps.recheckDeliveries;
+  const started = new Set<string>();
+  const stopped = new Map<string, string>();
+  let checkedAt = deps.elapsed();
+  let checking: Promise<boolean> | null = null;
+  let blind = false;
+
+  const check = (): Promise<boolean> => {
+    if (!checking) {
+      const waiting = batch.filter((d) => !started.has(d.delivery_id) && !stopped.has(d.delivery_id)).map((d) => d.delivery_id);
+      checking = (async () => {
+        const answer = waiting.length && recheck ? await recheck(waiting).catch(() => null) : new Map<string, string>();
+        checkedAt = deps.elapsed();
+        if (!answer) return false;
+        for (const [id, why] of answer) stopped.set(id, why);
+        return true;
+      })().finally(() => {
+        checking = null;
+      });
+    }
+    return checking;
+  };
+
+  const outcomes = await mapWithConcurrency(batch, concurrency, async (d): Promise<DeliveryResult | null> => {
+    if (recheck && !blind && (checking || deps.elapsed() - checkedAt >= recheckMs)) {
+      if (!(await check())) blind = true;
+    }
+    if (blind || stopped.has(d.delivery_id)) return null;
+    started.add(d.delivery_id);
+    return deliverOne(deps, d, random);
+  });
+  const results = outcomes.filter((x): x is DeliveryResult => x !== null);
+  const halted = batch.filter((d) => stopped.has(d.delivery_id)).length;
+  return { results, stopped: halted, unchecked: outcomes.length - results.length - halted };
+}
+
+async function deliverOne(
+  deps: Pick<SignalTickDeps, "now" | "send" | "issueAction" | "revokeAction" | "token" | "sha256">,
+  d: ClaimedDelivery,
+  random: () => number,
+): Promise<DeliveryResult> {
   const nowMs = deps.now().getTime();
   const expires = Date.parse(d.expires_at);
   if (Number.isFinite(expires) && expires <= nowMs) return { id: d.delivery_id, outcome: "expired", class: "expired" };

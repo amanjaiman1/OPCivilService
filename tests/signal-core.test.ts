@@ -746,3 +746,51 @@ test("a claim the database refuses is reported, never mistaken for an empty queu
   const r = await runSignalTick(deps);
   assert.deepEqual([r.ok, r.error, r.campaigns], [false, "Deliveries couldn't be claimed.", 0]);
 });
+
+test("while a batch goes out, what isn't sent yet is checked again at most once a second, and what may no longer go is stopped", async () => {
+  let t = 0;
+  const sent: string[] = [];
+  const asked: string[][] = [];
+  const { deps, calls } = fake({
+    batches: [[delivery("a"), delivery("b"), delivery("c"), delivery("d")]],
+    elapsed: () => t,
+    send: async (d) => {
+      sent.push(d.delivery_id);
+      t += 600;
+    },
+    recheckDeliveries: async (ids) => {
+      asked.push(ids);
+      return new Map([["c", "withdrawn"]]);
+    },
+  });
+  const r = await runSignalTick(deps, { concurrency: 1 });
+  assert.deepEqual(asked, [["c", "d"]], "one question, after a second, about only what hadn't gone");
+  assert.deepEqual(sent, ["a", "b", "d"]);
+  assert.deepEqual(calls.finished.map((x) => x.id), ["a", "b", "d"], "the stopped one is already recorded by the database");
+  assert.deepEqual([r.ok, r.accepted, r.cancelled], [true, 3, 1]);
+});
+
+test("if the check can't be made, nothing more of the batch is sent: its leases run out and the next claim checks it", async () => {
+  let t = 0;
+  const sent: string[] = [];
+  const { deps, calls } = fake({
+    batches: [[delivery("a"), delivery("b"), delivery("c")], [delivery("never")]],
+    elapsed: () => t,
+    send: async (d) => {
+      sent.push(d.delivery_id);
+      t += 1500;
+    },
+    recheckDeliveries: async () => null,
+  });
+  const r = await runSignalTick(deps, { concurrency: 1 });
+  assert.deepEqual(sent, ["a"]);
+  assert.deepEqual(calls.finished.map((x) => x.id), ["a"]);
+  assert.deepEqual([r.ok, r.error], [false, "Deliveries couldn't be checked again before sending."]);
+});
+
+test("the worker claims until a claim comes back empty, not just while claims come back full", async () => {
+  const { deps, calls } = fake({ batches: [[delivery("1")], [delivery("2")], []] });
+  const r = await runSignalTick(deps);
+  assert.deepEqual(calls.sent.map((s) => s.d.delivery_id), ["1", "2"]);
+  assert.equal(r.accepted, 2);
+});

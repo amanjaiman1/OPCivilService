@@ -187,6 +187,10 @@ function benchDeps(db: PGlite, owner: string, timings: Timings, gone: Set<string
       if (rows.length) marks.sendStart = Math.min(marks.sendStart, t);
       return rows;
     },
+    recheckDeliveries: async (ids) => {
+      const rows = await call<{ delivery_id: string; reason: string }>("recheck_deliveries", "select * from public.signal_recheck_deliveries($1, $2::uuid[])", [owner, pgArray(ids)]);
+      return new Map(rows.map((r) => [r.delivery_id, r.reason]));
+    },
     finishDeliveries: async (results) => {
       await call("finish_deliveries", "select public.signal_finish_deliveries($1, $2::jsonb)", [owner, JSON.stringify(results)]);
       if (results.length) marks.sendEnd = Math.max(marks.sendEnd, performance.now());

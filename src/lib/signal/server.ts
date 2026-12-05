@@ -13,18 +13,26 @@ import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import type { Snapshot } from "../push-dispatch";
+import { modeFromRpc, type ModeRead } from "./dispatch";
 import type { ContextEvent, PlanContext, PlanDevice } from "./planner";
-import type { ClaimedDelivery, DeliveryResult, SignalPushPayload, SignalTickDeps, TickResult } from "./relay";
+import type { ClaimedDelivery, DeliveryResult, SignalPushPayload, SignalTickDeps } from "./relay";
 
-export type RelayMode = "off" | "staff" | "everyone";
+export type { RelayMode } from "./dispatch";
 
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
-/** Who the worker serves, or null when the SIGNAL migration isn't applied yet (then the earlier dispatcher does everything). */
-export async function relayMode(admin: SupabaseClient): Promise<RelayMode | null> {
-  const { data, error } = await admin.rpc("signal_relay_mode");
-  if (error) return null;
-  return data === "staff" || data === "everyone" ? data : "off";
+/**
+ * Who the worker serves. 'missing' only when the function itself doesn't
+ * exist (the SIGNAL migration isn't applied: the earlier dispatcher does
+ * everything); any other failure is an error, and then nothing is sent.
+ */
+export async function readRelayMode(admin: SupabaseClient): Promise<ModeRead> {
+  try {
+    const { data, error } = await admin.rpc("signal_relay_mode");
+    return modeFromRpc(data, error);
+  } catch (e) {
+    return { kind: "error", message: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** One caller in `minutes` gets the slot; the rest are told no. Null when it couldn't be asked. */
@@ -130,6 +138,14 @@ export function signalDeps(admin: SupabaseClient, opts: { started: number; owner
       }
       return data as ClaimedDelivery[];
     },
+    async recheckDeliveries(ids) {
+      const { data, error } = await admin.rpc("signal_recheck_deliveries", { p_owner: owner, p_ids: ids });
+      if (error || !Array.isArray(data)) {
+        if (error) console.error(`[signal] deliveries not checked again: ${error.message}`);
+        return null;
+      }
+      return new Map((data as { delivery_id: string; reason: string }[]).map((x) => [x.delivery_id, x.reason]));
+    },
     finishDeliveries: (results) => finishDeliveries(admin, owner, results),
     send: (d, payload, options) => sendPush(d, payload, options),
     async issueAction(a) {
@@ -159,10 +175,4 @@ export function signalDeps(admin: SupabaseClient, opts: { started: number; owner
       if (await trySlot(admin, "cleanup", 60)) await admin.rpc("signal_cleanup");
     },
   };
-}
-
-/** What a run says about itself in the heartbeat and the scheduler's log: counts, never accounts. */
-export function tickSummary(r: TickResult): Record<string, unknown> {
-  const { ok, campaigns, planned, events, queued, sent, accepted, retrying, failed, gone, expired, cancelled, more, error } = r;
-  return { ok, campaigns, planned, events, queued, sent, accepted, retrying, failed, gone, expired, cancelled, more, ...(error ? { error } : {}) };
 }
