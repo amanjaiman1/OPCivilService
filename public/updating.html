@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#f7f6fc" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Updating · DoOrDie</title>
-    <link rel="icon" href="/icons/icon-192.png?v=2" type="image/png" />
+    <link rel="icon" href="/icons/icon-192.png?v=0dccffc714" type="image/png" />
     <!--
       REVEL: where a newer version takes over (lib/app-update.ts).
 
@@ -226,8 +226,16 @@
         outline: 2px solid rgb(var(--accent) / 0.6);
         outline-offset: 2px;
       }
-      svg {
+      svg,
+      .mark img {
         display: block;
+      }
+      /* The emblem as supplied: on a light surface its white glass gets a hairline of the page's own ink. */
+      .mark img {
+        filter: drop-shadow(0 0 0.4px rgb(var(--paper) / 0.34)) drop-shadow(0 0.75px 1px rgb(var(--paper) / 0.14));
+      }
+      [data-surface="black"] .mark img {
+        filter: none;
       }
       @media (prefers-reduced-motion: reduce) {
         * {
@@ -259,14 +267,9 @@
   </head>
   <body>
     <main class="card" role="status" aria-live="polite">
-      <!-- The DoOrDie mark: the cycle of days, with today lit up. -->
+      <!-- The DoOrDie emblem (brand/doordie-mark.png), as supplied. -->
       <span class="mark">
-        <svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
-          <circle cx="16" cy="16" r="12.5" stroke="rgb(var(--paper) / 0.3)" stroke-width="1.6" />
-          <circle cx="16" cy="16" r="7" stroke="rgb(var(--paper) / 0.15)" stroke-width="1.6" />
-          <line x1="16" y1="3.5" x2="16" y2="9" stroke="rgb(var(--accent) / 0.55)" stroke-width="1.6" stroke-linecap="round" />
-          <circle cx="16" cy="3.5" r="2.4" fill="rgb(var(--accent))" />
-        </svg>
+        <img src="/brand/doordie-mark-64.webp?v=0dccffc714" width="30" height="30" alt="" decoding="async" />
       </span>
       <h1>Updating DoOrDie…</h1>
       <p>Your work is kept on this device. You'll be back where you were in a moment.</p>

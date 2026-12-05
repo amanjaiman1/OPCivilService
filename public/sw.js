@@ -35,11 +35,13 @@ const OFFLINE_URL = "/offline.html";
 const SHELL_ASSETS = [
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/icons/icon-192.png?v=2",
-  "/icons/icon-512.png?v=2",
-  "/icons/icon-maskable-192.png?v=2",
-  "/icons/icon-maskable-512.png?v=2",
-  "/icons/apple-touch-icon.png?v=2",
+  "/icons/icon-192.png?v=0dccffc714",
+  "/icons/icon-512.png?v=0dccffc714",
+  "/icons/icon-maskable-192.png?v=0dccffc714",
+  "/icons/icon-maskable-512.png?v=0dccffc714",
+  "/icons/apple-touch-icon.png?v=0dccffc714",
+  // The emblem on the offline page.
+  "/brand/doordie-mark-64.webp?v=0dccffc714",
 ];
 
 // ---------------------------------------------------------------- lifecycle
@@ -274,8 +276,9 @@ self.addEventListener("push", (event) => {
     // Re-using a tag replaces the previous notification about the same thing
     // instead of stacking duplicates on the lock screen.
     tag: str(payload.tag, "chronicle"),
-    icon: "/icons/icon-192.png?v=2",
-    badge: "/icons/icon-192.png?v=2",
+    icon: "/icons/icon-192.png?v=0dccffc714",
+    // Android draws only the badge's shape: the emblem's own outline.
+    badge: "/icons/badge-96.png?v=0dccffc714",
     // The href travels in `data` so `notificationclick` can route without
     // re-parsing the body; SIGNAL's identity and token so it can report back.
     data: { href, bedtimeToken: payload.bedtimeToken, bedtimeEndpointHash: payload.bedtimeEndpointHash, signal: signalOf(payload) },

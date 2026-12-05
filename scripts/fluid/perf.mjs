@@ -60,14 +60,17 @@ function start(cwd, args, ready) {
   });
 }
 
-/** The Uiverse source's technique on FLUID's markup: every layer blurred live, shadows and the mark's colour animated. */
+/**
+ * The Uiverse source's technique on FLUID's markup: every layer blurred live,
+ * shadows animated. The source also animated its mark's colour; the emblem is
+ * now the brand's image, never recoloured, so that part has no equivalent and
+ * the orb's light is simply left out.
+ */
 const SOURCE_CSS = `
 .fluid-ripple__box { -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; box-shadow: var(--fluid-ripple-shadow) 0px 10px 10px; animation-name: zz-source-ripple !important; }
 .fluid-ripple__box::before, .fluid-ripple__box::after { display: none !important; }
-.fluid-ripple__logo > svg + svg { display: none !important; }
-.fluid-ripple__logo > svg:first-child circle:nth-of-type(1) { animation: zz-source-glow 2s infinite ease-in-out; }
-@keyframes zz-source-ripple { 0% { transform: scale(1); box-shadow: var(--fluid-ripple-shadow) 0px 10px 10px; } 50% { transform: scale(1.3); box-shadow: var(--fluid-ripple-shadow) 0px 30px 20px; } 100% { transform: scale(1); box-shadow: var(--fluid-ripple-shadow) 0px 10px 10px; } }
-@keyframes zz-source-glow { 0%, 100% { stroke: var(--fluid-ripple-ring); } 50% { stroke: rgb(var(--accent)); } }`;
+.fluid-ripple__light { display: none !important; }
+@keyframes zz-source-ripple { 0% { transform: scale(1); box-shadow: var(--fluid-ripple-shadow) 0px 10px 10px; } 50% { transform: scale(1.3); box-shadow: var(--fluid-ripple-shadow) 0px 30px 20px; } 100% { transform: scale(1); box-shadow: var(--fluid-ripple-shadow) 0px 10px 10px; } }`;
 /** FLUID's shipped ripple with the source's five live blurs: what the one-blur decision changes, alone. */
 const FIVE_BLURS_CSS = `.fluid-ripple__box { -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; }`;
 

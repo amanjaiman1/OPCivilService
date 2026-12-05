@@ -3,7 +3,7 @@
 import { ArrowRight, Check } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
 import { resolveAvailability, type AvailabilityContext } from "@/lib/discover/availability";
 import { discoverHref } from "@/lib/discover/integration";
@@ -96,7 +96,7 @@ function Welcome({ release, progress, chapters }: { release: ReleaseSummary; pro
       )}
       <div className={styles.welcomeInner}>
         <p className={styles.identity}>
-          <Logo className={styles.identityMark} />
+          <BrandMark className={styles.identityMark} size={34} />
           <span>
             DoOrDie <span className={styles.identityQuiet}>· Discover</span>
           </span>

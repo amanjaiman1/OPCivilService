@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { Logo } from "@/components/layout/logo";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { BRAND_MARK } from "@/lib/brand/assets";
 import { cn } from "@/lib/utils";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -40,9 +41,10 @@ export function useContinuousTimeline(ref: React.RefObject<HTMLElement | null>) 
 /**
  * Liquid Ripple (Uiverse.io, Smit-Prajapati, MIT): the wait before any
  * workspace exists. Five glass layers swell to 1.3 and settle every 2s, 0.2s
- * apart, around the DoOrDie mark, which lights in the theme's accent at each
- * peak. Drawn by `loaders.css` and in the server-rendered HTML, so it is
- * moving before any JavaScript has run.
+ * apart, around the DoOrDie emblem, whose crimson orb lights from within at
+ * each peak (the emblem itself is never recoloured). Drawn by `loaders.css`
+ * and in the server-rendered HTML, so it is moving before any JavaScript has
+ * run.
  *
  * A start-up passes through several screens that each show it (the account
  * check, the account loading, this device's records), and each is a new
@@ -59,9 +61,11 @@ export function LiquidRipple({ className }: { className?: string }) {
     <div ref={root} aria-hidden="true" className={cn("fluid-ripple", className)}>
       <div className="fluid-ripple__box">
         <div className="fluid-ripple__logo">
-          <Logo className="h-auto w-full" />
-          {/* The lit copy, cross-faded over the mark at each peak. */}
-          <Logo className="h-auto w-full" />
+          <span className="fluid-ripple__emblem" style={{ "--brand-orb-x": `${BRAND_MARK.orb.x}%`, "--brand-orb-y": `${BRAND_MARK.orb.y}%` } as CSSProperties}>
+            <BrandMark className="h-full w-full" size={32} />
+            {/* The orb's light, rising and settling with each swell. */}
+            <span className="fluid-ripple__light" />
+          </span>
         </div>
       </div>
       <div className="fluid-ripple__box" />

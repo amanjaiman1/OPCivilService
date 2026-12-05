@@ -6,7 +6,9 @@ import "./globals.css";
 import "./crimson-liquid-glass.css";
 // The two loaders (Project FLUID), here so they are in the first paint of every page.
 import "@/components/ui/loaders/loaders.css";
+import "@/components/brand/brand.css";
 import { INDEXABLE, SITE, SITE_URL } from "@/lib/seo/config";
+import { BRAND_ICONS } from "@/lib/brand/assets";
 import { PAGES } from "@/lib/seo/pages";
 
 /* Two faces, and only two — both geometric, so the whole app speaks with one
@@ -63,12 +65,17 @@ export const metadata: Metadata = {
     title: "DoOrDie",
     statusBarStyle: "default",
   },
+  // The brand's icons (lib/brand/assets.ts, made from brand/doordie-mark.png).
+  // favicon.ico beside this file is added by Next.js on its own.
   icons: {
     icon: [
-      { url: "/icons/icon-192.png?v=2", type: "image/png", sizes: "192x192" },
-      { url: "/icons/icon-512.png?v=2", type: "image/png", sizes: "512x512" },
+      { url: BRAND_ICONS.favicon16, type: "image/png", sizes: "16x16" },
+      { url: BRAND_ICONS.favicon32, type: "image/png", sizes: "32x32" },
+      { url: BRAND_ICONS.favicon48, type: "image/png", sizes: "48x48" },
+      { url: BRAND_ICONS.icon192, type: "image/png", sizes: "192x192" },
+      { url: BRAND_ICONS.icon512, type: "image/png", sizes: "512x512" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180" }],
+    apple: [{ url: BRAND_ICONS.apple, sizes: "180x180" }],
   },
   formatDetection: { telephone: false },
   // Search engine ownership checks. Google re-checks its token from time to

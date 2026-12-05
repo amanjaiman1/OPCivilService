@@ -181,11 +181,6 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
   --fluid-ripple-rim-strength: 0.5;
   --fluid-ripple-shadow: rgb(var(--shadow) / 0.3);
   --fluid-ripple-blur: blur(5px);
-  /* The mark at rest, and lit at the peak of each swell. */
-  --fluid-ripple-ring: rgb(var(--paper) / 0.4);
-  --fluid-ripple-ring-inner: rgb(var(--paper) / 0.24);
-  --fluid-ripple-ring-lit: rgb(var(--accent));
-  --fluid-ripple-ring-inner-lit: rgb(var(--accent) / 0.6);
 
   position: relative;
   height: var(--fluid-ripple-size, 250px);
@@ -261,43 +256,35 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
   backdrop-filter: var(--fluid-ripple-blur);
 }
 
-/* The DoOrDie mark, centred on the innermost layer and swelling with it. */
+/* The DoOrDie emblem, centred on the innermost layer and swelling with it. */
 .fluid-ripple__logo {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-content: center;
+  display: block;
   padding: 22%;
 }
-.fluid-ripple__logo > svg {
-  grid-area: 1 / 1;
+/* The emblem as supplied (components/brand), and its orb's light behind the glass. */
+.fluid-ripple__emblem {
+  position: relative;
+  display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 1;
+  isolation: isolate;
 }
-/* Its own geometry, in loader colours: the cycle of days and the inner
-   ring, then the stem and the node for today in the accent. */
-.fluid-ripple__logo > svg circle:nth-of-type(1) {
-  stroke: var(--fluid-ripple-ring);
-}
-.fluid-ripple__logo > svg circle:nth-of-type(2) {
-  stroke: var(--fluid-ripple-ring-inner);
-}
-.fluid-ripple__logo > svg line {
-  stroke: rgb(var(--accent) / 0.7);
-}
-.fluid-ripple__logo > svg circle:nth-of-type(3) {
-  fill: rgb(var(--accent));
-}
-/* The lit copy over it, fading in and out with the swell. */
-.fluid-ripple__logo > svg + svg {
+/* Rising and settling with the swell: opacity only. */
+.fluid-ripple__light {
+  position: absolute;
+  left: var(--brand-orb-x);
+  top: var(--brand-orb-y);
+  z-index: -1;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(255 96 124 / 0.5), rgb(255 96 124 / 0.14) 56%, rgb(255 96 124 / 0) 100%);
   opacity: 0;
   animation: fluid-ripple-glow var(--fluid-ripple-duration) infinite ease-in-out;
-}
-.fluid-ripple__logo > svg + svg circle:nth-of-type(1) {
-  stroke: var(--fluid-ripple-ring-lit);
-}
-.fluid-ripple__logo > svg + svg circle:nth-of-type(2) {
-  stroke: var(--fluid-ripple-ring-inner-lit);
+  pointer-events: none;
 }
 
 @keyframes fluid-ripple-swell {
@@ -381,10 +368,6 @@ MIT License, Copyright (c) dovatgabriel (Gabriel)
   --fluid-ripple-rim: 255 255 255;
   --fluid-ripple-rim-strength: 0.9;
   --fluid-ripple-shadow: rgb(0 0 0 / 0.6);
-  --fluid-ripple-ring: rgb(255 255 255 / 0.42);
-  --fluid-ripple-ring-inner: rgb(255 255 255 / 0.24);
-  --fluid-ripple-ring-lit: rgb(255 255 255);
-  --fluid-ripple-ring-inner-lit: rgb(255 255 255 / 0.65);
 }
 
 /* Crimson Liquid Glass: porcelain glass, crimson only at the rims. */
@@ -533,7 +516,7 @@ html[data-route-pending] .fluid-wait[data-delay] {
   .fluid-ripple__box,
   .fluid-ripple__box::before,
   .fluid-ripple__box::after,
-  .fluid-ripple__logo > svg + svg {
+  .fluid-ripple__light {
     animation: none;
   }
   .fluid-boot[data-delay],

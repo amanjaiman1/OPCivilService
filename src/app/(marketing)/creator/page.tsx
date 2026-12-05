@@ -9,7 +9,7 @@ import { creatorProfileGraph } from "@/lib/seo/schema";
 import { CREATOR, CREATOR_PAGE } from "@/content/creator";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { ButtonLink, Container, Screenshot } from "@/components/marketing/ui";
 import { SAMPLE_NOTE, SHOTS } from "@/components/marketing/shots";
 import { CreatorPortrait, SignaturePortrait } from "@/components/marketing/creator/portrait";
@@ -304,7 +304,7 @@ export default function CreatorPage() {
               <Kicker section="product">{product.kicker}</Kicker>
               <p className={cn(styles.productMark, "mt-7")}>
                 <span className={styles.productLogo}>
-                  <Logo className="h-8 w-8" />
+                  <BrandMark className="h-8 w-8" size={32} lazy />
                 </span>
                 itsdoordie.site
               </p>
