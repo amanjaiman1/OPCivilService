@@ -270,14 +270,16 @@ async function scenarios(browser, { meera, ravi, older }) {
     check(await fits(page), "the empty Roadmap scrolls sideways");
   });
 
-  await scenario("Explore how it works opens the walkthrough on its own sample plan: nothing is written", async () => {
+  await scenario("Explore how it works opens the lesson on its own sample plan: nothing is written", async () => {
     await page.getByTestId("horizon-explore").click();
-    const walk = page.locator(".walk-root").first();
+    const walk = page.locator(".lumen-root").first();
     await walk.waitFor();
-    await walk.getByText("Finish planning").first().waitFor();
+    await walk.getByText("Let's turn your ambition into a plan.").first().waitFor();
+    await walk.getByTestId("lumen-show").click();
+    await walk.getByText("Big ambitions become small steps").first().waitFor();
     await page.keyboard.press("Escape");
     await walk.waitFor({ state: "detached" });
-    check(((await stored(page)) ?? []).length === 0, "the walkthrough wrote a plan");
+    check(((await stored(page)) ?? []).length === 0, "the lesson wrote a plan");
   });
 
   const WEEK1 = "Finish five chapters of Modern History";

@@ -807,13 +807,13 @@ async function passSleepPromptIfShown(page) {
  * somehow on screen.
  */
 async function passTourIfShown(page) {
-  const player = page.locator(".walk-root").first();
+  const player = page.locator(".lumen-root").first();
   if (await player.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
-    await page.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click().catch(() => {});
+    await player.getByRole("button", { name: /^(Close lesson|Close|Maybe later)$/ }).first().click().catch(() => {});
     await player.waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
     return;
   }
-  const offer = page.getByRole("button", { name: /^Not now$/ }).first();
+  const offer = page.getByRole("button", { name: /^(Not now|Maybe later)$/ }).first();
   if (await offer.isVisible().catch(() => false)) await offer.click().catch(() => {});
 }
 
@@ -958,9 +958,10 @@ async function browserScenarios(browser, people) {
     await help.waitFor({ state: "detached" });
     // Settings no longer has a Help & feedback section.
     await page.goto(`${APP}/settings`);
-    await page.getByRole("heading", { name: "Review DoOrDie" }).waitFor();
+    await page.getByRole("heading", { name: "Review DoOrDie", level: 2 }).waitFor();
     await page.getByRole("button", { name: "Write a review" }).waitFor();
-    check(!(await page.getByRole("heading", { name: "Help & feedback" }).count()), "Settings still has a Help & feedback section");
+    // A section is a level-2 heading; the Learning Centre's card for the Help & feedback lesson is not one.
+    check(!(await page.getByRole("heading", { name: "Help & feedback", level: 2 }).count()), "Settings still has a Help & feedback section");
     await notCrashed(page, "Settings");
     await page.screenshot({ path: join(SHOTS, "student-settings.png"), fullPage: true });
     await page.close();

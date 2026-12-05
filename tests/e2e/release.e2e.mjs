@@ -786,7 +786,7 @@ async function demoScenarios(browser) {
     check(!(await page.getByText(/Your messages|New message/).count()), "the demo's help shows messages");
     // A walkthrough opens over the page.
     await page.getByTestId("demo-help-walk-echo").click();
-    await page.getByRole("dialog", { name: "Echo walkthrough" }).waitFor({ timeout: 15_000 });
+    await page.getByRole("dialog", { name: "Echo lesson" }).waitFor({ timeout: 15_000 });
     await page.keyboard.press("Escape");
     const sent = D.net.all.slice(before).filter((r) => r.includes(":54321/") || r.includes("/api/feedback"));
     check(sent.length === 0, `the demo's help sent: ${sent.join(", ")}`);

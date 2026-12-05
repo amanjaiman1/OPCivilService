@@ -315,21 +315,21 @@ async function established(browser) {
   const { ctx, page, who, today } = await homeFor(browser, "established", { hours: [13, 17] });
   const data = who.data;
 
-  await scenario("three zones in reading order, one dominant action, and How to fill beside the title", async () => {
+  await scenario("three zones in reading order, one dominant action, and Show me how beside the title", async () => {
     check((await stageOf(page)) === "motion", `the stage is ${await stageOf(page)}`);
     const headings = await page.locator("main h2").allInnerTexts();
     const order = ["Your World", "Your Today", "Your Growth"].map((h) => headings.findIndex((x) => x.trim() === h));
     check(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1])), `zones out of order: ${headings.join(" | ")}`);
     check((await primary(page).count()) === 1, `${await primary(page).count()} dominant actions`);
-    const htf = page.locator("main").getByRole("button", { name: /^How to fill the form on this page/ });
-    check((await htf.count()) === 1, "Home needs exactly one How to fill");
+    const htf = page.locator("main").getByRole("button", { name: /^Show me how this page works/ });
+    check((await htf.count()) === 1, "Home needs exactly one Show me how");
     const near = await page.evaluate(() => {
       let el = document.querySelector("main h1");
       const b = document.querySelector("main [data-walkthrough-button]");
       for (let up = 0; el && up <= 3; up++, el = el.parentElement) if (el.contains(b)) return true;
       return false;
     });
-    check(near, "How to fill isn't beside Home's title");
+    check(near, "Show me how isn't beside Home's title");
     check(await fits(page), "Home scrolls sideways at 1440");
   });
 
@@ -451,7 +451,7 @@ async function established(browser) {
     await openHome(page);
   });
 
-  await scenario("keyboard: How to fill, the next step, Not now and Other suggestions in order, each with a visible ring", async () => {
+  await scenario("keyboard: Show me how, the next step, Not now and Other suggestions in order, each with a visible ring", async () => {
     await page.locator("main [data-walkthrough-button]").focus();
     const seen = [];
     for (let i = 0; i < 3; i++) {
@@ -857,26 +857,27 @@ async function demo(browser) {
     check(keys.length === 0, `the demo wrote to storage: ${keys.join(", ")}`);
   });
 
-  await scenario("the Home walkthrough plays on an isolated replica, ends on its finale, and changes nothing", async () => {
+  await scenario("the Home lesson plays on an isolated replica, ends on its completion, and changes nothing", async () => {
     const before = await page.evaluate(() => document.querySelector("[data-genesis]")?.outerHTML.length);
-    await page.locator("main").getByRole("button", { name: /^How to fill the form on this page/ }).click();
-    const walk = page.locator(".walk-root").first();
+    await page.locator("main").getByRole("button", { name: /^Show me how this page works/ }).click();
+    const walk = page.locator(".lumen-root").first();
     await walk.waitFor();
+    await walk.getByTestId("lumen-show").click();
     await walk.getByRole("button", { name: "Pause" }).click();
     const titles = [];
     for (let step = 0; step < 14; step++) {
       await sleep(400);
-      titles.push(await walk.locator("h2, h3").first().innerText().catch(() => ""));
-      const nextBtn = walk.getByRole("button", { name: /^Next/ });
+      titles.push(await walk.locator("aside h2").first().innerText().catch(() => ""));
+      const nextBtn = walk.getByTestId("lumen-continue");
       if (!(await nextBtn.isVisible().catch(() => false))) break;
       await nextBtn.click();
     }
-    check(titles.some((t) => /Your World/.test(t)) && titles.some((t) => /That's Home/.test(t)), `the walkthrough's steps: ${titles.join(" | ")}`);
+    check(titles.some((t) => /Where you stand today/.test(t)) && titles.some((t) => /You know your way around Home/.test(t)), `the lesson's steps: ${titles.join(" | ")}`);
     await page.keyboard.press("Escape");
     await walk.waitFor({ state: "detached" });
     const after = await page.evaluate(() => document.querySelector("[data-genesis]")?.outerHTML.length);
-    check(Math.abs(after - before) < 400, "Home changed under the walkthrough");
-    check((await primary(page).count()) === 1, "Home lost its step after the walkthrough");
+    check(Math.abs(after - before) < 400, "Home changed under the lesson");
+    check((await primary(page).count()) === 1, "Home lost its step after the lesson");
   });
   await ctx.close();
 }

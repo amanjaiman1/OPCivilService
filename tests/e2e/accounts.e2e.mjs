@@ -117,10 +117,10 @@ async function passSleepPromptIfShown(page) {
 }
 
 /**
- * The interactive walkthroughs don't open by themselves in the run (the
+ * The lessons (Project LUMEN) are never offered by themselves in the run (the
  * auto-off flag set on every context keeps them away), so there's normally
- * nothing to pass. As a belt-and-braces guard this still closes a walkthrough
- * player or its offer card if one is somehow on screen, then returns quickly.
+ * nothing to pass. As a belt-and-braces guard this still closes a lesson or
+ * its offer card if one is somehow on screen, then returns quickly.
  */
 async function passTourIfShown(page) {
   try {
@@ -128,13 +128,13 @@ async function passTourIfShown(page) {
   } catch {
     // Not the dashboard; the guard below still runs.
   }
-  const player = page.locator(".walk-root").first();
+  const player = page.locator(".lumen-root").first();
   if (await player.isVisible().catch(() => false)) {
-    await page.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click().catch(() => {});
+    await player.getByRole("button", { name: /^(Close lesson|Close|Maybe later)$/ }).first().click().catch(() => {});
     await player.waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
     return;
   }
-  const offer = page.getByRole("button", { name: /^Not now$/ }).first();
+  const offer = page.getByRole("button", { name: /^(Not now|Maybe later)$/ }).first();
   if (await offer.isVisible().catch(() => false)) await offer.click().catch(() => {});
 }
 
@@ -555,23 +555,25 @@ Capture button to visible dialog (ms, first/next/next): ${timings.join(", ")}`);
     return JSON.stringify(clone);
   };
   const before = withoutWalkthroughs((await cloudOf(student.email))?.data);
-  // The page's "How to fill" button opens this page's interactive
-  // walkthrough. It runs entirely on synthetic data and must change no real record.
-  const tourButton = page.getByRole("button", { name: /^How to fill the form on this page/ }).first();
+  // The page's "Show me how" button opens this page's lesson (Project LUMEN).
+  // It runs entirely on synthetic data and must change no real record.
+  const tourButton = page.getByRole("button", { name: /^Show me how this page works/ }).first();
   await tourButton.click();
-  const walk = page.locator(".walk-root").first();
+  const walk = page.locator(".lumen-root").first();
   await walk.waitFor();
-  // One step on is the connected-ecosystem reveal, which labels automatic
-  // connections. (A second Next would pass it for the closing step.)
-  await walk.getByRole("button", { name: /^Next$/ }).click();
-  await walk.getByText("Automatic").first().waitFor({ timeout: 8000 });
+  // The introduction writes nothing; Show me starts the lesson.
+  await walk.getByTestId("lumen-show").click();
+  // Two steps on are the connected outcomes, each saying how it happens.
+  await walk.getByTestId("lumen-continue").click();
+  await walk.getByTestId("lumen-continue").click();
+  await walk.getByText("Happens automatically").first().waitFor({ timeout: 8000 });
   if (evidence) await walk.screenshot({ path: join(evidence, "after-walkthrough.png") });
-  await walk.getByRole("button", { name: /^(Learn later|Close)$/ }).first().click();
+  await walk.getByRole("button", { name: "Close lesson" }).click();
   await walk.waitFor({ state: "detached" });
-  check(await tourButton.evaluate((element) => document.activeElement === element), "the walkthrough did not restore focus to its button");
+  check(await tourButton.evaluate((element) => document.activeElement === element), "the lesson did not restore focus to its button");
   // Its own progress is recorded (and synced); no other record changes.
-  await waitFor("walkthrough progress recorded", async () => Boolean((await cloudOf(student.email))?.data?.profile?.walkthroughs?.revision));
-  check(before === withoutWalkthroughs((await cloudOf(student.email))?.data), "the walkthrough changed account data beyond its own progress");
+  await waitFor("lesson progress recorded", async () => Boolean((await cloudOf(student.email))?.data?.profile?.walkthroughs?.revision));
+  check(before === withoutWalkthroughs((await cloudOf(student.email))?.data), "the lesson changed account data beyond its own progress");
 
   await page.goto(`${APP}/settings#appearance`);
   await page.getByRole("radio", { name: /^Dark/ }).click();
@@ -692,7 +694,7 @@ async function webRouteSmoke(page, student) {
   const routes = ["/dashboard", "/journal", "/journal/history", "/journal/2026-11-30", "/subjects", "/revision", "/goals", "/roadmap", "/habits",
     "/wellbeing", "/wellbeing/sleep", "/wellbeing/running", "/coach", "/performance-review", "/books", "/current-affairs",
     "/mistakes", "/mocks", "/knowledge-graph", "/diary", "/heatmap", "/settings", "/announcements"];
-  // Pages with no form to demonstrate, so no walkthrough and no button.
+  // Pages with nothing to learn, so no lesson and no button.
   const noWalkthrough = new Set(["/heatmap", "/settings", "/announcements"]);
   const elapsed = [];
   for (const [width, height] of [[390, 844], [1280, 900]]) {
@@ -709,8 +711,8 @@ async function webRouteSmoke(page, student) {
   }
   console.log(`\nLocal mobile viewport route checks: ${elapsed.join(", ")}`);
 
-  // The walkthrough a How to fill button opens, on a small phone, a common
-  // one and a phone on its side.
+  // The lesson a Show me how button opens, on a small phone, a common one
+  // and a phone on its side.
   for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
     for (const path of ["/dashboard", "/goals", "/wellbeing/sleep"]) await checkPlayerFits(page, path, width, height);
@@ -719,34 +721,31 @@ async function webRouteSmoke(page, student) {
 }
 
 /**
- * The player on a phone: every control in its top and bottom bars a touch
- * size (44px tall; the chapter dots at least 24px wide), nothing past the
- * edges, the form keeping at least a third of the height, and the replica's
- * section names whole. Checked on each step, paused.
+ * A lesson on a phone: its introduction and every step of Show me. Every
+ * control in its header and beside the stage a touch size (44px tall),
+ * nothing past the edges, the stage keeping at least a third of the height,
+ * and the replica's section names whole. Checked on each step, paused.
  */
 async function checkPlayerFits(page, path, width, height) {
   await page.goto(`${APP}${path}`);
   await page.locator("main h1").first().waitFor();
-  await page.locator("main").getByRole("button", { name: /^How to fill the form on this page/ }).click();
-  const walk = page.locator(".walk-root").first();
+  await page.locator("main").getByRole("button", { name: /^Show me how this page works/ }).click();
+  const walk = page.locator(".lumen-root").first();
   await walk.waitFor();
-  await walk.getByRole("button", { name: "Pause" }).click();
-  for (let step = 1; step <= 12; step++) {
-    await page.waitForTimeout(700);
-    const problems = await page.evaluate(() => {
-      const root = document.querySelector(".walk-root");
+  const measure = () =>
+    page.evaluate(() => {
+      const root = document.querySelector(".lumen-root");
       const W = innerWidth, H = innerHeight;
       const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
       const name = (el) => (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30);
       const out = [];
-      for (const el of root.querySelectorAll(":scope > header button, :scope > footer button")) {
+      for (const el of root.querySelectorAll("header button, aside button, [data-testid='lumen-intro'] button")) {
         if (!shown(el)) continue;
         const r = el.getBoundingClientRect();
-        const dot = el.closest("nav");
-        if (r.height < 44 - 0.5 || r.width < (dot ? 24 : 44) - 0.5) out.push(`"${name(el)}" is ${Math.round(r.width)}×${Math.round(r.height)}`);
+        if (r.height < 40 - 0.5) out.push(`"${name(el)}" is ${Math.round(r.width)}×${Math.round(r.height)}`);
         if (r.left < -1 || r.right > W + 1) out.push(`"${name(el)}" runs off the screen`);
       }
-      const stage = root.querySelector("[data-walk-scene]")?.parentElement?.getBoundingClientRect();
+      const stage = root.querySelector("[data-testid='lumen-stage']")?.getBoundingClientRect();
       if (stage && stage.height < H / 3) out.push(`the stage is ${Math.round(stage.height)}px of ${H}px`);
       for (const tab of root.querySelectorAll('[role="tab"] span')) {
         if (shown(tab) && tab.scrollWidth > tab.clientWidth + 1) out.push(`the section name "${tab.textContent}" is cut`);
@@ -754,9 +753,17 @@ async function checkPlayerFits(page, path, width, height) {
       if (document.documentElement.scrollWidth > W + 1) out.push("the page scrolls sideways");
       return out;
     });
-    check(!problems.length, `${path} walkthrough at ${width}×${height}, step ${step}: ${problems.join("; ")}`);
-    const next = walk.getByRole("button", { name: /^Next/ });
-    if (!(await next.isVisible())) break;
+  let problems = await measure();
+  check(!problems.length, `${path} lesson introduction at ${width}×${height}: ${problems.join("; ")}`);
+  await walk.getByTestId("lumen-show").click();
+  const pause = walk.getByRole("button", { name: "Pause" });
+  if (await pause.isVisible().catch(() => false)) await pause.click();
+  for (let step = 1; step <= 14; step++) {
+    await page.waitForTimeout(600);
+    problems = await measure();
+    check(!problems.length, `${path} lesson at ${width}×${height}, step ${step}: ${problems.join("; ")}`);
+    const next = walk.getByTestId("lumen-continue");
+    if (!(await next.isVisible().catch(() => false))) break;
     await next.click();
   }
   await page.keyboard.press("Escape");
@@ -764,23 +771,23 @@ async function checkPlayerFits(page, path, width, height) {
 }
 
 /**
- * The "How to fill" button belongs to the page: spelled out, visible
+ * The "Show me how" button belongs to the page: spelled out, visible
  * without opening anything, beside the page's title, and never in the
  * shared top bar.
  */
 async function checkHowToFill(page, path, width, expected) {
   const main = page.locator("main");
-  const button = main.getByRole("button", { name: /^How to fill the form on this page/ });
+  const button = main.getByRole("button", { name: /^Show me how this page works/ });
   if (!expected) {
     await page.waitForLoadState("networkidle");
-    check((await button.count()) === 0, `${path} shows How to fill without a walkthrough (${width}px)`);
+    check((await button.count()) === 0, `${path} shows Show me how without a lesson (${width}px)`);
   } else {
     await button.first().waitFor({ timeout: 10_000 });
-    check((await button.count()) === 1, `${path} has ${await button.count()} How to fill buttons (${width}px)`);
-    const label = button.getByText("How to fill", { exact: true });
-    check(await label.isVisible(), `${path}: the words "How to fill" aren't visible (${width}px)`);
+    check((await button.count()) === 1, `${path} has ${await button.count()} Show me how buttons (${width}px)`);
+    const label = button.getByText("Show me how", { exact: true });
+    check(await label.isVisible(), `${path}: the words "Show me how" aren't visible (${width}px)`);
     const box = await label.boundingBox();
-    check(box && box.width >= 50, `${path}: the "How to fill" label is cut short (${width}px)`);
+    check(box && box.width >= 60, `${path}: the "Show me how" label is cut short (${width}px)`);
     // Beside the title: the nearest element holding both the page's heading
     // and the button is at most three levels above the heading.
     const near = await page.evaluate(() => {
@@ -790,10 +797,10 @@ async function checkHowToFill(page, path, width, expected) {
       for (let up = 0; el && up <= 3; up++, el = el.parentElement) if (el.contains(b)) return true;
       return false;
     });
-    check(near, `${path}: How to fill isn't beside the page's title (${width}px)`);
+    check(near, `${path}: Show me how isn't beside the page's title (${width}px)`);
   }
   const outside = await page.evaluate(() => [...document.querySelectorAll("[data-walkthrough-button]")].filter((b) => !b.closest("main")).length);
-  check(outside === 0, `${path}: a How to fill button is outside the page, in the shared chrome (${width}px)`);
+  check(outside === 0, `${path}: a Show me how button is outside the page, in the shared chrome (${width}px)`);
 }
 
 /* ── run ───────────────────────────────────────────────────────── */

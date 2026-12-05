@@ -544,7 +544,7 @@ async function scenarios(browser) {
       await p.goto(`${APP}/settings`);
       const nav = p.getByRole("navigation", { name: "Settings sections" });
       await nav.waitFor();
-      await p.getByRole("heading", { name: "Interactive walkthroughs" }).waitFor();
+      await p.getByRole("heading", { name: "Learning Centre" }).waitFor();
       check(await p.locator("main.app-stage").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "mobile Settings spills sideways on load");
       const data = p.locator('[data-settings-deferred="data"]');
       const review = p.locator('[data-settings-deferred="review"]');
