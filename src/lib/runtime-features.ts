@@ -35,6 +35,13 @@ export interface RuntimeFeatures {
   echo: { workspace: boolean; typed: boolean; voice: boolean; execution: boolean };
   /** How many times the account's data was put back (restore, Data Guardian, confirmed replace): Echo approvals carry it. */
   recovery: number;
+  /**
+   * Project SIGNAL in the app (`signal_live`): banners, the notification
+   * centre's new layout, the invitation to turn on device notifications.
+   * Off: the app's notifications exactly as before. Optional, so an answer
+   * from a server without it reads as off.
+   */
+  signal?: boolean;
 }
 
 export const FEATURES_OFF: RuntimeFeatures = Object.freeze({
@@ -56,7 +63,10 @@ export function parseFeatures(raw: unknown): RuntimeFeatures | null {
   if (!Number.isSafeInteger(recovery) || recovery < 0) return null;
   // Each input and saving only with the workspace: the server says so too; read it the same way here.
   const workspace = e.workspace;
-  return { focus: r.focus, echo: { workspace, typed: workspace && e.typed, voice: workspace && e.voice, execution: workspace && e.execution }, recovery };
+  const features: RuntimeFeatures = { focus: r.focus, echo: { workspace, typed: workspace && e.typed, voice: workspace && e.voice, execution: workspace && e.execution }, recovery };
+  // Only an exact `true` turns SIGNAL on; absent (or anything else) is off.
+  if (r.signal === true) features.signal = true;
+  return features;
 }
 
 export type FeaturesAnswer = { ok: true; features: RuntimeFeatures } | { ok: false; kind: "network" | "unavailable" };

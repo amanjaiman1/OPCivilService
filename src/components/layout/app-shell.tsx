@@ -15,6 +15,8 @@ import { FocusBusy, FocusProvider } from "@/components/focus/focus-provider";
 import { hasOpenOverlay, useOverlayLayer } from "@/components/ui/modal";
 import { FileJanitor } from "@/components/attachments/file-janitor";
 import { NotificationsProvider } from "@/components/notifications/use-notifications";
+import { SignalProvider } from "@/components/signal/signal-provider";
+import { SignalLive } from "@/components/signal/signal-live";
 import { WalkthroughProvider } from "@/components/walkthrough/walkthrough-provider";
 import { useAccount } from "@/components/account/account-session";
 import { FeatureAccessScope, FeatureGate } from "@/components/features/feature-access";
@@ -220,6 +222,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <PlatformInbox userId={mode === "cloud" ? (user?.id ?? null) : null}>
     <DemoChrome>
     <NotificationsProvider>
+    {/* Project SIGNAL: the account's notifications from the server, shared by the banners, the bell and Settings. */}
+    <SignalProvider>
       <MotionConfig reducedMotion="user">
         <WalkthroughProvider>
           {/* Inside the walkthroughs, so the demo's help can open them. */}
@@ -372,6 +376,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <PopupHost key={user.id} userId={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen || focusBusy || echoBusy} onOpenAppearance={openAppearance} />
                         </Suspense>
                       )}
+                      {/* SIGNAL's banners, under the same holds; Focus's own news still shows during a session. */}
+                      {mode === "cloud" && user && <SignalLive key={user.id} blocked={drawerOpen || paletteOpen || appearanceOpen || flyoutOpen || echoBusy} />}
                     </>
                   )}
                 </EchoBusy>
@@ -398,6 +404,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </HelpFeedback>
         </WalkthroughProvider>
       </MotionConfig>
+    </SignalProvider>
     </NotificationsProvider>
     </DemoChrome>
     </PlatformInbox>

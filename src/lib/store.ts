@@ -60,6 +60,14 @@ import {
   recordDelivery,
   withDefaults as withNotifyDefaults,
 } from "./notifications";
+import { NEW_ACCOUNT_SIGNAL } from "./signal/settings";
+
+/** Notification settings nobody has changed yet: the defaults, and no SIGNAL choice made. */
+function notifyUntouched(notify: Partial<NotifySettings> | null | undefined): boolean {
+  if (!notify) return true;
+  if (typeof notify.version === "number") return false;
+  return JSON.stringify(withNotifyDefaults(notify)) === JSON.stringify(DEFAULT_NOTIFY_SETTINGS);
+}
 import type {
   ChronicleData,
   EchoAccountData,
@@ -658,6 +666,13 @@ const chronicleState: StateCreator<ChronicleState> = (set, get) => ({
             // Retired with the Selection Archive: whatever is there stays.
             selection: s.selection,
             goals: untouched(s.goals) ? template.goals : s.goals,
+            /**
+             * A new account starts with Project SIGNAL's settings (Smart, the
+             * day's rhythm, banners on, lock screens discreet). Only while its
+             * notification settings are still the untouched defaults: an older
+             * account, or one changed already, keeps exactly what it has.
+             */
+            notify: notifyUntouched(s.notify) ? withNotifyDefaults({ ...s.notify, ...NEW_ACCOUNT_SIGNAL }) : s.notify,
           };
         }),
 

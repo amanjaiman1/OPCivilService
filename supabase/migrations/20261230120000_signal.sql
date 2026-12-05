@@ -270,7 +270,9 @@ as $$
     'echo_execution', false,
     'focus_enabled', false,
     -- Project SIGNAL: which accounts the new notification worker serves. Off: the earlier dispatcher serves everyone.
-    'signal_relay', 'off'
+    'signal_relay', 'off',
+    -- And which accounts see SIGNAL in the app (banners, the new centre, the invitation). Off: the app as before.
+    'signal_live', 'off'
   )
 $$;
 
@@ -292,7 +294,7 @@ begin
     return case when jsonb_typeof(p_value) = 'string' and (p_value #>> '{}') in ('off', 'staff', 'everyone')
                 then null else 'Unknown option.' end;
   end if;
-  if p_key = 'signal_relay' then
+  if p_key in ('signal_relay', 'signal_live') then
     return case when jsonb_typeof(p_value) = 'string' and (p_value #>> '{}') in ('off', 'staff', 'everyone')
                 then null else 'Unknown option.' end;
   end if;
@@ -346,6 +348,39 @@ begin
 end
 $$;
 
+-- What the signed-in account may use now (lib/runtime-features.ts): as in
+-- 20261227120000_echo_focus_release.sql, plus `signal`, SIGNAL in the app.
+create or replace function public.platform_features_for(p_user uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  s jsonb := public.platform_settings_current();
+  audience text := coalesce(s ->> 'echo_audience', 'off');
+  live text := coalesce(s ->> 'signal_live', 'off');
+  active boolean;
+  staff boolean;
+  echo_on boolean;
+begin
+  active := p_user is not null and exists (
+    select 1 from auth.users u where u.id = p_user and (u.banned_until is null or u.banned_until <= now()));
+  staff := active and exists (select 1 from public.platform_admin_memberships m where m.user_id = p_user);
+  echo_on := active and (audience = 'everyone' or (audience = 'staff' and staff));
+  return jsonb_build_object(
+    'focus', active and coalesce((s ->> 'focus_enabled')::boolean, false),
+    'echo', jsonb_build_object(
+      'workspace', echo_on,
+      'typed', echo_on and coalesce((s ->> 'echo_typed')::boolean, false),
+      'voice', echo_on and coalesce((s ->> 'echo_voice')::boolean, false),
+      'execution', echo_on and coalesce((s ->> 'echo_execution')::boolean, false)))
+    -- Present only when on: an answer without it (older servers too) reads as off.
+    || case when active and (live = 'everyone' or (live = 'staff' and staff)) then '{"signal": true}'::jsonb else '{}'::jsonb end;
+end
+$$;
+
 -- 5. The reminder reader, with the Roadmap's open work ───────────────
 -- As 20261217120000_dispatch_activity_completion_date.sql, plus each open
 -- activity and milestone dated from two weeks back to four days ahead:
@@ -389,7 +424,7 @@ as $$
            ),
            'habits', public.chronicle_strip_keys(
              s.data -> 'habits',
-             array['description']
+             '{description}'::text[]
            ),
            -- Each plan's id and work: completed activities, and open activities and milestones near today.
            'plans', coalesce((
@@ -1240,6 +1275,10 @@ begin
         from public.signal_events e
        where e.id = d.event_id and e.user_id = uid and e.key = k and e.routine and d.status in ('queued', 'retrying');
       n := n + 1;
+      continue;
+    end if;
+    -- The team's notifications, tests and device notices are only ever marked from here, never made.
+    if k ~ '^(campaign|campaign-test|device|test):' then
       continue;
     end if;
     begin

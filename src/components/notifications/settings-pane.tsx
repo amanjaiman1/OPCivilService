@@ -19,6 +19,8 @@ import { usePushSubscription, sendTestPush } from "@/lib/push";
 import { useAccount } from "@/components/account/account-session";
 import { Switch } from "@/components/ui/switch";
 import { ThreeBody } from "@/components/ui/loaders";
+import { useSignalEnabled } from "@/components/signal/signal-provider";
+import { SignalSettingsPane } from "@/components/signal/signal-settings";
 
 function Row({
   title,
@@ -300,7 +302,13 @@ function Note({
   );
 }
 
+/** With Project SIGNAL on for this account, its settings; otherwise these, exactly as before. */
 export function SettingsPane({ settings }: { settings: NotifySettings }) {
+  const signalOn = useSignalEnabled();
+  return signalOn ? <SignalSettingsPane settings={settings} /> : <LegacySettingsPane settings={settings} />;
+}
+
+function LegacySettingsPane({ settings }: { settings: NotifySettings }) {
   const update = useChronicle((s) => s.updateNotifySettings);
   const { permission, request } = useNotificationPermission();
 

@@ -97,6 +97,8 @@ function useNotificationsSource(): NotificationsValue {
   const books = useChronicle((s) => s.books);
   const reflections = useChronicle((s) => s.reflections);
   const reviews = useChronicle((s) => s.reviews);
+  // The Roadmap's work: its own reminders, and habits that count Roadmap activities.
+  const plans = useChronicle((s) => s.plans);
 
   const notify = useChronicle((s) => s.notify);
   const notifyState = useChronicle((s) => s.notifyState);
@@ -176,7 +178,7 @@ function useNotificationsSource(): NotificationsValue {
       topicLinks: [],
       selection: [],
       files: [],
-      plans: [],
+      plans,
       coach: { decisions: [], briefings: [] },
     };
   }, [
@@ -195,6 +197,7 @@ function useNotificationsSource(): NotificationsValue {
     books,
     reflections,
     reviews,
+    plans,
   ]);
 
   /**
