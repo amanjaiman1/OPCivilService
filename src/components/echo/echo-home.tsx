@@ -143,7 +143,8 @@ export function EchoHome({
   const text = draft ? draft.transcript : "";
   const interpreting = v.state === "proposing";
   const editable = Boolean(!draft?.applied && ["idle", "review", "proposed", "error"].includes(v.state));
-  const canSend = Boolean(text.trim()) && editable && !interpreting && typedOffered && !draft?.question && !(draft?.repeatOf && !draft.repeatConfirmed);
+  // As before the home: words said again soon can still be read; the review flags the repeat and Save waits for a yes.
+  const canSend = Boolean(text.trim()) && editable && !interpreting && typedOffered && !draft?.question;
   const asking = isAccountQuestion(text);
   const send = () => {
     if (canSend) void controller.interpret();

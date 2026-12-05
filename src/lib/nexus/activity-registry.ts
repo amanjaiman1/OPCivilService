@@ -13,8 +13,8 @@ import type { GoalMetric, HabitMetric } from "../types";
    them (the Goals Engine in lib/goals.ts, the Habit Engine in
    lib/habit-engine.ts), from the records named here, with the shared
    reading rules in nexus/readings.ts. Tests hold this list to the
-   engines (tests/nexus-activity-registry.test.ts), so a metric can't
-   be described here and missing there, or the other way round.
+   engines (tests/nexus-goals.test.ts), so a metric can't be described
+   here and missing there, or the other way round.
    ════════════════════════════════════════════════════════════════ */
 
 export type ActivityArea = "study" | "learning" | "revision" | "health" | "mocks" | "mistakes" | "currentAffairs" | "library" | "roadmap" | "reflection";
