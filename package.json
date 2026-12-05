@@ -12,6 +12,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "echo:demo": "node --import tsx scripts/echo-demo.ts",
     "echo:bench": "node --import tsx scripts/echo-benchmark.ts",
+    "continuity:bench": "node --import tsx scripts/continuity-bench.ts",
     "echo:final-bench": "node --import tsx scripts/echo-final-benchmark.ts",
     "echo:coverage": "node --import tsx scripts/echo-coverage.ts",
     "echo:models": "node --import tsx scripts/echo-audio/fetch-models.ts",
