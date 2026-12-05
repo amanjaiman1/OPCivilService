@@ -26,7 +26,7 @@ export function EchoLearningPanel({ state, controller }: { state: EchoViewState;
   };
   return (
     <div className={`${continuityStyles.scope} min-h-0 flex-1 overflow-y-auto`} data-testid="echo-learning-panel">
-      <LearningMap summary={summary} sync={ctx.sync} initialSubjectId={state.panel?.subjectId ?? null} onAction={run} onBack={() => controller.closePanel()} onEvidenceLink={close} />
+      <LearningMap summary={summary} sync={ctx.sync} initialSubjectId={state.panel?.subjectId ?? null} onAction={run} onBack={() => controller.closePanel()} onEvidenceLink={close} journalEmpty={ctx.records.journal.length === 0} />
     </div>
   );
 }

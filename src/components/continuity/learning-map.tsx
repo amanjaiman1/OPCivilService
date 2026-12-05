@@ -160,6 +160,7 @@ export function LearningMap({
   onAction,
   onBack,
   onEvidenceLink,
+  journalEmpty = false,
 }: {
   summary: LearningSummary;
   sync: ContextSnapshot["sync"];
@@ -168,6 +169,8 @@ export function LearningMap({
   onAction: (a: EchoAction) => void;
   onBack: () => void;
   onEvidenceLink?: () => void;
+  /** Nothing is in the journal yet: said as such, rather than as nothing completed. */
+  journalEmpty?: boolean;
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(initialSubjectId ? [initialSubjectId] : []));
   const list = useRef<HTMLUListElement>(null);
@@ -218,6 +221,7 @@ export function LearningMap({
         </button>
       </div>
       <FreshnessIndicator sync={sync} loading={summary.status === "loading"} />
+      {(sync.state === "offline" || sync.state === "paused") && <EmptyState kind="stale" />}
 
       {summary.status === "loading" ? (
         <EmptyState kind="loading" />
@@ -247,7 +251,8 @@ export function LearningMap({
               ))}
             </ul>
           </div>
-          {t.completed === 0 && <EmptyState kind="noCompleted" />}
+          {t.completed === 0 && <EmptyState kind={journalEmpty ? "noJournal" : "noCompleted"} />}
+          {summary.revisionItems === 0 && <EmptyState kind="noRevisions" />}
           <ul className={styles.subjects} ref={list} onKeyDown={onKeyDown} aria-label="Subjects">
             {summary.subjects.map((s) => (
               <SubjectRow key={s.subjectId} subject={s} open={open.has(s.subjectId)} onToggle={() => toggle(s.subjectId)} onAction={onAction} onEvidenceLink={onEvidenceLink} />

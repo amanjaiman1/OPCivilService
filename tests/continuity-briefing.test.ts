@@ -92,6 +92,9 @@ test("F06 the five classes come in order, ties by date, plan priority, order and
   // An optional class never pushes a fixed commitment aside: with no revision due, class 1 is still the planned work.
   const noRevision = prioritize(ctxOf(busy({ revisions: [] }))).ranked;
   assert.equal(noRevision[0].id, "echo:planned:w-48:i-today");
+  // Continuing is "Continue learning": a Focus session prepared on the topic to pick up.
+  const cont = ranked.find((r) => r.kind === "continue")!;
+  assert.deepEqual([cont.actions[0].kind, cont.actions[0].label, cont.actions[1].kind], ["focus", "Continue learning: Introduction, 45 min", "map"]);
 });
 
 test("F07 a revision on the Roadmap is one recommendation with both records, and a later plan date is said plainly", () => {

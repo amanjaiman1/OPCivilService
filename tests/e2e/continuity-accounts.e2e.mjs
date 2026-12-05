@@ -206,7 +206,8 @@ async function main() {
       await map.waitFor();
       const text = await map.innerText();
       check(!/\b0%/.test(text), "no 0% anywhere");
-      check((await map.locator('[data-testid="continuity-empty"][data-kind="noCompleted"]').count()) === 1, "says nothing is completed yet");
+      check((await map.locator('[data-testid="continuity-empty"][data-kind="noJournal"]').count()) === 1, "says nothing is recorded yet");
+      check((await map.locator('[data-testid="continuity-empty"][data-kind="noRevisions"]').count()) === 1, "says the revision queue is empty");
       const rows = map.getByTestId("learning-subject");
       check((await rows.count()) >= 5, "the starting syllabus");
       check(/0 of \d+ completed/.test(await rows.first().innerText()) && /Coverage: none yet/.test(await rows.first().innerText()), "in words");

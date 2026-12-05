@@ -239,6 +239,7 @@ export function learningSummary(ctx: ContextSnapshot): LearningSummary {
         overdue: work.overdue,
       },
       unlinkedRevisions: work.unlinked.length,
+      revisionItems: work.due.length + work.upcoming.length,
       provenance: ctx.sync.provenance,
     };
   });
@@ -269,5 +270,5 @@ function provenanceKey(p: string): object {
 
 function blankSummary(status: LearningSummary["status"], ctx: ContextSnapshot): LearningSummary {
   const none: Measure = { status: "unavailable", reason: status === "loading" ? "Your records are still loading." : NO_SYLLABUS };
-  return { status, subjects: [], totals: { eligible: 0, completed: 0, coverage: none, revisionCoverage: none, due: 0, overdue: 0 }, unlinkedRevisions: status === "loading" ? 0 : revisionWorkload(ctx).unlinked.length, provenance: ctx.sync.provenance };
+  return { status, subjects: [], totals: { eligible: 0, completed: 0, coverage: none, revisionCoverage: none, due: 0, overdue: 0 }, unlinkedRevisions: status === "loading" ? 0 : revisionWorkload(ctx).unlinked.length, revisionItems: 0, provenance: ctx.sync.provenance };
 }

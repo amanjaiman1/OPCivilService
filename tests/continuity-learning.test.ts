@@ -127,6 +127,8 @@ test("F15 revision coverage is over all time and says so; due and overdue are th
   assert.deepEqual(h1.passes, { days: [], undated: 2 });
   const b = bucketRevisions(s.revisions, TODAY);
   assert.deepEqual([l.totals.due, l.totals.overdue], [b.overdue.length + b.dueToday.length, b.overdue.length]);
+  // The queue's size, for topics still in the syllabus: what "nothing in your revision queue" is said from.
+  assert.deepEqual([l.revisionItems, learningSummary(ctxOf({ ...s, revisions: [] })).revisionItems], [2, 0]);
 });
 
 test("F16 recall is only what the journal recorded; confidence is shown for what it is, never as mastery", () => {

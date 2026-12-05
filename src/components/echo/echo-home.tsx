@@ -294,6 +294,7 @@ export function EchoHome({
               </h4>
               <FreshnessIndicator sync={briefing.sync} loading={briefing.phase === "loading"} onRefresh={continuity.refresh ?? undefined} refreshing={continuity.refreshing} />
             </div>
+            {(briefing.sync.state === "offline" || briefing.sync.state === "paused") && <EmptyState kind="stale" />}
             {briefing.phase === "loading" ? (
               <EmptyState kind="loading" />
             ) : (

@@ -155,7 +155,7 @@ export function EvidenceList({ evidence, id, onOpen }: { evidence: EvidenceRef[]
 
 /* ── empty states ──────────────────────────────────────────── */
 
-export type EmptyKind = "loading" | "noSubjects" | "noSyllabus" | "noCompleted" | "noRevisions" | "noJournal" | "permission" | "stale";
+export type EmptyKind = "loading" | "noSubjects" | "noSyllabus" | "noCompleted" | "noRevisions" | "noJournal" | "stale";
 
 const EMPTY: Record<EmptyKind, { title: string; body: string }> = {
   loading: { title: "Loading your records", body: "Echo waits for your records before it says anything about them." },
@@ -164,7 +164,6 @@ const EMPTY: Record<EmptyKind, { title: string; body: string }> = {
   noCompleted: { title: "Nothing completed yet", body: "When you record a topic as completed in your journal, or mark it Revised or Mastered, it shows here." },
   noRevisions: { title: "Nothing in your revision queue", body: "A topic joins the queue when you complete it. Its first revision is due the day after." },
   noJournal: { title: "Nothing recorded yet", body: "Tell Echo what you studied today, or fill in today's journal. Echo builds on what you record, and never on guesses." },
-  permission: { title: "Health readings are off", body: "Echo reads health readings only when you allow it, for this sitting. Nothing else changes." },
   stale: { title: "Showing this device's copy", body: "Your records couldn't be checked with your account just now. What you see is what this device has; it updates when the connection is back." },
 };
 

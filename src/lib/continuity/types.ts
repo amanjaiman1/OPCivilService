@@ -277,6 +277,8 @@ export interface LearningSummary {
   totals: { eligible: number; completed: number; coverage: Measure; revisionCoverage: Measure; due: number; overdue: number };
   /** Revision items for topics no longer in the syllabus: kept by the queue, never recommended. */
   unlinkedRevisions: number;
+  /** Revision items for topics still in the syllabus, due or not. */
+  revisionItems: number;
   provenance: Provenance;
 }
 

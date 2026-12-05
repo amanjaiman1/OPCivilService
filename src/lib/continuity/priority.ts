@@ -220,7 +220,8 @@ function continueRecommendation(ctx: ContextSnapshot): Recommendation | null {
     title: `Continue ${c.subjectName}`,
     reason,
     actions: present<EchoAction>([
-      focusAction(ctx, "continue-focus", topic ? `Prepare Focus: ${verb.toLowerCase()} ${topic.name}` : `Prepare Focus: ${c.subjectName}`, c.subjectId, topic?.id ?? null, topic ? `${verb} ${topic.name}` : `Continue ${c.subjectName}`, 45),
+      // "Continue learning": a Focus session prepared on the topic to pick up (nothing starts by itself).
+      focusAction(ctx, "continue-focus", `Continue learning: ${topic ? topic.name : c.subjectName}`, c.subjectId, topic?.id ?? null, topic ? `${verb} ${topic.name}` : `Continue ${c.subjectName}`, 45),
       { id: "continue-map", label: `See ${c.subjectName} in the Learning Map`, kind: "map", subjectId: c.subjectId },
       { id: "continue-record", label: `Record ${c.subjectName} study`, kind: "compose", text: `Today I studied ${c.subjectName} for ` },
     ]),

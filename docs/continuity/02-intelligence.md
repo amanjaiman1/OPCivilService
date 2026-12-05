@@ -55,6 +55,10 @@ of the due topics was completed yesterday, adds that its first revision is
 today. Its actions: Prepare Focus on the first topic (25 minutes, or the time
 the student said), View revision, Record a revision.
 
+**Continuing** offers "Continue learning: <topic>", a Focus session prepared
+on the topic in progress or the next one in the list, then the subject in the
+Learning Map and recording its study.
+
 **Focus** actions appear only where Focus can be opened. Their length is the
 student's stated time when given (5 to 240 minutes), else 25 for a revision
 and 45 for study.
