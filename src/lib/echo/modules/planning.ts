@@ -1,6 +1,8 @@
 import type { Goal, GoalCategory, GoalHorizon, GoalMetric, GoalStatus, PlanItem, PlanItemStatus, PlanPriority, RoadmapPlan } from "@/lib/types";
 import { blankItem as blankPlanItem, blankPlan, ITEM_STATUSES, isArchived, isCarried, monthKeyOf, outsidePlan, PLAN_PRIORITIES, samePeriod, validateItem, validatePlan, weekStartOf } from "@/lib/roadmap";
-import { emptyGoal, GOAL_CATEGORIES, goalForSave, metricDef, suggestedCategory, validateGoal } from "@/lib/goals";
+import { categoryForGoal, emptyGoal, GOAL_CATEGORIES, goalForSave, metricDef, validateGoal } from "@/lib/goals";
+import { recognizeIntent } from "@/lib/intent/recognize";
+import { periodFields } from "@/lib/intent/goal-adapter";
 import { normName } from "@/lib/topics";
 import { AdapterError } from "../actions/adapters";
 import { blankItem, type WorkItem } from "../agents/work";
@@ -21,6 +23,40 @@ import { picked } from "./map";
    ════════════════════════════════════════════════════════════════ */
 
 const HORIZONS: GoalHorizon[] = ["Daily", "Weekly", "Monthly", "Quarterly", "Long-term"];
+
+/** A goal's target as the review shows it: "30 km", "80%", "40 hrs". */
+function targetText(target: number, unit: string): string {
+  if (!unit) return String(target);
+  return unit === "%" ? `${target}%` : `${target} ${unit}`;
+}
+
+/**
+ * PROJECT NEXUS: what the Goal Studio reads from a goal's words, when it is
+ * a goal the records measure: the metric, the amount (in the metric's own
+ * unit), the period as the form saves it, and the subject. Null for anything
+ * the Studio would ask about first, or track by hand.
+ */
+export function readGoalWords(
+  title: string,
+  today: string,
+  subjects: { id: string; name: string }[],
+): { metric: GoalMetric; target: number | null; suggested: number | null; horizon: GoalHorizon | null; deadline: string | null; subjectId: string | null } | null {
+  const r = recognizeIntent(title, { entity: "goal", today, subjects: subjects.map((s) => ({ id: s.id, name: s.name })) });
+  if (!r.goal || r.goal.tracking !== "auto") return null;
+  // A question the Studio would ask first (which subject, a habit instead) isn't answered here by a guess.
+  if (r.clarify && r.clarify.id !== "range") return null;
+  const period = r.period ? periodFields(r.period, today, r.deadline) : null;
+  const said = r.quantity && !r.defaults.includes("target") ? r.quantity.value : null;
+  return {
+    metric: r.goal.metric,
+    target: said,
+    // The Studio's suggestion when no amount was said: offered, never saved without a yes.
+    suggested: said === null && r.quantity ? r.quantity.value : null,
+    horizon: period?.horizon ?? null,
+    deadline: period?.deadline ?? r.deadline ?? null,
+    subjectId: r.subjectId ?? null,
+  };
+}
 
 function planOf(plans: RoadmapPlan[], id: string | null) {
   return id ? plans.find((p) => p.id === id) : undefined;
@@ -334,20 +370,39 @@ export const goalCreate: ModuleHandler<"goal.create"> = {
     const ctx = virtual.ctx;
     if (!data.title || item.reasons.includes("missing_name")) return item;
     const metricPick = (data.metric ?? picked(change, "metric")) as GoalMetric | null;
+    // PROJECT NEXUS: the Goal Studio's own reading of the same words (Project Intent's
+    // recognizeIntent), so "run 30 km this week" is the same goal whether it is typed into the
+    // form or said to Echo: what measures it, how much, over which period, for which subject.
+    // The whole clause is read, so a period said before the goal's words ("my target this month is to …") counts.
+    const read = metricPick ? null : (readGoalWords(change.source.text, ctx.today, ctx.records.subjects) ?? readGoalWords(data.title, ctx.today, ctx.records.subjects));
     // A number to reach with no measure the app can read is a hand-tracked goal.
-    const metric: GoalMetric | null = metricPick ?? (data.target !== null ? "manual" : null);
-    const horizon = (data.horizon ?? picked(change, "category")) as GoalHorizon | null;
-    const category = (data.category as GoalCategory | null) ?? (metric ? suggestedCategory(metric) : null);
+    const metric: GoalMetric | null = metricPick ?? read?.metric ?? (data.target !== null ? "manual" : null);
+    // A horizon said in words ("a weekly goal") or picked wins; one only worked out from a deadline gives way to
+    // the Studio's reading, which keeps "by 31 December" as a goal measured from today to that day.
+    const saidHorizon = /\b(daily|weekly|monthly|quarterly|long[ -]?term)\b/i.test(change.source.text);
+    const horizon = ((saidHorizon ? data.horizon : null) ?? picked(change, "category") ?? read?.horizon ?? data.horizon ?? null) as GoalHorizon | null;
+    // One category rule for the form and Echo: a run you track by hand is still a Health goal.
+    const category = (data.category as GoalCategory | null) ?? (metric ? categoryForGoal(metric, data.title) : null);
+    const targetPick = picked(change, "target");
+    const measured = Boolean(read && metric === read.metric);
+    const target =
+      targetPick !== null && Number.isFinite(Number(targetPick)) && Number(targetPick) > 0
+        ? Number(targetPick)
+        : measured
+          ? (read!.target ?? null)
+          : data.target;
+    const deadline = data.deadline ?? (read && metric === read.metric ? read.deadline : null);
+    const subjectId = data.subjectId ?? (read && metric === read.metric ? read.subjectId : null);
     const goal: Goal = {
       ...emptyGoal({ id: echoRecordId("g", request, change), createdOn: ctx.today }),
       title: data.title,
       horizon: horizon ?? "Weekly",
       metric: metric ?? "manual",
-      category: category ?? "Study",
-      target: data.target ?? undefined,
-      unit: data.unit ?? "",
-      ...(data.deadline ? { deadline: data.deadline } : {}),
-      ...(data.subjectId ? { linkedSubjectId: data.subjectId } : {}),
+      category: category ?? "Personal",
+      target: target ?? undefined,
+      unit: read && metric === read.metric ? "" : (data.unit ?? ""),
+      ...(deadline ? { deadline } : {}),
+      ...(subjectId ? { linkedSubjectId: subjectId } : {}),
     };
     const saved = goalForSave(goal);
     if (saved.target === undefined) delete saved.target;
@@ -358,7 +413,9 @@ export const goalCreate: ModuleHandler<"goal.create"> = {
       field("goals.goal.category", "Category", saved.category ?? "", data.category ? "said" : "derived"),
       field("goals.goal.horizon", "Horizon", saved.horizon, data.horizon ? (change.source.text.match(/\b(daily|weekly|monthly|quarterly|long[ -]?term)\b/i) ? "said" : "derived") : "said"),
       metric ? field("goals.goal.metric", "Measured by", metricDef(metric).label, metricPick ? "said" : "derived") : null,
-      saved.target !== undefined ? field("goals.goal.target", "Target", `${saved.target}${saved.unit ? ` ${saved.unit}` : ""}`) : null,
+      // Where its progress will come from, so the review says it tracks itself before it is saved.
+      metric && metric !== "manual" && metric !== "milestones" ? field("goals.goal.metric", "Updates from", `${metricDef(metric).source}, automatically`, "derived") : null,
+      saved.target !== undefined ? field("goals.goal.target", "Target", targetText(saved.target, saved.unit || (metric ? metricDef(metric).unit : ""))) : null,
       saved.deadline ? field("goals.goal.deadline", "Deadline", saved.deadline) : null,
     ]);
     if (ctx.records.goals.some((g) => g.status === "Active" && normName(g.title) === normName(saved.title)) || virtual.created.has(`goal:${normName(saved.title)}`)) {
@@ -376,6 +433,14 @@ export const goalCreate: ModuleHandler<"goal.create"> = {
       item.state = "needs_info";
       item.reasons.push("missing_period");
       item.options.push(...HORIZONS.map((h) => ({ id: `${change.key}:horizon:${h}`, label: h, choice: { kind: "value" as const, name: "category" as const, value: h } })));
+      return item;
+    }
+    // A goal that measures itself needs the amount it aims for: asked, with the Studio's suggestion, never assumed.
+    if (measured && saved.target === undefined) {
+      item.state = "needs_info";
+      item.reasons.push("missing_value");
+      const unit = metricDef(metric).unit;
+      if (read!.suggested !== null) item.options.push({ id: `${change.key}:target:${read!.suggested}`, label: `Aim for ${read!.suggested} ${unit}`, choice: { kind: "value", name: "target", value: String(read!.suggested) } });
       return item;
     }
     const errors = validateGoal(saved, ctx.today, true);

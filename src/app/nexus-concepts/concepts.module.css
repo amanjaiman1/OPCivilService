@@ -1,0 +1,214 @@
+/* PROJECT NEXUS — the design exploration page. Theme tokens only. */
+
+.page {
+  min-height: 100dvh;
+  padding: 1.5rem 1rem 3rem;
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.head {
+  max-width: 41rem;
+  margin: 0 auto 1.25rem;
+}
+.kicker {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgb(var(--paper) / 0.55);
+}
+.h1 {
+  margin-top: 0.2rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.lede,
+.idea {
+  margin-top: 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.7);
+}
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+.switchButton {
+  min-height: 2.4rem;
+  padding: 0 0.95rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgb(var(--paper) / 0.75);
+}
+.switchButton[aria-pressed="true"] {
+  border-color: rgb(var(--accent) / 0.5);
+  background: rgb(var(--accent) / 0.1);
+  color: rgb(var(--accent-ink));
+}
+.frame {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 1.75rem;
+  background: rgb(var(--card));
+  box-shadow: 0 24px 60px -30px rgb(var(--shadow) / 0.45);
+}
+.fakeField {
+  display: block;
+  color: rgb(var(--paper) / 0.5);
+}
+
+/* A · Thread */
+.thread {
+  display: grid;
+  gap: 1rem;
+  max-width: 41rem;
+  margin: 0 auto;
+}
+.threadTop {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.threadName {
+  font-weight: 700;
+}
+.threadSub {
+  font-size: 0.78rem;
+  color: rgb(var(--paper) / 0.55);
+}
+.messages {
+  display: grid;
+  gap: 0.55rem;
+}
+.echoSays,
+.youSay {
+  max-width: 85%;
+  padding: 0.65rem 0.9rem;
+  border-radius: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.echoSays {
+  justify-self: start;
+  border-bottom-left-radius: 0.35rem;
+  background: rgb(var(--card-2));
+}
+.youSay {
+  justify-self: end;
+  border-bottom-right-radius: 0.35rem;
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+}
+.echoCard {
+  justify-self: start;
+  display: grid;
+  gap: 0.4rem;
+  max-width: 85%;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgb(var(--accent) / 0.3);
+  border-radius: 1.1rem;
+}
+.cardFigure {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: rgb(var(--accent-ink));
+}
+.cardText {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: rgb(var(--paper) / 0.75);
+}
+.cardButton {
+  justify-self: start;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.threadComposer {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 999px;
+  color: rgb(var(--paper) / 0.6);
+}
+.fakeInput {
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+/* C · Command */
+.command {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 41rem;
+  margin: 0 auto;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(var(--accent) / 0.45);
+  border-radius: 1.1rem;
+  box-shadow: 0 0 0 4px rgb(var(--accent) / 0.1);
+}
+.barText {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.chipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.chip {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(var(--accent) / 0.1);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgb(var(--accent-ink));
+}
+.results {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.9rem;
+  font-size: 0.9rem;
+}
+.result small {
+  display: block;
+  font-size: 0.76rem;
+  color: rgb(var(--paper) / 0.55);
+}
+.result[data-active="true"] {
+  background: rgb(var(--accent) / 0.08);
+}
+.result kbd {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.4rem;
+  font-size: 0.7rem;
+}

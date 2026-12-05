@@ -313,20 +313,21 @@ export function GoalsPanel({ className }: { className?: string }) {
   const reflections = useChronicle((s) => s.reflections);
   const mistakes = useChronicle((s) => s.mistakes);
   const lifeLog = useChronicle((s) => s.lifeLog);
+  const plans = useChronicle((s) => s.plans);
 
   /**
    * Progress is computed the same way the Goals page computes it, from the same
    * module, so the two pages never disagree.
    */
   const active = useMemo(() => {
-    const data: GoalData = { journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog };
+    const data: GoalData = { journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans };
     return goals
       .filter((g) => g.status === "Active")
       .map((g) => computeGoalProgress(g, data))
       .filter((p) => p.target != null)
       .sort(byUrgency) // whatever is slipping earns the space
       .slice(0, 4);
-  }, [goals, journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog]);
+  }, [goals, journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans]);
   const activeCount = goals.filter((g) => g.status === "Active").length;
 
   return (

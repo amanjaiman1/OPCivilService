@@ -148,7 +148,9 @@ export type DownstreamCode =
   | "accomplished_day"
   | "weekly_target_journal_link"
   | "book_status"
-  | "goal_current_figure";
+  | "goal_current_figure"
+  /** PROJECT NEXUS: a topic named for the first time joins its subject. */
+  | "topic_added";
 
 export interface TrustedWriterRef {
   /** The store action, or the shared applier that calls it. */

@@ -160,6 +160,9 @@ function securityFlags(tokens: Token[], raw: string): SecurityFlag[] {
   return flags;
 }
 
+/** Words that turn a sentence without saying anything of their own ("Actually, …"). */
+const TURN_WORDS: ReadonlySet<string> = new Set(["actually", "correction", "sorry", "oops", "basically", "well", "okay", "ok", "so"]);
+
 /** The markers the intent agent reads ("incremental", "total", "each", "forgot"…), for a run of tokens. */
 export function markersOf(tokens: Token[]): string[] {
   const m = new Set<string>();
@@ -167,6 +170,8 @@ export function markersOf(tokens: Token[]): string[] {
     const w = tokens[i].norm;
     if (INCREMENTAL_WORDS.has(w)) m.add("incremental");
     if (TOTAL_WORDS.has(w)) m.add("total");
+    // PROJECT NEXUS: "I ran only 3 km today" says the whole amount, a correction rather than more of it.
+    if (w === "only" && tokens.slice(i + 1, i + 3).some((t) => t.kind === "number" || EN_NUMBERS[t.norm] !== undefined)) m.add("total");
     if (EACH_WORDS.has(w)) m.add("each");
     if (longestPhraseAt(tokens, i, TOTAL_PHRASES)) m.add("total");
     if (longestPhraseAt(tokens, i, FORGOT_PHRASES)) m.add("forgot");
@@ -344,6 +349,12 @@ export function segment(text: string, options: SegmentOptions): NormalizedInput 
     // "Yesterday, I studied…": a piece that is only a date, cut off by a comma (as recognisers
     // punctuate), is the start of the clause after it rather than a clause of its own.
     if (c + 1 < cuts.length && hits.length === 1 && hits[0].tokens[0] <= from && hits[0].tokens[1] >= to && !hits[0].week && tokens[to]?.norm === ",") {
+      cuts[c + 1] = cuts[c];
+      continue;
+    }
+    // PROJECT NEXUS: "Actually, I ran only 3 km": a word that only turns the sentence, cut off by a
+    // comma, starts the clause after it, so the correction it announces stays with its amount.
+    if (c + 1 < cuts.length && !capture && tokens[to]?.norm === "," && slice.every((t) => TURN_WORDS.has(t.norm))) {
       cuts[c + 1] = cuts[c];
       continue;
     }

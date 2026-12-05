@@ -38,13 +38,14 @@ import { ThreeBody } from "@/components/ui/loaders/three-body";
 import type { ConfirmationContract, ConfirmationItem } from "@/lib/echo/confirmation";
 import type { ActionProposal, EchoPermissions, ModuleId } from "@/lib/echo/types";
 import type { JournalEntry } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, formatDate, weekday } from "@/lib/utils";
 import { focusOverlap, withPrerequisites, type EchoController, type EchoViewState } from "./controller";
 import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { RepeatNotice } from "./echo-tell";
 import { refusalText } from "./labels";
 import { changeCard, excludedCount, placesOf, reviewStep, type FlowChoices, type PermissionAsk, type Question } from "./presentation";
 import styles from "./echo.module.css";
+import { ConnectedPreview } from "./connected-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT FLOW — Review: here's what I'll update
@@ -73,6 +74,22 @@ const NOTICE_TEXT: Record<NonNullable<EchoViewState["notice"]>, string> = {
   restored: "Your records were restored from a backup since this was prepared, so nothing was saved. Here is what it would change now: check it, then save.",
   already_saved: "This was already saved, by an earlier try. Nothing more needed saving.",
 };
+
+/** PROJECT NEXUS: a follow-up, read with what was said before. Shown with the whole sentence it was read as, so nothing is assumed silently. */
+function FollowUpNotice({ state }: { state: EchoViewState }) {
+  const f = state.followUp;
+  const read = state.voice.utterance?.transcript;
+  if (f?.kind !== "rewrite" || !read) return null;
+  return (
+    <Panel tone="accent" className="mb-3 p-3 text-[0.84rem] leading-relaxed text-paper" role="status" data-testid="echo-followup-read">
+      <p>
+        <Link2 className="mr-1.5 inline h-3.5 w-3.5 align-[-2px] text-accent" aria-hidden />
+        <strong className="font-semibold">Read with what you said before.</strong> “{f.from}” was read as “{read}”.
+      </p>
+      <p className="mt-1 text-paper/70">{f.explain} If that isn&apos;t what you meant, edit your words.</p>
+    </Panel>
+  );
+}
 
 function SaveNotice({ notice }: { notice: EchoViewState["notice"] }) {
   if (!notice) return null;
@@ -320,6 +337,7 @@ function QuestionStep({
     <Stage stageKey={`question-${item.changeKey}`} width="narrow" testId="echo-question" data-state={item.state}>
       <div className={styles.askScreen}>
         <SaveNotice notice={state.notice} />
+        <FollowUpNotice state={state} />
         <AliasOffer state={state} controller={controller} demo={demo} />
         <StageHeading eyebrow={things(pending)} title={question.heading} lede={question.why ?? undefined} />
         <Panel tone="quiet" className={styles.askContext}>
@@ -386,6 +404,7 @@ function QuestionStep({
 
 function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { state: EchoViewState; controller: EchoController; demo: boolean; onEditWords: () => void; onAnswer: (changeKey: string) => void }) {
   const journal = useEchoRecords((s) => s.journal);
+  const { sample } = useEchoInternals();
   const c = state.contract!;
   const r = state.result!;
   const saving = state.save?.phase === "saving";
@@ -410,6 +429,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
         </Button>
       </div>
       <SaveNotice notice={state.notice} />
+      <FollowUpNotice state={state} />
       <AliasOffer state={state} controller={controller} demo={demo} />
       {repeat && <RepeatNotice controller={controller} />}
 
@@ -425,6 +445,9 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
           </Group>
         );
       })}
+
+      {/* PROJECT NEXUS: what saving the ticked changes would move, by each goal's and habit's own engine. A preview, said as one. */}
+      {!sample && c.approvable.length > 0 && <ConnectedPreview proposals={r.proposals} selected={state.selected} today={r.reference.today} timeZone={r.reference.timeZone} />}
 
       {(excluded.length > 0 || c.unresolved.length > 0) && (
         <section className={styles.excluded} aria-labelledby="echo-excluded-title" data-testid="echo-excluded">
@@ -572,10 +595,10 @@ function ProposalCard({
         {item.fields.length > 0 && (
           <dl className={styles.fields}>
             {item.fields.map((f) => (
-              <div key={f.fieldId} className="contents">
+              <div key={`${f.fieldId}:${f.label}`} className="contents">
                 <dt>{f.label}</dt>
                 <dd>
-                  {f.value}
+                  {/^\d{4}-\d{2}-\d{2}$/.test(f.value) ? `${weekday(f.value)} ${formatDate(f.value)}` : f.value}
                   {f.origin === "default" && <span className={styles.origin}> · the form&apos;s default</span>}
                   {f.origin === "derived" && <span className={styles.origin}> · worked out by the app</span>}
                 </dd>

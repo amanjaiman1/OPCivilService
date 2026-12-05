@@ -3,6 +3,7 @@ import type { Goal, GoalCategory, GoalMilestone, ISODate } from "./types";
 import {
   GOAL_CATEGORIES,
   NO_RECORD,
+  atTarget,
   byPriority,
   byUrgency,
   goalCategory,
@@ -197,6 +198,22 @@ export function clearFilters(f: LibraryFilter): LibraryFilter {
 }
 
 /** Categories in use, in the product's order; Study too when shared Roadmap targets are shown. */
+/**
+ * PROJECT NEXUS: how many goals each category holds under the filter as it
+ * is, apart from its category, for the quick category choices above the
+ * list. A category with none isn't listed.
+ */
+export function categoryCounts(list: GoalProgress[], f: LibraryFilter, today: ISODate): Partial<Record<GoalCategory, number>> {
+  const out: Partial<Record<GoalCategory, number>> = {};
+  const any: LibraryFilter = { ...f, category: "all" };
+  for (const p of list) {
+    if (!goalMatches(p, any, today)) continue;
+    const c = goalCategory(p.goal);
+    out[c] = (out[c] ?? 0) + 1;
+  }
+  return out;
+}
+
 export function usedCategories(goals: Goal[], hasWeekly: boolean): GoalCategory[] {
   const used = new Set(goals.map(goalCategory));
   if (hasWeekly) used.add("Study");
@@ -220,7 +237,8 @@ export type FocusReason = "ready" | "dueSoon" | "priority" | "behind" | "next" |
 
 /** The measured target is met while the goal is still open: one press finishes it. */
 export function targetReached(p: GoalProgress): boolean {
-  return p.goal.status === "Active" && p.target != null && p.current != null && p.current >= p.target;
+  // An amount reached, or a limit (screen time) kept through its whole period: the Goals Engine's own rule.
+  return p.goal.status === "Active" && atTarget(p);
 }
 
 /**
@@ -352,9 +370,18 @@ export function remainingText(p: GoalProgress): string | null {
   }
   if (p.target == null) return null;
   if (p.current == null) return p.problem === NO_RECORD || !p.problem ? "Nothing recorded yet" : null;
+  // A limit kept rather than an amount reached: say where it stands against the limit.
+  if (p.metric.direction === "atMost") {
+    const unit = unitFor(p, p.target);
+    return p.current <= p.target ? `Within your ${fmt(p.target)} ${unit} limit` : `${fmt(round(p.current - p.target, 2))} ${unit} over your limit`;
+  }
   const left = round(p.target - p.current, 1);
   if (left <= 0) return "Target reached";
-  if (cap.percent || cap.aggregation === "average") return `Aiming for ${fmt(p.target)}%`;
+  if (cap.percent) return `Aiming for ${fmt(p.target)}%`;
+  if (cap.aggregation === "average") {
+    const unit = unitFor(p, p.target);
+    return `Aiming for ${fmt(p.target)}${unit ? ` ${unit}` : ""}${p.metric.perDay ? (p.metric.id === "sleepHours" ? " a night" : " a day") : ""}`;
+  }
   const unit = unitFor(p, left);
   if (cap.aggregation === "snapshot") return cap.id === "studyStreak" ? `${fmt(left)} more ${left === 1 ? "day" : "days"} in a row` : `${fmt(left)} more ${unit}`.trim();
   return `${fmt(left)} ${unit ? `${unit} ` : ""}remaining`;

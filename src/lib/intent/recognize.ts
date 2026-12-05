@@ -1,5 +1,6 @@
 import type { GoalMetric, HabitMetric, HabitSchedule, TimeFormat } from "../types";
 import { formatDate } from "../utils";
+import { categoryForGoal } from "../goals";
 import { formatClock } from "../sleep";
 import { habitRecordFor, isNegated, recognizeActivity } from "./activities";
 import { goalCapability, habitCapability } from "./capabilities";
@@ -62,8 +63,27 @@ const SUBJECT_ACTIVITIES = new Set<ActivityId>(["study", "topics", "revision", "
 /** Habits whose natural rhythm isn't every day, so "how often?" is asked rather than assumed. */
 const ASK_HOW_OFTEN = new Set<ActivityId>(["exercise", "walk", "run", "meditation", "topics", "revision", "plannedActivities"]);
 
-/** Routines that are tracked automatically as habits, and have no goal metric. */
+/** Routines My Health or the Roadmap records, which habits keep day by day. */
 const ROUTINES = new Set<ActivityId>(["sleep", "bedtime", "wake", "exercise", "walk", "run", "meditation", "water", "screen", "plannedActivities"]);
+
+/**
+ * PROJECT NEXUS: the routines a goal can measure too, over a period, from
+ * the same records the habits read. A bedtime or a wake-up time is a time
+ * of day, which only a habit keeps.
+ */
+const ROUTINE_GOAL: Partial<Record<ActivityId, GoalMetric>> = {
+  run: "runKm",
+  walk: "walkKm",
+  exercise: "exerciseMinutes",
+  meditation: "meditationMinutes",
+  water: "waterLiters",
+  sleep: "sleepHours",
+  screen: "screenTimeHours",
+  plannedActivities: "roadmapActivities",
+};
+
+/** Periods a measured routine goal is read over without asking: a stretch of time, not every single day. */
+const GOAL_PERIODS = new Set<PeriodChoice>(["today", "thisWeek", "thisMonth", "thisQuarter", "everyWeek", "everyMonth", "everyQuarter", "byDate"]);
 
 const ONE_TIME: PeriodChoice[] = ["today", "thisWeek", "thisMonth", "thisQuarter"];
 
@@ -83,12 +103,24 @@ const WEEKLY_DEFAULT: Partial<Record<GoalMetric, number>> = {
   booksCompleted: 0.5,
   currentAffairsLogged: 15,
   reflectionsWritten: 5,
+  revisionPassesTotal: 25,
+  subjectTopicsCompleted: 4,
+  subjectRevisions: 5,
+  roadmapActivities: 5,
+  runKm: 15,
+  walkKm: 20,
+  exerciseMinutes: 150,
+  meditationMinutes: 70,
 };
 const FIXED_DEFAULT: Partial<Record<GoalMetric, number>> = {
   studyStreak: 30,
   mockAverage: 60,
   mistakesMastered: 50,
   subjectMastery: 75,
+  // Averages a day or a night: the same whatever the period.
+  sleepHours: 7,
+  waterLiters: 2.5,
+  screenTimeHours: 2,
 };
 
 export function defaultGoalTarget(metric: GoalMetric, period: PeriodChoice | undefined): number | null {
@@ -316,17 +348,58 @@ export function recognizeIntent(raw: string, ctx: IntentContext & { timeFormat?:
       if (q.kind === "percent") return ["%", q.value];
       return [quantityLabel(q).replace(/^[\d.]+\s*/, ""), q.value];
     };
+    /** A routine My Health (or the Roadmap) records, measured over the goal's period. */
+    const routine = (metric: GoalMetric) => {
+      const km = quantities.find((q) => q.kind === "km")?.value ?? null;
+      const litres = quantities.find((q) => q.kind === "litres")?.value ?? null;
+      const minutes = asMinutes(quantities.find((q) => q.kind === "hours" || q.kind === "minutes"));
+      switch (metric) {
+        case "runKm":
+        case "walkKm":
+          // Time on its own isn't a distance: running by the clock is exercise time, as My Health keeps it.
+          if (km == null && minutes != null) {
+            auto("exerciseMinutes", minutes);
+            result.note = "My Health records runs and walks in kilometres, so time spent is counted as exercise.";
+            return;
+          }
+          auto(metric, km ?? bare);
+          return;
+        case "exerciseMinutes":
+        case "meditationMinutes":
+          auto(metric, minutes ?? bare);
+          return;
+        case "waterLiters":
+          auto(metric, litres ?? bare);
+          return;
+        case "sleepHours":
+        case "screenTimeHours":
+          auto(metric, time ?? bare);
+          return;
+        default:
+          auto(metric, counted?.value ?? bare);
+      }
+    };
 
+    // A screen-time limit is a reduction by nature ("cut down to 2 hours"): that is what its goal measures.
+    const routineGoal = ROUTINE_GOAL[activity];
+    const measurable = routineGoal && (!negated || activity === "screen");
     if (answer.personal) {
       const [unit, value] = firstAmount();
       personal(unit, value);
+    } else if (ROUTINES.has(activity) && measurable && (answer.keep || (choice && GOAL_PERIODS.has(choice)))) {
+      routine(routineGoal);
     } else if (ROUTINES.has(activity)) {
       say({ key: "activity", label: habitCapability(habitRecordFor(activity)?.metric).name });
       ask({
         id: "habit-or-goal",
-        question: "This is tracked automatically as a habit. How would you like to track it?",
+        question: measurable
+          ? "Do you want to do this every day, or reach it over a period?"
+          : "This is tracked automatically as a habit. How would you like to track it?",
         options: [
           { id: "habit", label: "Make it a habit", hint: "Checked from My Health or your Roadmap", answer: { href: `/habits?new=1&intent=${encodeURIComponent(text)}` } },
+          ...(measurable
+            ? [{ id: "measured", label: "Make it a goal that updates itself", hint: `Read from ${goalCapability(routineGoal).module}`, answer: { keep: true } as IntentAnswer }]
+            : []),
           { id: "goal", label: "Keep it as a goal I update myself", answer: { personal: true } },
         ],
       });
@@ -494,6 +567,8 @@ export function recognizeIntent(raw: string, ctx: IntentContext & { timeFormat?:
     if (result.goal) {
       const type = result.goal.tracking === "done" ? "done" : result.goal.metric;
       if (!goalCapability(type).usesPeriod || result.goal.tracking !== "auto") result.missing = result.missing.filter((m) => m !== "period" || Boolean(deadline?.past));
+      // PROJECT NEXUS: one category rule for the Goal Studio and Echo. A run you update yourself is still Health.
+      result.category = categoryForGoal(result.goal.metric, text);
     }
   }
 

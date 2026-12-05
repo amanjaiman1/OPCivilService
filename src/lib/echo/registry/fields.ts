@@ -34,8 +34,12 @@ import type {
    from, a record type fails the build until it is classified here.
    ════════════════════════════════════════════════════════════════ */
 
-/** Bump when a field is added, removed or changes meaning. Proposals carry it. Phase 03: registry v3. */
-export const REGISTRY_VERSION = "2026-12-02.3";
+/**
+ * Bump when a field is added, removed or changes meaning. Proposals carry it. Phase 03: registry v3.
+ * PROJECT NEXUS: v4, goals measure My Health and the learning record (new goal metrics), and a new
+ * goal is measured the way the Goal Studio reads the same words.
+ */
+export const REGISTRY_VERSION = "2026-12-05.4";
 
 /* ── enum lists the app doesn't already export ─────────────── */
 
@@ -359,7 +363,7 @@ const goals = moduleFields("goals", "goals", { lookup: "goal-by-id", writer: WRI
 const GOAL_FIELDS: FieldDefinition[] = [
   goals("goals.goal.title", "Goal name", { path: "goals[].title", required: true, inputFormats: ["free-text"], constraints: { maxLength: 120 }, idempotency: "ledger-and-deterministic-id", echo: p3(["goal.create"], ["set"], "A new goal only; renaming one is done in Short Term Goals.") }),
   goals("goals.goal.horizon", "Goal horizon", { path: "goals[].horizon", type: "enum", inputFormats: ["enum-word"], constraints: { enumValues: GOAL_HORIZON_VALUES }, echo: p3(["goal.create"], ["set"], "Set when a goal is created (said, or the window to its deadline); changed later in Short Term Goals.") }),
-  goals("goals.goal.metric", "What a goal measures", { path: "goals[].metric", type: "enum", constraints: { enumValues: GOAL_METRICS.map((m) => m.id) }, echo: p3(["goal.create"], ["set"], "A new goal is tracked by hand unless the person picks otherwise; connecting a goal to a measure is done in the goal form.") }),
+  goals("goals.goal.metric", "What a goal measures", { path: "goals[].metric", type: "enum", constraints: { enumValues: GOAL_METRICS.map((m) => m.id) }, echo: p3(["goal.create"], ["set"], "A new goal is measured the way the Goal Studio reads the same words (Project Intent's recognizeIntent): a run from My Health, study hours from the journal. Words no record can measure make a goal tracked by hand.") }),
   goals("goals.goal.target", "Goal target", { path: "goals[].target, unit, metricLabel", type: "number", inputFormats: ["number", "number-words-en", "number-words-hi"], constraints: { min: 0 }, idempotency: "absolute-value", echo: p3(["goal.create", "goal.update"], ["set"]) }),
   goals("goals.goal.deadline", "Goal deadline", { path: "goals[].deadline", type: "date", inputFormats: ["relative-date", "named-date"], constraints: { rules: ["not-in-the-past"] }, dateSemantics: "any-date", echo: p3(["goal.create", "goal.update"], ["set"]) }),
   goals("goals.goal.category", "Goal category and priority", { path: "goals[].category, priority", type: "enum", inputFormats: ["enum-word"], constraints: { enumValues: [...GOAL_CATEGORIES, ...GOAL_PRIORITIES] }, echo: p3(["goal.create"], ["set"], "The category is set on a new goal; its priority is chosen in the goal form.") }),

@@ -40,6 +40,7 @@ import { FinishBanner } from "./horizon-finish";
 import { LivingJourney } from "./horizon-illustration";
 import { useToday, useWeekStart } from "./shared";
 import styles from "./horizon.module.css";
+import { AskEcho } from "@/components/nexus/ask-echo";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT HORIZON — the Journey (the Roadmap's first page)
@@ -127,6 +128,8 @@ export function HorizonJourney({ plans, reveal }: { plans: RoadmapPlan[]; reveal
           <Button variant="ghost" onClick={() => nav.go({ kind: "studio", request: { mode: "new" } })} data-testid="horizon-create">
             <Plus className="h-4 w-4" aria-hidden /> Create a plan
           </Button>
+          {/* PROJECT NEXUS: the same Echo, opened here to plan by saying it. */}
+          <AskEcho from={{ area: "roadmap" }} label="Plan with Echo" />
         </div>
       </JourneyHero>
 

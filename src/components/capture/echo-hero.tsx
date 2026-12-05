@@ -65,9 +65,9 @@ export function EchoHero({
     <section className={styles.hero} aria-labelledby="day-echo-title" data-testid="day-echo">
       <EchoOrb state={shown} />
       <h3 id="day-echo-title" className={styles.heroTitle}>
-        Tell Echo about your day.
+        Tell Echo, or ask it.
       </h3>
-      <p className={styles.heroText}>Describe what you studied, how you felt and what you accomplished.</p>
+      <p className={styles.heroText}>Record your study, topics, revision and health, set a goal, or ask how your preparation is going. You review every change first.</p>
       {STATE_WORDS[shown] && (
         <p className={styles.heroState} role="status" data-testid="day-echo-state">
           {STATE_WORDS[shown]}

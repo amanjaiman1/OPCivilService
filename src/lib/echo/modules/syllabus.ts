@@ -1,6 +1,6 @@
 import type { PaperCode, RevisionItem, Subject, Topic, TopicStatus } from "@/lib/types";
 import { customTopicId, normName } from "@/lib/topics";
-import { newRevisionItem, resolveTopicId } from "@/lib/revision";
+import { applyRevision, newRevisionItem, resolveTopicId, withPassOrigin } from "@/lib/revision";
 import { STATUS_CONF } from "@/lib/topic-credit";
 import { STATUS_ORDER, PAPER_ORDER, subjectIdFor } from "@/lib/subjects";
 import { fromISODate } from "@/lib/utils";
@@ -276,7 +276,12 @@ export const revisionAdd: ModuleHandler<"revision.item.add"> = {
       return item;
     }
     // New items are due straight away, measured from the request's day, not the device's.
-    const revision: RevisionItem = { ...newRevisionItem(data.subjectId, topic.name, fromISODate(date)), id, topicId: topic.id };
+    const fresh: RevisionItem = { ...newRevisionItem(data.subjectId, topic.name, fromISODate(date)), id, topicId: topic.id };
+    // PROJECT NEXUS: revised that day already (a journal session off the queue): the item starts from that
+    // revision, so it isn't due again the same day, and the pass is the session's, counted once.
+    const session = (virtual.journalDay(date)?.revisionSessions ?? []).find((s) => !s.revisionItemId && normName(s.topic) === normName(topic.name) && (!s.subjectId || s.subjectId === data.subjectId));
+    const revision: RevisionItem = session ? withPassOrigin(applyRevision(fresh, session.recalled !== false, fromISODate(date)), date, "journal") : fresh;
+    if (session) item.proposed = recordValue(topic.name, [field("revision.item.create", "Topic", topic.name, "existing"), field("revision.item.create", "Revised", date, "said"), field("revision.item.create", "Next due", revision.nextDue, "derived")]);
     void request;
     item.downstream = [{ module: "revision", effect: "revision_scheduled" }, { module: "revision", effect: "habit_evidence" }];
     item.params = { action: "revision.item.add", item: revision };
@@ -296,7 +301,9 @@ export const revisionAdd: ModuleHandler<"revision.item.add"> = {
   check(p) {
     const x = p as Partial<ParamsOf<"revision.item.add">>;
     const r = x.item as Partial<RevisionItem> | undefined;
-    return new Checks().ok(isObj(r), "item").ok(r && isId(r.id) && isId(r.subjectId) && isText(r.topic, 200) && isDay(r.nextDue) && isDay(r.addedOn), "item_fields").ok(r?.repetitions === 0 && r?.intervalDays === 0, "fresh").problems;
+    // Fresh, or fresh with the one revision of the day it was added (PROJECT NEXUS).
+    const once = r?.passes?.length === 1 && r.passes[0] === r.addedOn && r.lastRevised === r.addedOn && (r.repetitions ?? 0) <= 1;
+    return new Checks().ok(isObj(r), "item").ok(r && isId(r.id) && isId(r.subjectId) && isText(r.topic, 200) && isDay(r.nextDue) && isDay(r.addedOn), "item_fields").ok((r?.repetitions === 0 && r?.intervalDays === 0) || once, "fresh").problems;
   },
 };
 

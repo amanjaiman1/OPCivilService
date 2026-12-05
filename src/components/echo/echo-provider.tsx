@@ -14,6 +14,7 @@ import { deviceLabel } from "@/lib/sync/device";
 import type { AccountHostOptions } from "./account-host";
 import type { EchoRuntimeHandle } from "./echo-runtime";
 import { echoAvailable, echoRuntimeBase, echoVoiceOffered } from "./availability";
+import { registerEchoOpener, type EchoLaunchRequest } from "@/lib/echo-launch";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the provider
@@ -135,6 +136,8 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
   const pathname = usePathname();
 
   const [opened, setOpened] = useState<{ opener: HTMLElement | null } | null>(null);
+  // PROJECT NEXUS: where it was opened from (a page's "Ask Echo"), for Echo to lead with what fits there.
+  const [launch, setLaunch] = useState<EchoLaunchRequest | null>(null);
   // Shown inside Your day (Project ONE), rather than in its own dialog.
   const [embedded, setEmbedded] = useState(false);
   // Mounted from the first opening on, so a draft survives closing and opening again.
@@ -146,14 +149,21 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
   embeddedRef.current = embedded;
 
   const prepare = useCallback(() => void loadRuntime().catch(() => undefined), []);
-  const open = useCallback(() => {
-    if (!available || openedRef.current || embeddedRef.current || walkthroughOpen || hasOpenOverlay()) return;
+  const open = useCallback((from?: EchoLaunchRequest) => {
+    if (!available || openedRef.current || embeddedRef.current || walkthroughOpen || hasOpenOverlay()) return false;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setWanted(true);
+    setLaunch(from && typeof from === "object" && "area" in from ? from : null);
     setOpened({ opener });
     // The controls as they are now, each time it opens (the review then shows what's paused).
     if (mode === "cloud") void featuresRef.current.refresh({ force: true });
+    return true;
   }, [available, walkthroughOpen, mode]);
+  // Pages open Echo through the launch bridge (lib/echo-launch.ts), so none of them loads Echo itself.
+  useEffect(() => {
+    registerEchoOpener((request) => open(request), available);
+    return () => registerEchoOpener(null, false);
+  }, [open, available]);
   const embed = useCallback(
     (on: boolean) => {
       if (!on) return setEmbedded(false);
@@ -195,6 +205,7 @@ export function EchoProvider({ focusActive = false, children }: { focusActive?: 
             embedded={embedded}
             onHandle={setHandle}
             onClose={close}
+            launch={launch}
             focusActive={focusActive}
             account={account}
             paused={!allowed}

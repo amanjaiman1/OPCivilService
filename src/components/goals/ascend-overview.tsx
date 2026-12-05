@@ -15,6 +15,7 @@ import { AscendLibrary, type LibraryHandlers } from "./ascend-library";
 import { AscendWeekly } from "./ascend-weekly";
 import { AscendFirstGoal } from "./ascend-empty-state";
 import styles from "./ascend.module.css";
+import { AskEcho } from "@/components/nexus/ask-echo";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ASCEND — the Achievement Space
@@ -67,6 +68,7 @@ export function AscendOverview({
     shown: GoalProgress[];
     counts: Record<LibraryView, number>;
     categories: GoalCategory[];
+    categoryCounts: Partial<Record<GoalCategory, number>>;
     highlight: string | null;
     total: number;
   };
@@ -99,6 +101,8 @@ export function AscendOverview({
               </Button>
             )}
             <HowToFillButton />
+            {/* PROJECT NEXUS: the same Echo, opened here to set or check a goal. */}
+            <AskEcho from={{ area: "goals" }} label="Set a goal with Echo" />
           </div>
         </div>
         <AscendMark reveal={reveal} className={styles.heroMark} />

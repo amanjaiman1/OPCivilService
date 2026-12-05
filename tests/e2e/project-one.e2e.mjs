@@ -342,8 +342,8 @@ async function scenarios(browser, { asha, ravi, meera, kiran, divya, arjun, nish
     check((await page.getByTestId("day-ask").innerText()) === "What did you do today?", "the question");
     check((await d.innerText()).includes("Speak, type or enter your progress manually."), "the lede");
     const hero = page.getByTestId("day-echo");
-    check((await hero.innerText()).includes("Tell Echo about your day."), "Echo's line");
-    check((await hero.innerText()).includes("Describe what you studied, how you felt and what you accomplished."), "Echo's second line");
+    check((await hero.innerText()).includes("Tell Echo, or ask it."), "Echo's line");
+    check((await hero.innerText()).includes("Record your study, topics, revision and health, set a goal, or ask how your preparation is going. You review every change first."), "Echo's second line");
     // Real states: typing is on for this account, voice isn't, so only Type is offered, and it says which languages work.
     check(await page.getByTestId("day-echo-type").isVisible(), "no Type");
     check(!(await page.getByTestId("day-echo-speak").count()), "Speak is offered where voice isn't on for the account");
