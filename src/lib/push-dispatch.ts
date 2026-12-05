@@ -150,37 +150,24 @@ export function payloadForPlatform(
  * only difference is *whose* clock: the browser is already in the user's
  * timezone, and the server has to be put there deliberately.
  */
-export function decideForUser(
-  snapshot: Snapshot | null | undefined,
-  rows: SubscriptionRow[],
-  log: Partial<DeliveryLog> | null | undefined,
-  at: Date = new Date(),
-): UserDecision {
-  if (!snapshot) return { send: false, reason: "No synced snapshot." };
-  if (rows.length === 0) return { send: false, reason: "No devices." };
-
-  const settings = withDefaults(snapshot.notify);
-  if (!settings.enabled) return { send: false, reason: "Notifications are off." };
-  if (!settings.deliver) return { send: false, reason: "Delivery is off." };
-
-  /**
-   * The user's zone, not the server's. Without this every scheduling decision
-   * would be made in UTC: quiet hours would start at the wrong time of day and
-   * "today" would roll over mid-afternoon. The zone chosen in the profile wins;
-   * otherwise the one the devices report; UTC only when neither exists.
-   */
+/**
+ * The user's zone, not the server's. Without this every scheduling decision
+ * would be made in UTC: quiet hours would start at the wrong time of day and
+ * "today" would roll over mid-afternoon. The zone chosen in the profile wins;
+ * otherwise the one the devices report; null when neither exists (UTC then).
+ */
+export function accountZone(snapshot: Snapshot, rows: { timezone: string | null }[]): string | null {
   const profileZone = snapshot.profile?.timezone;
-  const knownZone = (isValidTimeZone(profileZone) ? profileZone : null) ?? pickTimeZone(rows.map((row) => row.timezone));
-  const tz = knownZone ?? "UTC";
-  const now = zonedNow(tz, at);
-  const { date: today } = zonedDayAndHour(tz, at);
+  return (isValidTimeZone(profileZone) ? profileZone : null) ?? pickTimeZone(rows.map((row) => row.timezone));
+}
 
-  /**
-   * The engine wants a whole `ChronicleData`. A snapshot is missing whatever the
-   * user has never touched, so the gaps are filled rather than trusted — a rule
-   * reading `undefined.length` would take down the dispatch for everyone.
-   */
-  const data: ChronicleData = {
+/**
+ * The engine wants a whole `ChronicleData`. A snapshot is missing whatever the
+ * user has never touched, so the gaps are filled rather than trusted — a rule
+ * reading `undefined.length` would take down the dispatch for everyone.
+ */
+export function snapshotData(snapshot: Snapshot, tz: string): ChronicleData {
+  return {
     profile: snapshot.profile as ChronicleData["profile"],
     accomplished: snapshot.accomplished ?? [],
     subjects: snapshot.subjects ?? [],
@@ -201,35 +188,67 @@ export function decideForUser(
     topicLinks: snapshot.topicLinks ?? [],
     selection: snapshot.selection ?? [],
     files: [],
-    // Only the completed activities, without their titles or notes, for habits
-    // that count Roadmap work. A reader older than that leaves plans out, and
-    // then those habits are skipped rather than guessed (`roadmapKnown`).
+    // Ids, dates and states of the Roadmap's work, without titles or notes:
+    // what habits counting Roadmap work and the Roadmap reminders read. A
+    // reader older than that leaves plans out, and then those habits are
+    // skipped rather than guessed (`roadmapKnown`).
     plans: Array.isArray(snapshot.plans) ? snapshot.plans.map((p) => withWallClockCompletions(p, tz)) : [],
     coach: { decisions: [], briefings: [] },
   };
+}
+
+/**
+ * "Ready to call it a day?" after 9 pm in a known zone, unless the night's
+ * bedtime is already recorded, or the student muted it. Never in the browser:
+ * it's the one notice only a push can usefully send, with its "Sleeping now"
+ * action (see `chronicle_record_push_bedtime`).
+ */
+export function bedtimeNotice(data: ChronicleData, settings: NotifySettings, now: Date, knownZone: string | null): Notice | null {
+  const night = knownZone && now.getHours() >= 21 ? bedtimeNowNight(now) : null;
+  if (!night) return null;
+  if (settings.mutedCategories.includes("life") || settings.mutedRules.includes("bedtime-reminder")) return null;
+  if (data.lifeLog.some((entry) => entry.date === night && (entry.bedtime || entry.wakeTime))) return null;
+  if (data.journal.some((entry) => entry.date === night && (entry.sleepTime || entry.wakeTime))) return null;
+  return {
+    id: `bedtime-reminder:${night}`,
+    dedupeKey: "bedtime-reminder",
+    ruleId: "bedtime-reminder",
+    category: "life",
+    priority: "normal",
+    title: "Ready to call it a day?",
+    body: "Record your bedtime before you rest.",
+    href: "/wellbeing?sleep=reminder#sleep-card-title",
+    cta: "Open sleep",
+  };
+}
+
+export function decideForUser(
+  snapshot: Snapshot | null | undefined,
+  rows: SubscriptionRow[],
+  log: Partial<DeliveryLog> | null | undefined,
+  at: Date = new Date(),
+): UserDecision {
+  if (!snapshot) return { send: false, reason: "No synced snapshot." };
+  if (rows.length === 0) return { send: false, reason: "No devices." };
+
+  const settings = withDefaults(snapshot.notify);
+  if (!settings.enabled) return { send: false, reason: "Notifications are off." };
+  if (!settings.deliver) return { send: false, reason: "Delivery is off." };
+
+  const knownZone = accountZone(snapshot, rows);
+  const tz = knownZone ?? "UTC";
+  const now = zonedNow(tz, at);
+  const { date: today } = zonedDayAndHour(tz, at);
+
+  const data = snapshotData(snapshot, tz);
   if (!data.profile) return { send: false, reason: "Snapshot has no profile." };
 
   const notices = evaluate(data, { now, settings, roadmapKnown: Array.isArray(snapshot.plans) });
   const inbox = buildInbox(notices, snapshot.notifyState, today);
   // `now` for the calendar, `at` for the minimum gap, which is a duration.
   const ordinary = planDelivery(inbox, settings, log, now, at);
-  const night = knownZone && now.getHours() >= 21 ? bedtimeNowNight(now) : null;
-  const bedtime = night && !settings.mutedCategories.includes("life") &&
-    !settings.mutedRules.includes("bedtime-reminder") &&
-    !data.lifeLog.some((entry) => entry.date === night && (entry.bedtime || entry.wakeTime)) &&
-    !data.journal.some((entry) => entry.date === night && (entry.sleepTime || entry.wakeTime))
-    ? {
-      id: `bedtime-reminder:${night}`,
-      dedupeKey: "bedtime-reminder",
-      ruleId: "bedtime-reminder",
-      category: "life",
-      priority: "normal",
-      title: "Ready to call it a day?",
-      body: "Record your bedtime before you rest.",
-      href: "/wellbeing?sleep=reminder#sleep-card-title",
-      cta: "Open sleep",
-    } satisfies Notice
-    : null;
+  const bedtime = bedtimeNotice(data, settings, now, knownZone);
+  const night = bedtime ? bedtime.id.slice("bedtime-reminder:".length) : null;
   // Keep critical notifications ahead of the bedtime shortcut.
   const nightly = bedtime && !(ordinary.kind !== "none" && ordinary.notices[0]?.priority === "critical")
     ? planDelivery(buildInbox([bedtime], snapshot.notifyState, today), { ...settings, digest: false }, log, now, at)

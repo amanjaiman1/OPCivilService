@@ -6,6 +6,7 @@ import { useAccount } from "@/components/account/account-session";
 import { DIGEST_TAG, foldDeviceDeliveries, planDelivery } from "@/lib/notifications";
 import { useNotifications, useNotificationPermission } from "./use-notifications";
 import { readDeviceDeliveries, rememberDelivery } from "./device-deliveries";
+import { useSignalEnabled } from "@/components/signal/signal-provider";
 
 /**
  * Hands a notice to the operating system.
@@ -71,6 +72,12 @@ export function Notifier() {
   const { permission } = useNotificationPermission();
   const { accountId } = useAccount();
   const record = useChronicle((s) => s.recordNoticeDelivery);
+  /**
+   * With Project SIGNAL on for this account, SIGNAL's banner host does this
+   * job (components/signal/signal-live.tsx): the badge, and the page's own
+   * notifications on a device without push. This stands down entirely.
+   */
+  const signalOn = useSignalEnabled();
 
   /**
    * Set while a notification is being shown. Another run in that window — data
@@ -92,12 +99,12 @@ export function Notifier() {
    */
   useEffect(() => {
     // Not before the inbox is worked out: an empty one would clear the badge for a moment.
-    if (!evaluated) return;
+    if (!evaluated || signalOn) return;
     if (typeof navigator === "undefined" || !("setAppBadge" in navigator)) return;
     const unread = inbox.unread;
     if (unread > 0) void navigator.setAppBadge(unread).catch(() => {});
     else void navigator.clearAppBadge().catch(() => {});
-  }, [evaluated, inbox.unread]);
+  }, [evaluated, inbox.unread, signalOn]);
 
   /**
    * Re-run every minute (`now`) as well as on every change, because the digest
@@ -108,7 +115,7 @@ export function Notifier() {
    * phone would be announced again on the laptop.
    */
   useEffect(() => {
-    if (!ready || !evaluated) return;
+    if (!ready || !evaluated || signalOn) return;
     if (permission !== "granted") return;
     if (!settings.enabled || !settings.deliver) return;
 
@@ -168,7 +175,7 @@ export function Notifier() {
     return () => {
       stale = true;
     };
-  }, [ready, evaluated, permission, inbox, settings, notifyLog, now, record, accountId]);
+  }, [ready, evaluated, permission, inbox, settings, notifyLog, now, record, accountId, signalOn]);
 
   return null;
 }

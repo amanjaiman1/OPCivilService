@@ -41,6 +41,7 @@ export const ADMIN_RESOURCE_IDS = [
   "feedback",
   "crashes",
   "announcements",
+  "signal",
   "popups",
   // Release Studio, only where Project DISCOVER exists (in production only once it is set to live).
   ...(RELEASE_STUDIO ? (["releases"] as const) : []),
@@ -75,6 +76,7 @@ export const ADMIN_RESOURCES: readonly AdminResource[] = [
   { id: "feedback", label: "Feedback", covers: "Messages, their status and answers", permission: "feedback.manage" },
   { id: "crashes", label: "Crash reports", covers: "What the app sent when something broke", permission: "feedback.manage" },
   { id: "announcements", label: "Announcements", covers: "Messages in the app, and who opened them", permission: "announcements.manage" },
+  { id: "signal", label: "Notifications", covers: "Delivery health, devices, schedulers and the team's notifications", permission: "analytics.read" },
   { id: "popups", label: "Popup Studio", covers: "Campaigns, templates, tests and their results", permission: "popups.manage" },
   ...(RELEASE_STUDIO ? [{ id: "releases" as const, label: "Release Studio", covers: "Releases, their revisions and their figures", permission: "releases.manage" as const }] : []),
   { id: "changelog", label: "Changelog", covers: "Public product updates", permission: "changelog.manage" },
@@ -109,6 +111,8 @@ export function adminResourceOf(path: string): AdminResourceId | null {
       return "crashes";
     case "announcements":
       return "announcements";
+    case "signal":
+      return "signal";
     case "popups":
       return "popups";
     case "releases":

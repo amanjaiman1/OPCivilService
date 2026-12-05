@@ -28,6 +28,11 @@ const GROUPS: { title: string; description: string; keys: SettingKey[] }[] = [
     description: "Switches for the two study tools, changed here without a deployment. Open apps hear of a change at once. Saving with Echo is checked by the server on every save; the rest decide what the app offers.",
     keys: ["echo_audience", "echo_typed", "echo_voice", "echo_execution", "focus_enabled"],
   },
+  {
+    title: "Notifications (SIGNAL)",
+    description: "The rollout of Project SIGNAL: staff first, then everyone. Off puts every account back on the earlier notifications at once. Admin → Notifications shows how delivery is going.",
+    keys: ["signal_relay"],
+  },
 ];
 
 type Notice = { enabled: boolean; message: string; tone: "info" | "warning" };

@@ -1,4 +1,5 @@
 import {
+  BellRing,
   BookOpenText,
   Database,
   DatabaseBackup,
@@ -47,6 +48,7 @@ export const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
     label: "Publishing",
     items: [
       { href: "/admin/announcements", label: "Announcements", icon: Megaphone, permission: "announcements.manage", description: "Messages inside the app" },
+      { href: "/admin/notifications", label: "Notifications", icon: BellRing, permission: "analytics.read", description: "SIGNAL's Control Room, and notifications from the team" },
       { href: "/admin/popups", label: "Popup Studio", icon: SquareStack, permission: "popups.manage", description: "Designed campaigns, delivered at the right moment" },
       ...(RELEASE_STUDIO
         ? [{ href: "/admin/releases", label: "Release Studio", icon: BookOpenText, permission: "releases.manage" as const, description: "Product releases, told and published on purpose" }]

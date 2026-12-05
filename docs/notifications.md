@@ -1,5 +1,14 @@
 # Intelligent notifications
 
+> **Project SIGNAL** replaces layers 3 to 5 below for the accounts it serves
+> (the platform setting `signal_relay`: off by default, then staff, then
+> everyone): one interruption policy for banners and device notifications, a
+> database queue with leases and per-device records, a new notification centre
+> and settings, and the Control Room in the Admin Center. Everyone else keeps
+> exactly what this document describes. See
+> [docs/signal/ARCHITECTURE.md](signal/ARCHITECTURE.md) and
+> [docs/signal/ACTIVATION.md](signal/ACTIVATION.md).
+
 DoOrDie derives in-app notices from the same records its pages read. The
 notification centre stores read and dismissal state separately. The scheduled
 dispatcher evaluates eligible web push against the synced snapshot, preferences,

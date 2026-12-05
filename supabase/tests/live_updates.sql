@@ -67,7 +67,9 @@ begin
                 where a not in ('announcements', 'notice', 'reviews', 'feedback', 'changelog', 'users',
                                 'settings', 'access', 'audit', 'chronicle', 'role', 'session', 'activity',
                                 -- Echo & Focus release: a settings change asks open apps to re-read their controls.
-                                'features')) then
+                                'features',
+                                -- Project SIGNAL: an account's notification history, and the team's notifications.
+                                'signal')) then
       raise exception 'FAIL: a message names an unknown area: %', m.payload;
     end if;
     out := out || m.topic || ': ' || (select string_agg(a, ',' order by a) from jsonb_array_elements_text(m.payload -> 'areas') a)

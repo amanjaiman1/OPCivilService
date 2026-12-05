@@ -1,0 +1,129 @@
+{
+  "ranAt": "2026-12-05T10:10:33.231Z",
+  "zone": "Europe/Moscow",
+  "pushMs": 120,
+  "rttMs": 25,
+  "concurrency": 32,
+  "workers": 2,
+  "node": "v22.23.4",
+  "results": [
+    {
+      "accounts": 10000,
+      "devices": 15048,
+      "setupSeconds": 7.551991061999999,
+      "ticks": [
+        {
+          "n": 1,
+          "seconds": 40.524850109,
+          "planned": 5500,
+          "events": 16500,
+          "queued": 8262,
+          "sent": 6700,
+          "accepted": 6517,
+          "retrying": 117,
+          "gone": 66,
+          "failed": 0,
+          "more": true
+        },
+        {
+          "n": 2,
+          "seconds": 40.448767426,
+          "planned": 4500,
+          "events": 13500,
+          "queued": 6786,
+          "sent": 8200,
+          "accepted": 7939,
+          "retrying": 180,
+          "gone": 81,
+          "failed": 0,
+          "more": true
+        },
+        {
+          "n": 3,
+          "seconds": 1.6673442240000005,
+          "planned": 0,
+          "events": 0,
+          "queued": 0,
+          "sent": 445,
+          "accepted": 437,
+          "retrying": 4,
+          "gone": 4,
+          "failed": 0,
+          "more": false
+        },
+        {
+          "n": 4,
+          "seconds": 0.2870705420000013,
+          "planned": 0,
+          "events": 0,
+          "queued": 0,
+          "sent": 4,
+          "accepted": 4,
+          "retrying": 0,
+          "gone": 0,
+          "failed": 0,
+          "more": false
+        }
+      ],
+      "ticksToPlanAll": 2,
+      "ticksToFinish": 4,
+      "minutesAtCadence": 6.004784509033333,
+      "planPerSecond": 276.48019926307524,
+      "pushesPerSecond": 329.14869573947436,
+      "plannerMicrosPerAccount": 843.5119500000018,
+      "idleTickMs": 78.5208019999991,
+      "rpc": {
+        "publish_due_campaigns": {
+          "calls": 8,
+          "p50": 25.609432999997807,
+          "p95": 26.741321999999855
+        },
+        "claim_accounts": {
+          "calls": 206,
+          "p50": 28.986841999998433,
+          "p95": 86.61030699999901
+        },
+        "dispatch_snapshots": {
+          "calls": 200,
+          "p50": 69.30379299999913,
+          "p95": 72.45700199999919
+        },
+        "plan_context": {
+          "calls": 200,
+          "p50": 36.07030599999416,
+          "p95": 39.03660099999979
+        },
+        "eligible_users": {
+          "calls": 200,
+          "p50": 30.63243799999327,
+          "p95": 38.57843300000059
+        },
+        "plan_commit": {
+          "calls": 200,
+          "p50": 161.80245100000138,
+          "p95": 172.69644499999413
+        },
+        "claim_deliveries": {
+          "calls": 159,
+          "p50": 42.73775000000023,
+          "p95": 56.96703099999286
+        },
+        "finish_deliveries": {
+          "calls": 155,
+          "p50": 87.78231400000368,
+          "p95": 113.91448000000673
+        }
+      },
+      "final": {
+        "failed": 151,
+        "accepted": 14897
+      },
+      "checks": {
+        "oneInterruptionEach": true,
+        "duplicateEvents": 0,
+        "duplicateDeliveries": 0,
+        "retiredDevices": 151
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useInstall } from "@/lib/pwa";
 import { Logo } from "@/components/layout/logo";
+import { hasOpenOverlay, subscribeOverlays } from "@/components/ui/modal";
 
 /**
  * A single, quiet invitation to install the Chronicle as an app.
@@ -23,10 +25,12 @@ import { Logo } from "@/components/layout/logo";
  */
 export function InstallPrompt() {
   const { bannerVisible, canInstall, manual, promptInstall, dismissBanner } = useInstall();
+  // Never over a dialog: one that is already explaining how to install (SIGNAL's invitation on an iPhone) least of all.
+  const overlay = useSyncExternalStore(subscribeOverlays, hasOpenOverlay, () => false);
 
   return (
     <AnimatePresence>
-      {bannerVisible && (
+      {bannerVisible && !overlay && (
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -88,7 +88,95 @@ self.addEventListener("message", (event) => {
   if (data === "SKIP_WAITING" || data?.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
+  // Who is signed in here (or nobody), so a push for anyone else shows nothing of theirs.
+  if (data?.type === "signal:account") {
+    const account = typeof data.account === "string" && data.account.length <= 64 ? data.account : null;
+    event.waitUntil?.(rememberAccount(account));
+  }
 });
+
+// ------------------------------------------------------------------ SIGNAL
+//
+// A push from SIGNAL carries `signal: { key, delivery, ack, kind }`: the
+// notification's identity and a one-off token for this push alone. The worker
+// reports back with it (shown, opened, swiped away, "Later") to /api/signal/ack.
+// The token is the only credential, so no session is needed or sent.
+
+const ACCOUNT_KEY = "/__chronicle/account";
+
+/** The account signed in on this device: a string, null when signed out, undefined when never told. */
+async function currentAccount() {
+  try {
+    const cache = await caches.open(DELIVERY_CACHE);
+    const res = await cache.match(ACCOUNT_KEY);
+    if (!res) return undefined;
+    const value = await res.json();
+    return value && typeof value.account === "string" ? value.account : null;
+  } catch {
+    return undefined;
+  }
+}
+
+async function rememberAccount(account) {
+  try {
+    const cache = await caches.open(DELIVERY_CACHE);
+    await cache.put(
+      ACCOUNT_KEY,
+      new Response(JSON.stringify({ account, at: Date.now() }), { headers: { "Content-Type": "application/json" } }),
+    );
+  } catch {
+    /* storage blocked: pushes stay discreet by default anyway */
+  }
+}
+
+/** The SIGNAL part of a payload, checked; null for anything else. */
+function signalOf(payload) {
+  const s = payload && typeof payload.signal === "object" ? payload.signal : null;
+  if (!s) return null;
+  const ack = typeof s.ack === "string" && /^[a-f0-9]{64}$/.test(s.ack) ? s.ack : null;
+  const key = typeof s.key === "string" && s.key.length > 0 && s.key.length <= 200 ? s.key : null;
+  if (!ack || !key) return null;
+  return { key, ack, kind: typeof s.kind === "string" ? s.kind.slice(0, 20) : "reminder" };
+}
+
+/** Never throws, never waits long: a report that can't be made is simply not made. */
+function acknowledge(signal, kind) {
+  if (!signal) return Promise.resolve();
+  return fetch("/api/signal/ack", {
+    method: "POST",
+    credentials: "omit",
+    keepalive: true,
+    signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: signal.ack, kind }),
+  }).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/**
+ * The app is open on screen: ask it to show this as one of its own banners.
+ * Resolves true once it says it has; false when nothing answers in time.
+ */
+function askToShow(client, message) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (e) => finish(e.data === "shown");
+    setTimeout(() => finish(false), 700);
+    try {
+      client.postMessage(message, [channel.port2]);
+    } catch {
+      finish(false);
+    }
+  });
+}
 
 // -------------------------------------------- what this device has shown
 //
@@ -189,9 +277,10 @@ self.addEventListener("push", (event) => {
     icon: "/icons/icon-192.png?v=2",
     badge: "/icons/icon-192.png?v=2",
     // The href travels in `data` so `notificationclick` can route without
-    // re-parsing the body.
-    data: { href, bedtimeToken: payload.bedtimeToken, bedtimeEndpointHash: payload.bedtimeEndpointHash },
+    // re-parsing the body; SIGNAL's identity and token so it can report back.
+    data: { href, bedtimeToken: payload.bedtimeToken, bedtimeEndpointHash: payload.bedtimeEndpointHash, signal: signalOf(payload) },
   };
+  const signal = options.data.signal;
 
   // Sleep actions are opt-in at runtime: if the browser cannot render an
   // action, the body click links to the sleep card for manual confirmation.
@@ -229,14 +318,15 @@ self.addEventListener("push", (event) => {
    * notification down with it.
    */
   const badgeCount = payload.badgeCount;
-  if (typeof badgeCount === "number" && Number.isFinite(badgeCount)) {
+  const setBadge = () => {
+    if (typeof badgeCount !== "number" || !Number.isFinite(badgeCount)) return;
     try {
       if (badgeCount > 0) self.navigator.setAppBadge?.(badgeCount);
       else self.navigator.clearAppBadge?.();
     } catch {
       /* not supported here; the notification still shows */
     }
-  }
+  };
 
   // Whose push this is, so a shared computer keeps each account's record apart.
   const account = typeof payload.account === "string" ? payload.account : null;
@@ -244,6 +334,44 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
+      /**
+       * Meant for an account that isn't the one signed in here (someone else
+       * signed in on a shared computer, or nobody is): a push must still show
+       * something, so it shows nothing of theirs, and no badge.
+       */
+      const here = await currentAccount();
+      if (account !== null && here !== undefined && here !== account) {
+        await self.registration
+          .showNotification("DoOrDie", {
+            body: "You have a new notification. Sign in to DoOrDie to see it.",
+            tag: "chronicle-other",
+            icon: options.icon,
+            badge: options.badge,
+            data: { href: "/dashboard" },
+          })
+          .catch(() => undefined);
+        return;
+      }
+      setBadge();
+
+      /**
+       * The app is open on screen: it shows this as one of its own banners, so
+       * the notification arrives without a sound and leaves the tray once the
+       * banner is up. Only for SIGNAL's pushes, which the app can recognise.
+       */
+      let inApp = false;
+      if (signal) {
+        const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true }).catch(() => []);
+        const visible = windows.filter((c) => c.visibilityState === "visible" && sameOrigin(c.url));
+        if (visible.length) {
+          options.silent = true;
+          delete options.vibrate;
+          delete options.renotify;
+          const message = { type: "signal:push", key: signal.key, kind: signal.kind, title, body: options.body, href };
+          inApp = (await Promise.all(visible.map((c) => askToShow(c, message)))).some(Boolean);
+        }
+      }
+
       const shown = counted ? await readDeliveries() : [];
       const today = localDay(Date.now());
       /**
@@ -273,13 +401,32 @@ self.addEventListener("push", (event) => {
           data: options.data,
         });
       }
+      if (inApp) {
+        const open = await self.registration.getNotifications?.({ tag: options.tag }).catch(() => []);
+        for (const n of open ?? []) n.close();
+      }
 
       if (counted && !repeat) {
         shown.push({ tag: options.tag, at: Date.now(), source: "push", account });
         await writeDeliveries(shown);
       }
+      await acknowledge(signal, "displayed");
     })(),
   );
+});
+
+function sameOrigin(url) {
+  try {
+    return new URL(url).origin === self.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+// Swiped away: reported, so the Control Room counts it. The reminder itself is untouched.
+self.addEventListener("notificationclose", (event) => {
+  const signal = signalOf({ signal: event.notification?.data?.signal });
+  if (signal) event.waitUntil(acknowledge(signal, "dismissed"));
 });
 
 /**
@@ -317,14 +464,20 @@ function askToRoute(client, path) {
  */
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const signal = signalOf({ signal: event.notification.data?.signal });
 
   /**
-   * "Later" dismisses and does nothing else — the point of the button is to get
-   * the notification off your lock screen *without* being pulled into the app.
-   * The notice itself is untouched and will be offered again by the normal rules,
-   * which is the honest behaviour: nothing was resolved.
+   * "Later" dismisses and does nothing else here — the point of the button is
+   * to get the notification off your lock screen *without* being pulled into
+   * the app. Nothing was resolved: for SIGNAL's pushes the server hears "Later",
+   * and the reminder may come back once, an hour on.
    */
-  if (event.action === "later") return;
+  if (event.action === "later") {
+    if (signal) event.waitUntil(acknowledge(signal, "later"));
+    return;
+  }
+  // Opened: read on every device, and its copies still on the way are stopped.
+  const opened = acknowledge(signal, "opened");
 
   let target;
   try {
@@ -339,7 +492,7 @@ self.addEventListener("notificationclick", (event) => {
   const path = target.pathname + target.search + target.hash;
 
   event.waitUntil(
-    (async () => {
+    Promise.all([opened, (async () => {
       if (event.action === "sleep-now") {
         const token = event.notification.data?.bedtimeToken;
         if (typeof token === "string" && /^[a-f0-9]{64}$/.test(token)) {
@@ -393,7 +546,7 @@ self.addEventListener("notificationclick", (event) => {
         // least been brought forward.
         await focused.navigate(target.href).catch(() => {});
       }
-    })(),
+    })()]),
   );
 });
 
