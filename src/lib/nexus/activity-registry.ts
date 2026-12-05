@@ -118,7 +118,7 @@ export const ACTIVITY_REGISTRY: readonly ActivityDefinition[] = [
     entity: "topic",
     goalMetrics: ["topicsCompleted", "subjectTopicsCompleted"],
     habitMetrics: ["topicsCompleted"],
-    roadmap: "An activity explicitly linked to the topic can be completed with it, after a yes; title similarity alone never completes anything.",
+    roadmap: "None. A planned activity can name a subject, a goal or a milestone, but not a topic, so finishing a topic completes no activity; a similar title never does either.",
     provenance: ["The journal form (existing or new topic of a subject)", "Daily Capture", "Echo, including a new topic created in the same reviewed save"],
     permission: "none",
     correction:
@@ -311,7 +311,7 @@ export const ACTIVITY_REGISTRY: readonly ActivityDefinition[] = [
     entity: "topic",
     goalMetrics: ["mistakesMastered"],
     habitMetrics: [],
-    roadmap: "A recurring mistake can suggest a revision; it never adds one without a yes.",
+    roadmap: "None. A recurring mistake doesn't suggest a revision either: that connection isn't built.",
     provenance: ["Mistake Tracker", "Echo (mistake.create, mistake.update)"],
     permission: "none",
     correction: "Changing a mistake's status changes the count.",
@@ -348,7 +348,7 @@ export const ACTIVITY_REGISTRY: readonly ActivityDefinition[] = [
     roadmap: "None.",
     provenance: ["Library", "Echo (book.progress.set reaching the last page)"],
     permission: "none",
-    correction: "Reopening a book clears its finish day.",
+    correction: "A book counts only while it is marked Completed: reopening it stops it counting. Its finish day stays on the record.",
     limitation:
       "Pages read in a period can't be measured: a book keeps only its current page, not the day each page was read, so no pages-read goal is offered. A reading goal is tracked by hand.",
   },

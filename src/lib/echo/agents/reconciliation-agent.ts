@@ -14,6 +14,10 @@ import { isManualGoal, takesManualCheckin } from "../context";
 import { handlerOf } from "../modules";
 import { shownText } from "../modules/kit";
 import type { BookRead, CARef, JournalEntry, MockRef } from "@/lib/types";
+import { formatDate, weekday } from "@/lib/utils";
+
+/** "Tue 01 Dec 2026": a day in a choice the student reads, as the review shows dates. */
+const dayText = (iso: ISODate) => `${weekday(iso)} ${formatDate(iso)}`;
 
 /* ════════════════════════════════════════════════════════════════
    THE RECONCILIATION AGENT
@@ -274,8 +278,8 @@ export function reconcile(change: MappedChange, virtual: VirtualState, request: 
         if (!b.overdue.length && !b.dueToday.length && !advance) {
           item.state = "needs_info";
           item.reasons.push("revision_not_due");
-          item.options.push({ id: `${change.key}:freehand`, label: `An extra revision: keep its schedule (next due ${linked.nextDue})`, choice: { kind: "freehand_revision" } });
-          item.options.push({ id: `${change.key}:advance`, label: `Its revision, done early: move its schedule on from ${date}`, choice: { kind: "value", name: "advance", value: "yes" } });
+          item.options.push({ id: `${change.key}:freehand`, label: `An extra revision: keep its schedule (next due ${dayText(linked.nextDue)})`, choice: { kind: "freehand_revision" } });
+          item.options.push({ id: `${change.key}:advance`, label: `Its revision, done early: move its schedule on from ${dayText(date)}`, choice: { kind: "value", name: "advance", value: "yes" } });
           return item;
         }
         item.downstream.push({ module: "revision", effect: "revision_advanced" });
