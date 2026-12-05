@@ -77,20 +77,24 @@ export interface EvidenceRef {
   href?: string;
 }
 
-/** Something a recommendation or an answer offers to do (NEXUS's contract, extended with the Learning Map). */
+/** Something a recommendation or an answer offers to do (NEXUS's contract, extended with the Learning Map and Phase 02's panels). */
 export interface EchoAction {
   id: string;
   label: string;
   /**
    * compose: words into Echo's composer, never sent by themselves;
    * link: a page; focus: a Focus session prepared for the student to start;
-   * map: Echo's Learning Map, optionally on one subject.
+   * map: Echo's Learning Map, optionally on one subject;
+   * plan: the planner, on a request; foresight: what-if, on a goal or a target;
+   * comeback: picking up after a gap. None of them saves anything.
    */
-  kind: "compose" | "link" | "focus" | "map";
+  kind: "compose" | "link" | "focus" | "map" | "plan" | "foresight" | "comeback";
   text?: string;
   href?: string;
   focus?: { subjectId: string | null; topicId: string | null; minutes: number; objective: string };
   subjectId?: string;
+  plan?: import("./planner").PlanAsk;
+  scenario?: import("./foresight").ScenarioAsk & { params?: import("./foresight").ScenarioParams };
 }
 
 /* ── the context ───────────────────────────────────────────── */
@@ -282,33 +286,15 @@ export interface LearningSummary {
   provenance: Provenance;
 }
 
-/* ── later phases ──────────────────────────────────────────── */
+/* ── Phase 02: planning and foresight ──────────────────────── */
 
-/**
- * Phase 02's contract: a plan Echo proposes. Each item becomes, if the
- * student accepts, an ordinary Echo proposal they review and confirm;
- * nothing in a PlanProposal is ever saved by itself.
+/*
+ * A plan (planner.ts) and a scenario (foresight.ts) are defined beside the
+ * functions that make them, from the shared capacity engine (capacity.ts);
+ * they are the contracts later phases build on.
  */
-export interface PlanProposal {
-  id: string;
-  fingerprint: string;
-  period: { start: ISODate; end: ISODate };
-  items: { title: string; date?: ISODate; minutes?: { value: number; provenance: Provenance }; recommendationId?: string; evidence: EvidenceRef[] }[];
-  basis: string;
-}
-
-/**
- * Phase 04's contract: what-if, worked out from records and stated
- * assumptions. Every assumption is listed; nothing in it is a prediction
- * of an exam result.
- */
-export interface ScenarioResult {
-  id: string;
-  assumptions: { text: string; provenance: "assumption" | "estimate" }[];
-  outcomes: { label: string; measure?: { value: number; unit: string } }[];
-  evidence: EvidenceRef[];
-  basis: string;
-}
+export type { PlanAsk, PlanChange, PlanNeed, PlanAlternative, PlanProposal, PlanPurpose, AlternativeId } from "./planner";
+export type { ScenarioAsk, ScenarioParams, ScenarioResult, ScenarioBase, ScenarioComparison, CustomTarget } from "./foresight";
 
 /**
  * What a confirmed action did: Echo's save as its execution report says,

@@ -5,6 +5,13 @@ import { prioritize } from "../continuity/priority";
 import { dailyBriefing } from "../continuity/briefing";
 import { learningSummary, measureText, subjectLearning } from "../continuity/learning";
 import { continuation, lastRecorded, revisionWorkload } from "../continuity/selectors";
+import type { Availability } from "../continuity/availability";
+import type { Estimates } from "../continuity/work";
+import { runScenario, scenarioBase, scenarioGoals, type ScenarioAsk } from "../continuity/foresight";
+import { datesIn } from "../continuity/capacity";
+import { readPlanningWords, type PlanningRead } from "../continuity/plan-words";
+import { workloadWords } from "../continuity/planner";
+import { formatAmount, formatMinutes, formatPace } from "../continuity/quantity";
 import { computeGoalProgress, revisionPassesIn, type GoalData, type GoalProgress } from "../goals";
 import { bucketRevisions } from "../revision";
 import { completedTopicsOf } from "../topics";
@@ -58,6 +65,7 @@ export type AnswerKind =
   | "leftOff"
   | "subject"
   | "why"
+  | "scenario"
   | "unsupported";
 
 export interface AnswerItem {
@@ -444,6 +452,8 @@ export interface AnswerOptions {
   scope?: AnswerScope;
   /** The recommendation the student last saw, for "Why is this relevant?". */
   recommendationId?: string | null;
+  /** ECHO CONTINUITY · HORIZON: the time and estimates the student gave this sitting, for what-if answers. */
+  planning?: { availability: Availability; estimates: Estimates };
 }
 
 /**
@@ -721,6 +731,108 @@ function yesterdayAnswer(data: AwarenessData, today: ISODate): Answer {
   };
 }
 
+/* ── what if: the planner's own arithmetic, read-only ──────── */
+
+type ForesightRead = Extract<PlanningRead, { kind: "foresight" }>;
+
+/** The goal a what-if is about: the week's study-time goal, a page goal, or the first one that can be projected. */
+function scenarioAskFor(ctx: ContextSnapshot, read: ForesightRead): ScenarioAsk | null {
+  if (read.ask.custom || read.ask.revisions || read.ask.goalId) return read.ask;
+  const goals = scenarioGoals(ctx);
+  const pick =
+    read.goalHint === "pages"
+      ? goals.find((g) => g.spec.kind === "pages")
+      : read.goalHint === "weeklyStudy"
+        ? (goals.find((g) => g.progress.goal.metric === "studyHours" && g.progress.goal.horizon === "Weekly") ?? goals.find((g) => g.spec.kind === "time"))
+        : goals[0];
+  return pick ? { goalId: pick.progress.goal.id } : null;
+}
+
+/**
+ * "Can I still complete my weekly study goal?", "What if I study six hours daily?",
+ * "What if I miss tomorrow?", "How many pages a day?", "How much more time?":
+ * the one workload rule (lib/continuity/capacity.ts) on the records and the time the
+ * student gave. A hypothetical is said to be one; nothing is written.
+ */
+function scenarioAnswer(ctx: ContextSnapshot, read: ForesightRead, planning: AnswerOptions["planning"]): Answer {
+  const availability = planning?.availability ?? {};
+  const estimates = planning?.estimates ?? {};
+  const ask = scenarioAskFor(ctx, read);
+  const base = ask ? scenarioBase(ctx, ask, estimates) : null;
+  if (!ask || !base) {
+    return {
+      kind: "scenario",
+      understood: read.understood,
+      headline: read.goalHint === "pages" ? "You have no goal counted in pages, so there's no daily figure to work out." : "There's no goal with a target to work this out for.",
+      items: [],
+      sources: [{ label: "Short Term Goals", href: "/goals" }],
+      actions: [{ id: "goal", label: "Set a goal with Echo", kind: "compose", text: read.goalHint === "pages" ? "I want to read 300 pages this month" : "I want to study 30 hours this week" }],
+    };
+  }
+  const actual = runScenario(base, availability, {}, false);
+  const hypothetical = Object.keys(read.params).length > 0;
+  const what = hypothetical ? runScenario(base, availability, read.params, true) : null;
+  const w = (what ?? actual).workload;
+  const s = base.spec;
+  const goalWords = { title: base.title };
+  let headline = workloadWords(w, goalWords);
+  // The large figure is never a projection (it could be read as work done): what's short, what's left, or a pace needed.
+  // "Short" only when the time given is known to fall short; with time or an estimate still missing, only what's left is known.
+  let figure: Answer["figure"] = w.status === "shortfall" && w.shortfall ? { value: formatAmount(w.shortfall, s, "up"), unit: "short" } : w.status !== "achieved" && w.remaining ? { value: formatAmount(w.remaining, s, "up"), unit: "to go" } : undefined;
+  // The days left in the window, and how many of them have time: "59 of the 60 days" when some are marked unavailable.
+  const left = datesIn(base.today > w.window.start ? base.today : w.window.start, w.window.end).length;
+  const span = w.eligibleDays < left ? `${w.eligibleDays} of the ${left} days (the others have no time)` : `${w.eligibleDays} ${w.eligibleDays === 1 ? "day" : "days"}`;
+  const pace = w.pace !== null && w.remaining ? `${formatPace(w.pace, s)} over ${span}` : null;
+  if (read.question === "custom") {
+    const one = s.unit.replace(/s$/, "");
+    const each = w.perUnit ? ` at ${formatMinutes(w.perUnit.minutes)} each` : "";
+    headline =
+      w.status === "fits"
+        ? `Yes: ${base.title} needs ${pace}, and your time holds ${formatAmount(w.capacity.units ?? 0, s, "down")}${each}.`
+        : w.status === "shortfall"
+          ? `Not with the time you gave: ${base.title} needs ${pace}; your time holds ${formatAmount(w.capacity.units ?? 0, s, "down")}${each}, ${formatAmount(w.shortfall ?? 0, s, "up")} short.`
+          : w.status === "needsEstimate"
+            ? `${base.title} needs ${pace ?? "no time"}. How long a ${one} takes you decides whether it fits your time.`
+            : pace
+              ? `${base.title} needs ${pace}.`
+              : headline;
+    if (w.pace !== null) figure = { value: String(Math.ceil(w.pace * 10 - 1e-9) / 10), unit: `${s.unit} a day` };
+  } else if (read.question === "pace") {
+    headline = pace ? `${pace}: ${formatAmount(w.remaining ?? 0, s, "up")} to go for “${base.title}”.` : headline;
+    if (w.pace !== null) figure = { value: s.kind === "time" ? formatMinutes(w.pace * s.factor, "up") : String(Math.ceil(w.pace * 10 - 1e-9) / 10), unit: s.kind === "time" ? "a day" : `${s.unit} a day` };
+  } else if (read.question === "extra") {
+    headline = w.status === "shortfall" ? `${formatAmount(w.shortfall ?? 0, s, "up")} more${w.extraMinutesPerDay ? `: ${formatMinutes(w.extraMinutesPerDay, "up")} more on ${w.eligibleDays === 1 ? "that day" : `each of the ${w.eligibleDays} days`}` : ""}.` : w.status === "fits" ? "None: the time you gave already covers it." : headline;
+    if (w.status === "shortfall" && w.shortfall) figure = { value: formatAmount(w.shortfall, s, "up"), unit: "more" };
+  } else if (what) {
+    const when = what.assumptions.flatMap((a) => (a.when ? [a.when] : []));
+    headline = `If ${when.join(" and ")}: ${workloadWords(what.workload, goalWords).replace(/^(It|Done|No|This) /, (x) => x.toLowerCase()).replace(/^Done:/, "done:")}`;
+  }
+  const needsTime = w.status === "needsAvailability";
+  const items = (what ?? actual).outcomes.map((o) => ({ label: o.label, detail: o.text }));
+  const note = [
+    what ? "A what-if: worked out from your records and the inputs said, not saved and not a plan." : "",
+    ...(what ?? actual).assumptions.map((a) => `${a.provenance === "verified" ? "Recorded" : a.provenance === "estimate" ? "You said" : "Assumed"}: ${a.text}.`),
+    needsTime ? "Tell Echo how much time you have, and it can say whether it fits." : "",
+    ...base.notes,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const scenario = { ...ask, ...(hypothetical ? { params: read.params } : {}) };
+  return {
+    kind: "scenario",
+    understood: read.understood,
+    headline,
+    ...(figure ? { figure } : {}),
+    items,
+    sources: base.source === "revisions" ? [{ label: "Revision Tracker", href: "/revision" }] : base.goal ? [{ label: "Short Term Goals", href: `/goals?goal=${base.goal.id}` }] : [],
+    note,
+    actions: [
+      { id: "foresight", label: needsTime ? "Give Echo your time" : "Explore what-if", kind: "foresight", scenario },
+      ...(base.goal ? [{ id: "plan", label: "Plan with this", kind: "plan" as const, plan: { purpose: "goal" as const, goalId: base.goal.id } }] : base.source === "revisions" ? [{ id: "plan", label: "Plan this week's revision", kind: "plan" as const, plan: { purpose: "week" as const } }] : []),
+    ],
+  };
+}
+
 /** The questions Echo answers, for "What can I ask?" and for the unsupported answer. */
 export const ANSWERABLE = [
   "How much have I studied today?",
@@ -761,11 +873,14 @@ const PENDING = /\bpending\b|\bwhats left\b|\bwhat (?:is|do i have) (?:still )?(
  * gets an `unsupported` answer naming what it can answer instead.
  */
 export function answerQuestion(text: string, data: AwarenessData, today: ISODate, permissions: AwarenessPermissions, options: AnswerOptions = {}): Answer | null {
-  if (!isAccountQuestion(text)) return null;
+  // ECHO CONTINUITY · HORIZON: a what-if is a question however it's worded ("Can I complete 120 topics in 60 days").
+  const read = readPlanningWords(text, today, (data.subjects ?? []).map((s) => ({ id: s.id, name: s.name })));
+  if (!isAccountQuestion(text) && read?.kind !== "foresight") return null;
   const n = norm(text);
   const minutes = minutesSaid(n);
   let built: ContextSnapshot | null = null;
   const ctx = () => (built ??= contextFor(data, today, permissions, { minutes, scope: options.scope }));
+  if (read?.kind === "foresight") return scenarioAnswer(ctx(), read, options.planning);
   if (WHY.test(n)) return whyAnswer(ctx(), options.recommendationId);
   if (NEXT.test(n) && !/\bdue\b/.test(n)) return nextAnswer(ctx(), minutes);
   if (/\boverdue\b/.test(n) && !/\bdue\b/.test(n) && !REVISED_DONE.test(n)) return revisionDueAnswer(ctx(), true);
