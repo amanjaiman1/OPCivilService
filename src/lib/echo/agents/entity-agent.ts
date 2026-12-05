@@ -140,16 +140,23 @@ function correctionSubjects(input: EntityAgentInput): EntityResolution[] {
 }
 
 const overlaps = (a: MentionMatch, b: MentionMatch) => a.tokens[0] < b.tokens[1] && b.tokens[0] < a.tokens[1];
+/** `a` takes in all of `b` and more: "Social Justice" around the word "Social". */
+const encloses = (a: MentionMatch, b: MentionMatch) => a.tokens[0] <= b.tokens[0] && b.tokens[1] <= a.tokens[1] && a.tokens[1] - a.tokens[0] > b.tokens[1] - b.tokens[0];
 
 function topics(input: EntityAgentInput): EntityResolution[] {
   // A word that names both a subject and a topic ("Governance") is whichever
   // it names better; a subject said beside a topic narrows the topic down
-  // ("Fundamental Rights in Polity").
+  // ("Fundamental Rights in Polity"). ECHO CONTINUITY · LUCID: named equally
+  // well, a subject's whole name beats a shorter topic name inside it ("in
+  // Social Justice" is the subject, not also the Essay topic "Social").
   const anyTopic = mentions(input, ["topic"]);
   const subjects = mentions(input, ["subject"]).filter((s) => {
     if (s.status !== "resolved") return false;
     const rival = anyTopic.find((t) => overlaps(s, t));
-    return !rival || TIER_RANK[s.candidates[0].tier] < TIER_RANK[rival.candidates[0].tier];
+    if (!rival) return true;
+    const mine = TIER_RANK[s.candidates[0].tier];
+    const theirs = TIER_RANK[rival.candidates[0].tier];
+    return mine < theirs || (mine === theirs && encloses(s, rival));
   });
   const subjectIds = new Set(subjects.map((m) => m.candidates[0].id));
   const filter = subjectIds.size ? (e: IndexedEntity) => !e.parentId || subjectIds.has(e.parentId) : undefined;
