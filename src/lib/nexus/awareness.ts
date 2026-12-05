@@ -1,9 +1,9 @@
 import type { ChronicleData, CoachLog, ISODate, JournalEntry, Profile, Subject } from "../types";
-import type { ContextSnapshot, ContinuityFeatures, EchoAction, EvidenceRef, LearningSummary, Measure, Recommendation, ScopeMode, SubjectLearning } from "../continuity/types";
+import type { ContextSnapshot, ContinuityFeatures, EchoAction, EvidenceRef, LearningSummary, Recommendation, ScopeMode, SubjectLearning } from "../continuity/types";
 import { buildContext, type ContextInput } from "../continuity/context";
 import { prioritize } from "../continuity/priority";
 import { dailyBriefing } from "../continuity/briefing";
-import { learningSummary, subjectLearning } from "../continuity/learning";
+import { learningSummary, measureText, subjectLearning } from "../continuity/learning";
 import { continuation, lastRecorded, revisionWorkload } from "../continuity/selectors";
 import { computeGoalProgress, revisionPassesIn, type GoalData, type GoalProgress } from "../goals";
 import { bucketRevisions } from "../revision";
@@ -549,14 +549,6 @@ function whyAnswer(ctx: ContextSnapshot, id: string | null | undefined): Answer 
 const MAP_ACTION: EchoAction = { id: "map", label: "Open the Learning Map", kind: "map" };
 const mapFor = (s: { subjectId: string; name: string }): EchoAction => ({ id: `map:${s.subjectId}`, label: `See ${s.name} in the Learning Map`, kind: "map", subjectId: s.subjectId });
 
-/** A share in words, never a bare zero per cent: "22 of 108 (20%)", "none of 20 yet", or why it can't be worked out. */
-export function shareText(m: Measure): string {
-  if (m.status === "unavailable") return m.reason;
-  if (m.numerator === 0) return `none of ${m.denominator} yet`;
-  const pct = Math.round(m.ratio * 100);
-  return `${m.numerator} of ${m.denominator} (${pct === 0 ? "under 1" : pct}%)`;
-}
-
 /** "Next: revise Fundamental Rights. Due in your revision schedule since 24 Nov 2026." */
 const nextWords = (n: NonNullable<SubjectLearning["next"]>) => `Next: ${n.verb} ${n.topic.name}. ${n.reason}`;
 /** "today", "yesterday" or the date: a day is never called yesterday unless it was. */
@@ -597,7 +589,7 @@ function completedAnswer(ctx: ContextSnapshot): Answer {
     items: summary.subjects
       .filter((s) => s.completed > 0)
       .slice(0, 8)
-      .map((s) => ({ label: s.name, detail: `${shareText(s.coverage)} completed`, href: "/subjects" })),
+      .map((s) => ({ label: s.name, detail: `${measureText(s.coverage)} completed`, href: "/subjects" })),
     sources: SYLLABUS_SOURCES,
     note: [
       COMPLETED_NOTE,
@@ -685,10 +677,10 @@ function subjectAnswer(ctx: ContextSnapshot, subject: Subject, asked: "completed
     };
   }
   const items: AnswerItem[] = [
-    { label: "Completed", detail: shareText(s.coverage) },
+    { label: "Completed", detail: measureText(s.coverage) },
     { label: "In progress", detail: s.inProgress ? plural(s.inProgress, "topic") : "none" },
     { label: "Not started", detail: s.notStarted ? plural(s.notStarted, "topic") : "none" },
-    { label: "Revised at least once", detail: `${shareText(s.revisionCoverage)}, since you started` },
+    { label: "Revised at least once", detail: `${measureText(s.revisionCoverage)}, since you started` },
     ...(s.due ? [{ label: "Revision due", detail: `${plural(s.due, "topic")}${s.overdue ? `, ${s.overdue} overdue` : ""}`, href: "/revision" }] : []),
     ...(s.lastStudied ? [{ label: "Last studied", detail: dayWord(ctx, s.lastStudied), href: `/journal/${s.lastStudied}` }] : []),
   ];

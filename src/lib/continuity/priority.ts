@@ -349,6 +349,8 @@ function candidates(ctx: ContextSnapshot): Recommendation[] {
 /** The recommendations for this context, worked out once for the same records, day, permissions and features. */
 export function prioritize(ctx: ContextSnapshot): Priorities {
   return memo("priorities", [ctx.records.journal, ctx.records.subjects, ctx.records.revisions, ctx.records.plans, ctx.records.goals, ctx.records.decisions, ctx.records.lifeLog, dayKey(ctx.day.today), keyOf(ctx)], () => {
+    // While the records load there is nothing to say, not even a first step: a blank store isn't an empty account.
+    if (ctx.phase === "loading") return { ranked: [], firstSteps: [], hidden: [] };
     const ranked = candidates(ctx).sort(compare);
     const { shown, hidden } = withDecisions(ranked, ctx.records.decisions);
     return { ranked: shown, firstSteps: shown.length ? [] : firstSteps(ctx), hidden };

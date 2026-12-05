@@ -24,7 +24,7 @@ export {
   type DueRevision,
   type RevisionWorkload,
 } from "./selectors";
-export { COVERAGE_BASIS, learningSummary, ratio, REVISION_BASIS, subjectLearning } from "./learning";
+export { COVERAGE_BASIS, learningSummary, measureText, ratio, REVISION_BASIS, subjectLearning } from "./learning";
 export { decisionFor, stillCurrent, withDecisions, type DecisionStatus } from "./lifecycle";
 export { prioritize, type Priorities } from "./priority";
 export { dailyBriefing, type Briefing } from "./briefing";

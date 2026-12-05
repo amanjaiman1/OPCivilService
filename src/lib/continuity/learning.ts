@@ -33,6 +33,14 @@ export function ratio(numerator: number, denominator: number, basis: string, mis
   return { status: "available", numerator, denominator, ratio: numerator / denominator, scope: "lifetime", basis };
 }
 
+/** A measure in words, never a bare zero per cent: "22 of 108 (20%)", "none of 20 yet", or why it can't be worked out. */
+export function measureText(m: Measure): string {
+  if (m.status === "unavailable") return m.reason;
+  if (m.numerator === 0) return `none of ${m.denominator} yet`;
+  const pct = Math.round(m.ratio * 100);
+  return `${m.numerator} of ${m.denominator} (${pct === 0 ? "under 1" : pct}%)`;
+}
+
 export const COVERAGE_BASIS = "Topics completed in the journal, or marked Revised or Mastered in Subject Progress, out of every topic in the syllabus";
 export const REVISION_BASIS = "Topics with at least one revision recorded, since you started, out of every topic in the syllabus";
 const NO_SYLLABUS = "There are no topics in this syllabus yet, so there is nothing to measure against.";
@@ -107,6 +115,7 @@ function topicLearning(ctx: ContextSnapshot, subject: Subject, topic: Topic, pos
   if (days.length) evidence.push({ source: { collection: "revisions", id: revision?.itemId ?? topic.id }, entity, measure: { value: days.length, unit: days.length === 1 ? "revision day" : "revision days" }, date: days[days.length - 1], basis: "Revision passes: one per day, from the queue's history and the journal's sessions", provenance: prov, current: true, href: "/revision" });
   if (last) evidence.push({ source: { collection: "journal", id: last.entryId }, entity, date: last.date, basis: last.recalled ? "Daily Journal: recalled" : "Daily Journal: not recalled", provenance: prov, current: true, href: `/journal/${last.date}` });
   return {
+    action: topicAction(ctx, subject, topic, state, revision?.itemId ?? null),
     topicId: topic.id,
     subjectId: subject.id,
     name: topic.name,
@@ -122,6 +131,18 @@ function topicLearning(ctx: ContextSnapshot, subject: Subject, topic: Topic, pos
     lastTouched: topic.lastTouched,
     evidence,
   };
+}
+
+/** A topic's own next step: revise it when due, continue it in progress, start it when it hasn't been. */
+function topicAction(ctx: ContextSnapshot, subject: Subject, topic: Topic, state: TopicState, itemId: string | null): EchoAction | null {
+  const verb = state === "revisionDue" ? "revise" : state === "inProgress" ? "continue" : state === "notStarted" ? "start" : null;
+  if (!verb) return null;
+  const minutes = ctx.availability?.minutes ?? (verb === "revise" ? 25 : 45);
+  const id = `topic-${verb}:${itemId ?? topic.id}`;
+  if (ctx.features.focus) return { id, label: `Prepare Focus: ${verb} ${topic.name}`, kind: "focus", focus: { subjectId: subject.id, topicId: topic.id, minutes, objective: `${verb[0].toUpperCase()}${verb.slice(1)} ${topic.name}` } };
+  return verb === "revise"
+    ? { id, label: `Record a revision of ${topic.name}`, kind: "compose", text: `I revised ${topic.name} today` }
+    : { id, label: `Record study of ${topic.name}`, kind: "compose", text: `Today I studied ${subject.name} for ` };
 }
 
 /** The next thing worth doing in a subject, from its own records. */

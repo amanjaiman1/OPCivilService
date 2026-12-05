@@ -248,6 +248,8 @@ export interface TopicLearning {
   confidence: { value: number; basis: string };
   lastTouched?: ISODate;
   evidence: EvidenceRef[];
+  /** What to do with it next, from its state: revise it when due, continue it, or start it. Nothing for a completed topic not yet due. */
+  action: EchoAction | null;
 }
 
 export interface SubjectLearning {
