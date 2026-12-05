@@ -11,6 +11,13 @@ import { REGISTRY_VERSION } from "@/lib/echo/registry";
 import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
 import { answerQuestion, isAccountQuestion, type Answer, type AnswerScope, type AwarenessData } from "@/lib/nexus/awareness";
+import { withAvailability, type Availability } from "@/lib/continuity/availability";
+import type { EchoAction } from "@/lib/continuity/types";
+import type { PlanAsk, PlanChange } from "@/lib/continuity/planner";
+import type { ScenarioAsk, ScenarioParams } from "@/lib/continuity/foresight";
+import type { Estimates } from "@/lib/continuity/work";
+import { readPlanningWords } from "@/lib/continuity/plan-words";
+import { plannedOperations, plannedWords } from "./plan-bridge";
 import type { ProgressState } from "@/lib/intent/impact";
 import { focusOf, resolveFollowUp, turnIsLive, type ConversationTurn } from "@/lib/echo/conversation/followup";
 import { toISODate } from "@/lib/utils";
@@ -112,8 +119,36 @@ export interface EchoViewState {
   followUp: { kind: "rewrite" | "unclear"; explain: string; from: string } | null;
   /** PROJECT NEXUS: where Echo was opened from. */
   launch: EchoLaunch | null;
-  /** ECHO CONTINUITY: the Learning Map, shown in the workspace in place of the steps, optionally on one subject. */
-  panel: { kind: "learning"; subjectId: string | null } | null;
+  /**
+   * ECHO CONTINUITY: a panel shown in the workspace in place of the steps: the Learning Map
+   * (optionally on one subject); HORIZON's planner, on a request; Foresight, on a goal or a
+   * target; the comeback after a gap. None of them writes.
+   */
+  panel: EchoPanel | null;
+  /** ECHO CONTINUITY · HORIZON: the time and the estimates the student gave this sitting. Kept in memory for the account's session, never saved. */
+  planning: { availability: Availability; estimates: Estimates };
+  /** ECHO CONTINUITY · HORIZON: the plan the review on screen came from, for its outcome and the Focus that follows. */
+  planReview: PlanReview | null;
+}
+
+export type EchoPanel =
+  | { kind: "learning"; subjectId: string | null }
+  | { kind: "plan"; ask: PlanAsk }
+  | { kind: "foresight"; ask: ScenarioAsk; params: ScenarioParams }
+  | { kind: "comeback"; unrecorded: boolean; day?: string };
+
+export interface PlanReview {
+  planId: string;
+  title: string;
+  /** A goal change, approved on its own; or a recovery plan (the comeback's evidence key, to settle it once saved). */
+  origin: "plan" | "goal" | "recovery";
+  comeback?: { fingerprint: string };
+  /** What to do once it's saved: the plan's first activity, ready for Focus. */
+  next: EchoAction | null;
+  /** The changes as the plan described them, to read back after the save. */
+  changes: PlanChange[];
+  /** The request the plan answered, to go back to it from the review. */
+  ask?: PlanAsk;
 }
 
 /** The slices of the records goal and habit progress is read from, as they stand. */
@@ -179,6 +214,30 @@ function voiceKey(v: VoiceView): string {
 }
 
 const isRefusal = (x: unknown): x is RuntimeRefusal => typeof x === "object" && x !== null && (x as RuntimeRefusal).status === "refused" && Array.isArray((x as RuntimeRefusal).reasons);
+
+/**
+ * The session's way to the runtime: everything the request carries goes through, its clarifications
+ * and, for a plan, its changes as data (ECHO CONTINUITY · HORIZON), never re-read from their words.
+ */
+export function runtimeProposer(runtime: Pick<EchoAccountRuntime, "propose" | "approve">): ProposerPort {
+  return {
+    async propose(request) {
+      const r = await runtime.propose({
+        requestId: request.requestId,
+        text: request.text,
+        source: request.source,
+        permissions: request.permissions,
+        ...(request.clarifications ? { clarifications: request.clarifications } : {}),
+        ...(request.planned?.length ? { planned: request.planned } : {}),
+      });
+      return isRefusal(r) ? refusedResult(request, r.reasons) : r;
+    },
+    approve(result, ids) {
+      const a = runtime.approve(result, ids);
+      return isRefusal(a) ? { refused: a.reasons[0] ?? "not_approved" } : a;
+    },
+  };
+}
 
 /** States in which a change is in the account itself: for a signed-in account, only once the server saved it. */
 const IN_ACCOUNT = new Set(["cloud_synchronized", "content_verified", "conflicted", "already_applied"]);
@@ -266,6 +325,8 @@ export class EchoController {
   private scope: AnswerScope | null = null;
   /** ECHO CONTINUITY: the recommendation last put in front of the student, for "Why is this relevant?". */
   private shownRecommendation: string | null = null;
+  /** ECHO CONTINUITY · HORIZON: the words that opened the panel on screen, cleared when it closes. */
+  private panelWords: string | null = null;
 
   constructor(
     private readonly options: {
@@ -295,16 +356,7 @@ export class EchoController {
     this.accountIdNow = () => host.session.accountId();
     this.runtime = new EchoAccountRuntime(host);
     const runtime = this.runtime;
-    const proposer: ProposerPort = {
-      async propose(request) {
-        const r = await runtime.propose({ requestId: request.requestId, text: request.text, source: request.source, permissions: request.permissions, ...(request.clarifications ? { clarifications: request.clarifications } : {}) });
-        return isRefusal(r) ? refusedResult(request, r.reasons) : r;
-      },
-      approve(result, ids) {
-        const a = runtime.approve(result, ids);
-        return isRefusal(a) ? { refused: a.reasons[0] ?? "not_approved" } : a;
-      },
-    };
+    const proposer = runtimeProposer(runtime);
     const account = Boolean(this.account);
     this.executor = {
       async execute(result: EchoResult, approval: EchoApproval) {
@@ -348,6 +400,8 @@ export class EchoController {
       followUp: null,
       launch: null,
       panel: null,
+      planning: { availability: {}, estimates: {} },
+      planReview: null,
     };
   }
 
@@ -609,6 +663,31 @@ export class EchoController {
     const u = this.snapshot.voice.utterance;
     if (!u) return;
     const text = u.transcript;
+    // ECHO CONTINUITY · HORIZON: a reviewed plan's changes are proposed as they are: no words to read.
+    if (u.planned?.length) {
+      await this.session.propose(u.clarifications);
+      return;
+    }
+    // Words about the future aren't records: a plan, picking up after a gap, a what-if.
+    if (!u.clarifications.length) {
+      const today = toISODate((this.options.clock ?? { now: () => new Date() }).now());
+      const read = readPlanningWords(text, today, (this.records.getState().subjects ?? []).map((x) => ({ id: x.id, name: x.name })));
+      if (read?.kind === "plan") {
+        const a = this.snapshot.planning.availability;
+        const availability = read.todayMinutes !== undefined ? withAvailability(a, { today: read.todayMinutes }, today) : read.perDayMinutes !== undefined ? withAvailability(a, { perDay: read.perDayMinutes }) : a;
+        this.panelWords = u.id;
+        this.update({ planning: { ...this.snapshot.planning, availability }, panel: { kind: "plan", ask: read.ask }, answer: null, followUp: null });
+        this.announce(read.understood);
+        return;
+      }
+      if (read?.kind === "comeback") {
+        this.panelWords = u.id;
+        this.update({ panel: { kind: "comeback", unrecorded: read.unrecorded, ...(read.day ? { day: read.day } : {}) }, answer: null, followUp: null });
+        this.announce(read.understood);
+        return;
+      }
+      if (read?.kind === "foresight" && this.ask(text)) return;
+    }
     // PROJECT NEXUS: a question about the account's own records is answered from them, and nothing is proposed.
     if (isAccountQuestion(text) && !u.clarifications.length) {
       const answer = this.ask(text);
@@ -637,7 +716,7 @@ export class EchoController {
   ask(text: string): Answer | null {
     const records = this.records.getState() as unknown as AwarenessData;
     const today = toISODate((this.options.clock ?? { now: () => new Date() }).now());
-    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health }, { scope: this.scope ?? undefined, recommendationId: this.shownRecommendation });
+    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health }, { scope: this.scope ?? undefined, recommendationId: this.shownRecommendation, planning: this.snapshot.planning });
     if (!answer) return null;
     if (answer.recommendation) this.shownRecommendation = answer.recommendation.id;
     this.update({ answer, followUp: null, panel: null });
@@ -664,13 +743,51 @@ export class EchoController {
 
   /* ── ECHO CONTINUITY ─────────────────────────────────────── */
 
-  /** The Learning Map, in the workspace; on one subject when one is given. Reading only. */
-  openPanel(panel: NonNullable<EchoViewState["panel"]>) {
-    this.update({ panel });
+  /** A panel in the workspace: the Learning Map, the planner, Foresight, the comeback. Reading only. */
+  openPanel(panel: EchoPanel) {
+    // Opened from an answer: the question was answered, and its words go when the panel closes.
+    const u = this.snapshot.voice.utterance;
+    if (this.snapshot.answer && u && !u.result && !u.applied) this.panelWords = u.id;
+    this.update({ panel, answer: null });
+  }
+
+  /* ── ECHO CONTINUITY · HORIZON ───────────────────────────── */
+
+  /** The time the student gave: for this sitting only, and every plan and what-if made from it again. */
+  setAvailability(availability: Availability) {
+    this.update({ planning: { ...this.snapshot.planning, availability } });
+  }
+
+  /** How long things take, as the student said. */
+  setEstimates(estimates: Estimates) {
+    this.update({ planning: { ...this.snapshot.planning, estimates } });
+  }
+
+  /**
+   * A plan the student chose to save, as Echo's ordinary review: each change is one of
+   * Echo's own actions, reconciled and validated against the records as they are now,
+   * and nothing is saved until they confirm it there.
+   */
+  async proposePlan(changes: PlanChange[], review: Omit<PlanReview, "changes">): Promise<void> {
+    if (!changes.length) return;
+    const draft = this.snapshot.voice.utterance;
+    // A previous outcome on screen: start a new entry first, as "Record something else" does.
+    if (draft?.applied || this.snapshot.save) this.startOver();
+    if (this.snapshot.mode !== "typed") this.choose("typed");
+    this.update({ panel: null, answer: null, followUp: null, planReview: { ...review, changes: [...changes] } });
+    this.session.planned(plannedWords(changes), plannedOperations(changes));
+    await this.session.propose();
   }
 
   closePanel() {
-    if (this.snapshot.panel) this.update({ panel: null });
+    if (!this.snapshot.panel) return;
+    // Words that only asked for this panel ("I have three hours today") have done their work: Back
+    // returns to the home and its briefing, not to the request still sitting in the composer.
+    const u = this.snapshot.voice.utterance;
+    const asked = this.panelWords !== null && u?.id === this.panelWords && !u.result && !u.applied;
+    this.panelWords = null;
+    this.update({ panel: null });
+    if (asked) this.clear();
   }
 
   /** The recommendation the home is showing first, so "Why is this relevant?" explains that one. */
@@ -835,7 +952,7 @@ export class EchoController {
   startOver() {
     this.session.cancel();
     // What was said last stays (this.turn), so "add another two kilometres" still has something to refer to.
-    this.update({ save: null, alias: null, selected: [], notice: null, answer: null, followUp: null });
+    this.update({ save: null, alias: null, selected: [], notice: null, answer: null, followUp: null, planReview: null });
   }
 
   /* ── personal words ──────────────────────────────────────── */

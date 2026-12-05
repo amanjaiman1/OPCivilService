@@ -8,10 +8,13 @@ import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { cn } from "@/lib/utils";
 import { echoVoiceOffered } from "./availability";
 import { DoneStage } from "./echo-outcome";
-import { ReviewStage } from "./echo-review";
+import { ReviewFromPlan, ReviewStage } from "./echo-review";
 import { useEchoInternals, useEchoState } from "./echo-runtime";
 import { EchoSettings } from "./echo-settings";
 import { EchoLearningPanel } from "./echo-learning";
+import { EchoPlanPanel } from "./echo-plan";
+import { EchoForesightPanel } from "./echo-foresight";
+import { EchoComebackPanel } from "./echo-comeback";
 import { TellStage } from "./echo-tell";
 import { choicesKey, ECHO_STEPS, echoStage, type EchoStage, type FlowChoices } from "./presentation";
 import styles from "./echo.module.css";
@@ -84,9 +87,12 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
     if (choices.editing && (v.state !== "proposed" || !state.contract)) setChoices({ editing: false });
   }, [choices.editing, v.state, state.contract, setChoices]);
 
-  // ECHO CONTINUITY: the Learning Map shows in place of the steps, until Back.
-  const learning = view === "flow" && state.panel?.kind === "learning";
-  const shown = view === "settings" ? "settings" : learning ? "learning" : stage;
+  // ECHO CONTINUITY: a panel (the Learning Map; HORIZON's planner, what-if, comeback) shows in place of the steps, until Back.
+  const panel = view === "flow" ? state.panel : null;
+  const learning = Boolean(panel);
+  const shown = view === "settings" ? "settings" : panel ? (panel.kind === "plan" ? "plan" : panel.kind) : stage;
+  // A review that came from a plan goes back to the plan, not to words to edit.
+  const planAsk = state.voice.utterance?.planned?.length ? state.planReview?.ask : undefined;
   useStageFocus(root, shown);
   const keyboard = useKeyboardInset(root);
 
@@ -179,8 +185,14 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
               controller.choose("voice");
             }}
           />
-        ) : learning ? (
+        ) : panel?.kind === "learning" ? (
           <EchoLearningPanel state={state} controller={controller} />
+        ) : panel?.kind === "plan" ? (
+          <EchoPlanPanel key={JSON.stringify(panel.ask)} state={state} controller={controller} ask={panel.ask} />
+        ) : panel?.kind === "foresight" ? (
+          <EchoForesightPanel key={JSON.stringify(panel.ask)} state={state} controller={controller} ask={panel.ask} initial={panel.params} />
+        ) : panel?.kind === "comeback" ? (
+          <EchoComebackPanel key={String(panel.unrecorded)} state={state} controller={controller} unrecorded={panel.unrecorded} day={panel.day} />
         ) : stage === "tell" ? (
           <TellStage
             state={state}
@@ -193,14 +205,23 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
             onBackToReview={() => setChoices({ editing: false })}
           />
         ) : stage === "review" ? (
-          <ReviewStage
-            state={state}
-            controller={controller}
-            demo={demo}
-            choices={choices}
-            onChoices={setChoices}
-            onEditWords={() => setChoices({ editing: true })}
-          />
+          <ReviewFromPlan.Provider value={Boolean(planAsk)}>
+            <ReviewStage
+              state={state}
+              controller={controller}
+              demo={demo}
+              choices={choices}
+              onChoices={setChoices}
+              onEditWords={
+                planAsk
+                  ? () => {
+                      controller.startOver();
+                      controller.openPanel({ kind: "plan", ask: planAsk });
+                    }
+                  : () => setChoices({ editing: true })
+              }
+            />
+          </ReviewFromPlan.Provider>
         ) : (
           <DoneStage state={state} controller={controller} demo={demo} onClose={close} />
         )}

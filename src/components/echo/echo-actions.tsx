@@ -23,7 +23,11 @@ export function useEchoAction(controller: EchoController, state: EchoViewState) 
       if (a.kind === "compose" && a.text !== undefined) {
         if (state.mode !== "typed") controller.choose("typed");
         controller.dismissAnswer();
+        // From a panel (the comeback's "Record what you studied"), the words go to the composer, which the panel covers.
+        controller.closePanel();
         controller.edit(a.text);
+        // A sentence to finish ("Yesterday I studied ") keeps its last space, so the student types straight on.
+        if (/\s$/.test(a.text)) controller.edit(a.text);
         window.setTimeout(() => {
           const el = field?.isConnected ? field : (document.getElementById("echo-composer") as HTMLTextAreaElement | null);
           if (!el) return;
@@ -49,7 +53,14 @@ export function useEchoAction(controller: EchoController, state: EchoViewState) 
       if (a.kind === "map") {
         controller.dismissAnswer();
         controller.openPanel({ kind: "learning", subjectId: a.subjectId ?? null });
+        return;
       }
+      // ECHO CONTINUITY · HORIZON: the planner, what-if and the comeback open inside Echo too. None of them saves.
+      if (a.kind === "plan" && a.plan) controller.openPanel({ kind: "plan", ask: a.plan });
+      else if (a.kind === "foresight") {
+        const { params, ...ask } = a.scenario ?? {};
+        controller.openPanel({ kind: "foresight", ask, params: params ?? {} });
+      } else if (a.kind === "comeback") controller.openPanel({ kind: "comeback", unrecorded: false });
     },
   };
 }

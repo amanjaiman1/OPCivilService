@@ -27,8 +27,7 @@ export function ScenarioCard({ scenario, title }: { scenario: ScenarioResult; ti
       <ul className={styles.scenarioAssumptions} aria-label="Outcomes">
         {scenario.outcomes.map((o) => (
           <li key={o.label}>
-            {o.label}
-            {o.measure ? `: ${o.measure.value} ${o.measure.unit}` : ""}
+            {o.label}: {o.text}
           </li>
         ))}
       </ul>

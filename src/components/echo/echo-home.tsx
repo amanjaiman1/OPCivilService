@@ -11,6 +11,8 @@ import {
   Library,
   ListChecks,
   Map as MapIcon,
+  CalendarRange as PlanIcon,
+  Compass,
   MessageCircleQuestion,
   Mic,
   Repeat,
@@ -35,6 +37,8 @@ import { useEchoAction } from "./echo-actions";
 import { AnswerCard } from "./echo-answer";
 import { RepeatNotice } from "./echo-tell";
 import { useContinuity } from "./use-continuity";
+import { ComebackCard, useComebackCard } from "./echo-comeback";
+import { comebackOf } from "@/lib/continuity/comeback";
 import { SPEECH_TEXT } from "./labels";
 import { SignatureOrb, type SignatureState } from "@/components/nexus/signature-orb";
 import styles from "@/components/nexus/nexus.module.css";
@@ -145,6 +149,9 @@ export function EchoHome({
   const greeting = greetingOf(memory);
   const { close } = useEchoInternals();
   const continuity = useContinuity(state, controller);
+  // ECHO CONTINUITY · HORIZON: after three whole days with nothing recorded, a calm welcome back.
+  const comeback = useMemo(() => comebackOf(continuity.ctx), [continuity.ctx]);
+  const comebackCard = useComebackCard(state, controller, comeback, continuity.ctx.day.today);
   const briefing = continuity.briefing;
   const [said, setSaid] = useState("");
   const briefingTitle = useRef<HTMLHeadingElement>(null);
@@ -299,7 +306,8 @@ export function EchoHome({
               <EmptyState kind="loading" />
             ) : (
               <>
-                <Remaining briefing={briefing} />
+                {comeback.state === "gap" && <ComebackCard comeback={comeback} onTime={comebackCard.onTime} onUnrecorded={comebackCard.onUnrecorded} onSkip={comebackCard.onSkip} />}
+                {comeback.state !== "gap" && <Remaining briefing={briefing} />}
                 {briefing.primary ? (
                   <RecommendationCard rec={briefing.primary} primary onAction={runRecommendation} onNotNow={briefing.primary.class < 5 ? notNow : undefined} onEvidenceLink={close} />
                 ) : (
@@ -307,7 +315,7 @@ export function EchoHome({
                     Nothing is pressing in your records right now.
                   </p>
                 )}
-                {briefing.others.length > 0 && (
+                {briefing.others.length > 0 && comeback.state !== "gap" && (
                   <div className={continuityStyles.recs} data-testid="echo-briefing-others">
                     {briefing.others.map((r) => (
                       <RecommendationCard key={r.id} rec={r} onAction={runRecommendation} onNotNow={r.class < 5 ? notNow : undefined} onEvidenceLink={close} />
@@ -326,10 +334,18 @@ export function EchoHome({
                 )}
               </>
             )}
-            <div>
+            <div className="flex flex-wrap gap-x-1 gap-y-0.5">
               <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "learning", subjectId: null })} data-testid="echo-open-map">
                 <MapIcon className="h-3.5 w-3.5" aria-hidden />
                 Open the Learning Map
+              </button>
+              <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "plan", ask: { purpose: "today" } })} data-testid="echo-open-plan">
+                <PlanIcon className="h-3.5 w-3.5" aria-hidden />
+                Plan my day
+              </button>
+              <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "foresight", ask: {}, params: {} })} data-testid="echo-open-foresight">
+                <Compass className="h-3.5 w-3.5" aria-hidden />
+                What if…
               </button>
             </div>
             <p className="sr-only" role="status" aria-live="polite" data-testid="echo-briefing-said">

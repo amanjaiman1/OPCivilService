@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -46,6 +46,21 @@ import { refusalText } from "./labels";
 import { changeCard, excludedCount, placesOf, reviewStep, type FlowChoices, type PermissionAsk, type Question } from "./presentation";
 import styles from "./echo.module.css";
 import { ConnectedPreview } from "./connected-progress";
+
+/** ECHO CONTINUITY · HORIZON: a plan's review has no words of the student's to edit; its way back is the plan. */
+export const ReviewFromPlan = createContext(false);
+function EditWordsText() {
+  const fromPlan = useContext(ReviewFromPlan);
+  return fromPlan ? (
+    <>
+      <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the plan
+    </>
+  ) : (
+    <>
+      <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+    </>
+  );
+}
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT FLOW — Review: here's what I'll update
@@ -210,7 +225,7 @@ export function ReviewStage({
         </Panel>
         <div className={styles.primaryRow}>
           <Button size="lg" onClick={onEditWords} className={styles.primaryWide} data-testid="echo-edit-words-review">
-            <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+            <EditWordsText />
           </Button>
         </div>
         <div className={styles.secondaryActions}>
@@ -296,7 +311,7 @@ function PermissionStep({
             Not now
           </Button>
           <Button size="sm" variant="subtle" onClick={onEditWords} data-testid="echo-edit-words-review">
-            <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+            <EditWordsText />
           </Button>
         </div>
       </div>
@@ -368,7 +383,7 @@ function QuestionStep({
           <div className={styles.primaryRow}>
             <p className={styles.statusLine}>Only your own words can settle this one: add the detail and review again.</p>
             <Button size="lg" onClick={onEditWords} className={styles.primaryWide} data-testid="echo-edit-words-review">
-              <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+              <EditWordsText />
             </Button>
           </div>
         )}
@@ -383,7 +398,7 @@ function QuestionStep({
           </Button>
           {question.options.length > 0 && (
             <Button size="sm" variant="subtle" onClick={onEditWords} data-testid="echo-edit-words-review">
-              <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+              <EditWordsText />
             </Button>
           )}
         </div>
@@ -425,7 +440,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
       <div className={styles.reviewHead}>
         <StageHeading align="start" title={nothing ? "Nothing to change" : "Here's what I'll update"} lede={<span data-testid="echo-counts">{lede}</span>} id="echo-review-title" />
         <Button size="sm" variant="subtle" onClick={onEditWords} data-testid="echo-edit-words-review" className="shrink-0">
-          <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+          <EditWordsText />
         </Button>
       </div>
       <SaveNotice notice={state.notice} />
@@ -491,7 +506,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
       {nothing && (
         <div className={styles.primaryRow}>
           <Button size="lg" onClick={onEditWords} className={styles.primaryWide}>
-            <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+            <EditWordsText />
           </Button>
         </div>
       )}
