@@ -117,7 +117,8 @@ const turn = (over: Partial<ConversationTurn>): ConversationTurn => ({ accountId
 
 test("a follow-up changes what is still being reviewed: 'make it 40 hours instead'", () => {
   const r = resolveFollowUp("Make it 40 hours instead", turn({ text: "I want to study 30 hours this week" }), TODAY);
-  assert.deepEqual(r, { kind: "rewrite", text: "I want to study 40 hours this week", explain: "The same as before, with 40 hours." });
+  // ONE ECHO (Phase 03): a correction before Confirm says that nothing was saved yet.
+  assert.deepEqual(r, { kind: "rewrite", text: "I want to study 40 hours this week", explain: "The same as before, with 40 hours. Nothing was saved yet." });
   const d = resolveFollowUp("Change the deadline to Sunday", turn({ text: "I want to run 30 km this week", focus: { goal: { title: "Run 30 km this week", metric: "runKm", target: 30, horizon: "Weekly", createdOn: TODAY } } }), TODAY);
   assert.deepEqual(d.kind === "rewrite" && d.text, "I want to run 30 km by sunday");
 });

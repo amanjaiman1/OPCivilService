@@ -285,7 +285,7 @@ async function main() {
     const todayBefore = (await page.getByTestId("continuity-today").count()) ? await page.getByTestId("continuity-today").innerText() : "";
 
     await scenario("Plan my day: the time is asked first and nothing is timed before it; then a plan from the records", async () => {
-      await page.getByTestId("echo-open-plan").click();
+      await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
       await plan(page).waitFor();
       check((await stageOf(page)) === "plan", "shown in the workspace");
       check((await phaseOf(page)) === "needsAvailability", `asks for the time first (${await phaseOf(page)})`);
@@ -354,7 +354,7 @@ async function main() {
       const todayAfter = (await page.getByTestId("continuity-today").count()) ? await page.getByTestId("continuity-today").innerText() : "";
       check(todayAfter === todayBefore, "nothing counted as studied today");
       // The same plan, made again from the records: already on the Roadmap, nothing left to save.
-      await page.getByTestId("echo-open-plan").click();
+      await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
       await plan(page).waitFor();
       await waitFor("the plan", async () => (await phaseOf(page)) === "ready");
       check((await plan(page).getAttribute("data-versions")) !== firstVersions, "made again from the changed records");
@@ -547,7 +547,7 @@ async function main() {
 
     await scenario("widths from 320 to 1920: the plan, Foresight and the comeback panel, nothing sideways or cut off", async () => {
       const panels = [
-        ["the plan", async () => (await page.getByTestId("echo-open-plan").click(), await plan(page).waitFor())],
+        ["the plan", async () => (await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click(), await plan(page).waitFor())],
         ["Foresight", async () => (await page.getByTestId("echo-open-foresight").click(), await page.getByTestId("horizon-foresight").waitFor())],
         ["the comeback", async () => (await type(page, "Help me get back on track"), await page.getByTestId("horizon-comeback-panel").waitFor())],
       ];
@@ -571,7 +571,7 @@ async function main() {
         await pickTheme(page, theme);
         await openEcho(page);
         const slug = theme.toLowerCase().replace(/ /g, "-");
-        await page.getByTestId("echo-open-plan").click();
+        await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
         await readyPlan(page);
         await shot(page, `horizon-plan-${slug}-1440`);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -614,7 +614,7 @@ async function main() {
       await enterDemo(p2);
       await openEcho(p2);
       const running = (sel) => p2.evaluate((s) => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target instanceof Element && a.effect.target.closest(s)).length, sel);
-      await p2.getByTestId("echo-open-plan").click();
+      await p2.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
       await plan(p2).waitFor();
       await p2.getByTestId("horizon-time-120").click();
       await giveEstimates(p2);

@@ -744,10 +744,16 @@ async function focusScenarios(page) {
     const overlap = page.getByTestId("echo-focus-overlap");
     await overlap.waitFor();
     const said = await overlap.innerText();
-    check(/Focus already recorded \d+ min of study time for this subject today\. If this is the same study session, exclude this change\./.test(said), `the overlap note: ${said}`);
-    // The note never removes the change by itself: it's still there to keep or exclude.
+    // ONE ECHO: a question, not a note (Phase 03, docs/continuity/03-ux.md): additional study, or the same session.
+    check(/Was this 30-minute session additional to your Focus session today, or the same session\?/.test(said) && /Focus already recorded \d+ min of this subject today\./.test(said), `the overlap question: ${said}`);
+    // The question never removes the change by itself: it's still there to keep or leave out, and Confirm waits for the answer.
     check((await proposals(page))[0]?.state === "valid", "the overlapping change was dropped rather than left to the person");
+    check(await page.getByTestId("echo-save").isDisabled(), "Confirm before the Focus question is answered");
     await shot(page, "echo-focus-overlap-desktop.png");
+    await page.getByTestId("echo-overlap-additional").click();
+    check(!(await page.getByTestId("echo-save").isDisabled()), "Confirm once it is additional study");
+    await page.getByTestId("echo-overlap-same").click();
+    check(!(await page.getByTestId("echo-proposal-check").first().isChecked()), "Already recorded leaves the change out");
     await clearEntry(page);
     await closeEcho(page);
   });
