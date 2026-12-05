@@ -1,6 +1,7 @@
 import type { EchoContext } from "../context";
 import { ECHO_LIMITS } from "../config";
-import type { ClauseIntent, ClauseTrace, IntentCategory, IntentKind, IntentMode, MappedChange, ModuleData, ModuleId, PlannedOperation, ReasonCode, Span } from "../types";
+import { sameRows, studyRowsOf } from "../actions/apply";
+import type { ClauseIntent, ClauseTrace, EntityCandidate, EntityKind, EntityResolution, EntityRole, IntentCategory, IntentKind, IntentMode, MappedChange, ModuleData, ModuleId, PlannedOperation, ReasonCode, Span } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
    ECHO CONTINUITY — a reviewed plan, as changes
@@ -25,7 +26,14 @@ const SHAPE: Record<PlannedOperation["kind"], { intent: IntentKind; mode: Intent
   "roadmap.item.update": { intent: "planItem.update", mode: "set", category: "update", module: "roadmap" },
   "revision.item.reschedule": { intent: "revision.schedule", mode: "set", category: "update", module: "revision" },
   "goal.update": { intent: "goal.update", mode: "set", category: "update", module: "goals" },
+  "journal.study.rows": { intent: "study.log", mode: "set", category: "update", module: "journal" },
 };
+
+const isRow = (r: unknown): boolean => {
+  const x = r as { hours?: unknown; topics?: unknown } | null;
+  return Boolean(x) && typeof x!.hours === "number" && Number.isFinite(x!.hours) && x!.hours > 0 && x!.hours <= 24 && (x!.topics === undefined || (Array.isArray(x!.topics) && x!.topics.length <= 20 && x!.topics.every((t) => typeof t === "string" && t.length <= 200)));
+};
+const isRows = (v: unknown): boolean => Array.isArray(v) && v.length <= 12 && v.every(isRow);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (v: unknown): v is string => typeof v === "string" && DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
@@ -63,6 +71,9 @@ export function plannedProblems(ops: unknown): string[] {
       case "revision.item.reschedule":
         if (!isId(op.itemId) || !isDay(op.nextDue) || !isDay(op.expectedNextDue)) bad("revision");
         break;
+      case "journal.study.rows":
+        if (!isDay(op.date) || !isId(op.subjectId) || !isRows(op.rows) || !isRows(op.expected)) bad("rows");
+        break;
       case "goal.update": {
         const e = op.expected as { target?: unknown; deadline?: unknown } | undefined;
         if (!isId(op.goalId)) bad("goal");
@@ -90,6 +101,11 @@ function changedSincePlan(op: PlannedOperation, ctx: EchoContext): boolean {
       const item = r.revisions.find((x) => x.id === op.itemId);
       return Boolean(item && item.nextDue !== op.expectedNextDue);
     }
+    case "journal.study.rows": {
+      // The subject's rows on the day as the correction or the undo saw them: anything else means the day moved on.
+      const day = r.journal.find((e) => e.date === op.date);
+      return !sameRows(studyRowsOf(day, op.subjectId), op.expected);
+    }
     case "goal.update": {
       const goal = r.goals.find((g) => g.id === op.goalId);
       if (!goal) return false;
@@ -102,7 +118,7 @@ function changedSincePlan(op: PlannedOperation, ctx: EchoContext): boolean {
   }
 }
 
-function dataOf(op: PlannedOperation): { action: keyof ModuleData; fieldId: string; data: ModuleData[keyof ModuleData] } {
+function dataOf(op: Exclude<PlannedOperation, { kind: "journal.study.rows" }>): { action: keyof ModuleData; fieldId: string; data: ModuleData[keyof ModuleData] } {
   switch (op.kind) {
     case "roadmap.plan.create":
       return { action: "roadmap.plan.create", fieldId: "roadmap.plan.period", data: { level: "week", at: op.at, year: null, title: null, focus: null } };
@@ -136,6 +152,32 @@ export interface PlannedMapping {
 }
 
 /**
+ * ECHO CONTINUITY · ONE ECHO: the record a planned change is about, named as Echo's index names it,
+ * so the review says which one ("Study time · Modern History", "Target · Prelims study hours"). It
+ * is the plan's own id, so it is resolved already: nothing to choose, nothing guessed.
+ */
+function recordOf(op: PlannedOperation, ctx: EchoContext, span: Span): EntityResolution[] {
+  const named = (kind: EntityKind, role: EntityRole, id: string): EntityResolution[] => {
+    const e = ctx.entities(kind).find((x) => x.id === id);
+    if (!e) return [];
+    const selected: EntityCandidate = { kind, id, label: e.label, ...(e.parentId ? { parentId: e.parentId } : {}), tier: "exact", score: 1, evidence: ["planned"] };
+    return [{ role, mention: e.label, span, status: "resolved", selected, candidates: [selected] }];
+  };
+  switch (op.kind) {
+    case "journal.study.rows":
+      return named("subject", "subject", op.subjectId);
+    case "goal.update":
+      return named("goal", "goal", op.goalId);
+    case "roadmap.item.update":
+      return named("plan_item", "plan_item", op.itemId);
+    case "revision.item.reschedule":
+      return named("revision_item", "revision_item", op.itemId);
+    default:
+      return [];
+  }
+}
+
+/**
  * The changes a plan asks for. `text` is the request's text, one line per
  * operation (`plannedText`), so each change's span points at its own line.
  */
@@ -149,9 +191,17 @@ export function mapPlanned(ops: PlannedOperation[], ctx: EchoContext): PlannedMa
     const span: Span = [at, at + words.length];
     at += words.length + 1;
     const shape = SHAPE[op.kind];
-    const { action, fieldId, data } = dataOf(op);
     const issues: ReasonCode[] = changedSincePlan(op, ctx) ? ["changed_since_plan"] : [];
     const key = `p${i}.0`;
+    const entities = recordOf(op, ctx, span);
+    // A study correction or undo is the journal's own change (journal.day.apply), on its day; the rest are module changes.
+    const rows = op.kind === "journal.study.rows" ? op : null;
+    const { fieldId, target } = rows
+      ? { fieldId: "journal.study.minutes", target: { kind: "journal.rows", subjectId: rows.subjectId, rows: rows.rows, expected: rows.expected } as MappedChange["target"] }
+      : (() => {
+          const d = dataOf(op as Exclude<PlannedOperation, { kind: "journal.study.rows" }>);
+          return { fieldId: d.fieldId, target: { kind: "module", action: d.action, data: d.data } as MappedChange["target"] };
+        })();
     changes.push({
       key,
       clauseIndex: i,
@@ -161,18 +211,18 @@ export function mapPlanned(ops: PlannedOperation[], ctx: EchoContext): PlannedMa
       category: shape.category,
       fieldId,
       module: shape.module,
-      date: null,
-      target: { kind: "module", action, data } as MappedChange["target"],
+      date: rows ? { kind: "date", date: rows.date, evidence: "planned", span, text: words } : null,
+      target,
       amount: null,
-      value: op.kind === "goal.update" && op.target !== undefined ? op.target : null,
-      entities: [],
+      value: op.kind === "goal.update" && op.target !== undefined ? op.target : rows ? rows.rows.reduce((n, r) => n + r.hours * 60, 0) : null,
+      entities,
       issues,
       warnings: [],
       sensitive: false,
       clarified: [],
     });
     intents.push({ clauseIndex: i, kind: shape.intent, mode: shape.mode, category: shape.category, evidence: ["planned"] });
-    traces.push({ index: i, text: words, span, intent: shape.intent, mode: shape.mode, category: shape.category, evidence: ["planned"], date: null, quantities: [], entities: [], changes: [key], issues });
+    traces.push({ index: i, text: words, span, intent: shape.intent, mode: shape.mode, category: shape.category, evidence: ["planned"], date: null, quantities: [], entities, changes: [key], issues });
   });
   return { changes, intents, traces };
 }

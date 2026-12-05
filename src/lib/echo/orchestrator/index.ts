@@ -151,7 +151,9 @@ function requestProblems(r: EchoRequest): boolean {
     !r.permissions ||
     !r.source ||
     !["typed", "local-speech", "native-transcription"].includes(r.source.kind) ||
-    plannedProblems(r.planned).length > 0
+    plannedProblems(r.planned).length > 0 ||
+    // ECHO CONTINUITY · ONE ECHO: an undo names the save it takes back, and only planned operations can.
+    (r.undoOf !== undefined && (typeof r.undoOf !== "string" || !/^eb_[0-9a-f]{22}$/.test(r.undoOf) || !r.planned?.length))
   );
 }
 
@@ -446,6 +448,7 @@ export class EchoOrchestrator {
       buckets: parts.buckets ?? (Object.fromEntries(STATES.map((s) => [s, []])) as unknown as Record<ProposalState, string[]>),
       reasons: parts.reasons,
       diagnostics: sanitizeDiagnostics(parts.diagnostics),
+      ...(valid && request.undoOf ? { undoOf: request.undoOf } : {}),
     };
     return redactDiary(result);
   }

@@ -3,7 +3,7 @@ import { emptyEntry, prepareJournalDraft, toDraft, type PreparedJournalEntry } f
 import { draftFromEntry, entryFromDraft, inputDef, type LifeDraft, type LifeDraftErrors, type LifeNumberKey } from "@/lib/life-entry";
 import { normName } from "@/lib/topics";
 import type { ExerciseType } from "@/lib/types";
-import type { ActionParams } from "../types";
+import type { ActionParams, StudyRow } from "../types";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — applying a change to a record, as a pure function
@@ -30,6 +30,16 @@ export function journalDraftFor(existing: JournalEntry | undefined, date: ISODat
 export function subjectMinutes(entry: Pick<JournalEntry, "blocks"> | null | undefined, subjectId: string): { minutes: number; rows: number } {
   const rows = (entry?.blocks ?? []).filter((b) => b.subjectId === subjectId && Number(b.hours) > 0);
   return { minutes: rows.reduce((a, b) => a + Number(b.hours) * 60, 0), rows: rows.length };
+}
+
+/** A subject's study rows on a day (those with time), as corrections and undo compare and set them. */
+export function studyRowsOf(entry: Pick<JournalEntry, "blocks"> | null | undefined, subjectId: string): StudyRow[] {
+  return (entry?.blocks ?? []).filter((b) => b.subjectId === subjectId && Number(b.hours) > 0).map((b) => ({ hours: Number(b.hours), ...(b.topics?.length ? { topics: [...b.topics] } : {}) }));
+}
+
+/** Whether two lists of study rows are the same, row for row. */
+export function sameRows(a: readonly StudyRow[], b: readonly StudyRow[]): boolean {
+  return a.length === b.length && a.every((r, i) => Math.abs(r.hours - b[i].hours) < 1e-6 && (r.topics ?? []).join("\u0000") === (b[i].topics ?? []).join("\u0000"));
 }
 
 /** Minutes a day holds across all subjects. */
@@ -59,6 +69,16 @@ export function applyJournalParams(draft: JournalEntry, p: JournalDayParams): Jo
   if (p.correction) {
     const { fromSubjectId, toSubjectId } = p.correction;
     next.blocks = next.blocks.map((b) => (b.subjectId === fromSubjectId ? { ...b, subjectId: toSubjectId } : b));
+  }
+  if (p.studyRows) {
+    // ECHO CONTINUITY · ONE ECHO: the subject's rows exactly as given, where its first row was (else at the end).
+    const { subjectId, rows } = p.studyRows;
+    const mine = (b: { subjectId: string; hours: number }) => b.subjectId === subjectId && Number(b.hours) > 0;
+    const at = next.blocks.findIndex(mine);
+    const kept = next.blocks.filter((b) => !mine(b));
+    const made = rows.map((r) => ({ subjectId, hours: r.hours, ...(r.topics?.length ? { topics: [...r.topics] } : {}) }));
+    const index = at < 0 ? kept.length : next.blocks.slice(0, at).filter((b) => !mine(b)).length;
+    next.blocks = [...kept.slice(0, index), ...made, ...kept.slice(index)];
   }
   if (p.topic) {
     const { topicId, subjectId, name, create } = p.topic;

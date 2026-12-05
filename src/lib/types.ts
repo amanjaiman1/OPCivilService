@@ -1016,7 +1016,36 @@ export interface EchoReceipt {
   at: string;
   r: string;
   f?: string;
+  /** ECHO CONTINUITY · ONE ECHO: the save (Echo's batch) it was part of: one confirmation, one entry in Echo's history. */
+  b?: string;
+  /** The action it ran. */
+  a?: string;
+  /** What it changed, as values (never the words said): enough to show it, correct it, or set it back. */
+  c?: EchoChange[];
+  /** An undo of an earlier save (its batch id): shown as such, and not itself offered for undoing. */
+  u?: string;
 }
+
+/** One study row of a journal day, as a receipt keeps it. */
+export interface EchoStudyRow {
+  hours: number;
+  topics?: string[];
+}
+
+/**
+ * What one Echo change did to its record, kept with its receipt for seven days. Only the
+ * fields Echo can set back through its own actions are kept; anything else is named, not copied.
+ */
+export type EchoChange =
+  /** A subject's study rows on a day, before and after. */
+  | { k: "study"; date: ISODate; subjectId: string; before: EchoStudyRow[]; after: EchoStudyRow[] }
+  | { k: "goal"; goalId: string; field: "target" | "deadline"; before: number | string | null; after: number | string | null }
+  | { k: "item"; planId: string; itemId: string; title: string; status: PlanItemStatus; field: "targetDate"; before: ISODate | null; after: ISODate | null }
+  | { k: "revision"; itemId: string; topic: string; before: ISODate; after: ISODate }
+  /** A record Echo created: Echo never deletes, so it is undone where it lives. */
+  | { k: "created"; what: string; label: string }
+  /** Anything else (a topic completed, a revision recorded, a habit ticked, a reading): named by its field, not copied. */
+  | { k: "other"; field: string; label: string };
 
 export interface EchoAccountData {
   v: 1;

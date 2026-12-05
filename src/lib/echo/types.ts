@@ -104,6 +104,8 @@ export interface EchoRequest {
    * and read-back as words do. `text` is then what the review shows them as.
    */
   planned?: PlannedOperation[];
+  /** ECHO CONTINUITY · ONE ECHO: these planned operations undo an earlier save (its batch id), and their receipts say so. */
+  undoOf?: string;
 }
 
 /**
@@ -124,7 +126,19 @@ export type PlannedOperation =
       words: string;
     }
   | { kind: "revision.item.reschedule"; itemId: string; nextDue: ISODate; expectedNextDue: ISODate; words: string }
-  | { kind: "goal.update"; goalId: string; target?: number; deadline?: ISODate; expected: { target: number | null; deadline: ISODate | null }; words: string };
+  | { kind: "goal.update"; goalId: string; target?: number; deadline?: ISODate; expected: { target: number | null; deadline: ISODate | null }; words: string }
+  /**
+   * ECHO CONTINUITY · ONE ECHO: one subject's study rows on a day set to exactly `rows`, from
+   * `expected` (the rows as the correction or undo saw them). How Echo corrects or takes back
+   * study it saved, and only that: the day's other subjects and lists are untouched.
+   */
+  | { kind: "journal.study.rows"; date: ISODate; subjectId: string; rows: StudyRow[]; expected: StudyRow[]; words: string };
+
+/** A journal study row as a correction or an undo sets it: its hours, and its topics as written. */
+export interface StudyRow {
+  hours: number;
+  topics?: string[];
+}
 
 /* ── language ──────────────────────────────────────────────── */
 
@@ -476,6 +490,8 @@ export interface EntityResolution {
 export type ChangeTarget =
   | { kind: "journal.study"; subjectId: string | null }
   | { kind: "journal.correct"; fromSubjectId: string | null; toSubjectId: string | null }
+  /** ECHO CONTINUITY · ONE ECHO: a subject's rows set exactly, from a planned correction or undo. */
+  | { kind: "journal.rows"; subjectId: string; rows: StudyRow[]; expected: StudyRow[] }
   /** PROJECT NEXUS: `newName`, the words naming a topic the subject doesn't have yet, which can be added in the same save. */
   | { kind: "journal.topic"; subjectId: string | null; topicId: string | null; name: string | null; newName?: string | null }
   | { kind: "journal.revision"; subjectId: string | null; topicId: string | null; name: string | null; recalled: boolean }
@@ -689,6 +705,8 @@ export type ActionParams =
       /** Per subject, the minutes the day should hold for it afterwards (create, add, set). */
       studyMinutes?: { subjectId: string; minutes: number; mode: "append-row" | "replace-row" | "new-row" };
       correction?: { fromSubjectId: string; toSubjectId: string };
+      /** ECHO CONTINUITY · ONE ECHO: the subject's rows on the day, exactly (a correction or an undo of Echo's own study). */
+      studyRows?: { subjectId: string; rows: StudyRow[] };
       /** `create`: the topic is new; the journal save adds it to its subject under `topicId` (customTopicId) and completes it, together or not at all. */
       topic?: { subjectId: string; topicId: string; name: string; create?: true };
       revision?: { revisionItemId: string | null; subjectId: string | null; topic: string; recalled: boolean };
@@ -825,6 +843,8 @@ export interface EchoResult {
   buckets: Record<ProposalState, string[]>;
   reasons: ReasonCode[];
   diagnostics: DiagnosticEvent[];
+  /** ECHO CONTINUITY · ONE ECHO: the save these proposals undo, from the request. */
+  undoOf?: string;
 }
 
 /* ── reason and warning codes ──────────────────────────────── */

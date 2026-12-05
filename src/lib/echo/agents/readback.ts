@@ -4,7 +4,7 @@ import { toDraft } from "@/lib/journal-draft";
 import { completedTopicsOf, normName } from "@/lib/topics";
 import { linkKey, recordFor, type RecordSource } from "../context";
 import { hashText, hashValue, stableStringify } from "../hash";
-import { lifeValue, subjectMinutes } from "../actions/apply";
+import { lifeValue, sameRows, studyRowsOf, subjectMinutes } from "../actions/apply";
 import { handlerOf, isModuleAction } from "../modules";
 import type { ActionProposal, ModuleParams } from "../types";
 
@@ -45,6 +45,7 @@ export function scopeOf(p: ActionProposal): string {
     case "journal.day.apply":
       if (x.studyMinutes) return `study:${x.studyMinutes.subjectId}`;
       if (x.correction) return `correct:${x.correction.fromSubjectId}`;
+      if (x.studyRows) return `study:${x.studyRows.subjectId}`;
       if (x.topic) return `topic:${x.topic.topicId}`;
       if (x.revision) return `revision:${x.revision.revisionItemId ?? normName(x.revision.topic)}`;
       if (x.text) return `text:${x.text.field}:${x.text.values.join("|")}`;
@@ -71,6 +72,7 @@ export function holds(p: ActionProposal, state: ReadState, written?: string): bo
       if (!e) return false;
       if (x.studyMinutes) return close(subjectMinutes(e, x.studyMinutes.subjectId).minutes, num(p));
       if (x.correction) return !subjectMinutes(e, x.correction.fromSubjectId).rows && subjectMinutes(e, x.correction.toSubjectId).rows > 0;
+      if (x.studyRows) return sameRows(studyRowsOf(e, x.studyRows.subjectId), x.studyRows.rows);
       if (x.topic) return completedTopicsOf(e).some((c) => c.topicId === x.topic!.topicId);
       if (x.revision) {
         const r = x.revision;
@@ -329,7 +331,7 @@ export function writeIsClean(write: AppliedWrite, state: ReadState, run: readonl
       }
       if (changedKeys(b, a).some((k) => !allowed.has(k))) return false;
       // Rows of subjects nobody asked about are as they were.
-      const touched = new Set(params.flatMap((x) => (x.action === "journal.day.apply" ? [x.studyMinutes?.subjectId, x.correction?.fromSubjectId, x.correction?.toSubjectId] : [])).filter(Boolean));
+      const touched = new Set(params.flatMap((x) => (x.action === "journal.day.apply" ? [x.studyMinutes?.subjectId, x.correction?.fromSubjectId, x.correction?.toSubjectId, x.studyRows?.subjectId] : [])).filter(Boolean));
       const rows = (e: JournalEntry) => e.blocks.filter((r) => !touched.has(r.subjectId)).map((r) => [r.subjectId, r.hours]);
       if (differs(rows(beforeRaw as JournalEntry), rows(after as JournalEntry))) return false;
       // Nothing was removed from the day's lists, and its texts only grew.

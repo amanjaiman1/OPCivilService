@@ -130,6 +130,8 @@ export interface Utterance {
    * makes them the person's words, and the plan's changes no longer count.
    */
   planned?: PlannedOperation[];
+  /** ECHO CONTINUITY · ONE ECHO: the save the planned operations undo. */
+  undoOf?: string;
 }
 
 export interface VoiceView {
@@ -359,11 +361,14 @@ export class VoiceSession {
    * ECHO CONTINUITY: a reviewed plan's changes, proposed like typed words. `text`
    * is the plan's lines, one per change, as the review shows them.
    */
-  planned(text: string, operations: PlannedOperation[]): void {
+  planned(text: string, operations: PlannedOperation[], undoOf?: string): void {
     if (!operations.length) return;
     this.typed(text);
     const u = this.utterance;
-    if (u && u.typed && u.transcript === text.trim() && !u.result) u.planned = operations.map((o) => ({ ...o }));
+    if (u && u.typed && u.transcript === text.trim() && !u.result) {
+      u.planned = operations.map((o) => ({ ...o }));
+      if (undoOf) u.undoOf = undoOf;
+    }
   }
 
   /** Typed text instead of speech, for when there is no microphone or no model: read and proposed the same way. */
@@ -657,6 +662,7 @@ export class VoiceSession {
     u.edited = true;
     // Words the person wrote are theirs: a plan's changes no longer stand for them.
     delete u.planned;
+    delete u.undoOf;
     u.revision++;
     // Answers given about the old words don't carry over to new ones.
     u.clarifications = [];
@@ -740,6 +746,7 @@ export class VoiceSession {
       permissions: this.deps.permissions(),
       ...(u.clarifications.length ? { clarifications: [...u.clarifications] } : {}),
       ...(u.planned?.length ? { planned: u.planned.map((o) => ({ ...o })) } : {}),
+      ...(u.planned?.length && u.undoOf ? { undoOf: u.undoOf } : {}),
     };
     const abort = new AbortController();
     this.proposeAbort?.abort();

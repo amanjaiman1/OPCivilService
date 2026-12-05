@@ -105,6 +105,8 @@ export interface ProposeInput {
   clarifications?: Clarification[];
   /** ECHO CONTINUITY: a reviewed plan's changes, as data (EchoRequest.planned). */
   planned?: PlannedOperation[];
+  /** ECHO CONTINUITY · ONE ECHO: the save these planned operations undo. */
+  undoOf?: string;
 }
 
 /** What the runtime noted when a result was proposed, for its save. */
@@ -159,6 +161,7 @@ export class EchoAccountRuntime {
       permissions: input.permissions,
       ...(input.clarifications?.length ? { clarifications: input.clarifications } : {}),
       ...(input.planned?.length ? { planned: input.planned } : {}),
+      ...(input.planned?.length && input.undoOf ? { undoOf: input.undoOf } : {}),
     };
     const result = await this.orchestrator.propose(request, this.host.snapshot(), { session: this.host.session });
     if (result.batchId) {
