@@ -46,6 +46,7 @@ import {
 } from "@/lib/revision";
 import { formatDate, cn } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
+import { AskEcho } from "@/components/nexus/ask-echo";
 
 function ConfidencePips({ value }: { value: number }) {
   return (
@@ -278,9 +279,12 @@ export default function RevisionPage() {
         tagline="The exam is won in revision."
         description="Spaced repetition turns fragile memory into permanent recall. Tick items off here, or straight from the day's journal entry — either way the next pass reschedules itself."
         actions={
-          <Button onClick={openAdd}>
-            <Plus className="h-4 w-4" /> Add item
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <AskEcho from={{ area: "revision" }} label="Ask Echo what's due" />
+            <Button onClick={openAdd}>
+              <Plus className="h-4 w-4" /> Add item
+            </Button>
+          </div>
         }
       />
 

@@ -38,6 +38,7 @@ import { METRIC_IDS, METRICS, formatMetric, formatMinutesAsClock, type MetricId 
 import { timeFormatOf } from "@/lib/sleep";
 import { formatDate, formatHours, round } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
+import { AskEcho } from "@/components/nexus/ask-echo";
 
 /** Which tracked field each deep-dive page belongs to. */
 const DEEP_DIVE_FIELD: Record<MetricId, LifeField> = {
@@ -254,6 +255,7 @@ export default function LifeDashboardPage() {
         description="Record today’s wellbeing and explore patterns alongside your study activity."
         actions={
           <div className="flex flex-wrap gap-2">
+            <AskEcho from={{ area: "health" }} label="Tell Echo" />
             <Button variant="ghost" onClick={() => setFieldsOpen(true)}>
               <SlidersHorizontal className="h-4 w-4" /> What you track
             </Button>

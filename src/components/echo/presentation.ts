@@ -301,6 +301,16 @@ export interface ChangeCard {
 
 const signed = (delta: string) => (delta.startsWith("-") || delta.startsWith("+") ? delta : `+${delta}`);
 
+/** What a new record is called on its card. Its own name is in the fields under the title. */
+const NEW_RECORD_TITLE: Record<string, string> = {
+  "goals.goal.title": "New goal",
+  "habits.habit.name": "New habit",
+  "subjects.topic.name": "New topic",
+  "subjects.subject.name": "New subject",
+  "roadmap.plan.title": "New Roadmap plan",
+  "roadmap.item.title": "New Roadmap item",
+};
+
 export function changeCard(item: ConfirmationItem, today: string): ChangeCard {
   const records = item.records.filter((r) => r.label && r.label !== item.field.label).map((r) => r.label);
   const base = { title: item.field.label, record: records.length ? records.join(" · ") : null, when: dayLabel(item.date, today) };
@@ -336,7 +346,8 @@ export function changeCard(item: ConfirmationItem, today: string): ChangeCard {
     case "check":
       return { ...base, kind: "complete", badge: item.operation === "check" ? "Ticks it" : "Marks it complete", values: [{ label: "Before", value: before ?? "Not done" }, { label: "After", value: after ?? "done", emphasis: true }] };
     case "create":
-      return { ...base, kind: "new", badge: "New record", values: item.fields.length || !after ? [] : [{ label: "New", value: after, emphasis: true }] };
+      // PROJECT NEXUS: a new goal or habit is titled as what it is ("New goal"), not by its first field's label.
+      return { ...base, title: NEW_RECORD_TITLE[item.field.id] ?? base.title, kind: "new", badge: "New record", values: item.fields.length || !after ? [] : [{ label: "New", value: after, emphasis: true }] };
     default:
       return { ...base, kind: "already", badge: "No change", values: [] };
   }

@@ -15,6 +15,7 @@ import { EchoOrb, MeterReadout, RecordingControls, Waveform } from "./echo-voice
 import { echoExamples } from "./examples";
 import { megabytes, SPEECH_TEXT } from "./labels";
 import { MICROPHONE_FINAL, orbStateOf, repairRanges, speechTrouble, tellStep, type TellStep } from "./presentation";
+import { EchoHome } from "./echo-home";
 import styles from "./echo.module.css";
 
 /* ════════════════════════════════════════════════════════════════
@@ -81,6 +82,18 @@ export function TellStage({
         <div className="mt-6">
           <VoiceSetup engine={state.engine} controller={controller} onType={toTyped} typedOffered={typedOffered} />
         </div>
+      </Stage>
+    );
+  }
+  // PROJECT NEXUS: the home (greeting, orb, composer, suggestions, Discover) for typing, and for the first
+  // screen. Words heard by voice, and words taken back from a review to edit, keep their own screen.
+  const draft = draftOf(state);
+  const heard = Boolean(draft && !draft.typed);
+  const home = !editing && ((screen === "words" && state.mode !== "voice" && !heard) || (screen === "voice" && step === "welcome"));
+  if (home) {
+    return (
+      <Stage stageKey="tell-home" width="regular" testId="echo-transcript" data-step={step}>
+        <EchoHome state={state} controller={controller} voiceOffered={voiceOffered} voiceOff={voiceOff} typedOffered={typedOffered} />
       </Stage>
     );
   }

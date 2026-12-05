@@ -1,0 +1,770 @@
+/* ════════════════════════════════════════════════════════════════
+   PROJECT NEXUS — Echo's home, answers and connected progress
+   The concept chosen in docs/nexus/07-UX-DESIGN.md ("Studio"): one
+   greeting, the signature orb, one composer, up to three suggestions,
+   four shortcuts and Discover Echo, all in the workspace's own column.
+
+   Every colour is a theme token, so Lavender, Light, Dark and Crimson
+   Liquid Glass each paint it their way. The orb moves only in the states
+   that are really happening (listening, reading, saving), plays nothing
+   under reduced motion, and turns solid under reduced transparency.
+   ════════════════════════════════════════════════════════════════ */
+
+.home,
+.scope {
+  --n-ink: rgb(var(--paper));
+  --n-soft: rgb(var(--paper) / 0.72);
+  --n-faint: rgb(var(--paper) / 0.56);
+  --n-line: rgb(var(--line));
+  --n-card: rgb(var(--card));
+  --n-card-2: rgb(var(--card-2));
+  --n-accent: rgb(var(--accent));
+  --n-accent-ink: rgb(var(--accent-ink));
+  --n-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home {
+  display: grid;
+  /* One column that may shrink to the screen: an auto track would grow to the widest line inside it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+  width: 100%;
+  max-width: 41rem;
+  margin: 0 auto;
+  padding-bottom: 0.5rem;
+  min-width: 0;
+  /* Its own width decides how the suggestions and shortcuts lay out, not the window's. */
+  container: nexus-home / inline-size;
+}
+.home > *,
+.composer > *,
+.answer > *,
+.discover > *,
+.connected > * {
+  min-width: 0;
+}
+
+/* ── the greeting ──────────────────────────────────────────────── */
+
+.greeting {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.95rem;
+}
+.eyebrow {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--n-faint);
+}
+.title {
+  margin-top: 0.1rem;
+  font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--n-ink);
+  overflow-wrap: anywhere;
+}
+.line {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--n-soft);
+}
+.line[data-personal="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.45rem;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  vertical-align: 0.08rem;
+}
+
+/* ── the signature orb ─────────────────────────────────────────── */
+
+.orb {
+  --n-orb: 4.25rem;
+  --n-tint: var(--accent);
+  --n-tint-2: var(--accent-2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--n-orb);
+  height: var(--n-orb);
+  border-radius: 999px;
+  isolation: isolate;
+}
+@media (min-width: 640px) {
+  .orb {
+    --n-orb: 5rem;
+  }
+}
+.orbCore,
+.orbHalo,
+.orbRing {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.orbHalo {
+  inset: -18%;
+  background: radial-gradient(closest-side, rgb(var(--n-tint) / 0.24), rgb(var(--n-tint) / 0) 72%);
+  z-index: -1;
+}
+.orbCore {
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 34%),
+    radial-gradient(circle at 70% 78%, rgb(var(--n-tint-2) / 0.9), rgb(var(--n-tint-2) / 0) 58%),
+    radial-gradient(circle at 50% 50%, rgb(var(--n-tint)), rgb(var(--n-tint) / 0.82));
+  box-shadow:
+    inset 0 -6px 14px rgb(0 0 0 / 0.16),
+    inset 0 4px 10px rgb(255 255 255 / 0.28),
+    0 10px 26px -10px rgb(var(--n-tint) / 0.6);
+}
+.orbRing {
+  inset: -7%;
+  border: 1.5px solid rgb(var(--n-tint) / 0);
+  transition: border-color 260ms var(--n-ease, ease);
+}
+.orbGlyph {
+  position: relative;
+  z-index: 1;
+  color: rgb(var(--accent-fg));
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
+}
+.orb[data-state="listening"] .orbRing {
+  border-color: rgb(var(--n-tint) / 0.55);
+  animation: nexusListen 1.6s var(--n-ease) infinite;
+}
+.orb[data-state="processing"] .orbCore,
+.orb[data-state="understanding"] .orbCore,
+.orb[data-state="saving"] .orbCore {
+  animation: nexusTurn 2.4s linear infinite;
+}
+.orb[data-state="processing"] .orbRing,
+.orb[data-state="understanding"] .orbRing,
+.orb[data-state="saving"] .orbRing {
+  border-color: rgb(var(--n-tint) / 0.35);
+  border-top-color: rgb(var(--n-tint) / 0.9);
+  animation: nexusTurn 1.1s linear infinite;
+}
+.orb[data-state="clarification"] {
+  --n-tint: var(--warning);
+}
+.orb[data-state="clarification"] .orbRing,
+.orb[data-state="review"] .orbRing {
+  border-color: rgb(var(--n-tint) / 0.5);
+}
+.orb[data-state="verified"] {
+  --n-tint: var(--positive);
+  --n-tint-2: var(--positive);
+}
+.orb[data-state="verified"] .orbRing {
+  border-color: rgb(var(--positive) / 0.55);
+}
+.orb[data-state="unavailable"] {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+:global(html[data-surface="black"]) .orbCore {
+  box-shadow: inset 0 -6px 14px rgb(0 0 0 / 0.35), inset 0 4px 10px rgb(255 255 255 / 0.12), 0 10px 26px -12px rgb(255 255 255 / 0.25);
+}
+:global(html[data-graphics="lite"]) .orbHalo {
+  display: none;
+}
+@keyframes nexusListen {
+  0% {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+@keyframes nexusTurn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.orbLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ── the composer ──────────────────────────────────────────────── */
+
+.composer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  padding: 0.85rem 0.85rem 0.7rem 1rem;
+  border: 1px solid var(--n-line);
+  border-radius: 1.4rem;
+  background: var(--n-card);
+  box-shadow: 0 1px 2px rgb(var(--shadow) / 0.06), 0 14px 34px -22px rgb(var(--shadow) / 0.45);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.composer:focus-within {
+  border-color: rgb(var(--accent) / 0.55);
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.14), 0 14px 34px -22px rgb(var(--shadow) / 0.45);
+}
+.field {
+  width: 100%;
+  min-height: 3.4rem;
+  max-height: 11rem;
+  resize: none;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--n-ink);
+  outline: none;
+  overflow-y: auto;
+}
+.field::placeholder {
+  color: var(--n-faint);
+}
+.composerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.composerHint {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--n-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composerActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+.micButton {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--n-line);
+  color: var(--n-soft);
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+.micButton:hover {
+  color: var(--n-ink);
+  border-color: rgb(var(--paper) / 0.28);
+}
+.micButton:focus-visible,
+.send:focus-visible,
+.card:focus-visible,
+.shortcut:focus-visible,
+.example:focus-visible,
+.chip:focus-visible,
+.action:focus-visible,
+.discoverToggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.4);
+}
+.send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1.05rem;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+  font-size: 0.9rem;
+  font-weight: 650;
+  box-shadow: 0 8px 18px -10px rgb(var(--accent) / 0.8);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.send:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.send:not(:disabled):active {
+  transform: scale(0.98);
+}
+.understood {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 1rem;
+  background: rgb(var(--accent) / 0.07);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--n-soft);
+}
+.understood strong {
+  color: var(--n-ink);
+  font-weight: 600;
+}
+.understood[data-kind="unclear"] {
+  background: rgb(var(--warning) / 0.1);
+}
+
+/* ── suggestions ───────────────────────────────────────────────── */
+
+.sectionLabel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--n-faint);
+}
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+/* The first suggestion across the top, the others side by side under it,
+   once the home's column is wide enough for two readable cards. */
+@container nexus-home (min-width: 34rem) {
+  .cards[data-count="3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cards[data-count="3"] .card:first-child {
+    grid-column: 1 / -1;
+  }
+  /* The full-width first card has room for its action beside the words. */
+  .card[data-primary="true"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .card[data-primary="true"] .cardGo {
+    max-width: 15rem;
+  }
+}
+/* The words first and the action under them, so a long action (a topic's
+   name) can never squeeze the words into a column of single letters. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--n-line);
+  border-radius: 1.15rem;
+  background: var(--n-card);
+  text-align: left;
+  transition: border-color 160ms ease, transform 160ms var(--n-ease);
+}
+.card:hover {
+  border-color: rgb(var(--accent) / 0.4);
+  transform: translateY(-1px);
+}
+.card[data-primary="true"] {
+  border-color: rgb(var(--accent) / 0.35);
+  background: linear-gradient(135deg, rgb(var(--accent) / 0.08), rgb(var(--accent) / 0) 60%), var(--n-card);
+}
+.cardTitle {
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--n-ink);
+  overflow-wrap: anywhere;
+}
+.cardReason {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--n-faint);
+}
+.cardGo {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--n-accent-ink);
+  overflow-wrap: anywhere;
+}
+.cardGo svg {
+  flex: none;
+}
+
+/* ── shortcuts and Discover ────────────────────────────────────── */
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@container nexus-home (min-width: 34rem) {
+  .shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.shortcut {
+  min-width: 0;
+}
+.shortcut {
+  display: grid;
+  gap: 0.2rem;
+  min-height: 4.4rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 1.05rem;
+  background: var(--n-card-2);
+  text-align: left;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.shortcut:hover,
+.shortcut[aria-pressed="true"] {
+  background: rgb(var(--accent) / 0.1);
+}
+.shortcut[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.45);
+}
+.shortcutIcon {
+  color: var(--n-accent-ink);
+}
+.shortcutLabel {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--n-ink);
+}
+.shortcutHint {
+  font-size: 0.74rem;
+  color: var(--n-faint);
+}
+.discoverToggle {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0 0.2rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--n-accent-ink);
+}
+.discover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.95rem;
+  border: 1px solid var(--n-line);
+  border-radius: 1.25rem;
+  background: var(--n-card);
+}
+.chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin: 0 -0.2rem;
+  padding: 0.1rem 0.2rem 0.25rem;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  flex: 0 0 auto;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--n-line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--n-soft);
+}
+.chip[aria-pressed="true"] {
+  border-color: rgb(var(--accent) / 0.5);
+  background: rgb(var(--accent) / 0.1);
+  color: var(--n-accent-ink);
+}
+.categorySummary {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--n-soft);
+}
+.examples {
+  display: grid;
+  gap: 0.4rem;
+}
+.example {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--n-card-2);
+  text-align: left;
+}
+.example:hover {
+  background: rgb(var(--accent) / 0.08);
+}
+.exampleText {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--n-ink);
+  overflow-wrap: anywhere;
+}
+.exampleDoes {
+  font-size: 0.74rem;
+  color: var(--n-faint);
+}
+.exampleKind {
+  margin-left: 0.4rem;
+  font-weight: 600;
+  color: var(--n-accent-ink);
+}
+.fine {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--n-faint);
+}
+
+/* ── an answer ─────────────────────────────────────────────────── */
+
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem 1.05rem;
+  border: 1px solid rgb(var(--accent) / 0.3);
+  border-radius: 1.3rem;
+  background: var(--n-card);
+}
+.answerTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+.figure {
+  display: grid;
+  min-width: 4.2rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.95rem;
+  background: rgb(var(--accent) / 0.1);
+  text-align: center;
+}
+.figureValue {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--n-accent-ink);
+}
+.figureUnit {
+  font-size: 0.7rem;
+  color: var(--n-faint);
+}
+.answerUnderstood {
+  font-size: 0.74rem;
+  color: var(--n-faint);
+}
+.answerHeadline {
+  margin-top: 0.15rem;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--n-ink);
+}
+.answerRange {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--n-faint);
+}
+.answerItems {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.answerItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--n-line);
+  font-size: 0.85rem;
+}
+.answerItem:first-child {
+  border-top: 0;
+}
+.answerItemLabel {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--n-ink);
+  overflow-wrap: anywhere;
+}
+.answerItemDetail {
+  flex-shrink: 0;
+  max-width: 60%;
+  text-align: right;
+  color: var(--n-faint);
+}
+@media (max-width: 420px) {
+  .answerItem {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .answerItemDetail {
+    max-width: none;
+    text-align: left;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--n-line);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--n-ink);
+  text-decoration: none;
+}
+.action[data-primary="true"] {
+  border-color: transparent;
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+}
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.74rem;
+  color: var(--n-faint);
+}
+.sources a {
+  color: var(--n-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── connected progress (review and outcome) ──────────────────── */
+
+.connected {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1.15rem;
+  background: rgb(var(--accent) / 0.06);
+}
+.connectedTitle {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--n-ink);
+}
+.connectedList {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connectedRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--n-soft);
+}
+.connectedRow strong {
+  font-weight: 600;
+  color: var(--n-ink);
+}
+.connectedDot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 0.55rem;
+  background: var(--n-card);
+  color: var(--n-accent-ink);
+}
+.connectedRow[data-kind="source"] .connectedDot {
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
+}
+.connectedRow[data-done="true"] .connectedDot {
+  background: rgb(var(--positive) / 0.16);
+  color: rgb(var(--positive));
+}
+.bar {
+  height: 0.35rem;
+  margin-top: 0.3rem;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.1);
+  overflow: hidden;
+}
+.barFill {
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--accent));
+  transform-origin: left center;
+  animation: nexusFill 700ms var(--n-ease, ease) both;
+}
+@keyframes nexusFill {
+  from {
+    transform: scaleX(var(--n-from, 0));
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ── preferences ───────────────────────────────────────────────── */
+
+:global(html[data-transparency="reduced"]) .card[data-primary="true"],
+:global(html[data-transparency="reduced"]) .orbHalo {
+  background: var(--n-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .home *::before,
+  .home *::after,
+  .orb *,
+  .connected * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .composer,
+  .card,
+  .discover,
+  .answer,
+  .connected,
+  .shortcut {
+    border: 1px solid CanvasText;
+  }
+  .chip[aria-pressed="true"],
+  .shortcut[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

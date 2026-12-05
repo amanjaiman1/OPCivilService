@@ -20,6 +20,7 @@ import { MODE_ICON } from "./focus-meta";
 import { useFocusInternals } from "./focus-runtime";
 import { breakRule, lengthText, MODE_CARDS, modeSetting, planSummary, planTimeline, problemField, type PlanField } from "./presentation";
 import styles from "./focus.module.css";
+import { takeFocusPreset } from "@/lib/focus/preset";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT FLOW — Choose: make this moment count
@@ -68,18 +69,22 @@ export function FocusSetup() {
   const today = useToday();
   const toast = useToast();
   const prefs = useMemo(() => readFocusData(focusData).prefs, [focusData]);
-  const [mode, setMode] = useState<FocusMode>(prefs.mode);
-  const [minutes, setMinutes] = useState<Record<Exclude<FocusMode, "stopwatch">, number>>({ pomodoro: prefs.pomodoroMin, deep: prefs.deepMin, countdown: prefs.countdownMin });
+  // PROJECT NEXUS: a session Echo prepared ("Focus on Parliament for 25 minutes"), shown here to start or change.
+  const [preset] = useState(() => takeFocusPreset());
+  const [mode, setMode] = useState<FocusMode>(preset ? "countdown" : prefs.mode);
+  const [minutes, setMinutes] = useState<Record<Exclude<FocusMode, "stopwatch">, number>>({ pomodoro: prefs.pomodoroMin, deep: prefs.deepMin, countdown: preset?.minutes ?? prefs.countdownMin });
   const [shortBreak, setShortBreak] = useState(prefs.shortBreakMin);
   const [longBreak, setLongBreak] = useState(prefs.longBreakMin);
   const [longEvery, setLongEvery] = useState(prefs.longEvery);
   const [cycles, setCycles] = useState<number | null>(prefs.cycles);
   const [autoBreak, setAutoBreak] = useState(prefs.autoBreak);
   // Last time's subject, if it's still there.
-  const [subjectId, setSubjectId] = useState<string>(() => (prefs.lastSubjectId && subjects.some((s) => s.id === prefs.lastSubjectId) ? prefs.lastSubjectId : ""));
-  const [topicId, setTopicId] = useState("");
+  const [subjectId, setSubjectId] = useState<string>(() =>
+    preset?.subjectId && subjects.some((s) => s.id === preset.subjectId) ? preset.subjectId : prefs.lastSubjectId && subjects.some((s) => s.id === prefs.lastSubjectId) ? prefs.lastSubjectId : "",
+  );
+  const [topicId, setTopicId] = useState(() => (preset?.topicId && subjects.some((s) => s.topics.some((t) => t.id === preset.topicId)) ? preset.topicId : ""));
   const [roadmap, setRoadmap] = useState("");
-  const [objective, setObjective] = useState("");
+  const [objective, setObjective] = useState(preset?.objective ?? "");
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -191,7 +196,7 @@ export function FocusSetup() {
 
   return (
     <Stage stageKey="focus-choose" width="wide" testId="focus-setup" footer={footer}>
-      <StageHeading title="Make this moment count." lede="How would you like to study?" />
+      <StageHeading title="Make this moment count." lede={preset ? `Echo prepared this: ${preset.objective}, ${preset.minutes} minutes. Change anything, then start.` : "How would you like to study?"} />
       <div role="radiogroup" aria-label="Session mode" className={styles.modes}>
         {FOCUS_MODES.map((m) => {
           const card = MODE_CARDS[m];

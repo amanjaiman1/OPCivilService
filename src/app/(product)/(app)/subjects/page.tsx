@@ -56,6 +56,7 @@ import {
 } from "@/lib/subjects";
 import { formatDate, cn } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
+import { AskEcho } from "@/components/nexus/ask-echo";
 
 const STATUS_SHADE: Record<TopicStatus, string> = {
   untouched: "bg-paper/10",
@@ -697,9 +698,12 @@ export default function SubjectsPage() {
         tagline="The syllabus, mastered piece by piece."
         description="Every subject from untouched to mastered. Add and edit topics, set confidence directly, and send anything shaky straight to the revision queue."
         actions={
-          <Button onClick={openAdd}>
-            <Plus className="h-4 w-4" /> New subject
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <AskEcho from={{ area: "subjects" }} label="Tell Echo what you finished" />
+            <Button onClick={openAdd}>
+              <Plus className="h-4 w-4" /> New subject
+            </Button>
+          </div>
         }
       />
 

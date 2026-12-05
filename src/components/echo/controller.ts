@@ -10,6 +10,11 @@ import { ECHO_RESULT_PROTOCOL, type ActionProposal, type Clarification, type Ech
 import { REGISTRY_VERSION } from "@/lib/echo/registry";
 import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
+import { answerQuestion, isAccountQuestion, type Answer, type AwarenessData } from "@/lib/nexus/awareness";
+import type { ProgressState } from "@/lib/intent/impact";
+import { focusOf, resolveFollowUp, turnIsLive, type ConversationTurn } from "@/lib/echo/conversation/followup";
+import { toISODate } from "@/lib/utils";
+import type { EchoLaunchRequest } from "@/lib/echo-launch";
 import { createAccountHost, type AccountHostOptions } from "./account-host";
 import { createDemoHost } from "./demo-host";
 import { createSampleHost, type SampleRecords } from "./sample-host";
@@ -64,7 +69,12 @@ export interface SaveState {
   message?: string;
   /** The records had moved on and the save was worked out again on them: what the outcome should say. */
   notice?: "changed_elsewhere";
+  /** PROJECT NEXUS: the records as they were when Save was pressed, so the outcome can show what moved. */
+  before?: ProgressState;
 }
+
+/** PROJECT NEXUS: where Echo was opened from, so it can lead with what fits there (lib/echo-launch.ts). */
+export type EchoLaunch = EchoLaunchRequest;
 
 export interface AliasFlow {
   phrase: string;
@@ -96,6 +106,17 @@ export interface EchoViewState {
   notice: "changed_elsewhere" | "restored" | "already_saved" | null;
   /** Something worth saying to a screen reader, once. */
   announcement: { id: number; text: string };
+  /** PROJECT NEXUS: the answer to a question about the account's own records. Reading only: nothing is proposed. */
+  answer: Answer | null;
+  /** PROJECT NEXUS: a short follow-up read against what was said last, or why it couldn't be. */
+  followUp: { kind: "rewrite" | "unclear"; explain: string; from: string } | null;
+  /** PROJECT NEXUS: where Echo was opened from. */
+  launch: EchoLaunch | null;
+}
+
+/** The slices of the records goal and habit progress is read from, as they stand. */
+export function progressStateOf(s: ChronicleData): ProgressState {
+  return { goals: s.goals, habits: s.habits, journal: s.journal, subjects: s.subjects, mocks: s.mocks, revisions: s.revisions, books: s.books, currentAffairs: s.currentAffairs, reflections: s.reflections, mistakes: s.mistakes, lifeLog: s.lifeLog, plans: s.plans, profile: { weekStart: s.profile?.weekStart } };
 }
 
 const INTRO_KEY = "doordie-echo-intro";
@@ -236,6 +257,9 @@ export class EchoController {
   private readonly account: AccountAuthority | null;
   /** The records this controller's workspace shows and changes: the app's store, or Discover's sample copy. */
   private readonly records: { getState(): ReturnType<SampleRecords["getState"]> };
+  /** PROJECT NEXUS: what was said last, for a follow-up: this account and session only, for a few minutes. */
+  private turn: ConversationTurn | null = null;
+  private accountIdNow: () => string | null = () => null;
 
   constructor(
     private readonly options: {
@@ -262,6 +286,7 @@ export class EchoController {
         : createDemoHost(shared);
     this.records = options.sample ? options.sample.records : useChronicle;
     this.account = host.account ?? null;
+    this.accountIdNow = () => host.session.accountId();
     this.runtime = new EchoAccountRuntime(host);
     const runtime = this.runtime;
     const proposer: ProposerPort = {
@@ -313,6 +338,9 @@ export class EchoController {
       interruption: null,
       notice: null,
       announcement: { id: 0, text: "" },
+      answer: null,
+      followUp: null,
+      launch: null,
     };
   }
 
@@ -367,6 +395,8 @@ export class EchoController {
     const u = voice.utterance;
     const result = u?.result && u.resultRevision === u.revision ? u.result : null;
     const changed = result !== this.snapshot.result;
+    // PROJECT NEXUS: what this request is about, for a follow-up after it ("make it 40 hours instead").
+    if (changed && result && u && result.proposals.length) this.rememberTurn(u.transcript, result, false);
     const contract = changed ? (result ? buildConfirmation(result) : null) : this.snapshot.contract;
     // A new result starts with every valid change ticked; a result gone takes its ticks (and anything approved) with it.
     const selected = changed ? (contract ? [...contract.approvable] : []) : this.snapshot.selected;
@@ -541,6 +571,8 @@ export class EchoController {
    * proposal and answer made from the old words stops counting.
    */
   edit(text: string) {
+    // New words: an answer or a follow-up note about the old ones no longer stands.
+    if (this.snapshot.answer || this.snapshot.followUp) this.update({ answer: null, followUp: null });
     const v = this.snapshot.voice;
     const u = v.utterance;
     if (!u || u.applied || v.state === "idle") {
@@ -561,7 +593,7 @@ export class EchoController {
   /** Clears the draft: nothing of it is kept. */
   clear() {
     this.session.cancel();
-    this.update({ save: null, alias: null });
+    this.update({ save: null, alias: null, answer: null, followUp: null });
   }
 
   /* ── interpretation, clarification, permissions ──────────── */
@@ -569,7 +601,66 @@ export class EchoController {
   async interpret(): Promise<void> {
     const u = this.snapshot.voice.utterance;
     if (!u) return;
-    await this.session.propose(u.clarifications);
+    const text = u.transcript;
+    // PROJECT NEXUS: a question about the account's own records is answered from them, and nothing is proposed.
+    if (isAccountQuestion(text) && !u.clarifications.length) {
+      const answer = this.ask(text);
+      if (answer) return;
+    }
+    // A short follow-up is read against what was said last, and shown as the whole sentence it stands for.
+    const now = (this.options.clock ?? { now: () => new Date() }).now();
+    const live = turnIsLive(this.turn, { accountId: this.accountIdNow(), generation: this.generationValue }, now.getTime()) ? this.turn : null;
+    const f = u.clarifications.length ? { kind: "none" as const } : resolveFollowUp(text, live, toISODate(now));
+    if (f.kind === "unclear") {
+      this.update({ followUp: { kind: "unclear", explain: f.explain, from: text }, answer: null });
+      this.announce(f.explain);
+      return;
+    }
+    if (f.kind === "rewrite") {
+      this.session.edit(f.text);
+      this.update({ followUp: { kind: "rewrite", explain: f.explain, from: text }, answer: null });
+      this.announce(`Read as: ${f.text}`);
+    } else if (this.snapshot.answer) this.update({ answer: null });
+    const next = this.snapshot.voice.utterance;
+    if (!next) return;
+    await this.session.propose(next.clarifications);
+  }
+
+  /** PROJECT NEXUS: answers a question from the records. Reading only; null when it isn't a question. */
+  ask(text: string): Answer | null {
+    const records = this.records.getState() as unknown as AwarenessData;
+    const today = toISODate((this.options.clock ?? { now: () => new Date() }).now());
+    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health });
+    if (!answer) return null;
+    this.update({ answer, followUp: null });
+    this.announce(answer.headline);
+    return answer;
+  }
+
+  /** PROJECT NEXUS: where Echo was opened from, and any words to start with. */
+  setLaunch(launch: EchoLaunch | null) {
+    // Opened again after a save that went through in full: a fresh start at the home. An outcome
+    // that still needs something (part saved, failed, not confirmed yet) stays until it's dealt with.
+    const s = this.snapshot.save;
+    if (s?.phase === "done" && s.report?.status === "applied" && !this.saving) this.startOver();
+    this.update({ launch });
+    if (launch?.text && !this.snapshot.voice.utterance) {
+      if (this.snapshot.mode !== "typed") this.choose("typed");
+      this.session.typed(launch.text);
+    }
+  }
+
+  dismissAnswer() {
+    this.update({ answer: null, followUp: null });
+  }
+
+  private rememberTurn(text: string, result: EchoResult, saved: boolean) {
+    const accountId = this.accountIdNow();
+    if (!accountId) return;
+    const s = this.records.getState() as unknown as ChronicleData;
+    const focus = focusOf(result, (id) => s.subjects.find((x) => x.id === id)?.name);
+    const now = (this.options.clock ?? { now: () => new Date() }).now().getTime();
+    this.turn = { accountId, generation: this.generationValue, at: now, text, saved, focus };
   }
 
   /** The person's answer to one of Echo's questions: the same request, worked out again with it. */
@@ -631,7 +722,9 @@ export class EchoController {
       this.announce("Nothing was saved.");
       return;
     }
-    this.update({ save: { phase: "saving", report: null, refusal: null, saved: ids }, notice: null });
+    // PROJECT NEXUS: the records as they stand before anything is written, so the outcome can show what moved.
+    const before = progressStateOf(this.records.getState() as unknown as ChronicleData);
+    this.update({ save: { phase: "saving", report: null, refusal: null, saved: ids, before }, notice: null });
     this.announce("Saving.");
     try {
       let report = await this.session.execute(approval, this.executor);
@@ -686,8 +779,12 @@ export class EchoController {
         this.announce("Nothing was saved.");
         return;
       }
-      this.update({ save: { phase: "done", report, refusal: null, saved: ids, ...(rebased ? { notice: "changed_elsewhere" as const } : {}) } });
+      this.update({ save: { phase: "done", report, refusal: null, saved: ids, before, ...(rebased ? { notice: "changed_elsewhere" as const } : {}) } });
       this.announce(saveAnnouncement(report));
+      // What was saved can be followed up: "add another two kilometres".
+      const u = this.snapshot.voice.utterance;
+      const r = this.snapshot.result;
+      if (u && r && report.status !== "refused" && report.status !== "failed" && report.status !== "cancelled") this.rememberTurn(u.transcript, r, true);
     } catch (e) {
       this.holdSave = null;
       this.update({ save: { phase: "failed", report: null, refusal: null, saved: ids, message: (e as Error)?.message } });
@@ -708,7 +805,8 @@ export class EchoController {
   /** Starts a new entry after a save: the screen clears, the records stay. */
   startOver() {
     this.session.cancel();
-    this.update({ save: null, alias: null, selected: [], notice: null });
+    // What was said last stays (this.turn), so "add another two kilometres" still has something to refer to.
+    this.update({ save: null, alias: null, selected: [], notice: null, answer: null, followUp: null });
   }
 
   /* ── personal words ──────────────────────────────────────── */
@@ -815,6 +913,7 @@ export class EchoController {
     if (this.disposed) return;
     this.disposed = true;
     this.generationValue++;
+    this.turn = null;
     this.session.onAccountChanged();
     this.session.dispose();
     this.engineInstance?.dispose();

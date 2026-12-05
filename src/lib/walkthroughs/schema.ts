@@ -165,8 +165,8 @@ const DAILY_CAPTURE: ReplicaSchema = {
       },
       {
         id: "echo",
-        heading: "Tell Echo about your day.",
-        hint: "Describe what you studied, how you felt and what you accomplished.",
+        heading: "Tell Echo, or ask it.",
+        hint: "Record your study, topics, revision and health, set a goal, or ask how your preparation is going. You review every change first.",
         icon: "AudioLines",
         variant: "hero",
         fields: [

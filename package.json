@@ -45,6 +45,7 @@
     "test:e2e:discover": "node tests/e2e/discover.e2e.mjs",
     "test:e2e:releases": "node tests/e2e/release-studio.e2e.mjs",
     "test:e2e:discover-one": "node tests/e2e/discover-one.e2e.mjs",
+    "test:e2e:nexus": "node tests/e2e/nexus.e2e.mjs",
     "seo:audit": "node --import tsx scripts/seo-audit.mjs --mode local",
     "seo:audit:local": "node --import tsx scripts/seo-audit.mjs --mode local",
     "seo:audit:preview": "node --import tsx scripts/seo-audit.mjs --mode preview",

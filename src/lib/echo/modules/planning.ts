@@ -24,6 +24,12 @@ import { picked } from "./map";
 
 const HORIZONS: GoalHorizon[] = ["Daily", "Weekly", "Monthly", "Quarterly", "Long-term"];
 
+/** A goal's target as the review shows it: "30 km", "80%", "40 hrs". */
+function targetText(target: number, unit: string): string {
+  if (!unit) return String(target);
+  return unit === "%" ? `${target}%` : `${target} ${unit}`;
+}
+
 /**
  * PROJECT NEXUS: what the Goal Studio reads from a goal's words, when it is
  * a goal the records measure: the metric, the amount (in the metric's own
@@ -409,7 +415,7 @@ export const goalCreate: ModuleHandler<"goal.create"> = {
       metric ? field("goals.goal.metric", "Measured by", metricDef(metric).label, metricPick ? "said" : "derived") : null,
       // Where its progress will come from, so the review says it tracks itself before it is saved.
       metric && metric !== "manual" && metric !== "milestones" ? field("goals.goal.metric", "Updates from", `${metricDef(metric).source}, automatically`, "derived") : null,
-      saved.target !== undefined ? field("goals.goal.target", "Target", `${saved.target}${saved.unit ? ` ${saved.unit}` : ""}`) : null,
+      saved.target !== undefined ? field("goals.goal.target", "Target", targetText(saved.target, saved.unit || (metric ? metricDef(metric).unit : ""))) : null,
       saved.deadline ? field("goals.goal.deadline", "Deadline", saved.deadline) : null,
     ]);
     if (ctx.records.goals.some((g) => g.status === "Active" && normName(g.title) === normName(saved.title)) || virtual.created.has(`goal:${normName(saved.title)}`)) {
