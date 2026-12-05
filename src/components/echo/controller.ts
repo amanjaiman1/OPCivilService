@@ -10,7 +10,7 @@ import { ECHO_RESULT_PROTOCOL, type ActionProposal, type Clarification, type Ech
 import { REGISTRY_VERSION } from "@/lib/echo/registry";
 import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
-import { answerQuestion, isAccountQuestion, type Answer, type AwarenessData } from "@/lib/nexus/awareness";
+import { answerQuestion, isAccountQuestion, type Answer, type AnswerScope, type AwarenessData } from "@/lib/nexus/awareness";
 import type { ProgressState } from "@/lib/intent/impact";
 import { focusOf, resolveFollowUp, turnIsLive, type ConversationTurn } from "@/lib/echo/conversation/followup";
 import { toISODate } from "@/lib/utils";
@@ -112,6 +112,8 @@ export interface EchoViewState {
   followUp: { kind: "rewrite" | "unclear"; explain: string; from: string } | null;
   /** PROJECT NEXUS: where Echo was opened from. */
   launch: EchoLaunch | null;
+  /** ECHO CONTINUITY: the Learning Map, shown in the workspace in place of the steps, optionally on one subject. */
+  panel: { kind: "learning"; subjectId: string | null } | null;
 }
 
 /** The slices of the records goal and habit progress is read from, as they stand. */
@@ -260,6 +262,10 @@ export class EchoController {
   /** PROJECT NEXUS: what was said last, for a follow-up: this account and session only, for a few minutes. */
   private turn: ConversationTurn | null = null;
   private accountIdNow: () => string | null = () => null;
+  /** ECHO CONTINUITY: the account's sync state and open features, as the home reads them, for answers to agree with it. */
+  private scope: AnswerScope | null = null;
+  /** ECHO CONTINUITY: the recommendation last put in front of the student, for "Why is this relevant?". */
+  private shownRecommendation: string | null = null;
 
   constructor(
     private readonly options: {
@@ -341,6 +347,7 @@ export class EchoController {
       answer: null,
       followUp: null,
       launch: null,
+      panel: null,
     };
   }
 
@@ -630,9 +637,10 @@ export class EchoController {
   ask(text: string): Answer | null {
     const records = this.records.getState() as unknown as AwarenessData;
     const today = toISODate((this.options.clock ?? { now: () => new Date() }).now());
-    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health });
+    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health }, { scope: this.scope ?? undefined, recommendationId: this.shownRecommendation });
     if (!answer) return null;
-    this.update({ answer, followUp: null });
+    if (answer.recommendation) this.shownRecommendation = answer.recommendation.id;
+    this.update({ answer, followUp: null, panel: null });
     this.announce(answer.headline);
     return answer;
   }
@@ -652,6 +660,27 @@ export class EchoController {
 
   dismissAnswer() {
     this.update({ answer: null, followUp: null });
+  }
+
+  /* ── ECHO CONTINUITY ─────────────────────────────────────── */
+
+  /** The Learning Map, in the workspace; on one subject when one is given. Reading only. */
+  openPanel(panel: NonNullable<EchoViewState["panel"]>) {
+    this.update({ panel });
+  }
+
+  closePanel() {
+    if (this.snapshot.panel) this.update({ panel: null });
+  }
+
+  /** The recommendation the home is showing first, so "Why is this relevant?" explains that one. */
+  noteRecommendation(id: string | null) {
+    this.shownRecommendation = id;
+  }
+
+  /** The account's sync state and open features, so answers read the context the home reads. */
+  setScope(scope: AnswerScope | null) {
+    this.scope = scope;
   }
 
   private rememberTurn(text: string, result: EchoResult, saved: boolean) {
@@ -886,6 +915,8 @@ export class EchoController {
   closed() {
     if (["recording", "paused", "transcribing"].includes(this.session.state)) this.session.cancel();
     this.installHandle?.cancel();
+    // Opened again, Echo starts at its home, not inside the Learning Map.
+    if (this.snapshot.panel) this.update({ panel: null });
     const reset = () => {
       if (this.disposed) return;
       const had = this.snapshot.permissions.health || this.snapshot.permissions.diary;
@@ -914,6 +945,8 @@ export class EchoController {
     this.disposed = true;
     this.generationValue++;
     this.turn = null;
+    this.scope = null;
+    this.shownRecommendation = null;
     this.session.onAccountChanged();
     this.session.dispose();
     this.engineInstance?.dispose();

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { ArrowRight, Lock, MessageCircleQuestion, Timer, X } from "lucide-react";
+import { ArrowRight, Lock, Map as MapIcon, MessageCircleQuestion, Timer, X } from "lucide-react";
 import type { Answer } from "@/lib/nexus/awareness";
 import { cn } from "@/lib/utils";
 import type { EchoController, EchoViewState } from "./controller";
@@ -79,8 +79,8 @@ export function AnswerCard({ answer, state, controller }: { answer: Answer; stat
       {actions.length > 0 && (
         <div className={styles.actions}>
           {actions.map((a, i) => (
-            <button key={a.id} type="button" className={styles.action} data-primary={i === 0 ? "true" : "false"} onClick={() => action.run(a, field.current)} data-testid="echo-answer-action" data-kind={a.kind}>
-              {a.kind === "focus" ? <Timer className="h-3.5 w-3.5" aria-hidden /> : null}
+            <button key={`${a.id}:${i}`} type="button" className={styles.action} data-primary={i === 0 ? "true" : "false"} onClick={() => action.run(a, field.current)} data-testid="echo-answer-action" data-kind={a.kind}>
+              {a.kind === "focus" ? <Timer className="h-3.5 w-3.5" aria-hidden /> : a.kind === "map" ? <MapIcon className="h-3.5 w-3.5" aria-hidden /> : null}
               {a.label}
               {a.kind === "link" ? <ArrowRight className="h-3.5 w-3.5" aria-hidden /> : null}
             </button>

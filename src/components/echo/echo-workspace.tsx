@@ -11,6 +11,7 @@ import { DoneStage } from "./echo-outcome";
 import { ReviewStage } from "./echo-review";
 import { useEchoInternals, useEchoState } from "./echo-runtime";
 import { EchoSettings } from "./echo-settings";
+import { EchoLearningPanel } from "./echo-learning";
 import { TellStage } from "./echo-tell";
 import { choicesKey, ECHO_STEPS, echoStage, type EchoStage, type FlowChoices } from "./presentation";
 import styles from "./echo.module.css";
@@ -83,7 +84,9 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
     if (choices.editing && (v.state !== "proposed" || !state.contract)) setChoices({ editing: false });
   }, [choices.editing, v.state, state.contract, setChoices]);
 
-  const shown = view === "settings" ? "settings" : stage;
+  // ECHO CONTINUITY: the Learning Map shows in place of the steps, until Back.
+  const learning = view === "flow" && state.panel?.kind === "learning";
+  const shown = view === "settings" ? "settings" : learning ? "learning" : stage;
   useStageFocus(root, shown);
   const keyboard = useKeyboardInset(root);
 
@@ -148,7 +151,7 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
           </div>
         </header>
 
-        {view === "flow" && <StageIndicator steps={ECHO_STEPS} current={stage} label="Echo's steps" className={styles.steps} />}
+        {view === "flow" && !learning && <StageIndicator steps={ECHO_STEPS} current={stage} label="Echo's steps" className={styles.steps} />}
 
         {paused && view === "flow" && (
           <p className={styles.focusNote} role="status" data-testid="echo-paused">
@@ -176,6 +179,8 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
               controller.choose("voice");
             }}
           />
+        ) : learning ? (
+          <EchoLearningPanel state={state} controller={controller} />
         ) : stage === "tell" ? (
           <TellStage
             state={state}

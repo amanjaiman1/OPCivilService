@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowRight,
   BookOpen,
   CalendarRange,
   ChevronDown,
@@ -11,6 +10,7 @@ import {
   Flag,
   Library,
   ListChecks,
+  Map as MapIcon,
   MessageCircleQuestion,
   Mic,
   Repeat,
@@ -20,15 +20,21 @@ import {
 } from "lucide-react";
 import { useToday } from "@/lib/hooks";
 import { ECHO_LIMITS } from "@/lib/echo/config";
-import { learningMemory, isAccountQuestion, type AwarenessData } from "@/lib/nexus/awareness";
-import { discoverCatalogue, exampleNames, greetingOf, SHORTCUTS, suggestionCards, type CapabilityId } from "@/lib/nexus/suggestions";
+import { learningMemory, isAccountQuestion, type AwarenessData, type EchoAction } from "@/lib/nexus/awareness";
+import { discoverCatalogue, exampleNames, greetingOf, SHORTCUTS, type CapabilityId } from "@/lib/nexus/suggestions";
+import type { Recommendation } from "@/lib/continuity/types";
+import { LastRecorded, Remaining } from "@/components/continuity/briefing";
+import { RecommendationCard } from "@/components/continuity/recommendation-card";
+import { EmptyState, FreshnessIndicator } from "@/components/continuity/primitives";
+import continuityStyles from "@/components/continuity/continuity.module.css";
 import { phaseOf, greetingFor } from "@/lib/genesis/day-atmosphere";
 import { cn } from "@/lib/utils";
 import { draftOf, type EchoController, type EchoViewState } from "./controller";
-import { useEchoRecords } from "./echo-runtime";
+import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { useEchoAction } from "./echo-actions";
 import { AnswerCard } from "./echo-answer";
 import { RepeatNotice } from "./echo-tell";
+import { useContinuity } from "./use-continuity";
 import { SPEECH_TEXT } from "./labels";
 import { SignatureOrb, type SignatureState } from "@/components/nexus/signature-orb";
 import styles from "@/components/nexus/nexus.module.css";
@@ -41,6 +47,13 @@ import styles from "@/components/nexus/nexus.module.css";
    question about progress, a follow-up to what was said last); the most
    useful one to three suggestions, each with its reason; four shortcuts;
    and Discover Echo, every example of which is run by a test.
+
+   ECHO CONTINUITY: the greeting is followed by what was last recorded
+   (yesterday only when it was yesterday), and the suggestions are the
+   daily briefing: what remains, the one recommendation to do next with
+   its actions, "Not now" and "Why?", and at most two more, all from the
+   priority engine (lib/continuity). Nothing is worked out while the
+   records are loading, and nothing on typing.
 
    Choosing an example or a suggestion only fills the composer: nothing
    is sent, and nothing is saved, until the student presses Review and
@@ -130,7 +143,25 @@ export function EchoHome({
   const health = state.permissions.health;
   const memory = useMemo(() => learningMemory(data, today, { health }), [data, today, health]);
   const greeting = greetingOf(memory);
-  const cards = useMemo(() => suggestionCards(data, today, { health }).filter((c) => c.action.kind !== "focus" || action.focusAvailable), [data, today, health, action.focusAvailable]);
+  const { close } = useEchoInternals();
+  const continuity = useContinuity(state, controller);
+  const briefing = continuity.briefing;
+  const [said, setSaid] = useState("");
+  const briefingTitle = useRef<HTMLHeadingElement>(null);
+  const runRecommendation = (a: EchoAction, rec: Recommendation) => {
+    if (a.kind === "link" && a.href === "#discover") {
+      setDiscover("daily");
+      return;
+    }
+    // Its main action means the student accepted it, which isn't the same as doing it.
+    if (a.id === rec.actions[0]?.id) continuity.accept(rec);
+    action.run(a, field.current);
+  };
+  const notNow = (rec: Recommendation) => {
+    const ok = continuity.notNow(rec);
+    setSaid(ok ? `Put away until its records change: ${rec.title}.` : "That suggestion has changed since it was shown. Here is the current one.");
+    window.setTimeout(() => briefingTitle.current?.focus({ preventScroll: true }), 30);
+  };
   const names = useMemo(() => exampleNames(data, today), [data, today]);
   const catalogue = useMemo(() => discoverCatalogue(names), [names]);
   const [discover, setDiscover] = useState<CapabilityId | null>(() => (launch?.area && AREA_CATEGORY[launch.area] ? AREA_CATEGORY[launch.area] : null));
@@ -183,11 +214,9 @@ export function EchoHome({
           <h3 className={styles.title} data-stage-heading tabIndex={-1} data-testid="echo-greeting">
             {greeting.title}
           </h3>
-          {greeting.line && (
-            <p className={styles.line} data-personal={greeting.personal ? "true" : "false"} data-testid="echo-greeting-line">
-              {greeting.line}
-            </p>
-          )}
+          <div className={cn(continuityStyles.scope, "mt-1.5")} data-testid="echo-greeting-line">
+            <LastRecorded briefing={briefing} />
+          </div>
         </div>
       </header>
 
@@ -258,34 +287,54 @@ export function EchoHome({
 
       {state.answer ? null : !text.trim() && (
         <>
-          {cards.length > 0 && (
-            <section aria-labelledby="echo-suggestions-title" className="grid gap-2">
-              <h4 id="echo-suggestions-title" className={styles.sectionLabel}>
-                {memory.hasAnyRecord ? "Suggested from your records" : "Ways to begin"}
+          <section aria-labelledby="echo-briefing-title" className={cn(continuityStyles.scope, continuityStyles.briefing)} data-testid="echo-briefing" data-phase={briefing.phase}>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h4 id="echo-briefing-title" ref={briefingTitle} tabIndex={-1} className={styles.sectionLabel}>
+                {briefing.phase === "loading" ? "Your briefing" : briefing.primary?.class === 5 ? "Ways to begin" : "Next, from your records"}
               </h4>
-              <div className={styles.cards} data-count={String(cards.length)} data-testid="echo-suggestions">
-                {cards.map((c, i) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={styles.card}
-                    data-primary={i === 0 ? "true" : "false"}
-                    onClick={() => (c.action.kind === "link" && c.action.href === "#discover" ? setDiscover("daily") : action.run(c.action, field.current))}
-                    data-testid="echo-suggestion"
-                  >
-                    <span className="min-w-0">
-                      <span className={styles.cardTitle}>{c.title}</span>
-                      <span className={cn(styles.cardReason, "block")}>{c.reason}</span>
-                    </span>
-                    <span className={styles.cardGo}>
-                      {c.action.label}
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+              <FreshnessIndicator sync={briefing.sync} loading={briefing.phase === "loading"} onRefresh={continuity.refresh ?? undefined} refreshing={continuity.refreshing} />
+            </div>
+            {briefing.phase === "loading" ? (
+              <EmptyState kind="loading" />
+            ) : (
+              <>
+                <Remaining briefing={briefing} />
+                {briefing.primary ? (
+                  <RecommendationCard rec={briefing.primary} primary onAction={runRecommendation} onNotNow={briefing.primary.class < 5 ? notNow : undefined} onEvidenceLink={close} />
+                ) : (
+                  <p className={continuityStyles.fine} data-testid="echo-briefing-clear">
+                    Nothing is pressing in your records right now.
+                  </p>
+                )}
+                {briefing.others.length > 0 && (
+                  <div className={continuityStyles.recs} data-testid="echo-briefing-others">
+                    {briefing.others.map((r) => (
+                      <RecommendationCard key={r.id} rec={r} onAction={runRecommendation} onNotNow={r.class < 5 ? notNow : undefined} onEvidenceLink={close} />
+                    ))}
+                  </div>
+                )}
+                {briefing.hidden > 0 && (
+                  <p className={continuityStyles.fine} data-testid="echo-briefing-hidden">
+                    {briefing.hidden === 1 ? "One suggestion you set aside isn't shown." : `${briefing.hidden} suggestions you set aside aren't shown.`} {briefing.hidden === 1 ? "It comes" : "They come"} back when {briefing.hidden === 1 ? "its" : "their"} records change.
+                  </p>
+                )}
+                {briefing.withheldHealthGoals > 0 && (
+                  <p className={continuityStyles.fine} data-testid="echo-briefing-withheld">
+                    {briefing.withheldHealthGoals === 1 ? "A goal read from My Health isn't" : `${briefing.withheldHealthGoals} goals read from My Health aren't`} included without your permission to read health readings.
+                  </p>
+                )}
+              </>
+            )}
+            <div>
+              <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "learning", subjectId: null })} data-testid="echo-open-map">
+                <MapIcon className="h-3.5 w-3.5" aria-hidden />
+                Open the Learning Map
+              </button>
+            </div>
+            <p className="sr-only" role="status" aria-live="polite" data-testid="echo-briefing-said">
+              {said}
+            </p>
+          </section>
 
           <section aria-label="What Echo can do" className="grid gap-2">
             <div className={styles.shortcuts}>
