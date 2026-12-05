@@ -7,6 +7,7 @@ import { DIGEST_TAG, foldDeviceDeliveries, planDelivery } from "@/lib/notificati
 import { useNotifications, useNotificationPermission } from "./use-notifications";
 import { readDeviceDeliveries, rememberDelivery } from "./device-deliveries";
 import { useSignalEnabled } from "@/components/signal/signal-provider";
+import { BRAND_ICONS } from "@/lib/brand/assets";
 
 /**
  * Hands a notice to the operating system.
@@ -27,8 +28,9 @@ export async function showDeviceNotification(opts: {
   const payload: NotificationOptions & { data: { href: string } } = {
     body,
     tag,
-    icon: "/icons/icon-192.png?v=2",
-    badge: "/icons/icon-192.png?v=2",
+    icon: BRAND_ICONS.icon192,
+    // Android draws only the badge's shape: the emblem's own outline.
+    badge: BRAND_ICONS.badge,
     data: { href },
   };
 
