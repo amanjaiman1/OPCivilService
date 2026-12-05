@@ -129,12 +129,23 @@ runs on this branch passed it, as did the one run on `main`. NEXUS touches
 that screen in one place: the plan workspace's goal list now passes the
 Roadmap's plans to the Goals Engine. It doesn't touch the milestone form.
 
+## Continuous integration on the pull request
+
+The repository's "SEO quality" workflow ran on pull request #121 at commit
+7eb84ee, and every job that applies to a pull request passed:
+
+- **`local-build`:** `npm ci`, the type-check, lint, the unit tests, the
+  database checks (`npm run test:db`, in-memory Postgres) and an SEO audit of
+  a production build.
+- **`preview`:** the Vercel Preview must not be indexable.
+- **Vercel:** the Preview deployed.
+
 ## Not run
 
 - **Browser suites:** accounts (`npm run test:e2e`), admin, admin-users,
   creator, diary, genesis, loaders, popups, release, releases (release
-  studio), discover-one, theme and echo-lab; `npm run test:db`; and the Echo
-  suite's `--off` and `--voice-off` builds.
+  studio), discover-one, theme and echo-lab; and the Echo suite's `--off` and
+  `--voice-off` builds.
 - **Browsers:** Firefox and WebKit (not installed).
 - **A deployed Supabase project.** Signed-in saves were exercised only
   against the local mock described above.

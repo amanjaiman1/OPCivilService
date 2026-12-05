@@ -85,6 +85,9 @@ plus 8 before-and-after pictures in
   full. Goals, Habits and Roadmap each have one check that fails on a
   Saturday on `main` too; with it loosened they passed in full (34, 35 and
   37). Roadmap had one intermittent failure that didn't recur.
+- **Continuous integration on the pull request:** type-check, lint, unit
+  tests, database checks and the SEO audits passed, and the Vercel Preview
+  deployed.
 
 Details: [10-TEST-RESULTS.md](10-TEST-RESULTS.md).
 
