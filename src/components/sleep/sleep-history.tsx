@@ -172,7 +172,7 @@ export function SleepHistory() {
             Sleep history
           </h2>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setEditing(today)}>
+        <Button variant="ghost" size="sm" onClick={() => setEditing(today)} data-walkthrough-target="sleep.record">
           <CalendarPlus className="h-4 w-4" /> Record a night
         </Button>
       </div>

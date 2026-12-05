@@ -264,6 +264,7 @@ export default function MistakesPage() {
               setAttemptedEntry(false);
               setOpen(true);
             }}
+            data-walkthrough-target="mistakes.log"
           >
             <Plus className="h-4 w-4" /> Log mistake
           </Button>

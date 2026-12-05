@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect } from "react";
 import { LiquidRipple } from "@/components/ui/loaders";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { cn } from "@/lib/utils";
 
 /** The backdrop every full-screen state sits on, matching the app shell. */
@@ -100,7 +100,7 @@ export function StatusScreen({
             <Icon className="h-5 w-5" />
           </span>
         ) : (
-          <Logo className="mx-auto h-9 w-9" />
+          <BrandMark className="mx-auto h-9 w-9" size={36} />
         )}
         <h1 className="mt-4 font-display text-xl font-bold tracking-tightest text-paper">{title}</h1>
         {body && <div className="mt-2 text-sm leading-relaxed text-paper/60">{body}</div>}

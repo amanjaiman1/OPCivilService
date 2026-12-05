@@ -1,4 +1,4 @@
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Container } from "@/components/marketing/ui";
 import { PHILOSOPHY, STAGES, moduleLabel } from "@/content/home";
 import { ModuleIcon } from "./module-icons";
@@ -107,7 +107,7 @@ export function ConnectedSystem() {
           <figure className={styles.ring} data-reveal="fade">
             <Ring />
             <div className={styles.ringCenter} aria-hidden>
-              <Logo className={styles.ringLogo} />
+              <BrandMark className={styles.ringLogo} size={48} lazy />
               <span>DoOrDie</span>
             </div>
           </figure>

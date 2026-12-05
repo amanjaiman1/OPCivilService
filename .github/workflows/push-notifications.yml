@@ -2,15 +2,17 @@ name: Push notifications
 
 # Calls the notification dispatcher on a schedule.
 #
-# This exists because Vercel's Hobby plan runs cron jobs only once a day, which
-# would reduce background push to a single morning digest. GitHub's scheduler has
-# no such limit, so the committed `vercel.json` stays as a once-daily safety net
-# and this drives the real cadence.
+# Project SIGNAL's primary scheduler is Supabase Cron, every two minutes
+# (docs/signal/ACTIVATION.md). This workflow is the fallback: if Supabase Cron
+# stops, notifications still go out within about 15 minutes. Vercel's Hobby plan
+# runs cron jobs once a day, so the committed `vercel.json` is a last safety net.
 #
-# Running both is harmless: the engine's own gates — one interruption per subject
-# per day, the per-day cap, the minimum gap, one digest per day — are what decide
-# whether anything is actually sent, so a duplicate trigger cannot produce a
-# duplicate notification.
+# Running all three is harmless. Every scheduler goes through the same database
+# claims (leases with FOR UPDATE SKIP LOCKED), so two calls at the same moment
+# find nothing left to claim rather than sending twice, and the earlier
+# dispatcher's pass runs at most once every 14 minutes however many call.
+# Each run says where it came from (`?source=github`), so the Control Room
+# shows this scheduler's own heartbeat.
 #
 # Needs two repository secrets (Settings -> Secrets and variables -> Actions):
 #   PUSH_DISPATCH_URL   https://your-app.vercel.app/api/push/dispatch
@@ -54,16 +56,22 @@ jobs:
             exit 0
           fi
 
+          # Which scheduler this is, for the Control Room's heartbeats.
+          case "${URL}" in
+            *\?*) TARGET="${URL}&source=github" ;;
+            *) TARGET="${URL}?source=github" ;;
+          esac
+
           # The secret goes in a header, never on the command line, so it cannot
           # end up in the process list or the run log.
           code=$(curl -sS --max-time 60 \
                    -o response.json -w '%{http_code}' \
                    -H "Authorization: Bearer ${SECRET}" \
-                   "${URL}")
+                   "${TARGET}")
 
           echo "HTTP ${code}"
-          # The response says how many users were considered, how many pushes
-          # went out, and a reason for every user it skipped.
+          # The response says how many accounts were considered and how many
+          # pushes went out (counts only; accounts appear as a short id prefix).
           cat response.json || true
           echo
 

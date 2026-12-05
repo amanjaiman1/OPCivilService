@@ -8,7 +8,7 @@ import { goalSaveLabel, type FocusReason, type Glance, type GoalSaveStatus, type
 import type { WeeklyGoalItem } from "@/lib/weekly-goal-items";
 import { useSyncStatus } from "@/components/account/account-session";
 import { Button } from "@/components/ui/button";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import { AscendMark } from "./ascend-illustration";
 import { AscendFocus } from "./ascend-focus";
 import { AscendLibrary, type LibraryHandlers } from "./ascend-library";
@@ -100,7 +100,7 @@ export function AscendOverview({
                 <Plus className="h-[1.1rem] w-[1.1rem]" aria-hidden /> New goal
               </Button>
             )}
-            <HowToFillButton />
+            <ShowMeHowButton />
             {/* PROJECT NEXUS: the same Echo, opened here to set or check a goal. */}
             <AskEcho from={{ area: "goals" }} label="Set a goal with Echo" />
           </div>

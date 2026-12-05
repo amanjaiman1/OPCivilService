@@ -1083,200 +1083,520 @@ button > .tour-autoplay {
   }
 }
 
-/* The How to fill button's dot, for an account that hasn't watched the page's
-   walkthrough: a few pulses when the page opens, then it rests. */
-.tour-new {
-  animation: tour-new 1.4s cubic-bezier(0, 0, 0.2, 1) 5 forwards;
+/* ═══════════════════════════════════════════════════════════════════
+   PROJECT LUMEN — the learning experience
+   The Show me how control, the lesson surface (introduction, Show me,
+   Let me try), the spotlight, the pictures that explain each feature,
+   the connected outcomes and the Guide me coach. Everything takes the
+   theme's own tokens: the accent is crimson, blue, violet or white
+   depending on the theme, and the glass is the theme's own glass. Motion
+   is transform, opacity and stroke-dashoffset, it plays once rather than
+   looping, and the reduced-motion block at the end shows every finished
+   state at once.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* ── The Show me how control ──────────────────────────────────────── */
+
+/* Optical glass: the theme's clear glass, a fine accent rim lit from the
+   top left, a soft inner light, and a press that settles. */
+.lumen-gate {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--lg-fill);
+  background-image: var(--lg-sheen);
+  border: 1px solid rgb(var(--accent) / 0.22);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 1px 2px rgb(var(--shadow) / 0.06),
+    0 10px 22px -14px rgb(var(--accent) / calc(var(--accent-glow, 0.5) * 0.9));
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
 }
-@keyframes tour-new {
-  75%,
+.lumen-gate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(120% 140% at 12% 0%, rgb(var(--accent) / 0.14), transparent 55%);
+  opacity: 0.8;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.lumen-gate:hover {
+  transform: translateY(-1px);
+  border-color: rgb(var(--accent) / 0.38);
+  background-color: var(--lg-fill-hover);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 2px 4px rgb(var(--shadow) / 0.07),
+    0 16px 30px -16px rgb(var(--accent) / var(--accent-glow, 0.5));
+}
+.lumen-gate:hover::before {
+  opacity: 1;
+}
+.lumen-gate:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.08s;
+}
+[data-surface="black"] .lumen-gate {
+  border-color: rgb(255 255 255 / 0.18);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 8px 18px -10px rgb(0 0 0 / 0.9);
+}
+[data-surface="black"] .lumen-gate::before {
+  background: radial-gradient(120% 140% at 12% 0%, rgb(255 255 255 / 0.08), transparent 55%);
+}
+
+/* The new-lesson dot: two soft pulses when the page opens, then it rests. */
+.lumen-new {
+  animation: lumen-new 1.6s cubic-bezier(0, 0, 0.2, 1) 0.8s 2 both;
+}
+@keyframes lumen-new {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%,
   100% {
-    transform: scale(2.2);
+    transform: scale(2.4);
     opacity: 0;
   }
 }
 
-/* The "How to fill" mark: a clipboard whose fields fill in on a loop.
-   The first line writes itself, then the second, then a tick lands in the
-   accent; it holds, clears, and starts again (3.6s). Each stroke is drawn
-   with a dash the length of its path (pathLength="1"). The resting state,
-   outside the motion query, is the filled form, so Reduce motion shows a
-   finished form, still. It pauses while its walkthrough is open. */
-.htf-glyph .htf-fill {
-  stroke-dasharray: 1 2;
+/* The learning glyph: three points of light that travel a path and
+   resolve into a tick. It plays once when it appears and once more on
+   hover or focus; it never loops. At rest it is the finished tick. */
+.lumen-glyph .lg-path {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+  opacity: 0.28;
+}
+.lumen-glyph .lg-tick {
+  stroke-dasharray: 1 1;
   stroke-dashoffset: 0;
 }
-.htf-glyph .htf-tick {
-  stroke: rgb(var(--accent));
+.lumen-glyph .lg-dot {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .htf-glyph .htf-line-1 {
-    animation: htf-line-1 3.6s ease-in-out infinite;
+  .lumen-glyph:not(.lumen-still) .lg-path {
+    animation: lg-path 1.9s cubic-bezier(0.65, 0, 0.35, 1) 0.3s 1 both;
   }
-  .htf-glyph .htf-line-2 {
-    animation: htf-line-2 3.6s ease-in-out infinite;
+  .lumen-glyph:not(.lumen-still) .lg-dot {
+    animation: lg-dot 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(0.3s + var(--i) * 0.22s);
   }
-  .htf-glyph .htf-tick {
-    animation: htf-tick 3.6s ease-out infinite;
+  .lumen-glyph:not(.lumen-still) .lg-tick {
+    animation: lg-tick 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s 1 both;
   }
-  [aria-expanded="true"] > .htf-glyph .htf-fill {
-    animation-play-state: paused;
+  :is(button, a):is(:hover, :focus-visible) > .lumen-glyph:not(.lumen-still) .lg-path {
+    animation-name: lg-path-again;
+  }
+  :is(button, a):is(:hover, :focus-visible) > .lumen-glyph:not(.lumen-still) .lg-dot {
+    animation-name: lg-dot-again;
+    animation-delay: calc(var(--i) * 0.18s);
+  }
+  :is(button, a):is(:hover, :focus-visible) > .lumen-glyph:not(.lumen-still) .lg-tick {
+    animation-name: lg-tick-again;
+    animation-delay: 0s;
   }
 }
-/* At rest elsewhere (Settings, search, the offer card): filled, one colour,
-   since it often sits on an accent fill there. */
-.htf-glyph.htf-still .htf-fill {
-  animation: none;
+@keyframes lg-path {
+  0% { stroke-dashoffset: 1; opacity: 0.6; }
+  60% { stroke-dashoffset: 0; opacity: 0.6; }
+  100% { stroke-dashoffset: 0; opacity: 0.28; }
 }
-.htf-glyph.htf-still .htf-tick {
+@keyframes lg-path-again {
+  0% { stroke-dashoffset: 1; opacity: 0.6; }
+  60% { stroke-dashoffset: 0; opacity: 0.6; }
+  100% { stroke-dashoffset: 0; opacity: 0.28; }
+}
+@keyframes lg-dot {
+  0% { opacity: 0; transform: scale(0.2); }
+  30% { opacity: 1; transform: scale(1.25); }
+  55% { opacity: 1; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(0.6); }
+}
+@keyframes lg-dot-again {
+  0% { opacity: 0; transform: scale(0.2); }
+  30% { opacity: 1; transform: scale(1.25); }
+  55% { opacity: 1; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(0.6); }
+}
+@keyframes lg-tick {
+  0%, 55% { stroke-dashoffset: 1; }
+  85%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes lg-tick-again {
+  0%, 55% { stroke-dashoffset: 1; }
+  85%, 100% { stroke-dashoffset: 0; }
+}
+.lumen-glyph .lg-dot {
+  opacity: 0;
+}
+.lumen-glyph.lumen-still .lg-dot {
+  opacity: 0;
+}
+/* At rest it often sits on an accent fill (a primary button), so it takes the text colour. */
+.lumen-glyph.lumen-still .lg-tick {
   stroke: currentColor;
 }
+.lumen-glyph.lumen-still .lg-path {
+  opacity: 0.45;
+}
 @media (forced-colors: active) {
-  .htf-glyph .htf-tick {
+  .lumen-glyph * {
     stroke: currentColor;
   }
 }
-@keyframes htf-line-1 {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-  22%,
-  82% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  94%,
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-@keyframes htf-line-2 {
-  0%,
-  26% {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-  44%,
-  82% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  94%,
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-@keyframes htf-tick {
-  0%,
-  50% {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-  62%,
-  82% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  94%,
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
 
-/* ═══════════════════════════════════════════════════════════════════
-   INTERACTIVE WALKTHROUGHS
-   The full-screen player stands on the theme's own backdrop, lit by the
-   same three drifting glows the feature tour used (reused `.tour-glow`
-   and `.tour-shine`). Its own pieces: the guided pointer, the caret the
-   demonstration types with, and the glass the replica sits on. Motion is
-   transform and opacity; the reduced-motion block at the end of this
-   file stills the pointer, the caret and the pulses.
-   ─────────────────────────────────────────────────────────────────── */
+/* ── The lesson surface ───────────────────────────────────────────── */
 
-.walk-root {
+.lumen-root {
+  /* No blur inside: the scrim behind is already soft, and the stage redraws often. */
   --lg-blur: none;
-  --tour-glow-1: 186 160 255;
-  --tour-glow-2: 255 186 160;
-  --tour-glow-3: 130 226 212;
-  --tour-glow-a: 0.4;
-  --tour-shine-a: 0.42;
-  background-color: rgb(var(--ink));
-  background-image: var(--backdrop);
   color: rgb(var(--paper));
-  isolation: isolate;
 }
-[data-surface="white"] .walk-root {
-  --tour-glow-1: 100 188 235;
-  --tour-glow-2: 140 206 246;
-  --tour-glow-3: 168 226 250;
-  --tour-glow-a: 0.36;
+.lumen-scrim {
+  background: rgb(var(--scrim) / 0.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
 }
-[data-surface="black"] .walk-root {
-  --tour-glow-1: 255 255 255;
-  --tour-glow-2: 255 255 255;
-  --tour-glow-3: 255 255 255;
-  --tour-glow-a: 0.05;
-  --tour-shine-a: 0;
+/* Nearly solid: a student reads here, so the page behind never shows through the text. */
+.lumen-panel {
+  background-color: rgb(var(--glass-tint) / 0.985);
+  background-image:
+    radial-gradient(70% 50% at 0% 0%, rgb(var(--accent) / 0.07), transparent 70%),
+    radial-gradient(60% 60% at 100% 100%, rgb(var(--aura-1) / 0.06), transparent 70%);
+  border: 1px solid rgb(var(--glass-edge) / var(--glass-edge-a));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--glass-rim-a)),
+    0 0 0 1px rgb(var(--glass-outline) / var(--glass-outline-a)),
+    0 40px 90px -40px rgb(var(--shadow) / 0.55),
+    0 12px 30px -18px rgb(var(--shadow) / 0.3);
+}
+[data-surface="black"] .lumen-panel {
+  background-image: none;
+}
+/* The stage: where the lesson's picture or form sits, on a soft pool of light. */
+.lumen-stage {
+  background-image:
+    radial-gradient(60% 55% at 50% 40%, rgb(var(--accent) / 0.07), transparent 72%),
+    radial-gradient(rgb(var(--paper) / 0.06) 1px, transparent 1.2px);
+  background-size: 100% 100%, 22px 22px;
+  background-position: center, center;
+}
+[data-surface="black"] .lumen-stage {
+  background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.lumen-rail {
+  background: linear-gradient(180deg, rgb(var(--glass-inner-tint) / 0.35), rgb(var(--glass-inner-tint) / 0.6));
+}
+[data-surface="black"] .lumen-rail {
+  background: rgb(255 255 255 / 0.02);
 }
 
-/* Room around a control the camera scrolls to, so one brought up from below
-   the stage (a Save button under a long form) isn't left on its very edge. */
-.walk-root [data-demo] {
+/* The thin progress across the top of a lesson: one segment per chapter. */
+.lumen-progress > span {
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+
+/* Continue, filling while a small step reads before it moves on. */
+.lumen-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.22);
+  transform-origin: left center;
+  pointer-events: none;
+}
+[data-surface="black"] .lumen-fill {
+  background: rgb(0 0 0 / 0.16);
+}
+
+/* ── The spotlight ────────────────────────────────────────────────── */
+
+/* What isn't the point right now steps back; what is comes forward, lit by
+   the theme's accent. Nothing goes dark. */
+.lumen-replica [data-lumen-part] {
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lumen-replica[data-spot] [data-lumen-part]:not([data-lumen-on]) {
+  opacity: 0.42;
+  filter: saturate(0.6);
+}
+.lumen-spot {
+  position: relative;
+  border-radius: 0.9rem;
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 2px rgb(var(--accent) / 0.55),
+    0 0 0 7px rgb(var(--accent) / 0.12),
+    0 18px 36px -18px rgb(var(--accent) / 0.55);
+  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-surface="black"] .lumen-spot {
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.7),
+    0 0 0 7px rgb(255 255 255 / 0.08),
+    0 18px 36px -18px rgb(0 0 0 / 0.9);
+}
+/* The control a practice step is about: lit, and waiting for you. */
+.lumen-live {
+  animation: lumen-live 2.4s ease-in-out 0.4s 2;
+}
+@keyframes lumen-live {
+  0%, 100% { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.55), 0 0 0 7px rgb(var(--accent) / 0.12), 0 18px 36px -18px rgb(var(--accent) / 0.55); }
+  50% { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.75), 0 0 0 11px rgb(var(--accent) / 0.08), 0 18px 36px -18px rgb(var(--accent) / 0.6); }
+}
+.lumen-replica [data-demo] {
   scroll-margin-block: 1.5rem;
 }
 
+/* The callout beside the control the pointer is on. */
+.lumen-callout {
+  background-color: rgb(var(--paper));
+  color: rgb(var(--ink));
+  box-shadow: 0 12px 28px -12px rgb(var(--shadow) / 0.5);
+}
+[data-surface="black"] .lumen-callout {
+  background-color: rgb(245 245 245);
+  color: rgb(10 10 10);
+}
+
 /* The guided pointer: a soft disc with the cursor over it. */
-.walk-pointer {
+.lumen-pointer {
   will-change: transform;
 }
-.walk-pointer-dot {
+.lumen-pointer-dot {
   position: absolute;
   left: -0.5rem;
   top: -0.5rem;
   height: 1.75rem;
   width: 1.75rem;
   border-radius: 9999px;
-  background: rgb(var(--accent) / 0.22);
+  background: rgb(var(--accent) / 0.2);
   box-shadow: 0 0 0 1px rgb(var(--accent) / 0.35);
 }
-.walk-pointer-tap {
-  animation: walk-tap 0.42s ease-out;
+.lumen-pointer-tap {
+  animation: lumen-tap 0.42s ease-out;
 }
-@keyframes walk-tap {
-  0% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scale(0.72);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
+@keyframes lumen-tap {
+  0% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.72); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.9; }
 }
-
-/* The caret the demonstration types with, in the field it's filling. */
-.walk-caret {
+/* The caret the demonstration types with. */
+.lumen-caret {
   display: inline-block;
   width: 2px;
   height: 1.1em;
   background: rgb(var(--accent));
-  animation: walk-blink 1.05s steps(1, end) infinite;
+  animation: lumen-blink 1.05s steps(1, end) infinite;
 }
-@keyframes walk-blink {
-  0%,
-  50% {
-    opacity: 1;
+@keyframes lumen-blink {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+
+/* ── The pictures (player/motifs.tsx, player/stage-*.tsx) ─────────── */
+
+/* Each piece draws, rises or lights once, after its own delay (--d). */
+.lm-draw {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lm-play .lm-draw {
+    animation: lm-draw var(--t, 1.2s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) both;
   }
-  50.01%,
-  100% {
-    opacity: 0;
+  .lm-play .lm-rise {
+    animation: lm-rise var(--t, 0.7s) cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+  }
+  .lm-play .lm-pop {
+    animation: lm-pop var(--t, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
+  }
+  .lm-play .lm-fade {
+    animation: lm-fade var(--t, 0.6s) ease var(--d, 0s) both;
+  }
+  .lm-play .lm-glow {
+    animation: lm-glow var(--t, 1.6s) ease-out var(--d, 0s) both;
+  }
+  .lm-play .lm-scatter {
+    animation: lm-scatter var(--t, 1.4s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) both;
+  }
+  .lm-play .lm-gather {
+    animation: lm-gather var(--t, 0.9s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) both;
+  }
+  .lm-play .lm-pulse {
+    animation: lm-pulse var(--t, 1.2s) cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+  }
+  .lm-play .lm-travel {
+    animation: lm-travel var(--t, 1.1s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) both;
+  }
+}
+.lm-rise,
+.lm-pop,
+.lm-fade {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes lm-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes lm-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes lm-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes lm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes lm-glow {
+  0% { opacity: 0; transform: scale(0.6); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+/* Distractions drift away; tasks fold into the one thing that remains. */
+@keyframes lm-scatter {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); filter: blur(0); }
+  100% { opacity: 0; transform: translate(var(--x, 0), var(--y, -20px)) scale(0.7); filter: blur(3px); }
+}
+@keyframes lm-gather {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--x, 0), var(--y, 0)) scale(0.5); }
+}
+@keyframes lm-pulse {
+  0% { opacity: 0; transform: scale(0.85); }
+  60% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes lm-travel {
+  from { offset-distance: 0%; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
+.lm-travel {
+  offset-rotate: 0deg;
+}
+
+/* A word lifting out of a sentence into its place. */
+.lm-word-on {
+  background: rgb(var(--accent) / 0.14);
+  color: rgb(var(--accent-ink));
+  box-shadow: inset 0 -2px 0 rgb(var(--accent) / 0.5);
+}
+[data-surface="black"] .lm-word-on {
+  background: rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255);
+  box-shadow: inset 0 -2px 0 rgb(255 255 255 / 0.6);
+}
+
+/* ── The connected outcomes (player/connected.tsx) ─────────────────── */
+
+.lumen-link-path {
+  stroke: rgb(var(--accent) / 0.35);
+}
+.lumen-link-pulse {
+  stroke: rgb(var(--accent));
+  stroke-dasharray: 0.12 1;
+  stroke-dashoffset: 1.12;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lm-play .lumen-link-pulse {
+    animation: lumen-link-pulse var(--t, 1.1s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) 1 both;
+  }
+}
+@keyframes lumen-link-pulse {
+  0% { stroke-dashoffset: 1.12; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+[data-surface="black"] .lumen-link-path {
+  stroke: rgb(255 255 255 / 0.25);
+}
+
+/* ── Guide me, on the real page ───────────────────────────────────── */
+
+.lumen-coach-ring {
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 2px rgb(var(--accent) / 0.75),
+    0 0 0 9px rgb(var(--accent) / 0.12),
+    0 18px 40px -16px rgb(var(--accent) / 0.45);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+[data-surface="black"] .lumen-coach-ring {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85), 0 0 0 9px rgb(255 255 255 / 0.1);
+}
+.lumen-coach {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+/* The guide's note and a first-use introduction sit on the page with no
+   scrim behind them, so they're solid: the page's own words never show
+   through theirs. */
+.lumen-coach.lumen-panel,
+[data-lumen="offer"] .lumen-panel {
+  background-color: rgb(var(--card));
+}
+
+/* ── Reduce transparency and reduced motion ───────────────────────── */
+
+[data-transparency="reduced"] .lumen-scrim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(var(--scrim) / 0.55);
+}
+[data-transparency="reduced"] .lumen-panel {
+  background-color: rgb(var(--card));
+  background-image: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lumen-scrim {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(var(--scrim) / 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumen-pointer {
+    transition: none !important;
+  }
+  .lumen-caret,
+  .lumen-live,
+  .lumen-new {
+    animation: none !important;
+  }
+  .lumen-spot,
+  .lumen-coach-ring,
+  .lumen-coach,
+  .lumen-replica [data-lumen-part] {
+    transition: none !important;
+    transform: none !important;
   }
 }
 

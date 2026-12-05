@@ -183,7 +183,7 @@ export default function ReviewsPage() {
         description="Choose a week, a month or any dates. The figures are gathered from your journal, roadmap, goals, revision, habits and life records; you answer six questions. Your Personal Diary is never read."
         actions={
           type !== "Custom" && nextPeriod ? (
-            <Button onClick={() => openPeriod(nextPeriod)} hint={`Opens ${nextPeriod.label}, already measured.`}>
+            <Button onClick={() => openPeriod(nextPeriod)} hint={`Opens ${nextPeriod.label}, already measured.`} data-walkthrough-target="performance-review.open">
               <Plus className="h-4 w-4" aria-hidden /> Review {nextPeriod.label}
             </Button>
           ) : null

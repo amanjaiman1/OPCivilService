@@ -10,7 +10,7 @@ const read = (name: string) => readFileSync(join(process.cwd(), "supabase/migrat
 const migration = read("20261213120000_live_everywhere.sql");
 /** Every migration that adds live update triggers: together, what the database sends. */
 const senders =
-  migration + read("20261215120000_presence.sql") + read("20261226120000_popup_studio.sql") + read("20261227120000_echo_focus_release.sql") + read("20261228120000_discover_release_studio.sql");
+  migration + read("20261215120000_presence.sql") + read("20261226120000_popup_studio.sql") + read("20261227120000_echo_focus_release.sql") + read("20261228120000_discover_release_studio.sql") + read("20261230120000_signal.sql");
 
 test("a message is read for area names and a version only", () => {
   assert.deepEqual(liveAreasOf({ areas: ["reviews", "users"] }), ["reviews", "users"]);

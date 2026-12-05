@@ -281,7 +281,7 @@ export default function RevisionPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <AskEcho from={{ area: "revision" }} label="Ask Echo what's due" />
-            <Button onClick={openAdd}>
+            <Button onClick={openAdd} data-walkthrough-target="revision.add">
               <Plus className="h-4 w-4" /> Add item
             </Button>
           </div>

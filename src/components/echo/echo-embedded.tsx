@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, CircleHelp, Mic, MicOff, Settings2, ShieldCheck, Timer } from "lucide-react";
+import { ArrowLeft, CalendarDays, Mic, MicOff, Settings2, ShieldCheck, Timer } from "lucide-react";
 import { format } from "date-fns";
 import { StageIndicator, useKeyboardInset, useStageFocus } from "@/components/flow/stage";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { LumenGlyph } from "@/components/walkthrough/lumen-glyph";
 import { dateGate, gateKey, withDay } from "@/lib/project-one/echo-gate";
 import type { ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -146,11 +147,11 @@ export function EchoEmbedded({
                 onFocus={walkthrough.prepare}
                 aria-haspopup="dialog"
                 aria-expanded={walkthrough.isOpen}
-                aria-label="How to use Echo"
-                title="How to use Echo: watch it work on sample records. Nothing is saved."
+                aria-label="Show me how Echo works"
+                title="Show me how Echo works: a short lesson on example records. Nothing is saved."
                 data-walkthrough-button=""
               >
-                <CircleHelp className="h-4 w-4" aria-hidden />
+                <LumenGlyph className="h-[1.05rem] w-[1.05rem]" />
               </button>
             )}
             <button type="button" className={styles.round} onClick={() => setView((x) => (x === "settings" ? "flow" : "settings"))} aria-pressed={view === "settings"} aria-label="Echo settings" title="Settings" data-testid="echo-settings-button">

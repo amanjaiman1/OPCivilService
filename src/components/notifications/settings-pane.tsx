@@ -19,6 +19,8 @@ import { usePushSubscription, sendTestPush } from "@/lib/push";
 import { useAccount } from "@/components/account/account-session";
 import { Switch } from "@/components/ui/switch";
 import { ThreeBody } from "@/components/ui/loaders";
+import { useSignalEnabled } from "@/components/signal/signal-provider";
+import { SignalSettingsPane } from "@/components/signal/signal-settings";
 
 function Row({
   title,
@@ -300,7 +302,13 @@ function Note({
   );
 }
 
+/** With Project SIGNAL on for this account, its settings; otherwise these, exactly as before. */
 export function SettingsPane({ settings }: { settings: NotifySettings }) {
+  const signalOn = useSignalEnabled();
+  return signalOn ? <SignalSettingsPane settings={settings} /> : <LegacySettingsPane settings={settings} />;
+}
+
+function LegacySettingsPane({ settings }: { settings: NotifySettings }) {
   const update = useChronicle((s) => s.updateNotifySettings);
   const { permission, request } = useNotificationPermission();
 
@@ -318,7 +326,9 @@ export function SettingsPane({ settings }: { settings: NotifySettings }) {
         : [...settings.mutedCategories, c],
     });
 
-  const categories = [...new Set(RULES.map((r) => r.category))];
+  // The rules that exist without Project SIGNAL (its own are listed in its settings).
+  const rules = RULES.filter((r) => !r.signalOnly);
+  const categories = [...new Set(rules.map((r) => r.category))];
 
   return (
     <div className="space-y-6">
@@ -435,7 +445,7 @@ export function SettingsPane({ settings }: { settings: NotifySettings }) {
       <section>
         <p className="eyebrow mb-1">What to watch for</p>
         <div className="divide-y divide-line">
-          {RULES.map((r) => {
+          {rules.map((r) => {
             const categoryMuted = settings.mutedCategories.includes(r.category);
             return (
               <Row key={r.id} title={r.label} hint={r.description}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -12,7 +13,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useInstall } from "@/lib/pwa";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { hasOpenOverlay, subscribeOverlays } from "@/components/ui/modal";
 
 /**
  * A single, quiet invitation to install the Chronicle as an app.
@@ -23,10 +25,12 @@ import { Logo } from "@/components/layout/logo";
  */
 export function InstallPrompt() {
   const { bannerVisible, canInstall, manual, promptInstall, dismissBanner } = useInstall();
+  // Never over a dialog: one that is already explaining how to install (SIGNAL's invitation on an iPhone) least of all.
+  const overlay = useSyncExternalStore(subscribeOverlays, hasOpenOverlay, () => false);
 
   return (
     <AnimatePresence>
-      {bannerVisible && (
+      {bannerVisible && !overlay && (
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -50,7 +54,7 @@ export function InstallPrompt() {
 
             <div className="relative flex items-start gap-3 pr-6">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-paper/[0.04]">
-                <Logo className="h-6 w-6" />
+                <BrandMark className="h-6 w-6" size={24} />
               </span>
               <div className="min-w-0">
                 <p className="font-display text-[0.95rem] font-medium tracking-tight text-paper">

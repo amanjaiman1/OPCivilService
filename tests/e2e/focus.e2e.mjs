@@ -263,15 +263,18 @@ async function scenarios(browser, { student, other }) {
     check(startBox && startBox.y + startBox.height <= 900, `Start needs scrolling to: ${JSON.stringify(startBox)}`);
     check(!(await page.getByTestId("focus-objective").count()), "the advanced settings are open on the first screen");
     await shot(page, "focus-setup-desktop.png");
-    // The walkthrough plays over it on synthetic data: no session starts, nothing is written.
-    await workspace(page).getByRole("button", { name: /^How to fill/ }).click();
-    const walk = page.getByRole("dialog", { name: "Focus Mode walkthrough" });
+    // The lesson plays over it on synthetic data: no session starts, nothing is written.
+    await workspace(page).getByRole("button", { name: /^Show me how/ }).click();
+    const walk = page.getByRole("dialog", { name: "Focus Mode lesson" });
     await walk.waitFor();
+    // Let me try runs a practice session on the Focus engine: still no real session.
+    await walk.getByTestId("lumen-try").click();
+    await walk.getByTestId("lumen-focus-start").click();
     await sleep(2500);
     await shot(page, "focus-walkthrough-desktop.png");
     await page.keyboard.press("Escape");
     await walk.waitFor({ state: "detached" });
-    check(!(await pill(page).count()) && !(await page.getByTestId("focus-live").count()), "the walkthrough started a real session");
+    check(!(await pill(page).count()) && !(await page.getByTestId("focus-live").count()), "the lesson started a real session");
     await page.getByTestId("focus-setup").waitFor();
     // Escape with nothing running closes it, and focus goes back to the dock's button.
     await page.keyboard.press("Escape");

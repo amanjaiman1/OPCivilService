@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -26,6 +26,9 @@ import { useInbox } from "@/components/platform/inbox";
 import { TeamSection, useTeamUnreadCount } from "@/components/platform/team-notices";
 import { useNotifications } from "./use-notifications";
 import { LoadingState } from "@/components/ui/loaders";
+import { useSignal } from "@/components/signal/signal-provider";
+import { SignalPanel } from "@/components/signal/signal-centre";
+import { bellCount, centreEntries } from "@/lib/signal/centre";
 /** The settings tab, loaded when it's first opened: most visits to the bell never do. */
 const SettingsPane = lazy(() => import("./settings-pane").then((m) => ({ default: m.SettingsPane })));
 
@@ -322,17 +325,38 @@ export function NotificationCentre({
   placement?: PopoverPlacement;
   className?: string;
 } = {}) {
-  const [open, setOpen] = useState(false);
-  const { inbox } = useNotifications();
+  const [localOpen, setLocalOpen] = useState(false);
+  const { inbox, now } = useNotifications();
   const teamUnread = useTeamUnreadCount();
+  const team = useInbox();
   const mounted = useMounted();
+  /**
+   * With Project SIGNAL on, the bell opens SIGNAL's centre, counts the team's
+   * notifications too, and shares its open state with the banners ("View
+   * all" opens it). Off, everything here is as it was.
+   */
+  const signal = useSignal();
+  const signalOn = signal?.enabled === true;
+  const open = signalOn ? signal.centreOpen : localOpen;
+  const setOpen = (next: boolean | ((o: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(open) : next;
+    if (signalOn) signal.setCentreOpen(value);
+    else setLocalOpen(value);
+  };
+  const signalCount = useMemo(
+    () =>
+      signalOn
+        ? bellCount(centreEntries({ notices: inbox.items, feed: signal.feed, announcements: team?.items ?? [], unseenResponses: team?.unseenResponses ?? 0, now }))
+        : 0,
+    [signalOn, inbox.items, signal?.feed, team?.items, team?.unseenResponses, now],
+  );
 
   /**
    * The count is hydration-sensitive — it comes from localStorage, which the
    * server cannot know — so it is only rendered after mount. Without this the
    * server's "no badge" markup and the client's "3" disagree.
    */
-  const unread = mounted ? inbox.unread + teamUnread : 0;
+  const unread = mounted ? (signalOn ? signalCount : inbox.unread + teamUnread) : 0;
   /** Anything critical or high changes the badge from informational to urgent. */
   const urgent = inbox.items.some(
     (i) => !i.read && (i.priority === "critical" || i.priority === "high"),
@@ -374,7 +398,7 @@ export function NotificationCentre({
       {mounted &&
         createPortal(
           <AnimatePresence>
-            {open && <Panel onClose={() => setOpen(false)} placement={placement} />}
+            {open && (signalOn ? <SignalPanel onClose={() => setOpen(false)} placement={placement} /> : <Panel onClose={() => setOpen(false)} placement={placement} />)}
           </AnimatePresence>,
           document.body,
         )}

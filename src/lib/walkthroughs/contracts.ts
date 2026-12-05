@@ -1,10 +1,10 @@
 import type { WalkthroughId } from "./types";
 
 /* ════════════════════════════════════════════════════════════════
-   INTERACTIVE WALKTHROUGHS — the field contracts
-   For each walkthrough, a few labels or option strings that its replica
-   shows and that must still exist, word for word, in the real form it
-   teaches. A contract test (tests/walkthroughs-contract) reads each
+   PROJECT LUMEN — the field contracts
+   For each lesson, the labels, options and sentences its replica, its
+   pictures and its practice show from the real app, which must still
+   exist, word for word, in the real form or workspace they teach. A contract test (tests/walkthroughs-contract) reads each
    source file and fails if a label has gone, so a form that is renamed
    or restructured makes the walkthrough's test fail rather than letting
    the demonstration drift quietly out of date.
@@ -45,6 +45,20 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "Confirm and save", source: "src/components/echo/echo-review.tsx" },
     { label: "Your progress is recorded.", source: "src/components/echo/presentation.ts" },
     { label: "Recorded in demo", source: "src/components/echo/labels.ts" },
+    // Project LUMEN: the home composer, the permission, the question and the review, as the practice shows them.
+    { label: "Tell Echo, or ask it", source: "src/components/echo/echo-home.tsx" },
+    { label: "English, Hindi or Hinglish · Enter to review", source: "src/components/echo/echo-home.tsx" },
+    { label: "Allow Echo to prepare this health entry?", source: "src/components/echo/echo-review.tsx" },
+    { label: "For this sitting only. It turns off when you close Echo.", source: "src/components/echo/echo-review.tsx" },
+    { label: "to check before saving", source: "src/components/echo/echo-review.tsx" },
+    { label: "Add to what's there, or make it the total?", source: "src/components/echo/presentation.ts" },
+    { label: "Leave this change out", source: "src/components/echo/echo-review.tsx" },
+    { label: "Adds to what's there", source: "src/components/echo/presentation.ts" },
+    { label: "Replaces what's there", source: "src/components/echo/presentation.ts" },
+    { label: "Adds to the record", source: "src/components/echo/presentation.ts" },
+    { label: "New record", source: "src/components/echo/presentation.ts" },
+    { label: "Select a change to save", source: "src/components/echo/echo-review.tsx" },
+    { label: "These stay out of this save. Nothing about them is changed.", source: "src/components/echo/echo-review.tsx" },
   ],
   focus: [
     { label: "Make this moment count.", source: "src/components/focus/focus-setup.tsx" },
@@ -56,6 +70,22 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "Another step forward.", source: "src/components/focus/focus-summary.tsx" },
     { label: "Add this study time to your Daily Journal?", source: "src/components/focus/focus-summary.tsx" },
     { label: "to Journal", source: "src/components/focus/focus-summary.tsx" },
+    // Project LUMEN: the four ways to study, the live controls and the journal choice.
+    { label: "Quick focus", source: "src/components/focus/presentation.ts" },
+    { label: "Study in focused intervals with short breaks.", source: "src/components/focus/presentation.ts" },
+    { label: "A longer, uninterrupted study block.", source: "src/components/focus/presentation.ts" },
+    { label: "Set my own time", source: "src/components/focus/presentation.ts" },
+    { label: "Choose how long you want to study.", source: "src/components/focus/presentation.ts" },
+    { label: "Study freely", source: "src/components/focus/presentation.ts" },
+    { label: "Start now and track your study time.", source: "src/components/focus/presentation.ts" },
+    { label: "Paused time never counts.", source: "src/components/focus/presentation.ts" },
+    { label: "Break time is never added as study.", source: "src/components/focus/presentation.ts" },
+    { label: "Start next round", source: "src/components/focus/presentation.ts" },
+    { label: "Skip the break", source: "src/components/focus/presentation.ts" },
+    { label: "Keep in Focus history only", source: "src/components/focus/focus-summary.tsx" },
+    { label: "Which subject did you study?", source: "src/components/focus/focus-summary.tsx" },
+    { label: "What are you studying?", source: "src/components/focus/focus-setup.tsx" },
+    { label: "No subject yet", source: "src/components/focus/focus-setup.tsx" },
   ],
   "daily-capture": [
     { label: "Review & finish", source: "src/components/capture/capture-workspace.tsx" },
@@ -70,6 +100,10 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "Put ", source: "src/components/journal/journal-editor.tsx" }, // "Put this topic on the revision queue."
     { label: "Your weekly targets", source: "src/components/journal/weekly-targets.tsx" },
     { label: "Choose a subject", source: "src/components/journal/journal-editor.tsx" },
+    // Project LUMEN: the review before finishing, as the lesson and practice show it.
+    { label: "Review your day", source: "src/components/capture/day-review.tsx" },
+    { label: "Here's what finishing will save. Change anything first if you like.", source: "src/components/capture/day-review.tsx" },
+    { label: "Daily consistency", source: "src/lib/project-one/summary.ts" },
   ],
   journal: [
     { label: "Save entry", source: "src/components/journal/composer.tsx" },
@@ -133,6 +167,7 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
   ],
   revision: [
     { label: "Recalled", source: "src/app/(product)/(app)/revision/page.tsx" },
+    { label: "Forgot", source: "src/app/(product)/(app)/revision/page.tsx" },
     { label: "Add item", source: "src/app/(product)/(app)/revision/page.tsx" },
   ],
   life: [

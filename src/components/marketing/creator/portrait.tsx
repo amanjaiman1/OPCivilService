@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { CREATOR } from "@/content/creator";
 import { cn } from "@/lib/utils";
 import styles from "./creator.module.css";
@@ -45,7 +45,7 @@ export function CreatorPortrait({ className }: { className?: string }) {
         )}
         <div className={styles.portraitTag} aria-hidden>
           <span className={styles.portraitTagMark}>
-            <Logo className="h-4 w-4" />
+            <BrandMark className="h-4 w-4" size={16} />
           </span>
           Creator of DoOrDie
         </div>

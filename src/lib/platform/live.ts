@@ -49,6 +49,7 @@ export const LIVE_AREAS = [
   "popup_activity",
   "features",
   "discover",
+  "signal",
 ] as const;
 
 /**
@@ -75,6 +76,9 @@ export const LIVE_AREAS = [
  * - `discover`: Release Studio's releases (Admin Center); a release students may see being
  *   published, revised, rolled back, archived or given its announcement (every open app,
  *   which reloads the releases its entry points show)
+ * - `signal`: Project SIGNAL. The account's own notifications changed (planned, sent, read,
+ *   opened or put off on any device); the team sent or withdrew a notification (every open
+ *   app); notifications in the Admin Center changed (the Control Room and the composer)
  */
 export type LiveArea = (typeof LIVE_AREAS)[number];
 
@@ -151,6 +155,9 @@ export function adminAreasFor(path: string): LiveArea[] {
     case "releases":
       // Releases and their history, and the announcement campaign's state.
       return ["discover", "popups"];
+    case "signal":
+      // The Control Room and the team's notifications; the relay's mode is a setting.
+      return ["signal", "settings"];
     default:
       return [];
   }

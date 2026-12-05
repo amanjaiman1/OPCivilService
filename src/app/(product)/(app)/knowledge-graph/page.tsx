@@ -94,6 +94,7 @@ export default function KnowledgeGraphPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search topics & subjects…"
               className="pl-10"
+              data-walkthrough-target="graph.search"
             />
             {matches.length > 0 && (
               <ul className="absolute z-20 mt-1.5 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-lift">
@@ -169,7 +170,7 @@ export default function KnowledgeGraphPage() {
 
       {/* Graph + detail */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="overflow-hidden p-0 lg:col-span-2">
+        <Card className="overflow-hidden p-0 lg:col-span-2" data-walkthrough-target="graph.canvas">
           <ForceGraph
             graph={graph}
             selectedId={selectedId}

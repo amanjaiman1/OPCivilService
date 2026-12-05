@@ -28,7 +28,7 @@ export function ReviewInvitation({ userId, blocked }: { userId: string; blocked:
   const capture = useCapture();
   const tour = useWalkthrough();
   const busyOverlay = useRef(false);
-  busyOverlay.current = blocked || capture.opened || tour.isOpen;
+  busyOverlay.current = blocked || capture.opened || tour.busy;
   const name = useChronicle((s) => s.profile.name);
   const [claim, setClaim] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);

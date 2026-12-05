@@ -34,6 +34,8 @@ export const ACCOUNT_KEY_PREFIXES = [
   "upsc-chronicle-focus-credits",
   // Home on this device: steps put off with "Not now" and moments already acknowledged (components/dashboard/genesis/home-memory.ts).
   "upsc-chronicle-home",
+  // Project SIGNAL on this device: banners shown, "Later", the invitation's cooldown (lib/signal/local.ts).
+  "upsc-chronicle-signal",
   // Written by older versions, for looks since retired (five surfaces, colour
   // palettes, Liquid Glass, wallpapers). Nothing reads them now; sign-out
   // still removes them.

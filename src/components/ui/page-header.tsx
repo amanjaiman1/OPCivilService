@@ -4,7 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { findNavItem, metricNavItems, isActivePath } from "@/lib/nav";
 import { cn } from "@/lib/utils";
-import { HowToFillButton, useHasPageWalkthrough } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton, useHasPageWalkthrough } from "@/components/walkthrough/walkthrough-button";
 
 /**
  * The header at the top of every page: the section's icon on a small glass
@@ -17,8 +17,8 @@ import { HowToFillButton, useHasPageWalkthrough } from "@/components/walkthrough
  * heading list reads as a map of the app. The page's line of voice ("The
  * exam is won in revision.") is the `tagline`: it leads the supporting line.
  *
- * On a page with a walkthrough, the "How to fill" button comes first among
- * the actions, so every such page offers it in the same place.
+ * On a page with a lesson, the "Show me how" button comes first among the
+ * actions, so every such page offers it in the same place.
  */
 export function PageHeader({
   eyebrow,
@@ -71,7 +71,7 @@ export function PageHeader({
       </div>
       {(actions || howToFill) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <HowToFillButton />
+          <ShowMeHowButton />
           {actions}
         </div>
       )}

@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useChronicle, useHasHydrated } from "@/lib/store";
 import { useAccount, useSyncStatus } from "@/components/account/account-session";
+import { useRuntimeFeatures } from "@/components/features/runtime-features";
 import { toISODate } from "@/lib/utils";
 import {
   evaluate,
@@ -82,6 +83,13 @@ function useNotificationsSource(): NotificationsValue {
   const hydrated = useHasHydrated();
   const { mode } = useAccount();
   const { sync } = useSyncStatus();
+  /**
+   * Project SIGNAL serves this account (a runtime control): its rules apply
+   * as well (lib/notifications.ts, `signal`). Until the server has answered,
+   * the rules as before.
+   */
+  const runtime = useRuntimeFeatures();
+  const signal = runtime.features.signal === true;
 
   const profile = useChronicle((s) => s.profile);
   const subjects = useChronicle((s) => s.subjects);
@@ -97,6 +105,8 @@ function useNotificationsSource(): NotificationsValue {
   const books = useChronicle((s) => s.books);
   const reflections = useChronicle((s) => s.reflections);
   const reviews = useChronicle((s) => s.reviews);
+  // The Roadmap's work: its own reminders, and habits that count Roadmap activities.
+  const plans = useChronicle((s) => s.plans);
 
   const notify = useChronicle((s) => s.notify);
   const notifyState = useChronicle((s) => s.notifyState);
@@ -176,7 +186,7 @@ function useNotificationsSource(): NotificationsValue {
       topicLinks: [],
       selection: [],
       files: [],
-      plans: [],
+      plans,
       coach: { decisions: [], briefings: [] },
     };
   }, [
@@ -195,6 +205,7 @@ function useNotificationsSource(): NotificationsValue {
     books,
     reflections,
     reviews,
+    plans,
   ]);
 
   /**
@@ -214,8 +225,8 @@ function useNotificationsSource(): NotificationsValue {
   }, [hydrated, settled]);
   const deferredData = useDeferredValue(settled ? data : null);
   const notices = useMemo(
-    () => (deferredData ? evaluate(deferredData, { now, settings }) : []),
-    [deferredData, now, settings],
+    () => (deferredData ? evaluate(deferredData, { now, settings, signal }) : []),
+    [deferredData, now, settings, signal],
   );
 
   const inbox = useMemo(
@@ -239,13 +250,14 @@ function useNotificationsSource(): NotificationsValue {
   // stale and be thrown away.
   const current = deferredData !== null && deferredData === data;
   useEffect(() => {
-    if (!ready || !data || !current || sweptOn.current === today) return;
+    // And once the account's controls are known: SIGNAL's notices aren't evaluated until then, and would look stale.
+    if (!ready || !runtime.known || !data || !current || sweptOn.current === today) return;
     sweptOn.current = today;
     pruneNotifyState(staleStateIds(notices, notifyState));
     // `notices`/`notifyState` are read at sweep time, not tracked: re-running on
     // every change is exactly what this guard exists to prevent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, data, current, today, pruneNotifyState]);
+  }, [ready, runtime.known, data, current, today, pruneNotifyState]);
 
   return useMemo(
     () => ({ inbox, settings, notifyLog, now, today, hydrated, evaluated: current, ready }),

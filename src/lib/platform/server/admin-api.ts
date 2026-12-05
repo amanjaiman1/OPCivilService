@@ -35,8 +35,13 @@ import {
   parseRoleChange,
   parseRoleGrant,
   parseSettings,
+  parseSignalAction,
+  parseSignalAudience,
+  parseSignalCampaign,
+  parseEmailList,
   parseSuspension,
   parseUserQuery,
+  asBody,
   type Parsed,
   type UserQuery,
 } from "../validate";
@@ -517,6 +522,69 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     path: "announcements/:id",
     permission: "announcements.manage",
     run: (ctx) => ctx.deps.rpc("platform_admin_delete_announcement", { ...actorArgs(ctx), p_id: ctx.params.id }),
+  },
+
+  /* ── notifications (Project SIGNAL) ──
+     The Control Room's figures are aggregates only (no account, no device
+     address); the team's notifications are checked here and again by each
+     function, which also confirms the actor's role and records the audit. */
+  {
+    method: "GET",
+    path: "signal",
+    permission: "analytics.read",
+    run: (ctx) => ctx.deps.rpc("signal_admin_overview", actorArgs(ctx)),
+  },
+  {
+    method: "GET",
+    path: "signal/campaigns",
+    permission: "announcements.manage",
+    run: (ctx) => ctx.deps.rpc("signal_admin_campaigns", actorArgs(ctx)),
+  },
+  {
+    method: "POST",
+    path: "signal/campaigns",
+    permission: "announcements.manage",
+    run: (ctx) => ctx.deps.rpc("signal_admin_save_campaign", { ...actorArgs(ctx), p_id: null, p_fields: take(parseSignalCampaign(ctx.body)) }),
+  },
+  {
+    method: "PATCH",
+    path: "signal/campaigns/:id",
+    permission: "announcements.manage",
+    run: (ctx) => ctx.deps.rpc("signal_admin_save_campaign", { ...actorArgs(ctx), p_id: ctx.params.id, p_fields: take(parseSignalCampaign(ctx.body)) }),
+  },
+  {
+    method: "POST",
+    path: "signal/campaigns/:id/action",
+    permission: "announcements.manage",
+    run: (ctx) => {
+      const a = take(parseSignalAction(ctx.body));
+      return ctx.deps.rpc("signal_admin_campaign_action", { ...actorArgs(ctx), p_id: ctx.params.id, p_action: a.action, p_at: a.at, p_confirm: a.confirm });
+    },
+  },
+  {
+    method: "POST",
+    path: "signal/campaigns/:id/test",
+    permission: "announcements.manage",
+    run: (ctx) => ctx.deps.rpc("signal_admin_campaign_test", { ...actorArgs(ctx), p_id: ctx.params.id }),
+  },
+  {
+    method: "POST",
+    path: "signal/estimate",
+    permission: "announcements.manage",
+    readOnly: true,
+    run: (ctx) => {
+      const b = asBody(ctx.body);
+      const audience = take(parseSignalAudience(b?.audience));
+      return ctx.deps.rpc("signal_admin_estimate", { ...actorArgs(ctx), p_audience: audience, p_push: b?.push === true });
+    },
+  },
+  {
+    method: "POST",
+    path: "signal/resolve",
+    permission: "announcements.manage",
+    readOnly: true,
+    maxBody: 32 * 1024,
+    run: (ctx) => ctx.deps.rpc("signal_admin_resolve_emails", { ...actorArgs(ctx), p_emails: take(parseEmailList(ctx.body)) }),
   },
 
   /* ── changelog ── */

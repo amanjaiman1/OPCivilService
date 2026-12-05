@@ -9,7 +9,7 @@ import { allowedNav, useFeatureAccess } from "@/components/features/feature-acce
 import { cn } from "@/lib/utils";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { useOverlayLayer } from "@/components/ui/modal";
-import { HtfMark } from "@/components/walkthrough/htf-glyph";
+import { LumenMark } from "@/components/walkthrough/lumen-glyph";
 import { beginRouteTransition } from "./route-transition";
 
 /** A page to go to, or this page's walkthrough. */
@@ -36,10 +36,10 @@ const ITEMS: PaletteItem[] = [
   })),
   {
     key: "walkthrough",
-    label: "How to fill this page",
-    short: "Watch this page's form fill itself in",
-    icon: HtfMark,
-    terms: ["htf", "how to fill", "fill", "walkthrough", "tour", "demonstration", "help", "guide", "tutorial", "how to", "show me"],
+    label: "Show me how this page works",
+    short: "A short lesson on example records, then try it yourself",
+    icon: LumenMark,
+    terms: ["show me how", "show me", "how to", "learn", "lesson", "learning centre", "help", "guide", "tutorial", "walkthrough", "tour", "demonstration", "how to fill", "htf", "fill"],
     walkthrough: true,
   },
 ];

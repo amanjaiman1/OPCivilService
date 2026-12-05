@@ -1,2 +1,5 @@
 # The promo film sources and its exports are not part of the site build.
 /promo-film
+
+# The master emblem. The site serves only the sizes made from it (npm run brand:assets).
+/brand

@@ -313,6 +313,103 @@ export function parseAnnouncementAction(input: unknown): Parsed<{ action: (typeo
   return ok({ action: b.action as (typeof ANNOUNCEMENT_ACTIONS)[number], startsAt, endsAt });
 }
 
+/* ── The team's notifications (Project SIGNAL) ─────────────────── */
+
+export const SIGNAL_CAMPAIGN_CATEGORIES = ["general", "product_update", "new_feature", "maintenance", "important"] as const;
+export const SIGNAL_PLATFORMS = ["ios", "android", "macos", "windows", "linux"] as const;
+
+export type SignalAudience =
+  | { kind: "everyone" }
+  | { kind: "staff" }
+  | { kind: "selected"; users: string[] }
+  | { kind: "platform"; platforms: (typeof SIGNAL_PLATFORMS)[number][] }
+  | { kind: "active"; days: number };
+
+/** Who a notification is for. The database checks it again, and counts the accounts itself. */
+export function parseSignalAudience(input: unknown): Parsed<SignalAudience> {
+  const b = asBody(input);
+  if (!b) return bad("Choose who it is for.");
+  switch (b.kind) {
+    case "everyone":
+    case "staff":
+      return ok({ kind: b.kind });
+    case "selected": {
+      const users = Array.isArray(b.users) ? [...new Set(b.users.filter(isUuid).map((u) => u.toLowerCase()))] : [];
+      if (users.length < 1 || users.length > 500) return bad("Choose between 1 and 500 accounts.");
+      if (Array.isArray(b.users) && users.length !== new Set(b.users).size) return bad("An account in the list isn't valid.");
+      return ok({ kind: "selected", users });
+    }
+    case "platform": {
+      const platforms = Array.isArray(b.platforms) ? [...new Set(b.platforms)].filter((p): p is (typeof SIGNAL_PLATFORMS)[number] => (SIGNAL_PLATFORMS as readonly unknown[]).includes(p)) : [];
+      if (platforms.length === 0 || (Array.isArray(b.platforms) && platforms.length !== new Set(b.platforms).size)) return bad("Choose at least one platform.");
+      return ok({ kind: "platform", platforms });
+    }
+    case "active": {
+      const days = typeof b.days === "number" && Number.isInteger(b.days) ? b.days : NaN;
+      if (!(days >= 1 && days <= 90)) return bad("Between 1 and 90 days.");
+      return ok({ kind: "active", days });
+    }
+    default:
+      return bad("Unknown audience.");
+  }
+}
+
+export interface SignalCampaignFields {
+  title: string;
+  body: string;
+  actionLabel: string;
+  href: string;
+  category: (typeof SIGNAL_CAMPAIGN_CATEGORIES)[number];
+  audience: SignalAudience;
+  push: boolean;
+  expiresDays: number;
+}
+
+export function parseSignalCampaign(input: unknown): Parsed<SignalCampaignFields> {
+  const b = asBody(input);
+  if (!b) return bad("Expected JSON.");
+  const title = text(b.title, 80);
+  if (!title || title.length < 3 || title.length > 80) return bad("The title needs 3 to 80 characters.");
+  const body = text(b.body, 240);
+  if (!body || body.length < 3 || body.length > 240) return bad("The message needs 3 to 240 characters.");
+  const actionLabel = text(b.actionLabel, 24) ?? "Open";
+  if (actionLabel.length < 2 || actionLabel.length > 24) return bad("The button needs 2 to 24 characters.");
+  const href = typeof b.href === "string" && b.href.trim() ? b.href.trim().slice(0, 300) : "/dashboard";
+  const category = (b.category ?? "general") as SignalCampaignFields["category"];
+  if (!(SIGNAL_CAMPAIGN_CATEGORIES as readonly string[]).includes(category)) return bad("Unknown category.");
+  const audience = parseSignalAudience(b.audience ?? { kind: "everyone" });
+  if (!audience.ok) return audience;
+  if (b.push !== undefined && typeof b.push !== "boolean") return bad("Device notifications are on or off.");
+  const expiresDays = b.expiresDays === undefined ? 7 : typeof b.expiresDays === "number" && Number.isInteger(b.expiresDays) ? b.expiresDays : NaN;
+  if (!(expiresDays >= 1 && expiresDays <= 30)) return bad("It can stay up for 1 to 30 days.");
+  // The destination is checked against the app's pages by the database (signal_safe_href).
+  return ok({ title, body, actionLabel, href, category, audience: audience.value, push: b.push === true, expiresDays });
+}
+
+const SIGNAL_ACTIONS = ["publish", "schedule", "unschedule", "cancel"] as const;
+export function parseSignalAction(input: unknown): Parsed<{ action: (typeof SIGNAL_ACTIONS)[number]; at: string | null; confirm: number | null }> {
+  const b = asBody(input);
+  if (!b || !(SIGNAL_ACTIONS as readonly unknown[]).includes(b.action)) return bad("Unknown action.");
+  const at = time(b.at);
+  if (at === undefined) return bad("Unreadable time.");
+  if (b.action === "schedule" && !at) return bad("Choose when it goes out.");
+  const confirm = b.confirm === undefined || b.confirm === null ? null : typeof b.confirm === "number" && Number.isInteger(b.confirm) && b.confirm >= 0 ? b.confirm : NaN;
+  if (Number.isNaN(confirm)) return bad("Type the number of accounts to confirm.");
+  return ok({ action: b.action as (typeof SIGNAL_ACTIONS)[number], at, confirm });
+}
+
+/** Up to 500 email addresses typed or pasted into the composer, to find their accounts. */
+export function parseEmailList(input: unknown): Parsed<string[]> {
+  const b = asBody(input);
+  const raw = Array.isArray(b?.emails) ? b.emails : typeof b?.emails === "string" ? b.emails.split(/[\s,;]+/) : null;
+  if (!raw) return bad("Paste the email addresses, separated by commas or new lines.");
+  const emails = [...new Set(raw.filter((e): e is string => typeof e === "string").map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  if (emails.length === 0) return bad("Paste at least one email address.");
+  if (emails.length > 500) return bad("At most 500 accounts at once.");
+  if (emails.some((e) => e.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return bad("One of those isn't an email address.");
+  return ok(emails);
+}
+
 export interface ChangelogFields {
   title: string;
   slug: string;
@@ -532,6 +629,17 @@ export const SETTINGS = {
     kind: "boolean",
     label: "Focus Mode",
     help: "Students can start Focus sessions. Off: Focus leaves the dock; a session already running finishes and is kept. This hides Focus in the app; it isn't a server barrier.",
+  },
+  // Project SIGNAL (supabase/migrations/20261230120000_signal.sql, docs/signal/ACTIVATION.md): off until switched on here.
+  signal_relay: {
+    kind: "choice",
+    label: "Project SIGNAL",
+    help: "Who SIGNAL serves: banners and the new notification centre in the app, the invitation to turn on device notifications, and device notifications through SIGNAL's queue, retries and per-device records. Everyone else keeps the earlier notifications exactly as before, so no account gets both. Device notifications need a scheduler calling the dispatcher (Supabase Cron every two minutes); check Admin → Notifications before choosing Everyone.",
+    options: [
+      { id: "off", label: "Nobody (the earlier notifications)" },
+      { id: "staff", label: "Staff only" },
+      { id: "everyone", label: "Everyone" },
+    ],
   },
 } as const satisfies Record<string, SettingDef>;
 

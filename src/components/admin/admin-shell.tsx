@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, LogOut, Menu, ShieldCheck, ShieldOff, X } from "lucide-react";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { RoutePending, RouteTransition } from "@/components/layout/route-transition";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
@@ -73,7 +73,7 @@ function Brand() {
   return (
     <div className="flex items-center gap-3 px-5 pb-4 pt-5">
       <span className="grid h-10 w-10 place-items-center rounded-2xl border border-line bg-card shadow-soft">
-        <Logo className="h-6 w-6" />
+        <BrandMark className="h-6 w-6" size={24} />
       </span>
       <div className="min-w-0">
         <p className="font-brand text-[1.05rem] font-semibold leading-tight text-paper">DoOrDie</p>
@@ -210,7 +210,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-[1.15rem] w-[1.15rem]" />
             </button>
-            <Logo className="h-6 w-6 shrink-0 lg:hidden" />
+            <BrandMark className="h-6 w-6 shrink-0 lg:hidden" size={24} />
             <span className="min-w-0 truncate text-sm font-semibold text-paper lg:hidden">{current?.label ?? "Admin Center"}</span>
             {/* A desktop's sidebar names the page too; the header says what it covers. */}
             <div className="hidden min-w-0 items-center gap-3 lg:flex">

@@ -26,6 +26,8 @@ const STATUS: Record<string, number> = {
   audit_append_only: 409,
   invalid: 400,
   rate_limited: 429,
+  // A broadcast to many accounts needs its size typed back (supabase/migrations/20261230120000_signal.sql).
+  confirm_required: 409,
   // Data Guardian recovery (supabase/migrations/20261225120000_data_guardian.sql).
   identity_missing: 409,
   snapshot_exists: 409,

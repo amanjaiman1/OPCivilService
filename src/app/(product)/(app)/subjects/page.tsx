@@ -700,7 +700,7 @@ export default function SubjectsPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <AskEcho from={{ area: "subjects" }} label="Tell Echo what you finished" />
-            <Button onClick={openAdd}>
+            <Button onClick={openAdd} data-walkthrough-target="subjects.new">
               <Plus className="h-4 w-4" /> New subject
             </Button>
           </div>

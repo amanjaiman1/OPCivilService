@@ -1,6 +1,6 @@
 import { getImageProps } from "next/image";
 import { Check, ExternalLink } from "lucide-react";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { AT_A_GLANCE, FILM_FRAME, HERO } from "@/content/home";
 import { FILM, filmLength, filmSpokenLength } from "@/lib/film";
 import { ButtonLink, Container } from "@/components/marketing/ui";
@@ -46,7 +46,7 @@ export function Hero() {
           <h1 id="hero-title" className={styles.heroTitle}>
             <span className={styles.heroVersion}>
               <span className={styles.heroMark} aria-hidden>
-                <Logo className="h-[1.1em] w-[1.1em]" />
+                <BrandMark className="h-[1.1em] w-[1.1em]" size={20} />
               </span>
               <span className={styles.heroBrand}>{HERO.version.brand}</span> <span className={styles.heroNumber}>{HERO.version.number}</span>
             </span>

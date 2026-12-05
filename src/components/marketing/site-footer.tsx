@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/layout/logo";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { FEATURE_PAGES, PAGES, RESOURCE_PAGES } from "@/lib/seo/pages";
 import { SITE } from "@/lib/seo/config";
 import { POSTS, postPath } from "@/content/blog";
@@ -52,8 +52,7 @@ export function SiteFooter() {
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
         <div className="max-w-xs">
           <Link href="/" className="flex items-center gap-2.5" aria-label="DoOrDie home">
-            <Logo className="h-7 w-7" />
-            <span className="font-display text-lg font-bold tracking-tightest text-paper">DoOrDie</span>
+            <BrandLogo lazy />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-paper/60">
             A free UPSC preparation tracker. Your study days, syllabus, revisions and mocks in one private account.

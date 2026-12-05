@@ -7,6 +7,7 @@
    Nothing in this file is secret.
    ════════════════════════════════════════════════════════════════ */
 
+import { BRAND_IMAGES } from "../brand/assets";
 import { resolveSite } from "./site-origin.mjs";
 
 /**
@@ -55,8 +56,12 @@ export const SITE = {
   sameAs: [] as string[],
   locale: "en_IN",
   language: "en-IN",
-  /** Square brand mark, used by Organization structured data. */
-  logo: "/icons/icon-512.png?v=2",
+  /**
+   * Square brand logo, used by Organization structured data: the emblem on
+   * its ink tile, so it reads on the white a search page shows it on
+   * (lib/brand/assets.ts).
+   */
+  logo: BRAND_IMAGES.logo512,
   ogImage: {
     url: "/og/doordie.png",
     width: 1200,

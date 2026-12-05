@@ -3,7 +3,7 @@
 import { AppLink as Link } from "./app-link";
 import { warmOverlays } from "./overlays";
 import { CalendarClock, Command, Menu, Search } from "lucide-react";
-import { Logo } from "./logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { RoutePending } from "./route-transition";
 import { AccountMenu } from "@/components/account/account-menu";
 import { useAccount } from "@/components/account/account-session";
@@ -20,7 +20,7 @@ import { daysBetween } from "@/lib/utils";
  * field that opens the command palette (⌘K / Ctrl+K), then the exam countdown
  * and the one loud action, logging today. The account and notifications live
  * on the rail there. On a phone the bar carries the menu, account and
- * notifications. The "How to fill" button isn't here: it belongs to the
+ * notifications. The "Show me how" button isn't here: it belongs to the
  * page it explains, beside the page's title (walkthrough-button.tsx).
  */
 export function Topbar({
@@ -51,7 +51,7 @@ export function Topbar({
             </IconButton>
             {!user && (
               <Link href="/dashboard" aria-label="DoOrDie — Home" className="flex items-center gap-2 px-1">
-                <Logo className="h-6 w-6" />
+                <BrandMark className="h-6 w-6" size={24} interactive />
                 <span className="hidden font-brand text-[0.95rem] font-bold tracking-[-0.03em] text-paper min-[400px]:inline">DoOrDie</span>
               </Link>
             )}

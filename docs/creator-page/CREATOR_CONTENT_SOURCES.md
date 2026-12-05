@@ -13,7 +13,7 @@ records where each fact came from and what still needs the owner's word.
 | GitHub | `https://github.com/amanjaiman1` (`amanjaiman1`) | Owner's brief; the repository owner |
 | Education | Lovely Professional University, Bachelor of Technology — Computer Science, 2020–2024 | Owner's brief, matching his public LinkedIn profile |
 | Portrait | `public/creator/aman-jaiman.webp` | Supplied by the owner with the brief. Re-encoded as WebP; no EXIF existed, the ICC profile was removed, nothing else altered. The 1:1, 4:3 and 16:9 files are crops of it. |
-| Product facts | Modules, sync, privacy, design, Data Guardian | The codebase and its docs: `content/product-status.ts`, `docs/connected-ecosystem.md`, `docs/accounts.md`, `docs/interactive-walkthroughs.md`, `docs/BACKUP_COVERAGE_MATRIX.md`, the Trust Center |
+| Product facts | Modules, sync, privacy, design, Data Guardian | The codebase and its docs: `content/product-status.ts`, `docs/connected-ecosystem.md`, `docs/accounts.md`, `docs/lumen/README.md`, `docs/BACKUP_COVERAGE_MATRIX.md`, the Trust Center |
 | Technology | Next.js, React, TypeScript, Tailwind CSS, Zustand, PostgreSQL, Supabase, service worker, Vercel, GitHub, GitHub Actions, Playwright, automated tests | `package.json`, `vercel.json`, `.github/workflows/`, `tests/`, `public/sw.js` |
 
 Identity disambiguation: another professional shares the name and has a

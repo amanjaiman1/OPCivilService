@@ -46,22 +46,47 @@ export async function POST(request: Request) {
   const { endpoint, p256dh, auth } = parsed.value;
 
   const str = (v: unknown) => (typeof v === "string" && v ? v.slice(0, 400) : null);
+  const platform = str(body.platform);
+  const installed = typeof body.installed === "boolean" ? body.installed : null;
 
   /**
-   * Conflict on `endpoint`, not on the row id: the same browser re-subscribing
-   * must update its existing row rather than accumulate duplicates, and the
-   * endpoint is the only thing that identifies a device across sessions.
-   *
-   * `failure_count` resets — a device that just told us it is alive has earned a
-   * clean slate, whatever happened to it before.
+   * One database call (`signal_register_device`): the row is stored under the
+   * endpoint, whose it was before is read under a lock (a shared computer's
+   * browser moving to this account takes nothing of the previous account's
+   * with it), the account is looked at now, and a device new to it gets a
+   * line in its history. Conflict on `endpoint`, not on the row id: the same
+   * browser re-subscribing updates its existing row, and `failure_count`
+   * resets, since a device that just told us it is alive has earned a clean
+   * slate.
    */
+  const registered = await admin.rpc("signal_register_device", {
+    p_user: userId,
+    p_endpoint: endpoint,
+    p_p256dh: p256dh,
+    p_auth: auth,
+    p_platform: platform,
+    p_timezone: str(body.timezone),
+    p_user_agent: str(body.userAgent),
+    p_installed: installed,
+    p_label: deviceLabel(platform, installed),
+  });
+  if (!registered.error) {
+    return NextResponse.json({ ok: true, id: (registered.data as { id?: string } | null)?.id ?? null });
+  }
+  if (registered.error.code !== "PGRST202" && !/could not find the function/i.test(registered.error.message ?? "")) {
+    // The database's own words stay in the server log.
+    console.error(`[push] subscription not stored: ${registered.error.message}`);
+    return NextResponse.json({ error: "This device couldn't be registered. Try again." }, { status: 500 });
+  }
+
+  // Before the SIGNAL migration is applied: the earlier registration, unchanged.
   const { error } = await admin.from("chronicle_push_subscriptions").upsert(
     {
       user_id: userId,
       endpoint,
       key_p256dh: p256dh,
       key_auth: auth,
-      platform: str(body.platform),
+      platform,
       timezone: str(body.timezone),
       user_agent: str(body.userAgent),
       last_seen_at: new Date().toISOString(),
@@ -69,11 +94,28 @@ export async function POST(request: Request) {
     },
     { onConflict: "endpoint" },
   );
-
   if (error) {
-    // The database's own words stay in the server log.
     console.error(`[push] subscription not stored: ${error.message}`);
     return NextResponse.json({ error: "This device couldn't be registered. Try again." }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
+}
+
+/** How the account's history names a device: never its address or browser string. */
+function deviceLabel(platform: string | null, installed: boolean | null): string {
+  const app = installed ? " (installed app)" : "";
+  switch (platform) {
+    case "android":
+      return `your Android device${app}`;
+    case "ios":
+      return `your iPhone or iPad${app}`;
+    case "macos":
+      return `your Mac${app}`;
+    case "windows":
+      return `your Windows computer${app}`;
+    case "linux":
+      return `your Linux computer${app}`;
+    default:
+      return `this device${app}`;
+  }
 }
