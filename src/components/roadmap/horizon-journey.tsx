@@ -5,7 +5,7 @@ import { ArrowRight, ChevronRight, Compass, Flag, Info, LibraryBig, Plus, Triang
 import type { RoadmapPlan } from "@/lib/types";
 import { useAccount } from "@/components/account/account-session";
 import { Button } from "@/components/ui/button";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import {
   activePlans,
   addDays,
@@ -66,7 +66,7 @@ export function JourneyHero({ picture, reveal, children }: { picture: JourneyPic
           <h1 id="horizon-title" className={styles.heroTitle}>
             Roadmap
           </h1>
-          <HowToFillButton />
+          <ShowMeHowButton />
         </div>
         <p className={styles.heroStatement}>Every destination begins with a direction.</p>
         <p className={styles.heroLede}>Your ambition. Your pace. Your journey.</p>

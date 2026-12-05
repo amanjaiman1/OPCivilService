@@ -141,6 +141,7 @@ export default function MocksPage() {
               setDraft(emptyMock());
               setOpen(true);
             }}
+            data-walkthrough-target="mocks.log"
           >
             <Plus className="h-4 w-4" /> Log mock
           </Button>

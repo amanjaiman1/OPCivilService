@@ -40,7 +40,7 @@ const FOCUS: FocusArea[] = [
   { name: "Digital product development", shown: `${availableModules} connected modules, each available to every account today.` },
   { name: "Database architecture", shown: "PostgreSQL with row-level security that keeps every account's records apart." },
   { name: "System design", shown: "Modules that each own one kind of record, which the rest read rather than copy." },
-  { name: "User experience", shown: "Four themes, a How to fill walkthrough for every entry form, layouts made for phones as much as laptops." },
+  { name: "User experience", shown: "Four themes, a Show me how lesson for each main feature, layouts made for phones as much as laptops." },
   { name: "Application reliability", shown: "Offline use, versioned saves that merge across devices, and recovery copies." },
 ];
 
@@ -285,7 +285,7 @@ export const CREATOR_PAGE = {
         id: "design",
         kicker: "Product design",
         title: "Designed around people",
-        body: "Four themes, from Crimson Liquid Glass to Dark, a Reduce transparency setting and respect for reduced motion. Text colours are measured against WCAG AA, and every entry form has a How to fill walkthrough that shows it being filled in, step by step.",
+        body: "Four themes, from Crimson Liquid Glass to Dark, a Reduce transparency setting and respect for reduced motion. Text colours are measured against WCAG AA, and each main feature has a Show me how lesson: a short demonstration, then a practice on example records where nothing is saved.",
       },
       {
         id: "reliability",

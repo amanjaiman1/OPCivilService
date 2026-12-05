@@ -75,7 +75,7 @@ export function DemoHelp({ children }: { children: React.ReactNode }) {
 
           <section aria-labelledby="demo-help-walks" className="space-y-2">
             <h3 id="demo-help-walks" className="text-sm font-semibold text-paper">
-              Watch how it&apos;s done
+              Show me how it&apos;s done
             </h3>
             <ul className="space-y-2">
               {WALKS.map((w) => (
@@ -91,7 +91,7 @@ export function DemoHelp({ children }: { children: React.ReactNode }) {
                   >
                     <w.icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-paper">How to use {w.title}</span>
+                      <span className="block text-sm font-semibold text-paper">Show me how {w.title} works</span>
                       <span className="mt-0.5 block text-xs leading-relaxed text-paper/60">{w.body}</span>
                     </span>
                     <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-paper/40" aria-hidden />

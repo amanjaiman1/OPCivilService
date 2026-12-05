@@ -19,6 +19,7 @@ import { SignalProvider } from "@/components/signal/signal-provider";
 import { SignalLive } from "@/components/signal/signal-live";
 import { ConnectCard } from "@/components/signal/connect-card";
 import { WalkthroughProvider } from "@/components/walkthrough/walkthrough-provider";
+import { LumenBridge } from "@/components/walkthrough/lumen-bridge";
 import { useAccount } from "@/components/account/account-session";
 import { FeatureAccessScope, FeatureGate } from "@/components/features/feature-access";
 import { RuntimeFeaturesProvider } from "@/components/features/runtime-features";
@@ -227,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SignalProvider>
       <MotionConfig reducedMotion="user">
         <WalkthroughProvider>
-          {/* Inside the walkthroughs, so the demo's help can open them. */}
+          {/* Inside the lessons' provider, so the demo's help can open them. */}
           <HelpFeedback enabled={help} demo={demo}>
           {/* Focus Mode: one per account, above every page, so a session survives any navigation. */}
           <FocusProvider key={`focus-${accountId ?? mode}`}>
@@ -238,6 +239,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <EchoProvider key={`echo-${accountId ?? mode}`} focusActive={focusActive}>
           {/* Daily Capture (Your day), inside Echo's provider: Project ONE shows Echo within it. */}
           <CaptureProvider key={accountId ?? mode}>
+          {/* Project LUMEN: tells the lessons what this account can use. */}
+          <LumenBridge />
           <div className="app-root relative flex h-[100dvh] overflow-hidden">
             {/* The page-to-page wait. Driven from the tap rather than from the
                 router; see `route-transition.tsx`. In Suspense because it reads

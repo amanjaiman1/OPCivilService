@@ -96,6 +96,7 @@ export default function CurrentAffairsPage() {
               setAttemptedEntry(false);
               setOpen(true);
             }}
+            data-walkthrough-target="current-affairs.add"
           >
             <Plus className="h-4 w-4" /> Add note
           </Button>

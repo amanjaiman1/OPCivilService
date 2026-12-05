@@ -164,8 +164,8 @@ function Host({ userId, blocked, onOpenAppearance }: { userId: string; blocked: 
   const [offset, setOffset] = useState(0);
 
   // Everything the async flow reads, current at every moment.
-  const live = useRef({ blocked, tourOpen: tour.isOpen, captureOpen: capture.opened, pathname });
-  live.current = { blocked, tourOpen: tour.isOpen, captureOpen: capture.opened, pathname };
+  const live = useRef({ blocked, tourOpen: tour.busy, captureOpen: capture.opened, pathname });
+  live.current = { blocked, tourOpen: tour.busy, captureOpen: capture.opened, pathname };
   const showingRef = useRef<Showing | null>(null);
   showingRef.current = showing;
   const zone = useMemo(() => zoneSetting || Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata", [zoneSetting]);

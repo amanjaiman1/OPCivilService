@@ -75,6 +75,7 @@ export default function BooksPage() {
               setAttemptedEntry(false);
               setOpen(true);
             }}
+            data-walkthrough-target="library.add"
           >
             <Plus className="h-4 w-4" /> Add book
           </Button>

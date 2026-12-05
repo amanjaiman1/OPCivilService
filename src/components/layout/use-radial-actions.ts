@@ -23,6 +23,17 @@ export function useEchoOffer() {
   return useEcho().offer;
 }
 
+/**
+ * Project LUMEN: whether this account can use Echo now, with voice or typing
+ * only, and how to open it, so Echo's lesson matches what the account has and
+ * its last step can open the real workspace. Opening never starts the
+ * microphone or a download.
+ */
+export function useEchoForLessons(): { available: boolean; voice: boolean; open: () => void } {
+  const { available, inputs, open } = useEcho();
+  return { available, voice: available && inputs.voice, open };
+}
+
 /** My day: the Daily Journal's browsing pages (entries, topics, analysis). */
 export const MY_DAY_HREF = "/journal";
 

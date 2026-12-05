@@ -221,7 +221,7 @@ export function JournalList({ legacyComposerLink = false }: { legacyComposerLink
         title="Daily Journal"
         description="Search any day you've logged, or switch view to see your topics and what the days add up to. Record today in Daily Capture."
         actions={
-          <Button onClick={() => capture.open()} onFocus={capture.prepare} disabled={!capture.available}>
+          <Button onClick={() => capture.open()} onFocus={capture.prepare} disabled={!capture.available} data-walkthrough-target="journal.capture">
             <Plus className="h-4 w-4" /> {journal.some((j) => j.date === today) ? "Update today" : "Capture today"}
           </Button>
         }
@@ -254,6 +254,7 @@ export function JournalList({ legacyComposerLink = false }: { legacyComposerLink
                   placeholder="Search notes, topics, wins, books, files…"
                   aria-label="Search entries"
                   className="pl-10"
+                  data-walkthrough-target="journal.search"
                 />
               </div>
               <button

@@ -46,7 +46,7 @@ export function AscendFirstGoal({ onStart, reveal }: { onStart: (intent?: string
         </div>
         {canWatch && (
           <button type="button" className={styles.linkButton} onClick={() => walkthrough?.open("goals")} onPointerEnter={walkthrough?.prepare} data-testid="goal-watch">
-            See how it works, in two minutes
+            Show me how goals work
           </button>
         )}
       </div>

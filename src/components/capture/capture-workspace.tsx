@@ -78,7 +78,7 @@ import { Modal } from "@/components/ui/modal";
 import { emptyEntry, toDraft } from "@/components/journal/constants";
 import { JournalFields, commitJournalEntry, linkedGoalIds, prepareJournalEntry, useJournalEditor } from "@/components/journal/journal-editor";
 import { LifeFields, TrackedFieldsDialog, useLifeEditor } from "@/components/life/life-form";
-import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
+import { FormLearningOffer, LearnButton } from "@/components/walkthrough/walkthrough-button";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { beginRouteTransition } from "@/components/layout/route-transition";
 import { GoalsTab } from "./goals-tab";
@@ -1193,7 +1193,7 @@ export function CaptureWorkspace({
               </div>
             </div>
             <div className={styles.tools}>
-              <FormWalkthroughButton id="daily-capture" />
+              <LearnButton id="daily-capture" />
               <button type="button" className={styles.round} onClick={() => void requestClose()} aria-label="Close" disabled={saving}>
                 <X className="h-4 w-4" aria-hidden />
               </button>
@@ -1302,6 +1302,8 @@ export function CaptureWorkspace({
                         title={isToday ? "What did you do today?" : `What did you do on ${format(new Date(`${date}T00:00:00`), "EEEE")}?`}
                         lede={echo.embeddable ? "Speak, type or enter your progress manually." : "Enter your progress yourself, or log something in one tap."}
                       />
+                      {/* Project LUMEN: on the very first open, a quiet offer of the lesson, inside Your day. */}
+                      <FormLearningOffer form="daily-capture" className="mb-4" />
                       <Questions questions={openQuestions} onAnswer={answer} />
                       <EchoSaved items={echoSaved.filter((x) => x.date === date)} />
                       {echo.embeddable && (
