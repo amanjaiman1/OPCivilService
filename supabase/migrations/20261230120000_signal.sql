@@ -1390,6 +1390,7 @@ begin
   select jsonb_build_object(
     'generatedAt', now(),
     'relay', public.signal_relay_mode(),
+    'live', coalesce(public.platform_settings_current() ->> 'signal_live', 'off'),
     'accounts', jsonb_build_object(
       'eligible', (select count(*) from auth.users u where u.banned_until is null or u.banned_until <= now()),
       'withDevices', (select count(distinct s.user_id) from public.chronicle_push_subscriptions s where s.retired_at is null),

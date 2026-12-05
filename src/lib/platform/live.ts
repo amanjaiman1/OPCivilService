@@ -155,6 +155,9 @@ export function adminAreasFor(path: string): LiveArea[] {
     case "releases":
       // Releases and their history, and the announcement campaign's state.
       return ["discover", "popups"];
+    case "signal":
+      // The Control Room and the team's notifications; the relay's mode is a setting.
+      return ["signal", "settings"];
     default:
       return [];
   }

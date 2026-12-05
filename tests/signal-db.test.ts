@@ -583,6 +583,7 @@ test("the Control Room's figures are aggregates, for roles that may read them", 
   const o = (await service<{ o: Record<string, Record<string, unknown>> }>("select public.signal_admin_overview($1) as o", [admin]))[0].o;
   for (const k of ["accounts", "devices", "events", "deliveries", "heartbeats", "campaigns"]) assert.ok(k in o, k);
   assert.equal(o.relay as unknown as string, "everyone");
+  assert.equal(o.live as unknown as string, "off", "the in-app switch is reported beside the relay");
   assert.ok(!JSON.stringify(o).includes("@example.com"), "no account in it");
   await assert.rejects(service("select public.signal_admin_overview($1)", [mod]), /platform:forbidden/);
 });
