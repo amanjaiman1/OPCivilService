@@ -105,18 +105,20 @@ test("Three-Body's CSS is the Uiverse source's geometry and timing, in the theme
 
 /* ── Liquid Ripple ──────────────────────────────────────────────── */
 
-test("Liquid Ripple renders five glass layers with the authentic DoOrDie mark in the innermost", async () => {
+test("Liquid Ripple renders five glass layers with the DoOrDie emblem in the innermost", async () => {
   const { LiquidRipple } = await import("../src/components/ui/loaders/liquid-ripple");
+  const { BRAND_MARK } = await import("../src/lib/brand/assets");
   const html = renderToStaticMarkup(React.createElement(LiquidRipple));
   assert.match(html, /^<div aria-hidden="true" class="fluid-ripple">/);
   assert.equal(count(html, 'class="fluid-ripple__box"'), 5);
   const inner = html.slice(html.indexOf('class="fluid-ripple__box"'), html.indexOf('class="fluid-ripple__box"', html.indexOf("fluid-ripple__logo")));
   assert.match(inner, /class="fluid-ripple__logo"/);
-  // The mark from components/layout/logo.tsx, unchanged: the cycle of days, the inner ring, the stem and today's node.
-  assert.equal(count(inner, "<svg"), 2, "the mark and its lit copy");
-  for (const shape of ['cx="16" cy="16" r="12.5"', 'cx="16" cy="16" r="7"', 'x1="16" y1="3.5" x2="16" y2="9"', 'cx="16" cy="3.5" r="2.4"']) {
-    assert.equal(count(inner, shape), 2, shape);
-  }
+  // The emblem from components/brand, as supplied: one image, never a recoloured copy, and its orb's light.
+  assert.equal(count(inner, "<img"), 1, "the emblem, once");
+  assert.ok(inner.includes(`srcSet="${BRAND_MARK.srcSet}"`), "from the brand's own sized images");
+  assert.equal(count(inner, "<svg"), 0, "no drawn mark");
+  assert.equal(count(inner, 'class="fluid-ripple__light"'), 1, "the orb's light");
+  assert.ok(inner.includes(`--brand-orb-x:${BRAND_MARK.orb.x}%`) && inner.includes(`--brand-orb-y:${BRAND_MARK.orb.y}%`), "centred on the orb");
 });
 
 test("Liquid Ripple's CSS keeps the source's proportions, 2s cycle, 0.2s stagger and 1.3 peak", () => {
@@ -155,14 +157,15 @@ test("each theme tints the ripple from its own tokens, with no palette of its ow
     assert.match(r, /--fluid-ripple-rim:/, surface);
     assert.match(r, /--fluid-ripple-shadow:/, surface);
   }
-  assert.match(rule(".fluid-ripple"), /--fluid-ripple-ring-lit: rgb\(var\(--accent\)\);/);
-  assert.match(css, /\.fluid-ripple__logo > svg line \{\s+stroke: rgb\(var\(--accent\) \/ 0\.7\);/);
+  // The emblem keeps its own colours in every theme: nothing in the loader recolours it.
+  assert.doesNotMatch(css, /fluid-ripple__logo[^{]*(svg|img)[^{]*\{[^}]*(stroke|fill|filter|hue-rotate)/);
+  assert.match(rule(".fluid-ripple__light"), /animation: fluid-ripple-glow var\(--fluid-ripple-duration\) infinite ease-in-out;/);
 });
 
 test("reduce motion stills both loaders; reduce transparency and lite graphics drop the blur", () => {
   const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   // `:nth-child(n)` so it outranks each particle's own animation rule.
-  for (const selector of [".fluid-three-body,", ".fluid-three-body__dot:nth-child(n)::after,", ".fluid-ripple__box,", ".fluid-ripple__box::before,", ".fluid-ripple__box::after,", ".fluid-ripple__logo > svg + svg {"]) {
+  for (const selector of [".fluid-three-body,", ".fluid-three-body__dot:nth-child(n)::after,", ".fluid-ripple__box,", ".fluid-ripple__box::before,", ".fluid-ripple__box::after,", ".fluid-ripple__light {"]) {
     assert.ok(motion.includes(selector), selector);
   }
   assert.match(motion, /animation: none;/);

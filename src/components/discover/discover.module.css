@@ -919,7 +919,7 @@
 .motionStill :global(.fluid-ripple__box),
 .motionStill :global(.fluid-ripple__box)::before,
 .motionStill :global(.fluid-ripple__box)::after,
-.motionStill :global(.fluid-ripple__logo > svg + svg) { animation: none !important; }
+.motionStill :global(.fluid-ripple__light) { animation: none !important; }
 
 /* Crimson's own tokens, on its exhibit only. */
 .crimsonEyebrow { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(var(--accent)); }

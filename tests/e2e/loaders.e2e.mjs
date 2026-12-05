@@ -240,7 +240,8 @@ async function scenarios(browser) {
       return {
         hydrated: Boolean(window.next?.router),
         boxes: boxes.length,
-        mark: boxes[0].querySelectorAll("svg circle").length,
+        mark: boxes[0].querySelectorAll("[data-brand-mark] img").length,
+        light: boxes[0].querySelectorAll(".fluid-ripple__light").length,
         words: [...document.querySelectorAll(".fluid-boot p")].map((p) => p.innerText.trim()),
         running: swell.filter((a) => a.playState === "running").length,
         durations: [...new Set(swell.map((a) => a.effect.getTiming().duration))],
@@ -250,7 +251,7 @@ async function scenarios(browser) {
       };
     });
     check(got.boxes === 5, `${got.boxes} layers`);
-    check(got.mark === 6, `the mark and its lit copy: ${got.mark} circles`);
+    check(got.mark === 1 && got.light === 1, `the emblem and its orb's light: ${got.mark} emblems, ${got.light} lights`);
     check(got.words[0] === "DoOrDie" && got.words[1] === "MAKE EVERY DAY COUNT", JSON.stringify(got.words));
     check(got.running === 5 && got.durations.join() === "2000" && got.delays.join() === "0,200,400,600,800", JSON.stringify(got));
     check(got.status === 1 && !got.wide, JSON.stringify(got));
