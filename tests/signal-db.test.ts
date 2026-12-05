@@ -35,11 +35,13 @@ async function as<T = Record<string, unknown>>(role: "authenticated" | "service_
 const service = <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => as<T>("service_role", null, sql, params);
 const student = <T = Record<string, unknown>>(user: string, sql: string, params: unknown[] = []) => as<T>("authenticated", user, sql, params);
 
-async function account(opts: { email?: string; banned?: boolean; deliver?: boolean; devices?: number; platform?: string } = {}) {
+async function account(opts: { email?: string; banned?: boolean; deliver?: boolean; devices?: number; platform?: string; notify?: Record<string, unknown> } = {}) {
   const id = uid();
   await q("insert into auth.users (id, email, banned_until) values ($1, $2, $3)", [id, opts.email ?? `${id}@example.com`, opts.banned ? "2999-01-01" : null]);
-  if (opts.deliver !== undefined) {
-    await q("insert into public.chronicle_state (user_id, data) values ($1, $2)", [id, JSON.stringify({ notify: { enabled: true, deliver: opts.deliver } })]);
+  // An account with a device has device notifications on unless a test says otherwise: claims read the settings again.
+  const deliver = opts.deliver ?? ((opts.devices ?? 0) > 0 ? true : undefined);
+  if (deliver !== undefined || opts.notify) {
+    await q("insert into public.chronicle_state (user_id, data) values ($1, $2)", [id, JSON.stringify({ notify: { enabled: true, deliver: deliver ?? false, ...opts.notify } })]);
   }
   const devices: string[] = [];
   for (let i = 0; i < (opts.devices ?? 0); i++) {
@@ -86,7 +88,7 @@ async function claimAccounts(owner: string, limit = 50): Promise<string[]> {
 }
 
 async function commit(owner: string, plans: unknown[]) {
-  const rows = await service<{ r: { committed: number; events: number; deliveries: number } }>("select public.signal_plan_commit($1, $2::jsonb) as r", [owner, JSON.stringify(plans)]);
+  const rows = await service<{ r: { committed: number; events: number; deliveries: number; skipped: number } }>("select public.signal_plan_commit($1, $2::jsonb) as r", [owner, JSON.stringify(plans)]);
   return rows[0].r;
 }
 
@@ -154,7 +156,7 @@ test("a plan lands once: one event per key, one delivery per device, and a repla
     cancel: [],
   };
   const first = await commit("w-plan", [plan]);
-  assert.deepEqual(first, { committed: 1, events: 2, deliveries: 2 });
+  assert.deepEqual(first, { committed: 1, events: 2, deliveries: 2, skipped: 0 });
   // Replayed by the same worker after its lease was released: the lease is gone, nothing lands.
   const replay = await commit("w-plan", [plan]);
   assert.equal(replay.committed, 0);
@@ -162,7 +164,7 @@ test("a plan lands once: one event per key, one delivery per device, and a repla
   await due(s.id);
   await claimAccounts("w-again");
   const again = await commit("w-again", [plan]);
-  assert.deepEqual(again, { committed: 1, events: 0, deliveries: 0 });
+  assert.deepEqual(again, { committed: 1, events: 0, deliveries: 0, skipped: 0 });
   const rows = await q<{ key: string; delivery_state: string }>("select key, delivery_state from public.signal_events where user_id = $1 order by key", [s.id]);
   assert.deepEqual(rows, [
     { key: "mistakes-due:2026-12-04", delivery_state: "pending" },
@@ -325,7 +327,7 @@ test("a notice can come back as a new round: a stopped lead frees its group, and
   await due(s.id);
   await claimAccounts("w-round-3");
   const again = await commit("w-round-3", [{ user: s.id, next: new Date(Date.now() + 3600_000).toISOString(), result: "x", cancel: [], events: [event("mistakes-due:r", { round: 2, rule_id: "mistakes-due", group_key: "rhythm:2026-12-04:afternoon:mistakes-due" })] }]);
-  assert.deepEqual(again, { committed: 1, events: 1, deliveries: 1 });
+  assert.deepEqual(again, { committed: 1, events: 1, deliveries: 1, skipped: 0 });
   // A banner shows round 3 in the app; reading it reads every round.
   await student(s.id, "select public.signal_record_surfaced($1::jsonb)", [JSON.stringify([{ key: "mistakes-due:r", round: 3, channel: "banner", title: "2 mistakes to review" }])]);
   await student(s.id, "select public.signal_mark(array['mistakes-due:r'], 'read')");
@@ -348,7 +350,7 @@ test("a push isn't planned for what the app showed while the plan was being work
     user: s.id, next: new Date(Date.now() + 3600_000).toISOString(), result: "x", cancel: [],
     events: [event("journal-unlogged:race", { round: 1, group_key, rule_id: "journal-unlogged" }), event("habits-pending:race", { group_key, push: false, rule_id: "habits-pending" })],
   }]);
-  assert.deepEqual(r, { committed: 1, events: 0, deliveries: 0 }, "neither the push nor the rest of its group");
+  assert.deepEqual(r, { committed: 1, events: 0, deliveries: 0, skipped: 0 }, "neither the push nor the rest of its group");
 });
 
 test("\"Later\" on a notification puts its whole group off for an hour; a confirmed test marks the devices it reached as working", async () => {

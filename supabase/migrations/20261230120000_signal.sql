@@ -19,6 +19,15 @@
 -- Browsers never touch these tables directly: everything goes through
 -- the functions below, which check who is asking. The worker uses the
 -- service role.
+--
+-- Nothing queued is sent on the strength of how things were when it was
+-- queued. Each delivery is checked again when it is claimed (a lease that
+-- ran out included), again while its batch goes out, and before a retry:
+-- the account not suspended, still in the rollout, its notification
+-- settings still allowing it, the device still its own, the event not
+-- withdrawn, read or expired (signal_stop_reason). Turning notifications
+-- off, muting a kind, or narrowing the rollout stops what is waiting in
+-- the same transaction.
 -- ═══════════════════════════════════════════════════════════════════
 
 -- 1. Device health, on the existing subscriptions ─────────────────────
@@ -113,7 +122,8 @@ create table if not exists public.signal_deliveries (
   lease_until timestamptz,
   expires_at timestamptz not null,
   last_status integer,
-  failure_class text check (failure_class in ('gone', 'rate_limited', 'server', 'network', 'auth', 'payload', 'unknown', 'expired', 'cancelled', 'duplicate', 'reassigned')),
+  -- Why it failed, or why it was stopped before sending (see signal_stop_reason).
+  failure_class text check (failure_class in ('gone', 'rate_limited', 'server', 'network', 'auth', 'payload', 'unknown', 'expired', 'cancelled', 'duplicate', 'reassigned', 'suspended', 'rollout', 'withdrawn', 'abandoned')),
   last_error text check (char_length(last_error) <= 200),
   ack_hash text,
   accepted_at timestamptz,
@@ -129,6 +139,12 @@ create index if not exists signal_deliveries_lease_idx on public.signal_deliveri
 create index if not exists signal_deliveries_created_idx on public.signal_deliveries (created_at);
 create index if not exists signal_deliveries_subscription_idx on public.signal_deliveries (subscription_id, created_at desc);
 create unique index if not exists signal_deliveries_ack_idx on public.signal_deliveries (ack_hash) where ack_hash is not null;
+-- An account's work still to send: stopped at once when its settings, or the rollout, change.
+create index if not exists signal_deliveries_user_pending_idx on public.signal_deliveries (user_id) where status in ('queued', 'retrying', 'processing');
+-- Re-run safe: a table made by an earlier version of this file takes the current list of reasons.
+alter table public.signal_deliveries drop constraint if exists signal_deliveries_failure_class_check;
+alter table public.signal_deliveries add constraint signal_deliveries_failure_class_check
+  check (failure_class in ('gone', 'rate_limited', 'server', 'network', 'auth', 'payload', 'unknown', 'expired', 'cancelled', 'duplicate', 'reassigned', 'suspended', 'rollout', 'withdrawn', 'abandoned'));
 
 create table if not exists public.signal_heartbeats (
   source text primary key check (source ~ '^[a-z][a-z0-9_-]{0,30}$'),
@@ -231,6 +247,155 @@ begin
    where x.id = e.id
       or (e.group_key is not null and x.user_id = e.user_id and x.group_key = e.group_key);
 end
+$$;
+
+create or replace function public.signal_settle_events(p_events uuid[])
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  eid uuid;
+begin
+  for eid in select distinct x from unnest(coalesce(p_events, array[]::uuid[])) x where x is not null loop
+    perform public.signal_settle_event(eid);
+  end loop;
+end
+$$;
+
+-- Whether the rollout (`signal_relay`, read once by the caller) includes an account.
+create or replace function public.signal_in_rollout(p_user uuid, p_mode text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case p_mode
+           when 'everyone' then true
+           when 'staff' then exists (select 1 from public.platform_admin_memberships m where m.user_id = p_user)
+           else false
+         end
+$$;
+
+-- Whether an account's notification settings (its synced `notify`, lib/notifications.ts)
+-- allow a device notification of this category and rule: notifications on, device
+-- notifications on, and neither muted. The planner applies the same settings
+-- (lib/signal/settings.ts); this is the check again at the moment of sending.
+create or replace function public.signal_consent_in(p_notify jsonb, p_category text, p_rule text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    jsonb_typeof(p_notify) = 'object'
+    and coalesce(p_notify ->> 'enabled', 'true') <> 'false'
+    and p_notify ->> 'deliver' = 'true'
+    and not coalesce(jsonb_typeof(p_notify -> 'mutedCategories') = 'array' and (p_notify -> 'mutedCategories') ? p_category, false)
+    and not coalesce(p_rule is not null and jsonb_typeof(p_notify -> 'mutedRules') = 'array' and (p_notify -> 'mutedRules') ? p_rule, false),
+    false)
+$$;
+
+-- Asked for there and then (a device test, an admin's test of their own campaign),
+-- or the account's own security notice: sent whatever the notification settings.
+create or replace function public.signal_consent_exempt(p_kind text, p_source text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_kind in ('test', 'account') or p_source in ('test', 'system')
+$$;
+
+create or replace function public.signal_consent(p_user uuid, p_kind text, p_source text, p_category text, p_rule text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+           when public.signal_consent_exempt(p_kind, p_source) then true
+           else public.signal_consent_in((select c.data -> 'notify' from public.chronicle_state c where c.user_id = p_user), p_category, p_rule)
+         end
+$$;
+
+-- Why a delivery may no longer be sent, or null when it still may. Asked
+-- before every claim (an expired lease included), again while a batch is
+-- being sent, and before a retry is scheduled:
+--   gone        the push service retired the device
+--   reassigned  the device is signed in to another account now
+--   cancelled   the event was withdrawn, or read, opened, dismissed or put off
+--   abandoned   a test: sent by the request that asked for it, or not at all
+--   expired     too late to be useful
+--   suspended   the account is suspended
+--   rollout     SIGNAL no longer serves the account (`signal_relay`)
+--   withdrawn   notifications, device notifications, or this kind, turned off
+-- A security notice (kind 'account') is recorded as read when it is made and
+-- ignores the notification settings, but not the rest.
+create or replace function public.signal_stop_reason(d public.signal_deliveries, p_mode text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  s record;
+  e record;
+begin
+  select x.user_id, x.retired_at into s from public.chronicle_push_subscriptions x where x.id = d.subscription_id;
+  if not found or s.retired_at is not null then
+    return 'gone';
+  end if;
+  if s.user_id is distinct from d.user_id then
+    return 'reassigned';
+  end if;
+  select x.kind, x.source, x.category, x.rule_id, x.routine, x.expires_at, x.cancelled_at, x.read_at, x.opened_at, x.dismissed_at, x.snoozed_until
+    into e from public.signal_events x where x.id = d.event_id;
+  if not found or e.cancelled_at is not null then
+    return 'cancelled';
+  end if;
+  if e.kind = 'test' then
+    return 'abandoned';
+  end if;
+  if d.expires_at <= now() or e.expires_at <= now() then
+    return 'expired';
+  end if;
+  if not exists (select 1 from auth.users u where u.id = d.user_id and (u.banned_until is null or u.banned_until <= now())) then
+    return 'suspended';
+  end if;
+  if not public.signal_in_rollout(d.user_id, p_mode) then
+    return 'rollout';
+  end if;
+  if e.kind <> 'account' and (e.read_at is not null or e.opened_at is not null or e.dismissed_at is not null) then
+    return 'cancelled';
+  end if;
+  if e.routine and e.snoozed_until > now() then
+    return 'cancelled';
+  end if;
+  if not public.signal_consent(d.user_id, e.kind, e.source, e.category, e.rule_id) then
+    return 'withdrawn';
+  end if;
+  return null;
+end
+$$;
+
+-- Ends a delivery for one of those reasons (or 'exhausted': out of attempts). Returns its event.
+create or replace function public.signal_stop_delivery(p_id uuid, p_reason text)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.signal_deliveries d
+     set status = case p_reason when 'expired' then 'expired' when 'exhausted' then 'failed' else 'cancelled' end,
+         failure_class = case p_reason when 'exhausted' then coalesce(d.failure_class, 'unknown') else p_reason end,
+         lease_owner = null, lease_until = null, updated_at = now()
+   where d.id = p_id
+  returning d.event_id;
 $$;
 
 -- 4. Settings: who the worker serves ──────────────────────────────────
@@ -470,19 +635,44 @@ grant execute on function public.chronicle_dispatch_snapshots(uuid[]) to service
 -- have a device: a change is looked at within ten minutes, so a reminder
 -- already waiting for something just done is stopped before it is sent.
 
+-- And whatever the saved notification settings no longer allow, still
+-- waiting (queued, or waiting for a retry), is stopped in the same
+-- transaction as the save. A push being sent at that moment is left to
+-- finish and recorded as it went; it is never retried
+-- (signal_finish_deliveries), and the worker checks again, at least once a
+-- second, before sending the rest of its batch (signal_recheck_deliveries).
 create or replace function public.signal_mark_account_due()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_notify jsonb;
+  stopped uuid[];
 begin
   update public.signal_accounts
      set next_plan_at = least(next_plan_at, now() + interval '10 minutes'), dirty_at = now(), updated_at = now()
    where user_id = new.user_id
      and (next_plan_at > now() + interval '10 minutes' or lease_until > now());
+  -- Most saves have nothing waiting, and read nothing more than this index.
+  if exists (select 1 from public.signal_deliveries d where d.user_id = new.user_id and d.status in ('queued', 'retrying')) then
+    v_notify := new.data -> 'notify';
+    with stop as (
+      update public.signal_deliveries d
+         set status = 'cancelled', failure_class = 'withdrawn', lease_owner = null, lease_until = null, updated_at = now()
+        from public.signal_events e
+       where e.id = d.event_id and d.user_id = new.user_id and d.status in ('queued', 'retrying')
+         and not public.signal_consent_exempt(e.kind, e.source)
+         and not public.signal_consent_in(v_notify, e.category, e.rule_id)
+      returning d.event_id
+    )
+    select array_agg(distinct s.event_id) into stopped from stop s;
+    perform public.signal_settle_events(stopped);
+  end if;
   return null;
 exception when others then
+  -- A save never fails for this: what it missed is stopped when the worker next claims.
   return null;
 end
 $$;
@@ -490,6 +680,68 @@ $$;
 drop trigger if exists signal_chronicle_due on public.chronicle_state;
 create trigger signal_chronicle_due after insert or update of data on public.chronicle_state
   for each row execute function public.signal_mark_account_due();
+
+-- The rollout narrowed (Everyone → Staff only → Nobody), or someone left the
+-- staff: what is waiting for an account SIGNAL no longer serves is stopped, so
+-- widening it again later never sends anything from before. Plans and
+-- broadcasts being written at that moment finish first (they hold the same
+-- lock, shared) and are stopped too; those that start after see the new
+-- setting. A push being sent at this moment is left to finish.
+create or replace function public.signal_stop_outside_rollout(p_user uuid default null)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_mode text;
+  stopped uuid[];
+  n integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('signal:rollout'));
+  v_mode := public.signal_relay_mode();
+  with stop as (
+    update public.signal_deliveries d
+       set status = 'cancelled', failure_class = 'rollout', lease_owner = null, lease_until = null, updated_at = now()
+     where (d.status in ('queued', 'retrying') or (d.status = 'processing' and d.lease_until < now()))
+       and (p_user is null or d.user_id = p_user)
+       and not public.signal_in_rollout(d.user_id, v_mode)
+    returning d.event_id
+  )
+  select array_agg(distinct s.event_id), count(*) into stopped, n from stop s;
+  perform public.signal_settle_events(stopped);
+  return coalesce(n, 0);
+end
+$$;
+
+create or replace function public.signal_rollout_changed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'platform_settings' then
+    if (case tg_op when 'DELETE' then old.key else new.key end) = 'signal_relay'
+       or (tg_op = 'UPDATE' and old.key = 'signal_relay') then
+      perform public.signal_stop_outside_rollout(null);
+    end if;
+  else
+    perform public.signal_stop_outside_rollout(case tg_op when 'DELETE' then old.user_id else new.user_id end);
+    if tg_op = 'UPDATE' and old.user_id is distinct from new.user_id then
+      perform public.signal_stop_outside_rollout(old.user_id);
+    end if;
+  end if;
+  return null;
+end
+$$;
+
+drop trigger if exists signal_rollout_setting on public.platform_settings;
+create trigger signal_rollout_setting after insert or update or delete on public.platform_settings
+  for each row execute function public.signal_rollout_changed();
+drop trigger if exists signal_rollout_staff on public.platform_admin_memberships;
+create trigger signal_rollout_staff after update or delete on public.platform_admin_memberships
+  for each row execute function public.signal_rollout_changed();
 
 -- The account's own open apps hear of new and changed events (live-updates.ts, area 'signal').
 -- The team's broadcasts are announced once, on the shared channel, instead of once per account.
@@ -588,14 +840,23 @@ begin
 end
 $$;
 
+-- The accounts due for planning, leased to one worker. The audience is the
+-- narrower of what the worker read when it started and the setting now.
 create or replace function public.signal_claim_accounts(p_owner text, p_limit integer, p_lease_seconds integer, p_audience text)
 returns setof uuid
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_mode text := public.signal_relay_mode();
+  v_audience text;
 begin
   if p_audience is null or p_audience not in ('staff', 'everyone') or coalesce(p_owner, '') = '' then
+    return;
+  end if;
+  v_audience := case when v_mode = 'off' then null when v_mode = 'staff' or p_audience = 'staff' then 'staff' else 'everyone' end;
+  if v_audience is null then
     return;
   end if;
   return query
@@ -604,8 +865,10 @@ begin
       from public.signal_accounts a
      where a.next_plan_at <= now()
        and (a.lease_until is null or a.lease_until < now())
-       and (p_audience = 'everyone'
+       and (v_audience = 'everyone'
             or exists (select 1 from public.platform_admin_memberships m where m.user_id = a.user_id))
+       -- A suspended account waits, due, until it is restored.
+       and exists (select 1 from auth.users u where u.id = a.user_id and (u.banned_until is null or u.banned_until <= now()))
      order by a.next_plan_at
      limit greatest(1, least(coalesce(p_limit, 50), 500))
      for update skip locked
@@ -670,13 +933,19 @@ declare
   pushed_groups text[];
   skipped_groups text[];
   stopped_ids uuid[];
+  v_mode text;
   n_commit integer := 0;
+  n_skipped integer := 0;
   n_events integer := 0;
   n_deliveries integer := 0;
 begin
   if jsonb_typeof(p_plans) <> 'array' then
     raise exception 'platform:invalid' using detail = 'Expected a list of plans.';
   end if;
+  -- A change to the rollout waits for this to finish, then stops what it wrote
+  -- (signal_stop_outside_rollout); read after the lock, the setting is current.
+  perform pg_advisory_xact_lock_shared(hashtext('signal:rollout'));
+  v_mode := public.signal_relay_mode();
   for plan in select value from jsonb_array_elements(p_plans) loop
     begin
       uid := (plan ->> 'user')::uuid;
@@ -687,6 +956,16 @@ begin
      where a.user_id = uid and a.lease_owner = p_owner and a.lease_until > now()
        for update;
     if not found then
+      continue;
+    end if;
+    -- Out of the rollout, or suspended, since it was read: nothing is written.
+    if not public.signal_in_rollout(uid, v_mode)
+       or not exists (select 1 from auth.users u where u.id = uid and (u.banned_until is null or u.banned_until <= now())) then
+      update public.signal_accounts
+         set lease_owner = null, lease_until = null, next_plan_at = greatest(next_plan_at, now() + interval '10 minutes'),
+             last_result = 'Not served now.', updated_at = now()
+       where user_id = uid;
+      n_skipped := n_skipped + 1;
       continue;
     end if;
 
@@ -780,7 +1059,7 @@ begin
      where user_id = uid;
     n_commit := n_commit + 1;
   end loop;
-  return jsonb_build_object('committed', n_commit, 'events', n_events, 'deliveries', n_deliveries);
+  return jsonb_build_object('committed', n_commit, 'events', n_events, 'deliveries', n_deliveries, 'skipped', n_skipped);
 end
 $$;
 
@@ -797,11 +1076,12 @@ as $$
 $$;
 
 -- Claims the deliveries that are due, oldest first within each priority,
--- with a fresh acknowledgement token each (only its hash is kept). Before
--- claiming, it stops what may no longer be sent: a device now signed in to
--- another account, a retired subscription, an expired or cancelled event,
--- an everyday reminder already read, and anything out of attempts. A
--- lease that ran out (a worker that stopped mid-send) is claimed again.
+-- with a fresh acknowledgement token each (only its hash is kept). Every
+-- candidate is checked as it is locked, a lease that ran out (a worker that
+-- stopped mid-send) as much as one never tried: whatever may no longer be
+-- sent (signal_stop_reason), or is out of attempts, is stopped instead, and
+-- the claim looks further down the queue for the rest. The rollout is read
+-- once, here.
 create or replace function public.signal_claim_deliveries(p_owner text, p_limit integer, p_lease_seconds integer)
 returns table (delivery_id uuid, event_id uuid, user_id uuid, subscription_id uuid, endpoint text, key_p256dh text, key_auth text,
                platform text, attempts integer, expires_at timestamptz, ack_token text, event jsonb)
@@ -810,80 +1090,65 @@ security definer
 set search_path = ''
 as $$
 declare
-  stopped uuid;
+  lim integer := greatest(1, least(coalesce(p_limit, 100), 500));
+  v_mode text := public.signal_relay_mode();
+  d public.signal_deliveries%rowtype;
+  why text;
+  taken uuid[] := array[]::uuid[];
+  stopped uuid[] := array[]::uuid[];
+  want integer;
+  seen integer;
+  passes integer := 0;
 begin
   if coalesce(p_owner, '') = '' then
     return;
   end if;
-  for stopped in
-  with stop as (
-    update public.signal_deliveries d
-       set status = 'cancelled', failure_class = 'reassigned', lease_owner = null, lease_until = null, updated_at = now()
-      from public.chronicle_push_subscriptions s
-     where s.id = d.subscription_id
-       and (d.status in ('queued', 'retrying') or (d.status = 'processing' and d.lease_until < now()))
-       and (s.user_id <> d.user_id or s.retired_at is not null)
-    returning d.event_id as eid
-  ) select distinct st.eid from stop st
   loop
-    perform public.signal_settle_event(stopped);
+    passes := passes + 1;
+    want := (lim - cardinality(taken)) * 2 + 20;
+    seen := 0;
+    for d in
+      select * from public.signal_deliveries x
+       where ((x.status in ('queued', 'retrying') and x.next_attempt_at <= now())
+              or (x.status = 'processing' and x.lease_until < now()))
+         and x.id <> all (taken)
+       order by x.priority, x.next_attempt_at
+       limit want
+       for update skip locked
+    loop
+      seen := seen + 1;
+      why := case when d.attempts >= 6 then 'exhausted' else public.signal_stop_reason(d, v_mode) end;
+      if why is null then
+        taken := array_append(taken, d.id);
+        exit when cardinality(taken) >= lim;
+      else
+        perform public.signal_stop_delivery(d.id, why);
+        stopped := array_append(stopped, d.event_id);
+      end if;
+    end loop;
+    -- Another pass only when this one was filled by what it stopped.
+    exit when cardinality(taken) >= lim or seen < want or passes >= 4;
   end loop;
-
-  for stopped in
-  with stop as (
-    update public.signal_deliveries d
-       set status = case when d.expires_at <= now() then 'expired' else 'failed' end,
-           failure_class = case when d.expires_at <= now() then 'expired' else coalesce(d.failure_class, 'unknown') end,
-           lease_owner = null, lease_until = null, updated_at = now()
-     where (d.status in ('queued', 'retrying') or (d.status = 'processing' and d.lease_until < now()))
-       and (d.expires_at <= now() or d.attempts >= 6)
-    returning d.event_id as eid
-  ) select distinct st.eid from stop st
-  loop
-    perform public.signal_settle_event(stopped);
-  end loop;
-
-  for stopped in
-  with stop as (
-    update public.signal_deliveries d
-       set status = 'cancelled', failure_class = 'cancelled', lease_owner = null, lease_until = null, updated_at = now()
-      from public.signal_events e
-     where e.id = d.event_id
-       and d.status in ('queued', 'retrying')
-       and (e.cancelled_at is not null
-            or (e.routine and (e.read_at is not null or e.opened_at is not null or e.dismissed_at is not null
-                               or (e.snoozed_until is not null and e.snoozed_until > now()))))
-    returning d.event_id as eid
-  ) select distinct st.eid from stop st
-  loop
-    perform public.signal_settle_event(stopped);
-  end loop;
+  perform public.signal_settle_events(stopped);
+  if cardinality(taken) = 0 then
+    return;
+  end if;
 
   return query
-  with picked as materialized (
-    select d.id
-      from public.signal_deliveries d
-     where ((d.status in ('queued', 'retrying') and d.next_attempt_at <= now())
-            or (d.status = 'processing' and d.lease_until < now()))
-       and d.expires_at > now()
-       and d.attempts < 6
-     order by d.priority, d.next_attempt_at
-     limit greatest(1, least(coalesce(p_limit, 100), 500))
-     for update skip locked
-  ), tokens as materialized (
-    select p.id, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '') as token
-      from picked p
+  with tokens as materialized (
+    select t.id, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '') as token
+      from unnest(taken) as t(id)
   ), claimed as (
-    update public.signal_deliveries d
+    update public.signal_deliveries x
        set status = 'processing',
            lease_owner = p_owner,
            lease_until = now() + make_interval(secs => greatest(15, least(coalesce(p_lease_seconds, 120), 600))),
-           attempts = d.attempts + 1,
+           attempts = x.attempts + 1,
            ack_hash = encode(sha256(convert_to(t.token, 'UTF8')), 'hex'),
            updated_at = now()
       from tokens t
-     where d.id = t.id
-    returning d.id, d.event_id, d.user_id, d.subscription_id, d.attempts, d.expires_at, t.token
+     where x.id = t.id
+    returning x.id, x.event_id, x.user_id, x.subscription_id, x.attempts, x.expires_at, t.token
   )
   select c.id, c.event_id, c.user_id, c.subscription_id, s.endpoint, s.key_p256dh, s.key_auth, s.platform,
          c.attempts, c.expires_at, c.token,
@@ -897,7 +1162,47 @@ begin
 end
 $$;
 
+-- While a batch is being sent, the worker asks again about the deliveries
+-- it holds and hasn't sent yet: those that may no longer be sent (the
+-- student turned notifications off a moment ago, read it on another device,
+-- or the rollout changed) are stopped here and never handed to the push
+-- service. Only the worker holding the lease can.
+create or replace function public.signal_recheck_deliveries(p_owner text, p_ids uuid[])
+returns table (delivery_id uuid, reason text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_mode text := public.signal_relay_mode();
+  d public.signal_deliveries%rowtype;
+  why text;
+  stopped uuid[] := array[]::uuid[];
+begin
+  if coalesce(p_owner, '') = '' or p_ids is null or cardinality(p_ids) = 0 then
+    return;
+  end if;
+  for d in
+    select * from public.signal_deliveries x
+     where x.id = any (p_ids[1:500]) and x.lease_owner = p_owner and x.status = 'processing'
+     for update
+  loop
+    why := public.signal_stop_reason(d, v_mode);
+    if why is not null then
+      perform public.signal_stop_delivery(d.id, why);
+      stopped := array_append(stopped, d.event_id);
+      delivery_id := d.id;
+      reason := why;
+      return next;
+    end if;
+  end loop;
+  perform public.signal_settle_events(stopped);
+end
+$$;
+
 -- Records what each send did. Only the worker holding a delivery's lease can.
+-- A failure that would be retried is stopped instead when the delivery may
+-- no longer be sent, so turning notifications off ends retries too.
 create or replace function public.signal_finish_deliveries(p_owner text, p_results jsonb)
 returns integer
 language plpgsql
@@ -912,7 +1217,9 @@ declare
   cls text;
   code integer;
   err text;
+  why text;
   retry_at timestamptz;
+  v_mode text := public.signal_relay_mode();
   done integer := 0;
 begin
   if jsonb_typeof(p_results) <> 'array' then
@@ -929,12 +1236,23 @@ begin
       continue;
     end if;
     outcome := r ->> 'outcome';
-    cls := case when r ->> 'class' in ('gone', 'rate_limited', 'server', 'network', 'auth', 'payload', 'unknown', 'expired', 'cancelled', 'duplicate', 'reassigned')
+    cls := case when r ->> 'class' in ('gone', 'rate_limited', 'server', 'network', 'auth', 'payload', 'unknown', 'expired', 'cancelled', 'duplicate', 'reassigned',
+                                       'suspended', 'rollout', 'withdrawn', 'abandoned')
                 then r ->> 'class' end;
     code := case when (r ->> 'status') ~ '^\d{1,3}$' then (r ->> 'status')::integer end;
     err := left(r ->> 'error', 200);
+    why := case when outcome = 'retry' then public.signal_stop_reason(d, v_mode) end;
 
-    if outcome = 'accepted' then
+    if why is not null then
+      -- It failed, and may no longer be sent: stopped, not retried. The device's failure still counts.
+      update public.signal_deliveries
+         set last_status = code, last_error = err, updated_at = now()
+       where id = did;
+      perform public.signal_stop_delivery(did, why);
+      update public.chronicle_push_subscriptions
+         set last_failure_at = now(), last_failure_class = coalesce(cls, 'unknown'), failure_count = failure_count + 1
+       where id = d.subscription_id;
+    elsif outcome = 'accepted' then
       update public.signal_deliveries
          set status = 'accepted', accepted_at = now(), last_status = code, failure_class = null, last_error = null,
              lease_owner = null, lease_until = null, updated_at = now()
@@ -1258,11 +1576,13 @@ begin
      where d.subscription_id = s.id and s.user_id = uid and e.user_id = uid and e.kind = 'test'
        and e.key = any (p_keys) and d.status = 'accepted';
   end if;
+  -- Read anywhere: a reminder's waiting pushes, and the team's, aren't needed. Put off: a reminder's.
   if p_action in ('read', 'opened', 'dismissed', 'snooze') then
     update public.signal_deliveries d
        set status = 'cancelled', failure_class = 'cancelled', updated_at = now()
       from public.signal_events e
-     where e.id = d.event_id and e.user_id = uid and e.key = any (p_keys) and e.routine
+     where e.id = d.event_id and e.user_id = uid and e.key = any (p_keys)
+       and (e.routine or (p_action <> 'snooze' and e.kind = 'announcement'))
        and d.status in ('queued', 'retrying');
   end if;
   return n;
@@ -1472,8 +1792,14 @@ begin
       'failureClasses', (select coalesce(jsonb_object_agg(c, n), '{}'::jsonb) from (
                            select failure_class as c, count(*) as n from public.signal_deliveries
                             where created_at > now() - interval '7 days' and failure_class is not null
-                              and failure_class not in ('cancelled', 'reassigned', 'duplicate')
+                              and failure_class not in ('cancelled', 'reassigned', 'duplicate', 'suspended', 'rollout', 'withdrawn', 'abandoned')
                             group by 1) x),
+      -- Stopped on purpose before reaching the push service: not failures.
+      'stopped7d', (select coalesce(jsonb_object_agg(c, n), '{}'::jsonb) from (
+                      select failure_class as c, count(*) as n from public.signal_deliveries
+                       where created_at > now() - interval '7 days'
+                         and failure_class in ('cancelled', 'reassigned', 'duplicate', 'suspended', 'rollout', 'withdrawn', 'abandoned')
+                       group by 1) x),
       'trend', (select coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'accepted', coalesce(t.accepted, 0), 'failed', coalesce(t.failed, 0)) order by d.day), '[]'::jsonb)
                   from (select (current_date - g)::date as day from generate_series(0, 6) g) d
                   left join (select created_at::date as day,
@@ -1566,12 +1892,12 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((select (c.data #>> '{notify,deliver}') = 'true'
-                          and coalesce(c.data #>> '{notify,enabled}', 'true') <> 'false'
-                          and not coalesce((c.data #> '{notify,mutedCategories}') ? 'updates', false)
-                     from public.chronicle_state c where c.user_id = p_user), false)
+  select public.signal_consent(p_user, 'announcement', 'admin', 'updates', null)
 $$;
 
+-- Who a campaign would reach: every account in its audience keeps it in its
+-- notifications, those SIGNAL serves now see it at once (`inAppNow`), and
+-- only those, if they allow it, get it on their devices.
 create or replace function public.signal_admin_estimate(p_actor uuid, p_audience jsonb, p_push boolean)
 returns jsonb
 language plpgsql
@@ -1582,6 +1908,7 @@ as $$
 declare
   r text := public.platform_assert(p_actor, 'announcements.manage');
   problem text := public.signal_audience_problem(p_audience);
+  v_mode text := public.signal_relay_mode();
   v_out jsonb;
 begin
   if problem is not null then
@@ -1589,12 +1916,16 @@ begin
   end if;
   select jsonb_build_object(
            'users', count(*),
-           'pushUsers', count(*) filter (where p_push and consent and devices > 0),
-           'devices', coalesce(sum(devices) filter (where p_push and consent), 0))
+           'inAppNow', count(*) filter (where served),
+           'pushUsers', count(*) filter (where pushable and devices > 0),
+           'devices', coalesce(sum(devices) filter (where pushable), 0),
+           'relay', v_mode)
     into v_out
-    from (select a.user_id, public.signal_push_consent(a.user_id) as consent,
-                 (select count(*) from public.chronicle_push_subscriptions s where s.user_id = a.user_id and s.retired_at is null) as devices
-            from public.signal_audience_users(p_audience) a) x;
+    -- The settings are read only for an account that would otherwise get the push.
+    from (select y.*, case when p_push and y.served and y.devices > 0 then public.signal_push_consent(y.user_id) else false end as pushable
+            from (select a.user_id, public.signal_in_rollout(a.user_id, v_mode) as served,
+                         (select count(*) from public.chronicle_push_subscriptions s where s.user_id = a.user_id and s.retired_at is null) as devices
+                    from public.signal_audience_users(p_audience) a) y) x;
   return v_out;
 end
 $$;
@@ -1690,7 +2021,10 @@ end
 $$;
 
 -- Sends a campaign: one event per account in its audience, and a delivery
--- per device for the accounts that allow device notifications.
+-- per device for the accounts SIGNAL serves now that allow device
+-- notifications. An account outside the rollout keeps it in its
+-- notifications, and sees it there once SIGNAL serves it; it never gets the
+-- push later.
 create or replace function public.signal_campaign_fanout(p_id uuid)
 returns jsonb
 language plpgsql
@@ -1701,7 +2035,10 @@ declare
   c public.signal_campaigns;
   n_users integer;
   n_devices integer := 0;
+  v_mode text;
 begin
+  perform pg_advisory_xact_lock_shared(hashtext('signal:rollout'));
+  v_mode := public.signal_relay_mode();
   select * into c from public.signal_campaigns where id = p_id for update;
   if not found then
     return jsonb_build_object('users', 0, 'devices', 0);
@@ -1715,12 +2052,14 @@ begin
     from public.signal_audience_users(c.audience) a
   on conflict (user_id, key, round) do nothing;
   get diagnostics n_users = row_count;
-  if c.push then
+  if c.push and v_mode <> 'off' then
     insert into public.signal_deliveries (event_id, user_id, subscription_id, expires_at, priority)
     select e.id, e.user_id, s.id, least(e.expires_at, now() + interval '24 hours'), 3
       from public.signal_events e
       join public.chronicle_push_subscriptions s on s.user_id = e.user_id and s.retired_at is null
-     where e.campaign_id = c.id and public.signal_push_consent(e.user_id)
+     where e.campaign_id = c.id
+       and public.signal_in_rollout(e.user_id, v_mode)
+       and public.signal_push_consent(e.user_id)
     on conflict (event_id, subscription_id) do nothing;
     get diagnostics n_devices = row_count;
     update public.signal_events e set delivery_state = 'pending'
@@ -1802,7 +2141,9 @@ begin
 end
 $$;
 
--- "Send me a test": the campaign as it will look, to the admin's own account only.
+-- "Send me a test": the campaign as it will look, to the admin's own account
+-- only. Asked for there and then, so it ignores the admin's own notification
+-- settings; but a device gets it only while SIGNAL serves the admin's account.
 create or replace function public.signal_admin_campaign_test(p_actor uuid, p_id uuid)
 returns jsonb
 language plpgsql
@@ -1814,7 +2155,10 @@ declare
   c public.signal_campaigns;
   eid uuid;
   n integer := 0;
+  served boolean;
 begin
+  perform pg_advisory_xact_lock_shared(hashtext('signal:rollout'));
+  served := public.signal_in_rollout(p_actor, public.signal_relay_mode());
   select * into c from public.signal_campaigns where id = p_id;
   if not found then
     raise exception 'platform:not_found' using detail = 'That notification no longer exists.';
@@ -1826,7 +2170,7 @@ begin
           left('Test: ' || c.title, 160), c.body, c.action_label, c.href, left('Test: ' || c.title, 160), c.body,
           'campaign-test:' || c.id::text, false, now() + interval '1 day', jsonb_build_object('category', c.category))
   returning id into eid;
-  if c.push then
+  if c.push and served then
     insert into public.signal_deliveries (event_id, user_id, subscription_id, expires_at, priority)
     select eid, p_actor, s.id, now() + interval '1 hour', 0
       from public.chronicle_push_subscriptions s where s.user_id = p_actor and s.retired_at is null
@@ -1836,8 +2180,8 @@ begin
       update public.signal_events set delivery_state = 'pending' where id = eid;
     end if;
   end if;
-  perform public.platform_audit(p_actor, r, 'notification.tested', 'notification', c.id::text, null, jsonb_build_object('devices', n));
-  return jsonb_build_object('inApp', true, 'devices', n);
+  perform public.platform_audit(p_actor, r, 'notification.tested', 'notification', c.id::text, null, jsonb_build_object('devices', n, 'served', served));
+  return jsonb_build_object('inApp', true, 'devices', n, 'served', served);
 end
 $$;
 
@@ -1900,6 +2244,16 @@ begin
   foreach f in array array[
     'public.signal_relay_mode()',
     'public.signal_settle_event(uuid)',
+    'public.signal_settle_events(uuid[])',
+    'public.signal_in_rollout(uuid, text)',
+    'public.signal_consent_in(jsonb, text, text)',
+    'public.signal_consent_exempt(text, text)',
+    'public.signal_consent(uuid, text, text, text, text)',
+    'public.signal_stop_reason(public.signal_deliveries, text)',
+    'public.signal_stop_delivery(uuid, text)',
+    'public.signal_stop_outside_rollout(uuid)',
+    'public.signal_rollout_changed()',
+    'public.signal_recheck_deliveries(text, uuid[])',
     'public.signal_mark_account_due()',
     'public.signal_touch_account(uuid, timestamptz)',
     'public.signal_device_registered(uuid, uuid, boolean, text)',
