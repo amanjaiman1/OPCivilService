@@ -179,6 +179,54 @@ function entityIssues(rs: EntityResolution[]): { issues: ReasonCode[]; warnings:
 
 const idOf = (rs: EntityResolution[], role: EntityRole) => rs.find((r) => r.role === role)?.selected?.id ?? null;
 
+/** Words that edge a topic's name in a sentence without being part of it. */
+const NAME_EDGE = new Set([
+  "i", "ive", "maine", "main", "mai", "have", "has", "had", "just", "finally", "also", "and", "then", "so", "now", "it", "that", "this",
+  "the", "a", "an", "my", "our", "topic", "topics", "chapter", "chapters", "lesson", "unit",
+  "under", "in", "of", "for", "from", "on", "within", "with", "about", "to",
+  "ke", "ka", "ki", "mein", "me", "ko", "kiya", "kar", "liya", "lia", "li", "diya", "hai", "hain", "tha", "thi", "ho", "gaya", "gayi", "poora", "pura",
+]);
+const NAME_BREAK = new Set([",", ";", "!", "?", "।", ":"]);
+const GENERIC_WORDS = new Set(["weekly", "daily", "monthly", "yearly", "objective", "objectives", "target", "targets", "task", "tasks", "work", "everything", "all", "stuff", "things", "thing", "it", "one", "part", "portion", "syllabus", "goal", "goals", "habit", "habits", "plan", "studies", "study", "revision"]);
+
+/**
+ * PROJECT NEXUS: the words that name a topic in "I completed the Montagu-Chelmsford Reforms under
+ * Modern History": what is left once the verb, the subject, the day and the words around a name are
+ * taken out, as said (its own capitals and hyphens). Null when nothing like a name is left.
+ */
+export function newTopicName(clause: Clause, subject: EntityResolution, original: string): string | null {
+  const anchors = new Set<number>();
+  for (const a of clause.anchors) if (a.kind === "complete" || a.kind === "revision") for (let k = a.token; k < a.token + a.length; k++) anchors.add(k);
+  const inside = (t: { start: number; end: number }, span: readonly [number, number] | undefined) => Boolean(span) && t.start >= span![0] && t.end <= span![1];
+  const dates = clause.dates.map((d) => d.span).filter((s): s is [number, number] => Array.isArray(s));
+  const runs: Clause["tokens"][] = [];
+  let run: Clause["tokens"] = [];
+  for (const t of clause.tokens) {
+    const out = NAME_BREAK.has(t.norm) || anchors.has(t.i) || inside(t, subject.span) || dates.some((s) => inside(t, s));
+    if (out) {
+      if (run.length) runs.push(run);
+      run = [];
+    } else run.push(t);
+  }
+  if (run.length) runs.push(run);
+  const named = runs
+    .map((r) => {
+      let a = 0;
+      let b = r.length;
+      while (a < b && (NAME_EDGE.has(r[a].norm) || r[a].kind === "punct")) a++;
+      while (b > a && (NAME_EDGE.has(r[b - 1].norm) || r[b - 1].kind === "punct")) b--;
+      return r.slice(a, b);
+    })
+    .filter((r) => r.some((t) => t.kind === "word"))
+    .sort((x, y) => y.length - x.length)[0];
+  if (!named) return null;
+  // Words that never name a topic by themselves ("my weekly …", "everything").
+  if (named.every((t) => GENERIC_WORDS.has(t.norm) || t.kind !== "word")) return null;
+  const text = original.slice(named[0].start, named[named.length - 1].end).replace(/\s+/g, " ").trim();
+  if (text.length < 2 || text.length > 120) return null;
+  return text[0].toUpperCase() + text.slice(1);
+}
+
 export function mapClause(input: MappingInput): MappingOutput {
   const { clause, intent, ctx } = input;
   const changes: MappedChange[] = [];
@@ -286,7 +334,16 @@ export function mapClause(input: MappingInput): MappingOutput {
         const subjectId = topic ? (sel?.parentId ?? null) : (queued?.subjectId ?? null);
         const name = topic?.name ?? queued?.topic ?? null;
         if (intent.kind === "topic.complete") {
-          push(make("topic.complete", FIELD_OF["topic.complete"]!, { kind: "journal.topic", subjectId, topicId: topic?.id ?? null, name }, [t], null, null));
+          // PROJECT NEXUS: a topic the subject said beside it doesn't have yet. Its words are kept, so the
+          // review can offer to add it and complete it in one save; chosen, the guess at a close match goes.
+          const beside = t.status !== "resolved" ? input.entities.find((r) => r.role === "subject" && r.status === "resolved" && r.selected) : undefined;
+          const newName = beside && input.original ? newTopicName(clause, beside, input.original) : null;
+          const create = Boolean(newName) && clarificationsFor(`c${clause.index}.${changes.length}`, input.clarifications).some((c) => c.kind === "value" && c.name === "create" && c.value === "topic");
+          if (create && beside && newName) {
+            push(make("topic.complete", FIELD_OF["topic.complete"]!, { kind: "journal.topic", subjectId: beside.selected!.id, topicId: null, name: null, newName }, [beside], null, null));
+            continue;
+          }
+          push(make("topic.complete", FIELD_OF["topic.complete"]!, { kind: "journal.topic", subjectId: subjectId ?? beside?.selected?.id ?? null, topicId: topic?.id ?? null, name, ...(newName ? { newName } : {}) }, [t], null, null));
           // A weekly objective with the same name is offered, never ticked by itself.
           const date = changes[changes.length - 1].date;
           if (topic && date?.kind === "date") {

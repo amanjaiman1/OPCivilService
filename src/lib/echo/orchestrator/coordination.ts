@@ -34,7 +34,8 @@ function dateOf(clause: Clause, ctx: EchoContext) {
 function namesRecords(clause: Clause, ctx: EchoContext, budget: ComparisonBudget): { kind: string } | null {
   const intent = classifyClause(clause, ctx);
   if (intent.kind === "none" || intent.kind === "unsupported") return null;
-  const entities = resolveClauseEntities({ clause, intent, ctx, date: dateOf(clause, ctx), earlier: {}, budget });
+  // The subject said beside a topic that isn't in it yet (PROJECT NEXUS) only goes with that topic: it names no record of its own here.
+  const entities = resolveClauseEntities({ clause, intent, ctx, date: dateOf(clause, ctx), earlier: {}, budget }).filter((e) => !(intent.kind === "topic.complete" && e.role === "subject"));
   if (!entities.length || entities.every((e) => e.status === "unknown")) return null;
   return { kind: intent.kind };
 }

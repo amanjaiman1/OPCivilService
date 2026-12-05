@@ -61,9 +61,12 @@ export function applyJournalParams(draft: JournalEntry, p: JournalDayParams): Jo
     next.blocks = next.blocks.map((b) => (b.subjectId === fromSubjectId ? { ...b, subjectId: toSubjectId } : b));
   }
   if (p.topic) {
-    const { topicId, subjectId, name } = p.topic;
-    if (!next.completedTopics?.some((c) => c.topicId === topicId)) {
-      const completion: TopicCompletion = { id: `tc_${topicId}`, name, subjectId, topicId };
+    const { topicId, subjectId, name, create } = p.topic;
+    const same = (c: TopicCompletion) => c.topicId === topicId || (!c.topicId && c.subjectId === subjectId && normName(c.name) === normName(name));
+    if (!next.completedTopics?.some(same)) {
+      // PROJECT NEXUS: a new topic goes in by its subject and name, exactly as the journal form sends a
+      // topic typed in: the save itself adds it to the subject (customTopicId), so both happen or neither.
+      const completion: TopicCompletion = create ? { id: `tc_${topicId}`, name, subjectId } : { id: `tc_${topicId}`, name, subjectId, topicId };
       next.completedTopics = [...(next.completedTopics ?? []), completion];
     }
   }
