@@ -6,9 +6,10 @@ the real form filling itself in, a simulated save, and the connected ecosystem
 the entry flows into. The generic tour's animation infrastructure
 (`src/components/tour/kit.tsx`) is reused by the new player.
 
-See **[interactive-walkthroughs.md](interactive-walkthroughs.md)** for the
-architecture and **[interactive-walkthroughs-coverage.md](interactive-walkthroughs-coverage.md)**
-for the coverage matrix.
+The walkthroughs have since been replaced in turn by **Project Lumen**'s
+"Show me how" lessons: see **[lumen/README.md](lumen/README.md)** for the
+architecture and **[lumen/coverage.md](lumen/coverage.md)** for the coverage
+matrix.
 
 What changed:
 
