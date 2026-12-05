@@ -37,13 +37,11 @@ const dataUri = (publicPath) => {
 };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Drawn in Lavender, the default theme: ink #181828 and violet #6c5ce7.
-const logo = `<svg viewBox="0 0 32 32" width="56" height="56" fill="none">
-  <circle cx="16" cy="16" r="12.5" stroke="rgba(24,24,40,0.3)" stroke-width="1.5"/>
-  <circle cx="16" cy="16" r="7" stroke="rgba(24,24,40,0.15)" stroke-width="1.5"/>
-  <line x1="16" y1="3.5" x2="16" y2="9" stroke="rgba(108,92,231,0.55)" stroke-width="1.5" stroke-linecap="round"/>
-  <circle cx="16" cy="3.5" r="2.4" fill="#6c5ce7"/>
-</svg>`;
+// The brand's emblem (npm run brand:assets), as supplied: its white glass gets a
+// hairline of the card's ink, as on the site's light themes (components/brand).
+const emblem = dataUri("/brand/doordie-mark-256.webp");
+const logo = (size, ink = "24,24,40") =>
+  `<img src="${emblem}" width="${size}" height="${size}" alt="" style="display:block;filter:drop-shadow(0 0 0.5px rgba(${ink},0.34)) drop-shadow(0 1px 1.4px rgba(${ink},0.14))">`;
 
 const base = `
   * { box-sizing: border-box; margin: 0; }
@@ -87,7 +85,7 @@ function cardHtml(card) {
 </style></head><body>
   <div class="aura"></div>
   <div class="text">
-    <div class="brand">${logo}<span>DoOrDie</span></div>
+    <div class="brand">${logo(56)}<span>DoOrDie</span></div>
     <div class="kicker">${esc(card.kicker)}</div>
     <h1>${esc(card.heading)}</h1>
     <div class="foot"><span class="pill">Free to use</span><span class="free">itsdoordie.site</span></div>
@@ -102,7 +100,6 @@ function cardHtml(card) {
  */
 function creatorHtml(card) {
   const portrait = card.visual.portrait;
-  const mark = logo.replace(/#6c5ce7/g, "#d62740").replace(/rgba\(108,92,231,0\.55\)/g, "rgba(214,39,64,0.6)").replace(/rgba\(24,24,40,/g, "rgba(17,17,17,");
   const visual = portrait
     ? `<div class="frame"><img src="${dataUri(portrait)}" alt=""></div>`
     : `<div class="frame mono"><span>AJ</span></div>`;
@@ -145,7 +142,7 @@ function creatorHtml(card) {
   <div class="halo"></div>
   ${visual}
   <div class="text">
-    <div class="brand">${mark.replace(/56/g, "46")}<span>DoOrDie</span></div>
+    <div class="brand">${logo(46, "17,17,17")}<span>DoOrDie</span></div>
     <div class="kicker"><i></i>${esc(card.kicker)}</div>
     <h1>${esc(card.heading)}</h1>
     <div class="role">Software Engineer <b>&amp;</b> Creator of DoOrDie</div>
@@ -188,7 +185,7 @@ function brandHtml() {
 </style></head><body>
   <div class="aura"></div>
   <div class="text">
-    <div class="brand">${logo.replace(/56/g, "64")}<span>DoOrDie</span></div>
+    <div class="brand">${logo(64)}<span>DoOrDie</span></div>
     <h1>UPSC preparation tracker</h1>
     <p>Daily study log, topic-wise syllabus tracker, spaced revision and mock analytics in one private account.</p>
     <div class="pill">Free to use</div>

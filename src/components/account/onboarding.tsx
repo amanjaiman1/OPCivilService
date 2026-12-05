@@ -11,7 +11,7 @@ import {
   type AccountSetup,
 } from "@/lib/seed";
 import { toISODate, cn } from "@/lib/utils";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -87,7 +87,7 @@ function Onboarding() {
         className="w-full max-w-lg rounded-3xl border border-line bg-card p-6 shadow-lift sm:p-8"
       >
         <div className="flex items-center gap-3">
-          <Logo className="h-8 w-8" />
+          <BrandMark className="h-8 w-8" size={32} />
           <div className="min-w-0">
             <p className="eyebrow">Set up your chronicle</p>
             <p className="text-xs text-paper/45">

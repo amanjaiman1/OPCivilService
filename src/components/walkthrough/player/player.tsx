@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Clock3, GraduationCap, Pause, Play, RotateCcw } from "lucide-react";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/celebrate/confetti";
 import { cn } from "@/lib/utils";
@@ -248,7 +248,7 @@ function PlayerInner({ meta, schema, definition, origin, onClose, onFinish }: Pl
           brand, the chapter dots in the middle, the controls on the right. */}
       <header className="relative z-10 flex shrink-0 items-center gap-2 px-3 pb-1 pt-[max(env(safe-area-inset-top),0.75rem)] min-[400px]:gap-3 min-[400px]:px-4 sm:px-7 sm:pt-5 short:pb-0 short:pt-2">
         <div className="hidden min-w-0 items-center gap-2.5 min-[400px]:flex sm:flex-1">
-          <Logo className="h-7 w-7 shrink-0" />
+          <BrandMark className="h-7 w-7 shrink-0" size={28} />
           <span className="hidden truncate font-brand text-[0.95rem] font-bold tracking-[-0.03em] text-paper sm:inline">DoOrDie</span>
           <span aria-hidden className="hidden h-4 w-px bg-paper/15 md:block" />
           <span className="hidden truncate text-[0.8rem] font-medium text-paper/60 md:inline">{meta.title}</span>

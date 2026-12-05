@@ -1,4 +1,4 @@
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { CLOSING } from "@/content/home";
 import { ButtonLink, Container } from "@/components/marketing/ui";
 import { HomeSection } from "./section";
@@ -15,7 +15,7 @@ export function ClosingCta() {
         <div className={styles.closing} data-reveal="">
           <div className={styles.closingRings} aria-hidden />
           <span className={styles.closingMark} aria-hidden>
-            <Logo className={styles.closingLogo} />
+            <BrandMark className={styles.closingLogo} size={40} lazy />
           </span>
           <h2 id="closing-title" className={styles.closingTitle}>
             {CLOSING.title}

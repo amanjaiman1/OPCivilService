@@ -10,9 +10,9 @@ connection. No PWA framework is used — the pieces are small and explicit.
 | Web app manifest | `public/manifest.webmanifest` |
 | Service worker | `public/sw.js` |
 | Offline fallback document | `public/offline.html` |
-| Icons (192, 512, maskable, apple-touch) | `public/icons/*` |
-| The browser tab's icon | `src/app/favicon.ico` |
-| Icon generator, for both | `scripts/generate-icons.py` |
+| Icons (192, 512, maskable, apple-touch, notification badge) | `public/icons/*` |
+| The browser tab's icon | `src/app/favicon.ico`, `public/icons/favicon-{16,32,48,64}.png` |
+| Icon generator, for both, from the brand's master image | `scripts/brand-assets.mjs` (`npm run brand:assets`), see `docs/brand/BRAND.md` |
 | Pictures in the install dialog | `public/screenshots/*.jpg`, written by `scripts/seo-screenshots.ts` |
 | The app: install banner, Settings and Appearance card | `src/components/pwa/install-prompt.tsx` |
 | The app: SW registration, offline pill, the update where no top bar is mounted | `src/components/pwa/pwa-layer.tsx` |
@@ -237,28 +237,32 @@ had it switched on had nothing to be dragged by. It was removed.
 
 ## Icons
 
-`scripts/generate-icons.py` renders the DoOrDie mark (the same ring-and-node as
-`components/layout/logo.tsx`) in white over a violet plate, Lavender's accent,
-lit from the top left, using only the Python standard library:
+Every icon is made from the brand's master image, `brand/doordie-mark.png` (the
+DoOrDie emblem as supplied, transparent), by one script:
 
 ```bash
-python3 scripts/generate-icons.py
+npm run brand:assets
 ```
 
-It writes `icon-192`, `icon-512`, `icon-maskable-{192,512}` (mark inside the
-80% safe zone) and `apple-touch-icon.png` into `public/icons/`, and the browser
-tab's `src/app/favicon.ico` (16, 32 and 48 pixels, drawn with bolder lines so the
-mark stays legible that small, plus 256). The favicon used to be the framework's
-default triangle, and the other icons a crimson plate from before the themes.
+It writes `icon-192` and `icon-512` (the emblem on a dark ink tile with
+transparent rounded corners), `icon-maskable-{192,512}` (a full-bleed tile, the
+emblem inside the maskable safe zone), `apple-touch-icon.png` (opaque, since iOS
+fills transparency with black) and `badge-96.png` (the notification badge:
+Android draws only its shape) into `public/icons/`, and the browser tab's
+`favicon-{16,32,48,64}.png` and `src/app/favicon.ico` (transparent, with a faint
+ink edge so the white glass still reads on a light tab bar). The whole set, and
+the emblem's sizes for the interface, are described in `docs/brand/BRAND.md`.
 
-**After regenerating, bump the version on every icon reference.** The icons are
-served with a year-long, immutable cache (`next.config.mjs`), so a browser that
-already has `/icons/icon-192.png` never asks for it again; the references carry
-`?v=2` so the new ones are fetched. They are in `public/manifest.webmanifest`,
-`src/app/layout.tsx`, `public/sw.js`, `public/offline.html`,
-`src/components/notifications/notifier.tsx` and `src/lib/seo/config.ts`. A
-changed icon address is also what tells an installed Android app to update its
-icon. The favicon isn't cached that way and needs nothing.
+**The versions are automatic.** The icons are served with a year-long,
+immutable cache (`next.config.mjs`), so a browser that already has
+`/icons/icon-192.png` never asks for it again. Every reference therefore
+carries `?v=<hash>`, a hash of the master and the script, so a new emblem gets
+new addresses. The script writes them into `src/lib/brand/assets.ts` (which
+`src/app/layout.tsx`, `src/lib/seo/config.ts` and
+`src/components/notifications/notifier.tsx` import) and stamps them into
+`public/manifest.webmanifest`, `public/sw.js`, `public/offline.html` and
+`public/updating.html`. A changed icon address is also what tells an installed
+Android app to update its icon.
 
 `offline.html` hand-copies the theme tokens (it can't import the app's CSS), so
 refresh it too if those move — see `docs/design-system.md`.

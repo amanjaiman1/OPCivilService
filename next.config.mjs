@@ -308,6 +308,14 @@ const nextConfig = {
         ],
       },
       {
+        // The emblem's files (scripts/brand-assets.mjs): every reference in the site carries
+        // its version (?v=), so those are kept for good. The same files at their stable
+        // addresses, without one (linked from elsewhere), keep the default and are checked again.
+        source: "/brand/:path*",
+        has: [{ type: "query", key: "v" }],
+        headers: [IMMUTABLE],
+      },
+      {
         source: "/updating.html",
         headers: [
           { key: "Content-Security-Policy", value: updatePagePolicy() },

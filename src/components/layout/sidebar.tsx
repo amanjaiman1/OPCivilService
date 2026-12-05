@@ -11,7 +11,7 @@ import { useChronicle } from "@/lib/store";
 import { useMounted, useToday } from "@/lib/hooks";
 import { Avatar } from "@/components/ui/avatar";
 import { IconButton } from "@/components/ui/button";
-import { Logo } from "./logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Progress } from "@/components/ui/progress";
 
 /**
@@ -106,7 +106,7 @@ export function Sidebar({
         <Link href="/dashboard" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-3">
           {drawer && (
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-line bg-card shadow-soft">
-              <Logo className="h-6 w-6" />
+              <BrandMark className="h-6 w-6" size={24} interactive />
             </span>
           )}
           <span className="min-w-0 leading-tight">

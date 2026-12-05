@@ -2,7 +2,7 @@
 
 import { forwardRef, useState } from "react";
 import { AlertTriangle, Eye, EyeOff, Info, CheckCircle2 } from "lucide-react";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Input } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { FullScreen } from "@/components/account/boot-screen";
@@ -19,7 +19,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="mb-7 flex flex-col items-center text-center">
           <span className="grid h-14 w-14 place-items-center rounded-[1.25rem] border border-line bg-card shadow-soft">
-            <Logo className="h-8 w-8" />
+            <BrandMark className="h-8 w-8" size={32} interactive />
           </span>
           <span className="mt-4 font-brand text-[1.6rem] font-bold tracking-[-0.04em] text-paper">DoOrDie</span>
           <span className="mt-0.5 text-xs text-paper/60">Your UPSC preparation, documented</span>

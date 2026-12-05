@@ -1,0 +1,116 @@
+/* ════════════════════════════════════════════════════════════════
+   DoOrDie's emblem in the interface (brand-mark.tsx). Global, like the
+   loaders' styles: in the first paint of every page, which all show it.
+   The supplied glass emblem as it is: never tinted, filtered for colour,
+   or put on a background of its own. On a light surface (Light,
+   Lavender, Crimson Liquid Glass) the white glass is given an edge: a
+   hairline of the theme's own ink, so its rings don't dissolve into
+   white. On Dark it needs nothing.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Zero specificity (:where), so a caller's utility classes (hidden, lg:hidden, shrink-0) always win. */
+:where(.brand-mark) {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  line-height: 0;
+  vertical-align: middle;
+  isolation: isolate;
+}
+
+.brand-mark__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: var(--brand-mark-edge, none);
+}
+
+[data-surface="white"] .brand-mark,
+[data-surface="lavender"] .brand-mark,
+[data-surface="crimson"] .brand-mark {
+  --brand-mark-edge: drop-shadow(0 0 0.4px rgb(var(--paper) / 0.34)) drop-shadow(0 0.75px 1px rgb(var(--paper) / 0.14));
+}
+
+/* A mark on something dark inside a light theme (a dark band, an obsidian button). */
+[data-brand-surface="dark"] .brand-mark {
+  --brand-mark-edge: none;
+}
+
+/* ── On hover, in a link: the orb lights from within, and a reflection crosses the glass once. ── */
+
+.brand-mark__glow {
+  position: absolute;
+  left: var(--brand-orb-x);
+  top: var(--brand-orb-y);
+  z-index: -1;
+  width: 56%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 96 124 / 0.4), rgb(255 96 124 / 0.12) 58%, rgb(255 96 124 / 0) 100%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.55);
+  transition:
+    opacity 320ms ease,
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.brand-mark__sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask: var(--brand-mask) center / contain no-repeat;
+  mask: var(--brand-mask) center / contain no-repeat;
+  background: linear-gradient(112deg, transparent 40%, rgb(255 255 255 / 0.75) 50%, transparent 60%) 115% 0 / 280% 100% no-repeat;
+  opacity: 0;
+  /* Back to its start only once it has faded, so leaving never sweeps it backwards. */
+  transition:
+    opacity 260ms ease,
+    background-position 0s linear 260ms;
+}
+
+:where(a, button):is(:hover, :focus-visible) .brand-mark--interactive .brand-mark__glow,
+.brand-mark--interactive:hover .brand-mark__glow {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+:where(a, button):is(:hover, :focus-visible) .brand-mark--interactive .brand-mark__sheen,
+.brand-mark--interactive:hover .brand-mark__sheen {
+  opacity: 1;
+  background-position: -15% 0;
+  transition:
+    opacity 180ms ease,
+    background-position 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark__glow {
+    transform: translate(-50%, -50%);
+    transition: opacity 120ms linear;
+  }
+  :where(a, button):is(:hover, :focus-visible) .brand-mark--interactive .brand-mark__glow,
+  .brand-mark--interactive:hover .brand-mark__glow {
+    transform: translate(-50%, -50%);
+  }
+  .brand-mark__sheen {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .brand-mark__sheen {
+    display: none;
+  }
+}
+
+/* ── The wordmark beside it, as the public site sets it ── */
+
+:where(.brand-logo) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
