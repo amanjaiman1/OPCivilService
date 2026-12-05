@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BellRing, Check, CheckCircle2, ChevronDown, CircleSlash, Info, Laptop, RefreshCw, Smartphone, XCircle } from "lucide-react";
+import { AlertTriangle, BellRing, Check, CheckCircle2, ChevronDown, CircleSlash, Info, Laptop, RefreshCw, Smartphone, Sparkles, XCircle } from "lucide-react";
 import { useChronicle } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABEL, RULES, type Category, type NotifySettings, type RuleId } from "@/lib/notifications";
@@ -17,6 +17,8 @@ import { choosePersonality, signalSettings } from "@/lib/signal/settings";
 import { IOS_INSTALL_GUIDE, connectState, deniedGuide, notArrivedChecks, platformLabel, type Guide } from "@/lib/signal/connect";
 import { diagnose, failureWords, firstFix, type Check as GuardCheck, type MyDevice } from "@/lib/signal/guard";
 import { endpointHash, fetchDevices, forgetDevice } from "@/lib/signal/client";
+import { upgradeOffer } from "@/lib/signal/upgrade";
+import { useSignal } from "./signal-provider";
 
 /* ════════════════════════════════════════════════════════════════
    SIGNAL — Settings → Notifications
@@ -73,6 +75,7 @@ export function SignalSettingsPane({ settings: stored }: { settings: NotifySetti
   const update = useChronicle((s) => s.updateNotifySettings);
   const { mode } = useAccount();
   const s = useMemo(() => signalSettings(stored), [stored]);
+  const offer = useMemo(() => upgradeOffer(s), [s]);
   const [more, setMore] = useState(false);
 
   return (
@@ -86,6 +89,29 @@ export function SignalSettingsPane({ settings: stored }: { settings: NotifySetti
       {s.enabled && (
         <>
           {mode === "cloud" ? <ThisDevice deliver={s.deliver} /> : <p className="text-xs leading-relaxed text-paper/50">Device notifications need a signed-in account. Reminders still appear inside the app.</p>}
+
+          {offer && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-accent/[0.07] p-4 sm:flex-row sm:items-center" data-signal-legacy>
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/[0.14] text-accent">
+                  <Sparkles className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-paper">You&apos;re on your earlier notification settings</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-paper/60">
+                    Now: {offer.now.charAt(0).toLowerCase() + offer.now.slice(1)}. Smart mode: {offer.smart.charAt(0).toLowerCase() + offer.smart.slice(1)}. Nothing changes unless you switch.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => update(choosePersonality("smart"))}
+                className="ml-12 inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-accent-fg shadow-accent sm:ml-0 sm:self-center"
+              >
+                Switch to Smart mode
+              </button>
+            </div>
+          )}
 
           <Section title="How often">
             <div role="radiogroup" aria-label="How often" className="grid gap-2">
@@ -247,6 +273,7 @@ type TestState =
 function ThisDevice({ deliver }: { deliver: boolean }) {
   const settings = useChronicle((st) => st.notify);
   const update = useChronicle((st) => st.updateNotifySettings);
+  const signal = useSignal();
   const { permission, request } = useNotificationPermission();
   const push = usePushSubscription();
   const platform = useMemo(() => detectPlatform(), []);
@@ -279,7 +306,16 @@ function ThisDevice({ deliver }: { deliver: boolean }) {
   const connect = async (renew = false) => {
     const answer = permission === "granted" ? "granted" : await request();
     if (answer !== "granted") return;
-    if (await push.enable({ renew })) update({ deliver: true });
+    if (await push.enable({ renew })) {
+      update({ deliver: true });
+      signal?.setDisconnected(false);
+    }
+    await load();
+  };
+  /** On purpose, here: the dashboard won't ask to reconnect it. */
+  const disconnect = async () => {
+    signal?.setDisconnected(true);
+    await push.disable();
     await load();
   };
   const runFix = async () => {
@@ -344,7 +380,7 @@ function ThisDevice({ deliver }: { deliver: boolean }) {
             </button>
           )}
           {state === "connected" && (
-            <button type="button" onClick={() => void push.disable().then(load)} disabled={push.busy} className="lg-clear inline-flex items-center rounded-full px-3.5 py-2 text-xs font-semibold text-paper/60 hover:text-paper disabled:opacity-50">
+            <button type="button" onClick={() => void disconnect()} disabled={push.busy} className="lg-clear inline-flex items-center rounded-full px-3.5 py-2 text-xs font-semibold text-paper/60 hover:text-paper disabled:opacity-50">
               Disconnect this device
             </button>
           )}

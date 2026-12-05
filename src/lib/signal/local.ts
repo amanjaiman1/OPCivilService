@@ -1,8 +1,9 @@
 /* ════════════════════════════════════════════════════════════════
    SIGNAL — this device's own record, for one account
    What this device showed (banners, and notifications from the page),
-   what it hasn't told the server yet, "Later" chosen here, and when it
-   last invited the student to turn on device notifications.
+   what it hasn't told the server yet, "Later" chosen here, when it last
+   invited the student to turn on device notifications or to try Smart
+   mode, and whether this device was disconnected here on purpose.
 
    Kept per account under `upsc-chronicle-signal:<account>` (one of the
    account's keys, lib/account/scope.ts), so signing out removes it and
@@ -57,15 +58,24 @@ export interface LocalSignal {
   unreported: SurfacedReport[];
   /** "Later" chosen on this device: key → epoch ms. */
   snoozes: Record<string, number>;
+  /** The invitation to turn on device notifications, and the dashboard's card (they share "Not now"). */
   invite: InviteState;
+  /** The invitation to Smart mode (upgrade.ts). */
+  upgrade: InviteState;
+  /** When this device was disconnected here on purpose (Settings): the card doesn't ask to reconnect it. */
+  disconnectedAt: number | null;
 }
+
+const NEVER: InviteState = Object.freeze({ shownAt: null, later: 0, until: null }) as InviteState;
 
 export const EMPTY_LOCAL: LocalSignal = Object.freeze({
   v: 1,
   surfaced: [],
   unreported: [],
   snoozes: {},
-  invite: { shownAt: null, later: 0, until: null },
+  invite: NEVER,
+  upgrade: NEVER,
+  disconnectedAt: null,
 }) as LocalSignal;
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -87,14 +97,20 @@ export function parseLocal(raw: string | null, now: number): LocalSignal {
   for (const [k, v] of Object.entries(value.snoozes && typeof value.snoozes === "object" ? value.snoozes : {})) {
     if (isEventKey(k) && num(v) !== null) snoozes[k] = v as number;
   }
-  const i = (value.invite ?? {}) as Partial<InviteState>;
   return prune({
     v: 1,
     surfaced,
     unreported,
     snoozes,
-    invite: { shownAt: num(i.shownAt), later: Math.max(0, Math.floor(num(i.later) ?? 0)), until: num(i.until) },
+    invite: inviteOf(value.invite),
+    upgrade: inviteOf(value.upgrade),
+    disconnectedAt: num(value.disconnectedAt),
   }, now);
+}
+
+function inviteOf(raw: unknown): InviteState {
+  const i = (raw && typeof raw === "object" ? raw : {}) as Partial<InviteState>;
+  return { shownAt: num(i.shownAt), later: Math.max(0, Math.floor(num(i.later) ?? 0)), until: num(i.until) };
 }
 
 export function prune(local: LocalSignal, now: number): LocalSignal {

@@ -88,6 +88,63 @@ export function inviteDue(i: InviteInput): boolean {
   return i.engaged || i.wanted;
 }
 
+/** The records that say the app is being used for real. What a new account starts with (its template habits and books) doesn't count. */
+export interface UsefulRecords {
+  journal: readonly unknown[];
+  revisions: readonly unknown[];
+  mistakes: readonly unknown[];
+  mocks: readonly unknown[];
+  goals: readonly unknown[];
+  currentAffairs: readonly unknown[];
+  reflections: readonly unknown[];
+  plans: readonly { items?: readonly unknown[] }[];
+  habits: readonly { log: Record<string, unknown> }[];
+}
+
+/** At least one thing the student made: a day logged, a revision, a goal, a planned activity, a habit ticked… */
+export function hasUsefulRecord(d: UsefulRecords): boolean {
+  return (
+    d.journal.length > 0 ||
+    d.revisions.length > 0 ||
+    d.mistakes.length > 0 ||
+    d.mocks.length > 0 ||
+    d.goals.length > 0 ||
+    d.currentAffairs.length > 0 ||
+    d.reflections.length > 0 ||
+    d.plans.some((p) => (p.items?.length ?? 0) > 0) ||
+    d.habits.some((h) => Object.keys(h.log).length > 0)
+  );
+}
+
+export interface CardInput {
+  state: ConnectState;
+  /** Notifications are on (notify.enabled). */
+  enabled: boolean;
+  /** "Don't show again" (or the invitation's "Don't ask again"), synced. */
+  declined: boolean;
+  /** The invitation's own record on this device: "Not now" here waits as "Maybe later" does there. */
+  invite: InviteState;
+  now: number;
+  useful: boolean;
+  /** Device notifications are wanted (notify.deliver). */
+  deliver: boolean;
+  /** This device was disconnected here on purpose (Settings). */
+  disconnected: boolean;
+}
+
+/**
+ * The dashboard's card: for a device that isn't connected, once the
+ * account has something worth being reminded of. It never asks the
+ * browser anything itself; only its button does, when tapped.
+ */
+export function connectCardDue(i: CardInput): boolean {
+  if (!i.enabled || i.declined || !i.useful) return false;
+  if (i.invite.until !== null && i.now < i.invite.until) return false;
+  if (i.state === "ask" || i.state === "install") return true;
+  // Allowed but not registered: worth a word only if device notifications are wanted, and nobody disconnected it on purpose.
+  return i.state === "repair" && i.deliver && !i.disconnected;
+}
+
 export interface Guide {
   title: string;
   steps: string[];

@@ -410,6 +410,9 @@ export async function retryPushRelease(): Promise<void> {
  * and a stored local flag could disagree with reality after the browser drops a
  * subscription on its own, which it does.
  */
+/** Said on the window when this browser's subscription changes, so every part of the page showing it agrees. */
+export const PUSH_CHANGED_EVENT = "doordie:push-changed";
+
 export function usePushSubscription() {
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -431,6 +434,10 @@ export function usePushSubscription() {
 
   useEffect(() => {
     void refresh();
+    // Connected or disconnected from another part of the page (the dashboard's card, Settings, the invitation).
+    const again = () => void refresh();
+    window.addEventListener(PUSH_CHANGED_EVENT, again);
+    return () => window.removeEventListener(PUSH_CHANGED_EVENT, again);
   }, [refresh]);
 
   /**
@@ -450,6 +457,7 @@ export function usePushSubscription() {
     } finally {
       await refresh().catch(() => {});
       setBusy(false);
+      window.dispatchEvent(new Event(PUSH_CHANGED_EVENT));
     }
   }, [refresh]);
 
@@ -463,6 +471,7 @@ export function usePushSubscription() {
     } finally {
       await refresh().catch(() => {});
       setBusy(false);
+      window.dispatchEvent(new Event(PUSH_CHANGED_EVENT));
     }
   }, [refresh]);
 

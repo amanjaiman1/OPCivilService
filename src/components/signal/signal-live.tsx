@@ -22,10 +22,16 @@
    With the app in the background and no device notifications on this
    device (no push subscription), a due reminder is shown by the page
    as a system notification instead, as before SIGNAL.
+
+   It also hosts the two invitations, at most one a visit, at a calm
+   moment: first Smart mode, for an account still on its earlier
+   settings (lib/signal/upgrade.ts); otherwise turning on device
+   notifications here (lib/signal/connect.ts), except on the dashboard
+   while its card already asks (connect-card.tsx).
    ════════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCapture } from "@/components/capture/capture-provider";
 import { useFocus } from "@/components/focus/focus-provider";
 import { useNotificationPermission, useNotifications } from "@/components/notifications/use-notifications";
@@ -44,15 +50,18 @@ import type { NoticeView } from "@/lib/notifications";
 import { subscribeSignals, type QueuedSignal } from "@/lib/signal/bus";
 import { bellCount, centreEntries } from "@/lib/signal/centre";
 import { reportFocus } from "@/lib/signal/client";
-import { connectState, inviteDue, laterUntil } from "@/lib/signal/connect";
+import { connectCardDue, connectState, hasUsefulRecord, inviteDue, laterUntil } from "@/lib/signal/connect";
 import { answered, roundFor } from "@/lib/signal/history";
 import type { SurfacedReport } from "@/lib/signal/local";
 import { SIGNAL_CATEGORY_LABEL, safeHref, type SignalCategory } from "@/lib/signal/model";
 import { decideInterruption, pickAcknowledgement, surfacedFor, type Decision, type Surfaced } from "@/lib/signal/policy";
-import { signalSettings } from "@/lib/signal/settings";
+import { choosePersonality, signalSettings } from "@/lib/signal/settings";
+import { UPGRADE_AFTER_MS, upgradeDue, upgradeLaterUntil, upgradeOffer, type UpgradeOffer } from "@/lib/signal/upgrade";
+import { CONNECT_CARD_PATH } from "./connect-card";
 import { ConnectSheet } from "./connect-sheet";
 import { SignalBanner, type BannerModel } from "./signal-banner";
 import { useSignal, type SignalValue } from "./signal-provider";
+import { UpgradeSheet } from "./upgrade-sheet";
 
 /** The first banner of a visit waits until the app has settled. */
 const SETTLE_MS = 6_000;
@@ -113,10 +122,12 @@ export function SignalLive({ blocked }: { blocked: boolean }) {
 
 function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { inbox, now, ready, evaluated } = useNotifications();
   const notify = useChronicle((s) => s.notify);
   const update = useChronicle((s) => s.updateNotifySettings);
   const engaged = useChronicle((s) => s.journal.length >= 2 || s.revisions.length >= 2 || s.goals.length >= 1);
+  const useful = useChronicle((s) => hasUsefulRecord(s));
   const settings = useMemo(() => signalSettings(notify), [notify]);
   const focus = useFocus();
   const capture = useCapture();
@@ -133,6 +144,10 @@ function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }
   const deferred = blocked || overlay || held || typing || walkthroughOpen || capture.opened || signal.centreOpen;
   const [banner, setBanner] = useState<Shown | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  /** The invitation to Smart mode, as offered when it opened (switching changes what would be offered). */
+  const [upgrade, setUpgrade] = useState<UpgradeOffer | null>(null);
+  /** One invitation sheet a visit, whichever it is. */
+  const sheetShown = useRef(false);
   const [tick, setTick] = useState(0);
   const openedAt = useRef(Date.now());
   const lastBannerAt = useRef(0);
@@ -229,7 +244,7 @@ function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }
 
   /* ── the decision ───────────────────────────────────────────── */
   useEffect(() => {
-    if (!ready || !evaluated || !signal.loaded || banner || inviteOpen || deferred || !visible || !settings.enabled) return;
+    if (!ready || !evaluated || !signal.loaded || banner || inviteOpen || upgrade || deferred || !visible || !settings.enabled) return;
     const at = Date.now();
     const sinceOpen = at - openedAt.current;
     if (sinceOpen < SETTLE_MS) return recheck(SETTLE_MS - sinceOpen);
@@ -378,7 +393,7 @@ function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }
         [{ key: ack.id, round: 1, channel: "banner", kind: "acknowledgement", source: "rules", title: ack.title, body: ack.body, actionLabel: ack.cta, href: ack.href, category: ack.category, priority: "low", ruleId: ack.ruleId, dedupeKey: ack.dedupeKey, groupKey: `ack:${ack.id}`, localDay: today, routine: false }],
       );
     }
-  }, [ready, evaluated, signal.loaded, banner, inviteOpen, deferred, visible, settings, inbox, now, tick, focusing, recheck, show, focus]);
+  }, [ready, evaluated, signal.loaded, banner, inviteOpen, upgrade, deferred, visible, settings, inbox, now, tick, focusing, recheck, show, focus]);
 
   /* ── in the background, on a device without push: the page notifies, as before ── */
   const paging = useRef(false);
@@ -436,24 +451,56 @@ function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }
   const platform = useMemo(() => detectPlatform(), []);
   const standalone = useMemo(() => isStandalone(), []);
   const state = connectState({ configured: isPushConfigured, cloud: isCloudConfigured, supported: isPushSupported(), platform, standalone, permission, subscribed: push.subscribed });
+  // The dashboard's card already asks, in the page: the sheet doesn't ask over it (connect-card.tsx).
+  const cardShowing =
+    pathname === CONNECT_CARD_PATH &&
+    push.subscribed !== null &&
+    connectCardDue({
+      state,
+      enabled: settings.enabled,
+      declined: notify?.inviteDeclined === true,
+      invite: signal.local.invite,
+      now: Date.now(),
+      useful,
+      deliver: settings.deliver,
+      disconnected: signal.local.disconnectedAt !== null,
+    });
+  const offer = useMemo(() => upgradeOffer(settings), [settings]);
   useEffect(() => {
-    if (inviteOpen || banner || deferred || !visible || !ready || focusing) return;
+    if (sheetShown.current || inviteOpen || upgrade || banner || deferred || !visible || !ready || focusing) return;
     const at = Date.now();
+    const openFor = at - openedAt.current;
+
+    // An account on its earlier settings is offered Smart mode first.
+    const declinedUpgrade = notify?.upgradeDeclined === true;
+    if (upgradeDue({ offer, declined: declinedUpgrade, state: signal.local.upgrade, now: at, openFor })) {
+      if (interruptedWithin(60_000) || at - lastBannerAt.current < SPACING_MS) return recheck(SPACING_MS);
+      sheetShown.current = true;
+      noteInterruption();
+      signal.setUpgrade({ ...signal.local.upgrade, shownAt: at });
+      setUpgrade(offer);
+      return;
+    }
+    const waitForUpgrade = offer && !declinedUpgrade && openFor < UPGRADE_AFTER_MS && upgradeDue({ offer, declined: false, state: signal.local.upgrade, now: at, openFor: UPGRADE_AFTER_MS });
+    if (waitForUpgrade) return recheck(UPGRADE_AFTER_MS - openFor);
+
+    if (cardShowing) return;
     const due = inviteDue({
       state,
       declined: notify?.inviteDeclined === true,
       invite: signal.local.invite,
       now: at,
-      openFor: at - openedAt.current,
+      openFor,
       engaged,
       wanted: settings.deliver,
     });
     if (!due) return;
     if (interruptedWithin(60_000) || at - lastBannerAt.current < SPACING_MS) return recheck(SPACING_MS);
+    sheetShown.current = true;
     noteInterruption();
     signal.setInvite({ ...signal.local.invite, shownAt: at });
     setInviteOpen(true);
-  }, [inviteOpen, banner, deferred, visible, ready, focusing, state, notify?.inviteDeclined, signal, engaged, settings.deliver, now, tick, recheck]);
+  }, [inviteOpen, upgrade, banner, deferred, visible, ready, focusing, state, cardShowing, offer, notify?.inviteDeclined, notify?.upgradeDeclined, signal, engaged, settings.deliver, now, tick, recheck]);
 
   /* ── the banner's buttons ───────────────────────────────────── */
   const close = useCallback(() => setBanner(null), []);
@@ -478,6 +525,22 @@ function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }
   return (
     <>
       <SignalBanner banner={banner} onAction={act} onLater={later} onClose={close} />
+      {upgrade && (
+        <UpgradeSheet
+          open
+          offer={upgrade}
+          onSwitch={() => update(choosePersonality("smart"))}
+          onKeep={() => {
+            update({ upgradeDeclined: true });
+            setUpgrade(null);
+          }}
+          onLater={() => {
+            signal.setUpgrade(upgradeLaterUntil(signal.local.upgrade, Date.now()));
+            setUpgrade(null);
+          }}
+          onDone={() => setUpgrade(null)}
+        />
+      )}
       {inviteOpen && (
         <ConnectSheet
           open

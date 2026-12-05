@@ -8,6 +8,7 @@ import { useNotificationPermission } from "@/components/notifications/use-notifi
 import { usePushSubscription } from "@/lib/push";
 import { useChronicle } from "@/lib/store";
 import { IOS_INSTALL_GUIDE, deniedGuide, type ConnectState, type Guide } from "@/lib/signal/connect";
+import { useSignal } from "./signal-provider";
 
 /* ════════════════════════════════════════════════════════════════
    SIGNAL CONNECT — the invitation
@@ -46,13 +47,17 @@ export function ConnectSheet({
   const { request } = useNotificationPermission();
   const push = usePushSubscription();
   const update = useChronicle((s) => s.updateNotifySettings);
+  const signal = useSignal();
 
   const enable = async () => {
     setPhase("working");
     const answer = await request();
     if (answer === "granted") {
       const ok = await push.enable();
-      if (ok) update({ deliver: true });
+      if (ok) {
+        update({ deliver: true });
+        signal?.setDisconnected(false);
+      }
       setPhase(ok ? "connected" : "failed");
     } else if (answer === "denied") {
       setPhase("denied");

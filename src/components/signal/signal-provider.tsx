@@ -60,6 +60,10 @@ export interface SignalValue {
   /** "Later": for an hour, or until `ms` from now. */
   snooze: (keys: string[], ms?: number) => void;
   setInvite: (invite: InviteState) => void;
+  /** The invitation to Smart mode, on this device. */
+  setUpgrade: (upgrade: InviteState) => void;
+  /** This device disconnected here on purpose (true), or connected again (false). */
+  setDisconnected: (disconnected: boolean) => void;
   centreOpen: boolean;
   setCentreOpen: (open: boolean) => void;
   /** The banner host decides about pushes the open app was handed. */
@@ -237,6 +241,11 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
     [updateLocal, local.unreported],
   );
   const setInvite = useCallback((invite: InviteState) => updateLocal((l) => ({ ...l, invite })), [updateLocal]);
+  const setUpgrade = useCallback((upgrade: InviteState) => updateLocal((l) => ({ ...l, upgrade })), [updateLocal]);
+  const setDisconnected = useCallback(
+    (disconnected: boolean) => updateLocal((l) => (Boolean(l.disconnectedAt) === disconnected ? l : { ...l, disconnectedAt: disconnected ? Date.now() : null })),
+    [updateLocal],
+  );
   const onHandoff = useCallback((fn: ((h: Handoff) => boolean) | null) => {
     handoff.current = fn;
   }, []);
@@ -257,11 +266,13 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
       markRead,
       snooze,
       setInvite,
+      setUpgrade,
+      setDisconnected,
       centreOpen,
       setCentreOpen,
       onHandoff,
     }),
-    [enabled, userId, accountId, feed, loaded, local, history, answered, snoozes, refresh, recordShown, markRead, snooze, setInvite, centreOpen, onHandoff],
+    [enabled, userId, accountId, feed, loaded, local, history, answered, snoozes, refresh, recordShown, markRead, snooze, setInvite, setUpgrade, setDisconnected, centreOpen, onHandoff],
   );
   return <SignalContext.Provider value={value}>{children}</SignalContext.Provider>;
 }

@@ -345,8 +345,10 @@ export interface NotifySettings {
    * earlier dispatcher reads: choosing in SIGNAL never changes what it does.
    */
   summary?: boolean;
-  /** "Don't ask again" on the invitation to turn on device notifications, for every device. */
+  /** "Don't ask again" on the invitation to turn on device notifications (and the dashboard's card), for every device. */
   inviteDeclined?: boolean;
+  /** "Keep my daily summary" (or "Keep my current settings") on the invitation to Smart mode, for every device. */
+  upgradeDeclined?: boolean;
 }
 
 export const DEFAULT_NOTIFY_SETTINGS: NotifySettings = {
