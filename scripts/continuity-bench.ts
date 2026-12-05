@@ -3,10 +3,14 @@
    How long the briefing and the Learning Map take to work out: after a
    change (new arrays, as the store makes them) and when nothing changed
    (a re-render on a keystroke), on the demo's sample and on a heavy
-   synthetic account. Offline, made-up records only.
+   synthetic account. Phase 02 (HORIZON) adds the planner (today's plan
+   and the week's) and Foresight: a what-if's base, worked out once per
+   records, and each slider step after it. Offline, made-up records only.
    ════════════════════════════════════════════════════════════════ */
 
 import { buildContext, dailyBriefing, learningSummary, type ContinuitySource } from "../src/lib/continuity";
+import { buildPlan } from "../src/lib/continuity/planner";
+import { runScenario, scenarioBase } from "../src/lib/continuity/foresight";
 import { buildSampleChronicle } from "../src/lib/demo/sample-chronicle";
 import { addDays } from "../src/lib/roadmap";
 import type { Goal, JournalEntry, RevisionItem, RoadmapPlan, Subject } from "../src/lib/types";
@@ -102,5 +106,50 @@ function measure(name: string, base: ContinuitySource) {
   console.log(`  nothing changed: ${(unchanged * 1000).toFixed(0)} µs`);
 }
 
+/* ── PROJECT HORIZON: the planner and Foresight ─────────────────── */
+
+const median = (xs: number[]) => {
+  const s = xs.slice().sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+};
+
+function measureHorizon(name: string, base: ContinuitySource) {
+  const ctxOf = (source: ContinuitySource, accountId: string) => buildContext({ accountId, mode: "cloud", hydrated: true, today: TODAY, permissions: { health: false }, source });
+  const inputs = { availability: { today: 240, perDay: 300 }, estimates: { revision: 30, topic: 60 } };
+  const goalId = (base.goals.find((g) => g.metric === "studyHours" && g.horizon === "Weekly") ?? base.goals[0])?.id;
+  // A plan after a change (new arrays), for today and for the rest of the week.
+  const after: number[] = [];
+  for (let i = 0; i < 12; i++) {
+    const source = { ...base, journal: [...base.journal], subjects: [...base.subjects], revisions: [...base.revisions], plans: [...base.plans], goals: [...base.goals] };
+    const t = performance.now();
+    const ctx = ctxOf(source, `h${i}`);
+    buildPlan(ctx, { purpose: "today" }, inputs);
+    buildPlan(ctx, { purpose: "week" }, inputs);
+    after.push(performance.now() - t);
+  }
+  // The same plan asked again with nothing changed (a re-render): memoised.
+  const warm = ctxOf(base, "h");
+  buildPlan(warm, { purpose: "week" }, inputs);
+  let t = performance.now();
+  for (let i = 0; i < 1000; i++) buildPlan(ctxOf(base, "h"), { purpose: "week" }, inputs);
+  const again = (performance.now() - t) / 1000;
+  // Foresight: the base once, then the slider: each step only re-runs the window's arithmetic.
+  t = performance.now();
+  const scenario = scenarioBase(warm, goalId ? { goalId } : { revisions: true }, inputs.estimates);
+  const baseMs = performance.now() - t;
+  let slider = 0;
+  if (scenario) {
+    t = performance.now();
+    for (let m = 0; m <= 960; m += 15) runScenario(scenario, inputs.availability, { perDayMinutes: m, uniform: true }, true);
+    slider = (performance.now() - t) / 65;
+  }
+  console.log(`${name}, the planner and Foresight:`);
+  console.log(`  today's plan and the week's, after a change: median ${median(after.slice(2)).toFixed(1)} ms, slowest ${Math.max(...after.slice(2)).toFixed(1)} ms`);
+  console.log(`  the same plan, nothing changed: ${(again * 1000).toFixed(0)} µs`);
+  console.log(`  a what-if's base (once per records): ${baseMs.toFixed(2)} ms; each slider step: ${(slider * 1000).toFixed(0)} µs`);
+}
+
 measure("demo sample", buildSampleChronicle(new Date(`${TODAY}T09:00:00`)) as unknown as ContinuitySource);
 measure("heavy synthetic account", heavy());
+measureHorizon("demo sample", buildSampleChronicle(new Date(`${TODAY}T09:00:00`)) as unknown as ContinuitySource);
+measureHorizon("heavy synthetic account", heavy());
