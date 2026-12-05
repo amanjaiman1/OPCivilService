@@ -166,10 +166,11 @@ export function discoverCatalogue(names: ExampleNames): DiscoverCategory[] {
     {
       id: "habits",
       title: "Habits",
-      summary: "Start a routine that checks itself from your records.",
+      // A habit Echo sets up is ticked off by hand (habits.habit.source isn't Echo's to set): said so, never promised otherwise.
+      summary: "Start a routine you tick off each day. Connecting a habit to your records is done on My Habits.",
       examples: [
-        { text: "Create a habit to revise every day", does: "A daily revision habit", kind: "create" },
-        { text: "Create a habit to meditate for 10 minutes every day", does: "Kept by My Health", kind: "create" },
+        { text: "Create a habit to revise every day", does: "A daily revision habit you tick off", kind: "create" },
+        { text: "Create a habit to meditate for 10 minutes every day", does: "A daily meditation habit you tick off", kind: "create" },
       ],
     },
     {
@@ -238,7 +239,7 @@ export function discoverCatalogue(names: ExampleNames): DiscoverCategory[] {
 /** The four things Echo does most, for the welcome screen. */
 export const SHORTCUTS: { id: CapabilityId; label: string; hint: string }[] = [
   { id: "daily", label: "Record my day", hint: "Study, topics, revision" },
-  { id: "goals", label: "Set a goal", hint: "It tracks itself" },
+  { id: "goals", label: "Set a goal", hint: "Study, runs, revision" },
   { id: "progress", label: "Ask about progress", hint: "Answers from your records" },
   { id: "health", label: "Log health", hint: "Runs, sleep, water" },
 ];

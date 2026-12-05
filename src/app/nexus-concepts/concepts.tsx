@@ -27,7 +27,7 @@ const SUGGESTIONS = [
 
 const SHORTCUTS = [
   { icon: BookOpen, label: "Record my day", hint: "Study, topics, revision" },
-  { icon: Flag, label: "Set a goal", hint: "It tracks itself" },
+  { icon: Flag, label: "Set a goal", hint: "Study, runs, revision" },
   { icon: MessageCircleQuestion, label: "Ask about progress", hint: "Answers from your records" },
   { icon: Dumbbell, label: "Log health", hint: "Runs, sleep, water" },
 ];
