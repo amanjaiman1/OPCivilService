@@ -363,3 +363,154 @@ deadline is its own approved change.
 | How many pages should I complete every day? | `scenario` | "80 pages a day over 6 days: 480 pages to go for “Spectrum pages”." |
 | Can I revise all my pending topics this week? | `scenario` | whether the due revisions fit, at the student's minutes per revision |
 | How much additional time would I need? | `scenario` | "12 h 30 min more: 2 h 30 min more on each of the 5 days." or "None: the time you gave already covers it." |
+
+## Phase 03: Project ONE ECHO
+
+One conversation over everything above. The rules here decide what a
+request is (a question, a what-if, a change), what a short follow-up refers
+to, and how a save is corrected or set back. All of it is deterministic and
+local: regular expressions over the words, then the records.
+
+### The conversation contract
+
+| Kind | Examples | What Echo does | Writes |
+|---|---|---|---|
+| **Read-only** | "How much Polity have I completed?", "How is my weekly study goal going?", "Why did my goal progress decrease?", "Why hasn't my habit completed?" | answers from the records, with where the figures come from | nothing |
+| **Hypothetical** | "What if I increase my target to 40 hours?", "What if I only study four hours daily?", then "Actually, use five." | a what-if, said to be one: "A what-if: worked out from your records and the inputs said, not saved and not a plan." | nothing |
+| **Planning** | "Plan my day. I have four hours", "Use that plan" | a plan to look at (Phase 02); "Use that" opens the plan or the goal change for review | nothing until Confirm |
+| **Modification** | "Change my weekly goal to 40 hours", "Make it 40 hours", "That was History, not Polity.", "Undo that" | Echo's review: what it understood, what will change (old and new values), connected effects, what remains unchanged | only on Confirm |
+
+A question stays a question even when it names a number ("What if I increase
+my target to 40 hours?" never changes the goal), and a change is never
+inferred from a question. "Change my weekly goal to 40 hours" used to reach
+the record pipeline and be read as 40 hours of study; it is now read first as
+a goal's target (O01, O10).
+
+### What the conversation remembers
+
+`ConversationContext` holds one thing the conversation is about, and nothing
+else:
+
+| About | Set when | Lets the student say |
+|---|---|---|
+| a goal (its id) | a goal's state or a change of its target was shown | "Make it 40 hours", "What if the target were 50 hours?" |
+| a what-if (the ask, its inputs, and which input was said last) | a what-if was answered, or Foresight opened | "Actually, use five", "Try 45", "Use that" |
+| a plan (the request) | a plan was opened | "Use that plan" |
+| a save (its batch) | a save was confirmed | "That was History, not Polity", "I meant 40 minutes", "It was yesterday", "I already logged this in Focus", "Undo that" |
+
+It is live while the account, Echo's session (generation), the day and the
+health permission are the ones it was made under, and for ten minutes
+(`contextIsLive`). Otherwise it is dropped, and a short follow-up is either a
+request of its own or nothing Echo can refer to: it never reaches back to
+something stale (O03). Ids are resolved against the records each time, so a
+goal deleted since gives "No active goal with a target fits that.", and a
+plan used is made again from the records as they are.
+
+"Actually, use five" changes the input said last: after "four hours daily"
+it means five hours a day, and after a target what-if ("Try 45") it means
+the target. That is why the context remembers which input was said last
+(`last`) (O02).
+
+### Which goal
+
+`resolveGoal` reads the words before "goal" or "target": the period ("weekly",
+"monthly"), what it counts ("study", "hours", "topics", "pages", "revisions"),
+a subject, and any of its title's words. The unit said narrows it too: "to 40
+hours" means a goal counted in time. Only active goals with a target, an open
+period and a measurable quantity are candidates.
+
+- One goal fits: it is used.
+- Several fit: "Which goal did you mean?", each a choice that carries the
+  request on with the goal's id. No choice is filled in as the answer (O04,
+  journey I).
+- None fits: "No active goal with a target fits that.", with "Set a weekly
+  study goal" and "See your goals". Nothing is guessed.
+
+A target in another unit than the goal's ("50 minutes" for a goal counted in
+mocks) is refused with "Say the new target in the goal's own unit."
+
+### Why a figure went down, why a habit isn't done
+
+**"Why did my goal progress decrease?"** Echo keeps no earlier figures, so it
+says only what the records show:
+
+1. a new period started within the last day (a weekly goal counts from the
+   week's first day);
+2. a correction or undo made through Echo took time out of the goal's period
+   (from the receipts: "Polity & Governance on Wed 25 Nov went from 2 h to
+   40 min, through Echo.");
+3. otherwise: "Echo can't tell from your records why it went down.", saying
+   that changes made outside Echo leave no history it can read.
+
+**"Why hasn't my habit completed?"** The habit engine's own reading of today
+(`evaluateDay`): what the habit counts and how much of it is recorded; a
+habit ticked by hand "is ticked off by you, and isn't ticked today"; not due,
+paused, not started. A habit read from My Health is explained only with the
+permission to read health readings (O09).
+
+### Corrections
+
+**Path A, before Confirm.** The words under review are changed and read
+again: "Actually, it was History" swaps the subject the student named; "I
+meant 40 minutes" swaps the amount, hours for minutes included. The review
+says "Nothing was saved yet." Nothing is saved, so this is NEXUS's follow-up
+rewrite, and a correction of a save is never offered while words are still
+under review (O05, journey E).
+
+**Path B, after Confirm.** A correction of a save Echo made (the one just
+confirmed, or "my last entry"), reviewed and confirmed again (O15–O17,
+journey F):
+
+| Correction | What changes | Refused when |
+|---|---|---|
+| the subject ("That was History, not Polity.") | Echo's own rows leave the subject and join the right one, on the same day | it is already that subject |
+| the time ("I meant 40 minutes.") | Echo's one row gets the right time | the save added more than one row for the subject |
+| the day ("I recorded the wrong date." asks "Which day was it?"; "It was yesterday.") | Echo's rows move to that day's subject | it is already that day; the day hasn't happened yet |
+| a Focus repeat ("I already logged this session in Focus.") | Echo's rows are taken out; the Focus credit stays | Focus credited nothing to the subject that day |
+
+Only Echo's own contribution moves, and only when Echo's save added to the
+day (every row the day had before is still there). A save that set a total
+("Actually, I studied 3 hours of Polity today") is not corrected by Echo:
+"That save changed Polity & Governance's time on Wed 25 Nov from 2 h to 3 h
+rather than adding to it. Edit the day in the Journal, or undo the save." A
+day that
+changed since the save is not moved either. The student's other entries that
+day, and other subjects, are listed under "What remains unchanged". A
+correction is one change per day and subject touched, never an extra entry to
+compensate.
+
+**The Focus question.** When Echo would add study to a subject and day that
+Focus already credited, the review asks: "Was this 90-minute session
+additional to your Focus session today, or the same session?" with
+**Additional study** (kept) and **Already recorded** (left out). Confirm waits
+for the answer.
+
+### Safe Undo
+
+The flow, every step of which is a check against the records as they are now
+(O13, O14, journey G):
+
+1. **Resolve** the save: from History, or "undo that" (the save just made),
+   or "undo my last save" (the latest not undone).
+2. **Scope**: the save's receipts (its batch) in this account's records.
+3. **Original state**: each part is set back only if its record is as Echo
+   left it (`asLeft`). A part changed since says so and stays.
+4. **Current versions**: the inverse changes carry what they saw (`expected`).
+5. **Preview**: Echo's review, with what stays and why.
+6. **Confirm**, then the inverse changes through Echo's execution, and read
+   back from the records.
+7. **A new receipt** for the undo, which names the save it took back.
+
+| Can be set back | Can't, and what Echo says |
+|---|---|
+| study time Echo saved on a day | a record Echo created: "Echo never deletes. Remove it where it lives if you don't want it." |
+| a goal's target or deadline | a topic marked completed, a revision pass, a health reading, a diary entry: "Echo can't take this kind of change back. Edit it where it lives." |
+| a Roadmap activity's date | anything changed since: "…has changed since Echo saved it, so setting it back would overwrite the newer entry." |
+| a revision's due day | a value that had none before (a goal with no deadline) |
+
+"Unsupported" and "failed" are never the same thing. When nothing in a save
+can be set back, Echo answers (reading only): "Nothing in that save can be
+set back by Echo now.", with each part and why. A save that was tried and
+didn't go through is Echo's outcome "Nothing was saved", with the reason. An
+undo is not undone, and a save already undone isn't offered again: record the
+change again instead.

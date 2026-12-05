@@ -217,3 +217,143 @@ days ago, a revision overdue, a Roadmap activity past its date):
 
 `tests/flow-echo.test.ts` gained the controller's new `planning` and
 `planReview` fields in its view fixture. No other existing test changed.
+
+## Phase 03: Project ONE ECHO
+
+Run on `feat/echo-continuity` in this sandbox on 5 December 2026. The
+blueprint's test list still wasn't available, so O01–O18 and the journey
+letters A–J follow the brief's wording in the order it states them. The
+mapping needs the owner's review.
+
+### Commands and results
+
+| Check | Command | Result |
+|---|---|---|
+| Unit tests | `npm test` | **1521 of 1521 passed** (1503 at the start of the phase, 18 added), 20.2 s |
+| Type-check | `npx tsc --noEmit -p tsconfig.json` | clean |
+| Lint | `npm run lint` | clean |
+| Class check | `npm run check:classes` | "No off-scale opacity utilities in 892 files." |
+| Demo build | `NEXT_PUBLIC_NEXUS_CONCEPTS=1 npx next build` | succeeds |
+| ONE ECHO in the demo | `npm run test:e2e:one-echo` | **13 of 13 scenarios** |
+| ONE ECHO, signed in | `npm run test:e2e:one-echo-accounts` | **4 of 4 scenarios** (mock Supabase, its own build) |
+| HORIZON in the demo | `npm run test:e2e:horizon` | 11 of 11 |
+| HORIZON, signed in | `npm run test:e2e:horizon-accounts -- --no-build` | 4 of 4 |
+| Continuity in the demo | `npm run test:e2e:continuity` | 10 of 10 |
+| Continuity, signed in | `npm run test:e2e:continuity-accounts -- --no-build` | 3 of 3 |
+| NEXUS | `npm run test:e2e:nexus` | 14 of 14 |
+| Echo | `npm run test:e2e:echo` | 25 of 25 |
+| Home | `npm run test:e2e:home` | 20 of 20 |
+| Discover | `npm run test:e2e:discover` | 28 of 28 |
+| Project ONE | `npm run test:e2e:project-one -- --no-build` | 17 of 17 |
+| Timing | `npm run continuity:bench` | as Phase 02 left it; see [01-architecture.md](01-architecture.md) |
+
+Home, Discover and Continuity in the demo ran on the build just before the
+last changes, which touched only Echo's review (where its way back goes, the
+wording for a change left out, the notice when nothing is left to save) and
+one link. Every other suite ran on the final builds. Not run: the Goals,
+Habits and Roadmap page suites (their pages are unchanged).
+
+### O01–O18
+
+| Id | Requirement | File | Result |
+|---|---|---|---|
+| O01 | A question stays read-only, a what-if hypothetical, a change a review; "Use that plan" needs something on screen | `one-echo-words` | pass |
+| O02 | The goal → "Make it 45 hours" → "What if I only study four hours daily?" → "Actually, use five": the what-if changes, the goal doesn't | `one-echo-words` | pass |
+| O03 | The context ends with another account, signing out, a new session, the date, the health permission, ten minutes, or a clock gone back | `one-echo-words` | pass |
+| O04 | "Which goal did you mean?": two fit, the choice carries the goal's id; one named fits; none is said | `one-echo-words` | pass |
+| O05 | Path A: "Actually, it was History" and "I meant 40 minutes" change the words under review; nothing is saved | `one-echo-words` | pass |
+| O06 | Path B readings: subject, time, day, the wrong date, a Focus repeat, undo; more study stays a record | `one-echo-words` | pass |
+| O07 | A goal's state from the Goals Engine; a what-if target that differs, or is the target already | `one-echo-words` | pass |
+| O08 | Why a figure went down: a new period, a reduction through Echo, or "Echo can't tell" | `one-echo-words` | pass |
+| O09 | Why a habit isn't done; a hand-ticked habit; a health habit only with the permission | `one-echo-words` | pass |
+| O10 | "Change my weekly goal to 40 hours" is a review of the target alone, refused once the goal moved, saved when made again | `one-echo-words` | pass |
+| O11 | The conversation keeps ids and a what-if's inputs, never words or records | `one-echo-words` | pass |
+| O12 | A save's receipts keep its batch and its changes as values, never the words | `one-echo-actions` | pass |
+| O13 | Safe Undo sets back exactly what the save changed, through the review, as a save of its own, not offered twice | `one-echo-actions` | pass |
+| O14 | Undo never overwrites a later change; a review gone stale is refused (`stale_precondition`), then left out (`changed_since_plan`) | `one-echo-actions` | pass |
+| O15 | A subject corrected: only Echo's time moves; the review names each subject; one entry, never an extra one | `one-echo-actions` | pass |
+| O16 | The time and the day corrected; a future day refused; a Focus repeat taken out, the Focus credit kept; no Focus credit said | `one-echo-actions` | pass |
+| O17 | A save that set a total, or that has moved on, is explained with where to edit it | `one-echo-actions` | pass |
+| O18 | A diary entry and a health reading are kept by kind alone; every link in History is a real page | `one-echo-actions` | pass |
+
+### Journeys A–J
+
+| Journey | Where | Result |
+|---|---|---|
+| A · a new student | signed in: the greeting claims nothing, "Ways to begin", Create a goal finished, reviewed, saved by the server and verified (`one-echo-accounts`) | pass |
+| B · returning | demo: yesterday said, the recommendation's Why?, Not now (`one-echo`) | pass |
+| C · interrupted | signed in, six days away: the welcome back, and "Help me get back on track" (`one-echo-accounts`; the recovery plan itself in `horizon-accounts`) | pass |
+| D · future planning | demo: the goal, a what-if, "Actually, use five", "Use that" opens the plan; the goal unchanged (`one-echo`; O02) | pass |
+| E · a pending correction | demo: "Actually, it was History" before Confirm, then Cancel; nothing saved (`one-echo`; O05) | pass |
+| F · a persisted correction | demo and signed in: "That was History, not Polity." reviewed with old and new values and what stays, confirmed, read back; one entry (`one-echo`, `one-echo-accounts`; O15–O17) | pass |
+| G · a safe reversal | demo and signed in: from History, the correction undone, then the save; the day as it was; an undo isn't undone; values kept, never words (`one-echo`, `one-echo-accounts`; O13, O14) | pass |
+| H · unsupported | demo: a created goal has no Undo ("Echo never deletes"); "Undo my last save" says nothing can be set back, and why; a question outside the records (`one-echo`; O17, O18) | pass |
+| I · an ambiguous entity | demo: two monthly goals, "Which goal did you mean?", the choice answers; "Make it 5" reviewed and cancelled (`one-echo`; O04) | pass |
+| J · a concurrent update | signed in, two devices: an undo prepared on one, the day changed on the other first; not applied, said so, no Undo in History after (`one-echo-accounts`; O14, O10) | pass |
+
+### In the browser
+
+`tests/e2e/one-echo.e2e.mjs`, on the demo:
+
+1. the home: one orb in the header showing the real state; greeting, composer, one recommendation and at most two more; four shortcuts; Discover by intention
+2. the four shortcuts are actions; nothing is saved
+3. Discover: an example from each of the seven intentions fills the composer, with what sending it does
+4. the design measured: A against B at 320 × 640, 390 × 844, 1440 × 900 and with the keyboard open
+5. B · returning
+6. D · future planning
+7. E · a pending correction
+8. F · a persisted correction, and its review at 320 px with Cancel and Confirm in reach
+9. G · Safe Undo from History
+10. H · what Echo can't do, said
+11. I · which goal
+12. widths from 320 to 1920 px for the home and History; the home's targets at least 44 px
+13. reduced motion: the orb and the home
+
+`tests/e2e/one-echo-accounts.e2e.mjs`, signed in against the mock Supabase:
+A, C, F and G in the cloud, and J on two devices (above).
+
+### Found in the browser, and fixed
+
+- A correction's review showed two cards both called "Study time", without
+  the subject. Planned changes carried no record; each now names its
+  subject, goal, activity or revision.
+- History's Open links for My Health and the Library went to `/life` and
+  `/library`, which aren't pages (`/wellbeing`, `/books`). Every link is now
+  checked against the app's routes (O18).
+- History's "→" showed as an empty box in the app's font; the words now say
+  "from … to …".
+- "Which goal did you mean?" showed its first choice filled in, like an
+  answer. The choices are now equal, in a group labelled by the question.
+- With the keyboard up on a 320 px phone the composer was focused but half
+  hidden; it now brings itself into view.
+- On a phone the header's name and subtitle crowded the buttons, and the
+  language hint was cut off. The subtitle goes first, then the name (both
+  stay for screen readers); the hint wraps under the buttons.
+- A page's own placeholder was cut mid-line at 320 px; the composer has one
+  placeholder everywhere.
+- A stale undo's review offered "Edit my words" and asked to "check it, then
+  save" with nothing left to save. Its way back is History, the notice says
+  nothing can be saved over the newer change, and the change left out says
+  it was prepared as an undo.
+- A health reading's receipt named which reading it was (`life.runKm`); it
+  now names the module only.
+- A target what-if equal to the goal's target read "If : …"; it now says the
+  target is already that.
+- "What if I only study four hours daily?" wasn't read as a what-if.
+- "Change my weekly goal to 40 hours" reached the record pipeline as 40 hours
+  of study (found in Node, before the browser).
+
+### Tests changed
+
+- `tests/nexus-discover.test.ts` was rewritten for Discover by intention: the
+  seven ids instead of the nine categories, the four shortcuts as actions,
+  and every example routed the way the composer routes it (conversation,
+  planning, question, pipeline) before what it saves is saved. It still
+  runs every example on a brand-new account and on a lived-in fixture.
+- `tests/nexus-awareness.test.ts`: one expected sentence gained "Nothing was
+  saved yet." (a follow-up before Confirm now says so).
+- `tests/e2e/echo.e2e.mjs`: the Focus note is now the Focus question; the
+  scenario checks Confirm waits for it and that Already recorded leaves the
+  change out.
+- `tests/e2e/horizon.e2e.mjs`: "Plan my day" under the briefing is now the
+  Plan today shortcut (`data-shortcut="plan"`).

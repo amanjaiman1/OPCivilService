@@ -281,3 +281,100 @@ per records and runs only the window's arithmetic for each slider step.
 | Phase 01's briefing and Learning Map, after a change, for comparison | 3.1 ms | 13.4 ms |
 
 The figures vary a little from run to run.
+
+## Phase 03: Project ONE ECHO (one conversation, corrections, Safe Undo)
+
+ONE ECHO makes Phase 01's and Phase 02's intelligence one conversation in
+Echo's workspace. It adds no parser and no store. Words are still read by
+NEXUS's readers and Echo's pipeline; every change still goes through Echo's
+review, Confirm, execution and read-back. What is new is a small, bounded
+memory of what the conversation is about, receipts that keep what a save
+changed, and corrections and undo built as planned changes on HORIZON's
+path.
+
+```
+words typed or heard
+  → EchoController.interpret()                                    components/echo/controller.ts
+      1. planned changes (a plan, a correction, an undo)  → propose as they are
+      2. readConversation(text, context)                   lib/continuity/conversation.ts
+           a goal: how it's going, its target changed or imagined
+           a follow-up on what's on screen: "make it 40 hours", "actually, use five", "use that plan"
+           a save corrected or undone: "that was History, not Polity", "undo that"
+           (skipped for corrections while words are still under review: step 5 handles those)
+      3. readPlanningWords(text)                           lib/continuity/plan-words.ts (Phase 02)
+      4. answerQuestion(text)                              lib/nexus/awareness.ts (NEXUS)
+      5. resolveFollowUp(text, turn)                       lib/echo/conversation/followup.ts (NEXUS; Path A)
+      6. Echo's record pipeline                            lib/echo (propose → review)
+  → an answer (reading only), a panel (saves nothing), or Echo's review (Confirm saves)
+```
+
+### Where the code is
+
+| Path | What it holds |
+|---|---|
+| `src/lib/continuity/conversation.ts` | `ConversationContext` (account, generation, day, time, health permission, and what it's about: a goal, a what-if, a plan, a save), `contextIsLive`, `readConversation`, `goalRefOf`, `resolveGoal`, `targetIn`, `pastDayOf`; `CONTEXT_TTL_MS` = 10 minutes |
+| `src/lib/continuity/saves.ts` | Echo's saves from the receipts: `echoSaves` (one per batch, newest first, each part in words with where it stands now), `undoPlan`, `correctStudy` (subject, minutes, date, a Focus repeat), `studyReductions`, `dayWord` |
+| `src/lib/nexus/awareness.ts` | New answers: `goalStatusAnswer`, `goalChoiceAnswer` ("Which goal did you mean?"), `noGoalAnswer`, `goalScenarioAnswer` (a target what-if), and, inside `answerQuestion`, why a goal's figure went down and why a habit isn't done |
+| `src/lib/continuity/foresight.ts` | `ScenarioParams.target`: a hypothetical target, read only in the what-if |
+| `src/lib/continuity/planner.ts`, `components/echo/plan-bridge.ts` | `PlanChange` kind `studyRows`, and its planned operation |
+| `src/lib/echo/types.ts` | `PlannedOperation` kind `journal.study.rows`; `ChangeTarget` `journal.rows`; `EchoRequest.undoOf`, `EchoResult.undoOf` |
+| `src/lib/types.ts`, `registry/audit.ts` | `EchoReceipt` gained `b`, `a`, `c`, `u`; `EchoChange`, `EchoStudyRow` |
+| `src/lib/echo/actions/apply.ts` | `studyRows` on `journal.day.apply`: a subject's rows set exactly; `studyRowsOf`, `sameRows` |
+| `src/lib/echo/agents/plan-agent.ts` | `journal.study.rows` mapped as the journal's own change; each planned change now names its record (subject, goal, activity, revision) so the review says which |
+| `src/lib/echo/agents/distribution-agent.ts` | `changesOf`: what a write changed, as values, for its receipt; the diary and My Health by kind alone |
+| `src/components/echo/echo-history.tsx` | History: Echo's saves of the last seven days, Undo, "Correct this entry" |
+| `src/components/echo/echo-home.tsx`, `src/lib/nexus/suggestions.ts` | The home: four shortcuts that are actions, Discover by intention |
+| `src/components/echo/echo-workspace.tsx` | The signature orb as the header's mark, in every step; History beside Settings; where a review's way back goes |
+| `src/components/echo/echo-review.tsx` | "What Echo understood", "What will change", "What remains unchanged", Cancel beside Confirm, the Focus question |
+
+### A correction or an undo is a planned change
+
+A correction or an undo is built the way HORIZON builds a plan: as
+`PlanChange`s, turned into `EchoRequest.planned` operations, so no words are
+read again. The operations Phase 03 uses:
+
+| Operation | For | Guarded by |
+|---|---|---|
+| `journal.study.rows` (new) | a subject's study rows on a day, set exactly: an undo of Echo's study, or a correction moving Echo's own time | the rows as they are now (`expected`); a row added since makes it `changed_since_plan` |
+| `goal.update` (Phase 02) | a goal's target or deadline set back, or changed in words ("Change my weekly goal to 40 hours") | the target or deadline as it is now |
+| `roadmap.item.update` (Phase 02) | an activity's date set back | title, status and date |
+| `revision.item.reschedule` (Phase 02) | a revision's due day set back | the due day |
+
+`journal.study.rows` exists because the journal's existing study writes
+can't say "exactly these rows": `replace-row` refuses a subject with more
+than one row (`multiple_rows_for_subject`), and a `correction` moves every
+row of a subject, the student's own included.
+
+An undo carries `undoOf` (the batch it takes back, checked as
+`eb_` + 22 hex digits, and only with planned changes) from the controller
+through the session and the runtime to the orchestrator, which puts it on
+the result; the distribution agent writes it on the undo's receipts (`u`).
+So an undo is a save of its own in History, the save it took back shows
+"undone", and neither is offered for undoing again.
+
+### The transaction states
+
+The brief's states, and where each is in Echo's existing transaction (no
+new state was added):
+
+| The brief | Echo | What the student sees |
+|---|---|---|
+| Proposed | the review (`voice.state` "proposed", the confirmation contract) | the review; the orb "ready for you to review" |
+| Confirmed | the approval, from a press of Confirm only (pointer or keyboard; nothing said can reach it) | — |
+| Saving | `save.phase` "saving" | "Saving…" on Confirm; the orb "saving" |
+| Saved locally | `applied_locally` (the demo, a local-only account) | "Your progress is recorded." or "Saved on this device" |
+| Awaiting synchronisation | `pending_sync` (a signed-in account, the server not yet confirmed) | "Not confirmed yet", with Check again, which reads the account first so nothing saves twice |
+| Verified in authoritative storage | `cloud_synchronized`, then `content_verified` once the server's copy is read back | "Saved to your account", then "Your progress is recorded." ("Corrected.", "Undone.", "Your goal is updated.", "Your plan is saved." for those) and each change read back from the records |
+| Failed | `failed`, `refused` | "Nothing was saved", with the reason |
+| Stale, requiring review | an expired review; `changed_since_plan`; `stale_precondition` | "Your review needs refreshing before it can be saved."; "This changed after … so it's left out"; "Your records changed on another device…" |
+
+### Performance
+
+Nothing in the conversation is worked out on typing. `readConversation` is a
+handful of regular expressions over at most 16 words; `echoSaves` reads at
+most 200 receipts, and only when History opens, an undo or a correction is
+asked for, or "Why did my goal progress decrease?" is answered. The briefing
+and planner figures (`npm run continuity:bench`, this sandbox) are where
+Phase 02 left them: the briefing and Learning Map after a change, a median of
+3.1 ms on the demo and 13.6 ms on the heavy account; today's plan and the
+week's, 2.7 ms and 18.8 ms. Exhaustive benchmarking is Phase 04's.

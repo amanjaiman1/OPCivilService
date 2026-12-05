@@ -74,6 +74,13 @@ From top to bottom (`src/components/echo/echo-home.tsx`):
    Choosing an example puts it in the composer to change. Nothing is sent or
    saved until Review and Confirm.
 
+> **Since Echo Continuity Phase 03 (ONE ECHO)**, items 2, 3, 5 and 6 changed:
+> the orb is the workspace header's mark in every step, the composer's
+> placeholder is the same on every page, the four shortcuts are actions
+> (Record my day, Create a goal, Plan today, What should I revise?), and
+> Discover is by intention, in seven. See
+> [docs/continuity/03-ux.md](../continuity/03-ux.md#phase-03-project-one-echo).
+
 ## Answers, reviews and outcomes
 
 | An answer | The review, with what saving would move | The verified outcome |
