@@ -756,7 +756,7 @@ function EchoTell({ v, reduce, speed }: StageProps<EchoTellV>) {
           {reduce ? v.sentence : <Typewriter text={v.sentence} delay={0.5 / speed} speed={38 / speed} />}
         </div>
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.74rem] text-paper/60">English, Hindi or Hinglish · Enter to review</p>
+          <p className="text-[0.74rem] text-paper/60">Type in English, Hindi or Hinglish · Enter to review</p>
           <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[0.8rem] font-semibold text-accent-fg">
             Review <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </span>

@@ -47,7 +47,7 @@ export const FIELD_CONTRACTS: Record<WalkthroughId, FieldContract[]> = {
     { label: "Recorded in demo", source: "src/components/echo/labels.ts" },
     // Project LUMEN: the home composer, the permission, the question and the review, as the practice shows them.
     { label: "Tell Echo, or ask it", source: "src/components/echo/echo-home.tsx" },
-    { label: "English, Hindi or Hinglish · Enter to review", source: "src/components/echo/echo-home.tsx" },
+    { label: "Type in English, Hindi or Hinglish", source: "src/components/echo/echo-home.tsx" },
     { label: "Allow Echo to prepare this health entry?", source: "src/components/echo/echo-review.tsx" },
     { label: "For this sitting only. It turns off when you close Echo.", source: "src/components/echo/echo-review.tsx" },
     { label: "to check before saving", source: "src/components/echo/echo-review.tsx" },
