@@ -1,12 +1,15 @@
 import type { ISODate } from "../types";
 import { formatDate, round } from "../utils";
-import { learningMemory, recommendations, type AwarenessData, type AwarenessPermissions, type EchoAction, type LearningMemory } from "./awareness";
+import type { Recommendation } from "../continuity/types";
+import { prioritize } from "../continuity/priority";
+import { contextFor, type AnswerScope, type AwarenessData, type AwarenessPermissions, type EchoAction, type LearningMemory } from "./awareness";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT NEXUS — what Echo says when it opens
    A greeting that mentions the records only when they say something
    (yesterday's topic and today's revision of it, yesterday's subject),
-   up to three suggestions each with the reason it comes from, the four
+   up to three suggestions each with the reason it comes from (from ECHO
+   CONTINUITY's priority engine since Continuity Phase 01), the four
    things Echo does most, and the catalogue behind "Discover Echo".
    Every example in the catalogue is run by a test
    (tests/nexus-discover.test.ts): nothing is advertised that doesn't
@@ -48,44 +51,23 @@ export interface SuggestionCard {
   title: string;
   reason: string;
   action: EchoAction;
+  /** The recommendation behind it, with its evidence and the rest of its actions. */
+  recommendation: Recommendation;
 }
 
 /**
- * Up to three suggestions, the most useful first, each from the records with
- * its reason. A new account, with nothing recorded, gets ways to begin.
+ * Up to three suggestions, the most pressing first: ECHO CONTINUITY's
+ * priority engine (lib/continuity/priority.ts), the same list Echo's
+ * briefing and its answers use. With nothing pressing in the records, ways
+ * to begin.
  */
-export function suggestionCards(data: AwarenessData, today: ISODate, permissions: AwarenessPermissions, max = 3): SuggestionCard[] {
-  const m = learningMemory(data, today, permissions);
-  const out: SuggestionCard[] = [];
-  const add = (c: SuggestionCard) => {
-    if (out.length < max && !out.some((x) => x.id === c.id)) out.push(c);
-  };
-  for (const topic of m.revisitToday.slice(0, 1)) {
-    add({ id: `revisit:${topic}`, title: `Revise ${topic}`, reason: "You completed it yesterday, and its first revision is due today.", action: { id: "revisit", label: "Tell Echo when it's done", kind: "compose", text: `I revised ${topic} today` } });
-  }
-  const top = m.yesterday?.subjects[0];
-  if (top && top.name) {
-    add({
-      id: `continue:${top.id}`,
-      title: `Continue yesterday's ${top.name} preparation`,
-      reason: `Yesterday's journal has ${hours(top.hours)} of ${top.name}.`,
-      action: { id: "continue", label: `Focus on ${top.name}`, kind: "focus", focus: { subjectId: top.id, topicId: null, minutes: 45, objective: `Continue ${top.name}` } },
-    });
-  }
-  for (const r of recommendations(data, today, permissions)) {
-    if (r.id === "revise" && m.revisitToday.length && m.overdue + m.dueToday <= m.revisitToday.length) continue;
-    add({ id: `rec:${r.id}`, title: r.title, reason: r.reason, action: r.action });
-  }
-  const recordedToday = data.journal.some((e) => e.date === today && (e.totalHours > 0 || (e.completedTopics ?? []).length > 0));
-  if (!recordedToday && m.hasAnyRecord) {
-    add({ id: "record-today", title: "Record today's activities", reason: "Nothing is recorded for today yet.", action: { id: "record", label: "Start with what you studied", kind: "compose", text: "Today I studied " } });
-  }
-  if (!m.hasAnyRecord) {
-    add({ id: "begin-record", title: "Tell Echo what you studied today", reason: "It goes into your journal and your subject progress.", action: { id: "begin-record", label: "Try it", kind: "compose", text: "Today I studied Polity for two hours" } });
-    add({ id: "begin-goal", title: "Set your first goal", reason: "Echo sets it up to track itself from what you record.", action: { id: "begin-goal", label: "Try it", kind: "compose", text: "I want to study 30 hours this week" } });
-    add({ id: "begin-ask", title: "See what Echo can do", reason: "Records, goals, habits, health, revision and questions about your progress.", action: { id: "discover", label: "Discover Echo", kind: "link", href: "#discover" } });
-  }
-  return out;
+export function suggestionCards(data: AwarenessData, today: ISODate, permissions: AwarenessPermissions, max = 3, scope?: AnswerScope): SuggestionCard[] {
+  const p = prioritize(contextFor(data, today, permissions, { scope }));
+  const list = p.ranked.length ? p.ranked : p.firstSteps;
+  return list
+    .filter((r) => r.actions.length > 0)
+    .slice(0, max)
+    .map((r) => ({ id: r.id, title: r.title, reason: r.reason, action: r.actions[0], recommendation: r }));
 }
 
 /* ── the catalogue ─────────────────────────────────────────── */
