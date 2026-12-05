@@ -63,6 +63,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* ONE ECHO: on a phone the subtitle goes first, then on the narrowest the name too: the orb is the
+   identity, and both stay for screen readers (the dialog is "Echo"). */
+@container (max-width: 26rem) {
+  .brandSub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+@container (max-width: 22rem) {
+  .brandText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 /* The mark: a small still orb, the same glass as the big one. */
 .mark {
   position: relative;
@@ -149,6 +171,69 @@
 .steps {
   margin-top: 0.9rem;
   margin-bottom: 0.25rem;
+}
+/* LUCID: Echo's home is where the steps start, so they show once there is something to step through. */
+.workspace:has([data-testid="echo-home"]) .stepsFlow {
+  display: none;
+}
+.workspace:has([data-testid="echo-home"]) [data-flow-surface] {
+  padding-top: 0.9rem;
+}
+/* LUCID FLOW: a view arrives, from the action it was opened from (300 ms), or settles in (240 ms). */
+.flowEnter[data-flow-enter] {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+.flowEnter[data-flow-enter="home"] {
+  animation-name: flowHome;
+}
+.flowEnter[data-flow-enter="view"] {
+  animation-name: flowView;
+}
+.flowEnter[data-flow-enter="origin"] {
+  animation-name: flowOrigin;
+  animation-duration: 300ms;
+  transform-origin: var(--flow-ox, 50%) var(--flow-oy, 0);
+}
+@keyframes flowHome {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flowView {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flowOrigin {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowEnter[data-flow-enter] {
+    animation: none;
+  }
+}
+/* A view (recording, your progress, a plan…) has no steps above it: the same room under the header. */
+.workspace:not(:has(.stepsFlow)) [data-flow-surface] {
+  padding-top: 0.75rem;
 }
 .focusNote {
   display: flex;
@@ -1218,6 +1303,23 @@ div.orb .orbLabel,
 }
 .value[data-emphasis="true"] dd {
   color: rgb(var(--paper));
+  /* LUCID: the value it will become settles in a beat after the card (opacity only: nothing moves). */
+  animation: echoAfter 220ms var(--ease, ease) 120ms both;
+}
+@keyframes echoAfter {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* LUCID: what Confirm will do, in one sentence: a new entry, an update to one, or a save set back. */
+.reviewStatement {
+  margin: -0.5rem 0 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.72);
 }
 .fields {
   display: grid;
@@ -1325,6 +1427,41 @@ div.orb .orbLabel,
   border-radius: 1.1rem;
   border: 1px dashed rgb(var(--line));
 }
+/* ONE ECHO: what Echo understood (before the changes), and what stays as it is (after them). */
+.reviewUnderstood {
+  display: grid;
+  gap: 0.15rem;
+  margin: -0.35rem 0 0.9rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.85);
+  overflow-wrap: anywhere;
+}
+.reviewLabel {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgb(var(--paper) / 0.55);
+}
+.reviewWillChange {
+  display: block;
+  margin: 0.1rem 0 0.45rem;
+}
+.reviewUnchanged {
+  margin-top: 1.1rem;
+}
+.reviewUnchanged ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.65);
+  list-style: disc;
+}
+
 .notices {
   display: grid;
   gap: 0.3rem;
@@ -1339,8 +1476,8 @@ div.orb .orbLabel,
 /* The facts, the quiet toggle and the one yes in a row; on a phone the yes takes a row of its own. */
 .confirm {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "facts toggle primary";
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "facts toggle cancel primary";
   align-items: center;
   gap: 0.55rem 0.75rem;
 }
@@ -1351,13 +1488,17 @@ div.orb .orbLabel,
 .confirmToggle {
   grid-area: toggle;
 }
+/* ONE ECHO: Cancel beside Confirm, never hidden: nothing saved, back to the start. */
+.confirmCancel {
+  grid-area: cancel;
+}
 .confirmPrimary {
   grid-area: primary;
 }
 @media (max-width: 559px) {
   .confirm {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "facts toggle" "primary primary";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "facts facts toggle" "cancel primary primary";
   }
   .confirm .confirmPrimary {
     width: 100%;
@@ -1579,6 +1720,9 @@ div.orb .orbLabel,
   .progressFill,
   .editor {
     transition: none;
+  }
+  .value[data-emphasis="true"] dd {
+    animation: none;
   }
   /* The level still shows, as brightness: nothing grows or moves. */
   .core,

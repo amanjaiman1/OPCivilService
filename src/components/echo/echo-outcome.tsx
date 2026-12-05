@@ -10,6 +10,7 @@ import type { EchoController, EchoViewState } from "./controller";
 import { useEchoInternals } from "./echo-runtime";
 import { outcomeView, type OutcomeRow } from "./presentation";
 import styles from "./echo.module.css";
+import { PlanOutcome } from "./echo-plan-outcome";
 import { ConnectedOutcome } from "./connected-progress";
 
 /* ════════════════════════════════════════════════════════════════
@@ -85,7 +86,11 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
   // Discover's sample: its changes exist only in its copy, so no page of the app can show them.
   const { sample } = useEchoInternals();
   const save = state.save!;
-  const view = outcomeView(save, state.contract, demo);
+  const base = outcomeView(save, state.contract, demo);
+  // ECHO CONTINUITY · HORIZON: a plan saved is a plan, not progress: nothing in it counts as studied.
+  const fromPlan = Boolean(state.planReview && state.voice.utterance?.planned?.length);
+  const TITLE = { goal: "Your goal is updated.", undo: "Undone.", correction: "Corrected.", plan: "Your plan is saved.", recovery: "Your plan is saved." } as const;
+  const view = fromPlan && base.step === "success" ? { ...base, title: TITLE[state.planReview?.origin ?? "plan"] } : base;
   const status = save.phase === "failed" || !save.report ? "failed" : save.report.status;
   const all = [...view.completed, ...view.remaining];
   // Said once when every change ended the same way, rather than under each.
@@ -204,6 +209,9 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
             <ConnectedOutcome before={state.save.before} date={state.result.proposals.find((p) => save.saved.includes(p.proposalId))?.effectiveDate ?? state.result.reference.today} today={state.result.reference.today} />
           </div>
         )}
+
+        {/* ECHO CONTINUITY · HORIZON: a saved plan, read back from the records, and the Focus that follows. */}
+        {!sample && state.planReview && (view.step === "success" || view.step === "partial" || view.step === "attention" || view.step === "pending") && <PlanOutcome state={state} controller={controller} />}
 
         {!sample && view.places.length > 0 && (
           <p className={styles.places}>

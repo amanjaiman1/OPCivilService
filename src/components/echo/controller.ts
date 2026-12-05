@@ -10,7 +10,20 @@ import { ECHO_RESULT_PROTOCOL, type ActionProposal, type Clarification, type Ech
 import { REGISTRY_VERSION } from "@/lib/echo/registry";
 import { useChronicle } from "@/lib/store";
 import type { ChronicleData, JournalEntry } from "@/lib/types";
-import { answerQuestion, isAccountQuestion, type Answer, type AwarenessData } from "@/lib/nexus/awareness";
+import { answerQuestion, contextFor, goalChoiceAnswer, goalScenarioAnswer, goalStatusAnswer, isAccountQuestion, noGoalAnswer, type Answer, type AnswerScope, type AwarenessData } from "@/lib/nexus/awareness";
+import { contextIsLive, readConversation, resolveGoal, targetIn, type ConversationAbout, type ConversationContext, type ConversationRead } from "@/lib/continuity/conversation";
+import { correctStudy, echoSaves, undoPlan, type EchoSave } from "@/lib/continuity/saves";
+import { buildPlan } from "@/lib/continuity/planner";
+import { scenarioAvailability } from "@/lib/continuity/foresight";
+import { formatDate } from "@/lib/utils";
+import { withAvailability, type Availability } from "@/lib/continuity/availability";
+import type { EchoAction, GuidedPanel } from "@/lib/continuity/types";
+import type { PlanAsk, PlanChange } from "@/lib/continuity/planner";
+import type { ScenarioAsk, ScenarioParams } from "@/lib/continuity/foresight";
+import type { Estimates } from "@/lib/continuity/work";
+import { readPlanningWords } from "@/lib/continuity/plan-words";
+import { matchSubject } from "@/lib/intent/subjects";
+import { plannedOperations, plannedWords } from "./plan-bridge";
 import type { ProgressState } from "@/lib/intent/impact";
 import { focusOf, resolveFollowUp, turnIsLive, type ConversationTurn } from "@/lib/echo/conversation/followup";
 import { toISODate } from "@/lib/utils";
@@ -112,6 +125,51 @@ export interface EchoViewState {
   followUp: { kind: "rewrite" | "unclear"; explain: string; from: string } | null;
   /** PROJECT NEXUS: where Echo was opened from. */
   launch: EchoLaunch | null;
+  /**
+   * ECHO CONTINUITY: a panel shown in the workspace in place of the steps: the Learning Map
+   * (optionally on one subject); HORIZON's planner, on a request; Foresight, on a goal or a
+   * target; the comeback after a gap. None of them writes.
+   */
+  panel: EchoPanel | null;
+  /** ECHO CONTINUITY · HORIZON: the time and the estimates the student gave this sitting. Kept in memory for the account's session, never saved. */
+  planning: { availability: Availability; estimates: Estimates };
+  /** ECHO CONTINUITY · HORIZON: the plan the review on screen came from, for its outcome and the Focus that follows. */
+  planReview: PlanReview | null;
+}
+
+export type EchoPanel = (
+  | { kind: "learning"; subjectId: string | null }
+  /** LUCID: `choose`: ask what to plan first (today, this week, a goal, this week's plan). */
+  | { kind: "plan"; ask: PlanAsk; choose?: boolean }
+  /** LUCID: the guided panels: recording without a command, your progress, more things Echo can do. */
+  | GuidedPanel
+  | { kind: "foresight"; ask: ScenarioAsk; params: ScenarioParams }
+  | { kind: "comeback"; unrecorded: boolean; day?: string }
+  /** ECHO CONTINUITY · ONE ECHO: what Echo saved in the last seven days, with Undo where it's safe. */
+  | { kind: "history" }
+) & {
+  /** LUCID: the view this one was opened from ("See my progress", "More things Echo can do"): Back returns there. */
+  from?: EchoPanel;
+};
+
+export interface PlanReview {
+  planId: string;
+  title: string;
+  /** A goal change, approved on its own; or a recovery plan (the comeback's evidence key, to settle it once saved); or (ONE ECHO) an undo or a correction of a save. */
+  origin: "plan" | "goal" | "recovery" | "undo" | "correction";
+  /** The save an undo takes back. */
+  undoOf?: string;
+  /** What Echo understood, in a sentence, for the review. */
+  understood?: string;
+  /** What stays as it is, said in the review. */
+  unchanged?: string[];
+  comeback?: { fingerprint: string };
+  /** What to do once it's saved: the plan's first activity, ready for Focus. */
+  next: EchoAction | null;
+  /** The changes as the plan described them, to read back after the save. */
+  changes: PlanChange[];
+  /** The request the plan answered, to go back to it from the review. */
+  ask?: PlanAsk;
 }
 
 /** The slices of the records goal and habit progress is read from, as they stand. */
@@ -176,7 +234,39 @@ function voiceKey(v: VoiceView): string {
   ]);
 }
 
+/** A target said in words, in the goal's own unit: hours for a study-time goal (minutes converted), a count otherwise; null when the units don't fit. */
+const addDaysIso = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
 const isRefusal = (x: unknown): x is RuntimeRefusal => typeof x === "object" && x !== null && (x as RuntimeRefusal).status === "refused" && Array.isArray((x as RuntimeRefusal).reasons);
+
+/**
+ * The session's way to the runtime: everything the request carries goes through, its clarifications
+ * and, for a plan, its changes as data (ECHO CONTINUITY · HORIZON), never re-read from their words.
+ */
+export function runtimeProposer(runtime: Pick<EchoAccountRuntime, "propose" | "approve">): ProposerPort {
+  return {
+    async propose(request) {
+      const r = await runtime.propose({
+        requestId: request.requestId,
+        text: request.text,
+        source: request.source,
+        permissions: request.permissions,
+        ...(request.clarifications ? { clarifications: request.clarifications } : {}),
+        ...(request.planned?.length ? { planned: request.planned } : {}),
+        ...(request.planned?.length && request.undoOf ? { undoOf: request.undoOf } : {}),
+      });
+      return isRefusal(r) ? refusedResult(request, r.reasons) : r;
+    },
+    approve(result, ids) {
+      const a = runtime.approve(result, ids);
+      return isRefusal(a) ? { refused: a.reasons[0] ?? "not_approved" } : a;
+    },
+  };
+}
 
 /** States in which a change is in the account itself: for a signed-in account, only once the server saved it. */
 const IN_ACCOUNT = new Set(["cloud_synchronized", "content_verified", "conflicted", "already_applied"]);
@@ -260,6 +350,14 @@ export class EchoController {
   /** PROJECT NEXUS: what was said last, for a follow-up: this account and session only, for a few minutes. */
   private turn: ConversationTurn | null = null;
   private accountIdNow: () => string | null = () => null;
+  /** ECHO CONTINUITY: the account's sync state and open features, as the home reads them, for answers to agree with it. */
+  private scope: AnswerScope | null = null;
+  /** ECHO CONTINUITY: the recommendation last put in front of the student, for "Why is this relevant?". */
+  private shownRecommendation: string | null = null;
+  /** ECHO CONTINUITY · HORIZON: the words that opened the panel on screen, cleared when it closes. */
+  private panelWords: string | null = null;
+  /** ECHO CONTINUITY · ONE ECHO: what the conversation is about (a goal, a what-if, a plan, a save): ids only, ten minutes, this day. */
+  private conversation: ConversationContext | null = null;
 
   constructor(
     private readonly options: {
@@ -289,16 +387,7 @@ export class EchoController {
     this.accountIdNow = () => host.session.accountId();
     this.runtime = new EchoAccountRuntime(host);
     const runtime = this.runtime;
-    const proposer: ProposerPort = {
-      async propose(request) {
-        const r = await runtime.propose({ requestId: request.requestId, text: request.text, source: request.source, permissions: request.permissions, ...(request.clarifications ? { clarifications: request.clarifications } : {}) });
-        return isRefusal(r) ? refusedResult(request, r.reasons) : r;
-      },
-      approve(result, ids) {
-        const a = runtime.approve(result, ids);
-        return isRefusal(a) ? { refused: a.reasons[0] ?? "not_approved" } : a;
-      },
-    };
+    const proposer = runtimeProposer(runtime);
     const account = Boolean(this.account);
     this.executor = {
       async execute(result: EchoResult, approval: EchoApproval) {
@@ -341,6 +430,9 @@ export class EchoController {
       answer: null,
       followUp: null,
       launch: null,
+      panel: null,
+      planning: { availability: {}, estimates: {} },
+      planReview: null,
     };
   }
 
@@ -602,6 +694,53 @@ export class EchoController {
     const u = this.snapshot.voice.utterance;
     if (!u) return;
     const text = u.transcript;
+    // ECHO CONTINUITY · HORIZON: a reviewed plan's changes are proposed as they are: no words to read.
+    if (u.planned?.length) {
+      await this.session.propose(u.clarifications);
+      return;
+    }
+    // ECHO CONTINUITY · ONE ECHO: a goal to show, change or imagine; a follow-up on what's on screen; a save to correct or undo.
+    // A review still open is the follow-up turn's to change (below): corrections then go to the words, not to a save.
+    if (!u.clarifications.length) {
+      const now = (this.options.clock ?? { now: () => new Date() }).now();
+      const pending = turnIsLive(this.turn, { accountId: this.accountIdNow(), generation: this.generationValue }, now.getTime()) && !this.turn!.saved;
+      const read = readConversation(text, toISODate(now), (this.records.getState().subjects ?? []).map((x) => ({ id: x.id, name: x.name })), this.liveConversation());
+      if (read && !(pending && (read.kind === "correct" || read.kind === "undo")) && (await this.converse(read))) return;
+    }
+    // Words about the future aren't records: a plan, picking up after a gap, a what-if.
+    if (!u.clarifications.length) {
+      const today = toISODate((this.options.clock ?? { now: () => new Date() }).now());
+      const read = readPlanningWords(text, today, (this.records.getState().subjects ?? []).map((x) => ({ id: x.id, name: x.name })));
+      if (read?.kind === "plan") {
+        const a = this.snapshot.planning.availability;
+        const availability = read.todayMinutes !== undefined ? withAvailability(a, { today: read.todayMinutes }, today) : read.perDayMinutes !== undefined ? withAvailability(a, { perDay: read.perDayMinutes }) : a;
+        this.panelWords = u.id;
+        this.remember({ kind: "plan", ask: read.ask });
+        this.update({ planning: { ...this.snapshot.planning, availability }, panel: { kind: "plan", ask: read.ask }, answer: null, followUp: null });
+        this.announce(read.understood);
+        return;
+      }
+      if (read?.kind === "comeback") {
+        this.panelWords = u.id;
+        this.update({ panel: { kind: "comeback", unrecorded: read.unrecorded, ...(read.day ? { day: read.day } : {}) }, answer: null, followUp: null });
+        this.announce(read.understood);
+        return;
+      }
+      if (read?.kind === "foresight") {
+        // ONE ECHO: a what-if with no goal of its own is about the goal the conversation is on.
+        const about = this.liveConversation()?.about;
+        const goalId = about?.kind === "goal" ? about.goalId : about?.kind === "scenario" ? about.ask.goalId : undefined;
+        if (goalId && !read.ask.goalId && !read.ask.custom && !read.ask.revisions && ["whatIf", "feasibility", "extra", "explore"].includes(read.question)) {
+          const answer = goalScenarioAnswer(this.continuityNow(), goalId, read.params, this.snapshot.planning, read.understood);
+          if (answer) {
+            this.show(answer);
+            this.remember({ kind: "scenario", ask: { goalId }, params: read.params, last: read.params.perDayMinutes != null ? "perDay" : read.params.missed?.length ? "missed" : null });
+            return;
+          }
+        }
+        if (this.ask(text)) return;
+      }
+    }
     // PROJECT NEXUS: a question about the account's own records is answered from them, and nothing is proposed.
     if (isAccountQuestion(text) && !u.clarifications.length) {
       const answer = this.ask(text);
@@ -610,7 +749,8 @@ export class EchoController {
     // A short follow-up is read against what was said last, and shown as the whole sentence it stands for.
     const now = (this.options.clock ?? { now: () => new Date() }).now();
     const live = turnIsLive(this.turn, { accountId: this.accountIdNow(), generation: this.generationValue }, now.getTime()) ? this.turn : null;
-    const f = u.clarifications.length ? { kind: "none" as const } : resolveFollowUp(text, live, toISODate(now));
+    const subjects = (this.records.getState().subjects ?? []).map((x) => ({ id: x.id, name: x.name, match: (w: string) => { const m = matchSubject(w, [{ id: x.id, name: x.name }]); return Boolean(m && m.kind === "one"); } }));
+    const f = u.clarifications.length ? { kind: "none" as const } : resolveFollowUp(text, live, toISODate(now), subjects);
     if (f.kind === "unclear") {
       this.update({ followUp: { kind: "unclear", explain: f.explain, from: text }, answer: null });
       this.announce(f.explain);
@@ -630,11 +770,210 @@ export class EchoController {
   ask(text: string): Answer | null {
     const records = this.records.getState() as unknown as AwarenessData;
     const today = toISODate((this.options.clock ?? { now: () => new Date() }).now());
-    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health });
+    const answer = answerQuestion(text, records, today, { health: this.snapshot.permissions.health }, { scope: this.scope ?? undefined, recommendationId: this.shownRecommendation, planning: this.snapshot.planning });
     if (!answer) return null;
-    this.update({ answer, followUp: null });
+    if (answer.recommendation) this.shownRecommendation = answer.recommendation.id;
+    // ONE ECHO: a what-if answered can be followed up ("Actually, use five"); a goal's answer, changed ("Make it 40 hours").
+    const scenario = answer.actions.find((x) => x.kind === "foresight")?.scenario;
+    if (answer.kind === "scenario" && scenario) {
+      const { params, ...ask } = scenario;
+      this.remember({ kind: "scenario", ask, params: params ?? {}, last: params?.target ? "target" : params?.perDayMinutes != null ? "perDay" : params?.missed?.length ? "missed" : null });
+    }
+    this.update({ answer, followUp: null, panel: null });
     this.announce(answer.headline);
     return answer;
+  }
+
+  /* ── ECHO CONTINUITY · ONE ECHO: the conversation ─────────── */
+
+  private conversationScope() {
+    const now = (this.options.clock ?? { now: () => new Date() }).now();
+    return { accountId: this.accountIdNow(), generation: this.generationValue, day: toISODate(now), health: this.snapshot.permissions.health, now: now.getTime() };
+  }
+
+  /** What the conversation is about, if it can still be referred to: else nothing, and Echo asks. */
+  private liveConversation(): ConversationContext | null {
+    const s = this.conversationScope();
+    if (contextIsLive(this.conversation, s, s.now)) return this.conversation;
+    this.conversation = null;
+    return null;
+  }
+
+  private remember(about: ConversationAbout) {
+    const s = this.conversationScope();
+    if (!s.accountId) return;
+    this.conversation = { accountId: s.accountId, generation: s.generation, day: s.day, at: s.now, health: s.health, about };
+  }
+
+  /** The Continuity context of these records, as the answers read it. */
+  private continuityNow() {
+    const s = this.conversationScope();
+    return contextFor(this.records.getState() as unknown as AwarenessData, s.day, { health: s.health }, { scope: this.scope ?? undefined });
+  }
+
+  /** Echo's saves of the last seven days, from the account's receipts. */
+  saves(): EchoSave[] {
+    const s = this.records.getState() as unknown as ChronicleData;
+    return echoSaves(s.profile?.echo?.receipts, this.continuityNow().records);
+  }
+
+  private show(answer: Answer) {
+    this.update({ answer, followUp: null, panel: null });
+    this.announce(answer.headline);
+  }
+
+  /** A clarification's choice, or a request read from the conversation: carried out. Reads and reviews only. */
+  async resolveConversation(read: ConversationRead): Promise<void> {
+    await this.converse(read);
+  }
+
+  /** Echo's answer to a request about the conversation: an answer, a choice, or a review. True when it was handled. */
+  private async converse(read: ConversationRead): Promise<boolean> {
+    const ctx = this.continuityNow();
+    const today = ctx.day.today;
+    const goalOf = (pick: Extract<ConversationRead, { goal: unknown }>["goal"]) => resolveGoal(ctx, pick);
+    switch (read.kind) {
+      case "goalStatus": {
+        const goals = goalOf(read.goal);
+        if (goals.length !== 1) {
+          this.show(goals.length ? goalChoiceAnswer(read, goals) : noGoalAnswer(read));
+          return true;
+        }
+        this.show(goalStatusAnswer(ctx, goals[0], this.snapshot.planning));
+        this.remember({ kind: "goal", goalId: goals[0].goal.id });
+        return true;
+      }
+      case "goalChange": {
+        const goals = goalOf(read.goal);
+        if (goals.length !== 1) {
+          this.show(goals.length ? goalChoiceAnswer(read, goals) : noGoalAnswer(read));
+          return true;
+        }
+        const p = goals[0];
+        const target = targetIn(p, read.value, read.unit);
+        if (target === null) {
+          this.show({ kind: "clarify", understood: read.understood, headline: `“${p.goal.title}” isn't counted in ${read.unit}.`, items: [], sources: [{ label: "Short Term Goals", href: `/goals?goal=${p.goal.id}` }], note: "Say the new target in the goal's own unit.", actions: [] });
+          return true;
+        }
+        if (target === p.goal.target) {
+          this.show({ kind: "goal", understood: read.understood, headline: `“${p.goal.title}” already has a target of ${target}${p.goal.unit ? ` ${p.goal.unit}` : ""}.`, items: [], sources: [{ label: "Short Term Goals", href: `/goals?goal=${p.goal.id}` }], actions: [] });
+          this.remember({ kind: "goal", goalId: p.goal.id });
+          return true;
+        }
+        const unit = p.goal.unit ? ` ${p.goal.unit}` : "";
+        await this.proposePlan([{ kind: "changeGoal", goalId: p.goal.id, title: p.goal.title, field: "target", from: p.goal.target ?? null, to: target, label: `Change “${p.goal.title}” from ${p.goal.target ?? "no target"}${unit} to ${target}${unit}` }], { planId: `goal:${p.goal.id}`, title: "Your goal", origin: "goal", next: null, understood: `A new target for “${p.goal.title}”: ${target}${unit} instead of ${p.goal.target ?? "none"}${unit}.`, unchanged: [`Its period, ${p.goal.horizon.toLowerCase()}, and everything recorded towards it`] });
+        this.remember({ kind: "goal", goalId: p.goal.id });
+        return true;
+      }
+      case "goalWhatIf": {
+        const goals = goalOf(read.goal);
+        if (goals.length !== 1) {
+          this.show(goals.length ? goalChoiceAnswer(read, goals) : noGoalAnswer(read));
+          return true;
+        }
+        const target = targetIn(goals[0], read.value, read.unit);
+        if (target === null) {
+          this.show(noGoalAnswer(read));
+          return true;
+        }
+        const answer = goalScenarioAnswer(ctx, goals[0].goal.id, { target }, this.snapshot.planning, read.understood);
+        if (!answer) return false;
+        this.show(answer);
+        this.remember({ kind: "scenario", ask: { goalId: goals[0].goal.id }, params: { target }, last: "target" });
+        return true;
+      }
+      case "scenario": {
+        const answer = read.ask.goalId ? goalScenarioAnswer(ctx, read.ask.goalId, read.params, this.snapshot.planning, read.understood) : null;
+        if (!answer) return false;
+        this.show(answer);
+        this.remember({ kind: "scenario", ask: read.ask, params: read.params, last: read.last });
+        return true;
+      }
+      case "useProposal": {
+        const about = this.liveConversation()?.about;
+        if (about?.kind === "scenario" && about.params.target && about.ask.goalId) {
+          // The hypothetical target, made a real one: a goal change to review on its own.
+          const goal = goalOf({ id: about.ask.goalId })[0];
+          if (!goal) return false;
+          return this.converse({ kind: "goalChange", goal: { id: goal.goal.id }, value: about.params.target, unit: null, understood: "Use the target you just explored" });
+        }
+        if (about?.kind === "scenario") {
+          // The hypothetical time, as the planner's time: a plan to review, as Foresight's "Use this plan".
+          this.setAvailability(scenarioAvailability(this.snapshot.planning.availability, about.params));
+          this.openPanel({ kind: "plan", ask: about.ask.goalId ? { purpose: "goal", goalId: about.ask.goalId } : { purpose: "week" } });
+          this.announce("The plan, with that time. Nothing is saved until you confirm it.");
+          return true;
+        }
+        if (about?.kind === "plan") {
+          const plan = buildPlan(ctx, about.ask, this.snapshot.planning);
+          if (!plan.changes.length) {
+            this.openPanel({ kind: "plan", ask: about.ask });
+            return true;
+          }
+          await this.proposePlan(plan.changes, { planId: plan.id, title: plan.title, origin: about.ask.purpose === "recovery" ? "recovery" : "plan", next: plan.next, ask: about.ask });
+          return true;
+        }
+        return false;
+      }
+      case "undo": {
+        const save = this.saveFor(read.which);
+        if (!save) {
+          this.show({ kind: "clarify", understood: read.understood, headline: read.which === "context" ? "That save is no longer in Echo's history." : "Echo has saved nothing in the last seven days to undo.", items: [], sources: [], actions: [{ id: "history", label: "See what Echo saved", kind: "history" }] });
+          return true;
+        }
+        return this.proposeUndo(save);
+      }
+      case "correct": {
+        const save = this.saveFor(read.which);
+        if (!save) {
+          this.show({ kind: "clarify", understood: read.understood, headline: "Which entry? Echo keeps the last seven days of what it saved.", items: [], sources: [], actions: [{ id: "history", label: "See what Echo saved", kind: "history" }] });
+          return true;
+        }
+        if (read.correction.kind === "date" && read.correction.to === null) {
+          // The smallest question: which day it was, from the days that have happened.
+          const days = [1, 2, 3, 4, 5, 6].map((i) => addDaysIso(today, -i)).filter((d) => !save.parts.some((p) => p.change?.k === "study" && p.change.date === d));
+          this.show({ kind: "clarify", understood: read.understood, headline: "Which day was it?", items: [], sources: [], actions: [today, ...days].filter((d) => !save.parts.some((p) => p.change?.k === "study" && p.change.date === d)).slice(0, 5).map((d) => ({ id: `day-${d}`, label: d === today ? "Today" : d === addDaysIso(today, -1) ? "Yesterday" : formatDate(d), kind: "resolve" as const, resolve: { ...read, correction: { kind: "date" as const, to: d } } })) });
+          return true;
+        }
+        const result = correctStudy(save, read.correction as Parameters<typeof correctStudy>[1], ctx.records, today, read.subjectId);
+        if (!result.ok) {
+          this.show({ kind: "clarify", understood: read.understood, headline: result.explain, items: [], sources: [{ label: "Daily Journal", href: result.href }], actions: [{ id: "history", label: "See what Echo saved", kind: "history" }] });
+          return true;
+        }
+        await this.proposePlan(result.changes, { planId: `correct:${save.batch}`, title: "A correction", origin: "correction", next: null, understood: result.understood, unchanged: result.unchanged });
+        return true;
+      }
+    }
+  }
+
+  /** The save a request means: the one just made (still the context's), or the latest one not yet undone. */
+  private saveFor(which: "context" | "last"): EchoSave | null {
+    const list = this.saves();
+    if (which === "context") {
+      const about = this.liveConversation()?.about;
+      return about?.kind === "saved" ? (list.find((s) => s.batch === about.batch) ?? null) : null;
+    }
+    return list.find((s) => !s.undoOf && !s.undoneBy) ?? null;
+  }
+
+  /** A correction of a saved study entry, chosen in Echo's history: for review, or the reason it can't be. */
+  async proposeCorrection(save: EchoSave, correction: Parameters<typeof correctStudy>[1]): Promise<ReturnType<typeof correctStudy>> {
+    const ctx = this.continuityNow();
+    const result = correctStudy(save, correction, ctx.records, ctx.day.today);
+    if (result.ok) await this.proposePlan(result.changes, { planId: `correct:${save.batch}`, title: "A correction", origin: "correction", next: null, understood: result.understood, unchanged: result.unchanged });
+    return result;
+  }
+
+  /** Undo a save: its inverse changes, for Echo's ordinary review. What can't be undone is said in the review. */
+  async proposeUndo(save: EchoSave): Promise<boolean> {
+    const plan = undoPlan(save, this.continuityNow().records);
+    if (plan.refused) {
+      const headline = plan.refused === "undone" ? "That save has already been undone." : plan.refused === "isUndo" ? "That was an undo. Echo doesn't undo an undo: record the change again if you want it back." : "Nothing in that save can be set back by Echo now.";
+      this.show({ kind: "clarify", understood: "Undo a save", headline, items: plan.stays.map((x) => ({ label: x.words, detail: x.why, ...(x.href ? { href: x.href } : {}) })), sources: [], actions: [{ id: "history", label: "See what Echo saved", kind: "history" }] });
+      return true;
+    }
+    await this.proposePlan(plan.changes, { planId: `undo:${save.batch}`, title: "Undo", origin: "undo", undoOf: save.batch, next: null, understood: `Undo what Echo saved at ${new Date(save.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} on ${formatDate(save.at.slice(0, 10))}.`, unchanged: plan.stays.map((x) => `${x.words}: ${x.why}`) });
+    return true;
   }
 
   /** PROJECT NEXUS: where Echo was opened from, and any words to start with. */
@@ -652,6 +991,78 @@ export class EchoController {
 
   dismissAnswer() {
     this.update({ answer: null, followUp: null });
+  }
+
+  /* ── ECHO CONTINUITY ─────────────────────────────────────── */
+
+  /** A panel in the workspace: the Learning Map, the planner, Foresight, the comeback. Reading only. */
+  openPanel(panel: EchoPanel) {
+    // Opened from an answer: the question was answered, and its words go when the panel closes.
+    const u = this.snapshot.voice.utterance;
+    if (this.snapshot.answer && u && !u.result && !u.applied) this.panelWords = u.id;
+    // ONE ECHO: what's on screen is what "use that plan" or "actually, use five" refers to.
+    if (panel.kind === "plan") this.remember({ kind: "plan", ask: panel.ask });
+    else if (panel.kind === "foresight") this.remember({ kind: "scenario", ask: panel.ask.goalId || panel.ask.custom || panel.ask.revisions ? panel.ask : (this.liveConversation()?.about.kind === "goal" ? { goalId: (this.liveConversation()!.about as { goalId: string }).goalId } : panel.ask), params: panel.params, last: null });
+    // LUCID: a view opened from "See my progress" or "More things Echo can do" goes back there, not to the home.
+    const current = this.snapshot.panel;
+    const from = !panel.from && current && current.kind !== panel.kind && (current.kind === "progress" || current.kind === "discover") ? current : panel.from;
+    this.update({ panel: from ? { ...panel, from } : panel, answer: null });
+  }
+
+  /** LUCID: Back: to the view this one was opened from, when there is one, otherwise to Echo's home. */
+  backPanel() {
+    const from = this.snapshot.panel?.from;
+    if (!from) return this.closePanel();
+    this.update({ panel: from });
+  }
+
+  /* ── ECHO CONTINUITY · HORIZON ───────────────────────────── */
+
+  /** The time the student gave: for this sitting only, and every plan and what-if made from it again. */
+  setAvailability(availability: Availability) {
+    this.update({ planning: { ...this.snapshot.planning, availability } });
+  }
+
+  /** How long things take, as the student said. */
+  setEstimates(estimates: Estimates) {
+    this.update({ planning: { ...this.snapshot.planning, estimates } });
+  }
+
+  /**
+   * A plan the student chose to save, as Echo's ordinary review: each change is one of
+   * Echo's own actions, reconciled and validated against the records as they are now,
+   * and nothing is saved until they confirm it there.
+   */
+  async proposePlan(changes: PlanChange[], review: Omit<PlanReview, "changes">): Promise<void> {
+    if (!changes.length) return;
+    const draft = this.snapshot.voice.utterance;
+    // A previous outcome on screen, or other words in the box: start a new entry first, as "Record something else" does.
+    if (draft?.applied || this.snapshot.save || (draft && !draft.planned?.length)) this.startOver();
+    if (this.snapshot.mode !== "typed") this.choose("typed");
+    this.update({ panel: null, answer: null, followUp: null, planReview: { ...review, changes: [...changes] } });
+    this.session.planned(plannedWords(changes), plannedOperations(changes), review.undoOf);
+    await this.session.propose();
+  }
+
+  closePanel() {
+    if (!this.snapshot.panel) return;
+    // Words that only asked for this panel ("I have three hours today") have done their work: Back
+    // returns to the home and its briefing, not to the request still sitting in the composer.
+    const u = this.snapshot.voice.utterance;
+    const asked = this.panelWords !== null && u?.id === this.panelWords && !u.result && !u.applied;
+    this.panelWords = null;
+    this.update({ panel: null });
+    if (asked) this.clear();
+  }
+
+  /** The recommendation the home is showing first, so "Why is this relevant?" explains that one. */
+  noteRecommendation(id: string | null) {
+    this.shownRecommendation = id;
+  }
+
+  /** The account's sync state and open features, so answers read the context the home reads. */
+  setScope(scope: AnswerScope | null) {
+    this.scope = scope;
   }
 
   private rememberTurn(text: string, result: EchoResult, saved: boolean) {
@@ -784,7 +1195,11 @@ export class EchoController {
       // What was saved can be followed up: "add another two kilometres".
       const u = this.snapshot.voice.utterance;
       const r = this.snapshot.result;
-      if (u && r && report.status !== "refused" && report.status !== "failed" && report.status !== "cancelled") this.rememberTurn(u.transcript, r, true);
+      if (u && r && report.status !== "refused" && report.status !== "failed" && report.status !== "cancelled") {
+        this.rememberTurn(u.transcript, r, true);
+        // ONE ECHO: what was just saved, for "That was History, not Polity", "I meant 40 minutes", "Undo that".
+        this.remember({ kind: "saved", batch: report.batchId });
+      }
     } catch (e) {
       this.holdSave = null;
       this.update({ save: { phase: "failed", report: null, refusal: null, saved: ids, message: (e as Error)?.message } });
@@ -806,7 +1221,29 @@ export class EchoController {
   startOver() {
     this.session.cancel();
     // What was said last stays (this.turn), so "add another two kilometres" still has something to refer to.
-    this.update({ save: null, alias: null, selected: [], notice: null, answer: null, followUp: null });
+    this.update({ save: null, alias: null, selected: [], notice: null, answer: null, followUp: null, planReview: null });
+  }
+
+  /** ECHO CONTINUITY · ONE ECHO: the review's Cancel. Nothing is saved and the words go; Echo says so. */
+  cancelReview() {
+    this.startOver();
+    this.announce("Cancelled. Nothing was saved.");
+  }
+
+  /**
+   * ECHO CONTINUITY · LUCID: words a guided choice put together ("Today I studied Polity & Governance for
+   * 2 hours"), read exactly as typed words are: the same interpretation, the same review, the same Confirm.
+   * There is no second way to save.
+   */
+  async proposeWords(text: string): Promise<void> {
+    const words = text.trim();
+    if (!words) return;
+    const draft = this.snapshot.voice.utterance;
+    if (draft?.applied || this.snapshot.save || draft?.planned?.length) this.startOver();
+    if (this.snapshot.mode !== "typed") this.choose("typed");
+    this.update({ panel: null, answer: null, followUp: null });
+    this.edit(words);
+    await this.interpret();
   }
 
   /* ── personal words ──────────────────────────────────────── */
@@ -886,6 +1323,8 @@ export class EchoController {
   closed() {
     if (["recording", "paused", "transcribing"].includes(this.session.state)) this.session.cancel();
     this.installHandle?.cancel();
+    // Opened again, Echo starts at its home, not inside the Learning Map.
+    if (this.snapshot.panel) this.update({ panel: null });
     const reset = () => {
       if (this.disposed) return;
       const had = this.snapshot.permissions.health || this.snapshot.permissions.diary;
@@ -914,6 +1353,8 @@ export class EchoController {
     this.disposed = true;
     this.generationValue++;
     this.turn = null;
+    this.scope = null;
+    this.shownRecommendation = null;
     this.session.onAccountChanged();
     this.session.dispose();
     this.engineInstance?.dispose();

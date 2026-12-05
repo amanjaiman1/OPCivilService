@@ -107,6 +107,10 @@ export const ECHO_RECEIPT_AUDIT: Audit<EchoReceipt> = {
   at: "profile.echo.receipts",
   r: "profile.echo.receipts",
   f: "profile.echo.receipts",
+  b: "profile.echo.receipts",
+  a: "profile.echo.receipts",
+  c: "profile.echo.receipts",
+  u: "profile.echo.receipts",
 };
 
 export const SLEEP_TARGET_AUDIT: Audit<SleepTarget> = { bedtime: "profile.sleepTarget", wakeTime: "profile.sleepTarget" };

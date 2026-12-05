@@ -92,6 +92,9 @@ function view(over: { state?: VoiceState; mode?: EchoViewState["mode"]; engine?:
     answer: null,
     followUp: null,
     launch: null,
+    panel: null,
+    planning: { availability: {}, estimates: {} },
+    planReview: null,
   };
 }
 

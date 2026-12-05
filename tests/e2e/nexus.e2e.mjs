@@ -334,15 +334,18 @@ async function main() {
       await shot(page, "goals-categories-1440");
     });
 
-    await scenario("Echo opens from Goals: a greeting, the orb, the composer, suggestions and four shortcuts", async () => {
+    await scenario("Echo opens from Goals: a greeting, the orb, the composer, the page's own next steps and four starting actions", async () => {
       await page.evaluate(() => window.scrollTo(0, 0));
       await openEchoFrom(page, "goals");
       check(await page.getByTestId("echo-greeting").isVisible(), "the greeting");
       check(await page.getByTestId("echo-signature-orb").isVisible(), "the orb");
       check((await page.getByTestId("echo-shortcut").count()) === 4, "four shortcuts");
       check((await page.getByTestId("echo-home").getAttribute("data-area")) === "goals", "opened from Goals");
-      // Opened from Goals, Discover leads with goals.
-      check(await page.getByTestId("echo-discover").isVisible(), "Discover opens on goals");
+      // LUCID: opened from Goals, that page's own next steps, one press away ("Can I reach my goal?", "Create a goal").
+      const context = page.getByTestId("echo-context");
+      check((await context.getAttribute("data-area")) === "goals" && /From Short Term Goals/.test(await context.innerText()), `the page Echo came from: ${await context.innerText()}`);
+      const actions = (await page.getByTestId("echo-context-action").allInnerTexts()).map((t) => t.trim());
+      check(actions.join(" | ") === "Can I reach my goal? | Create a goal", `its next steps: ${actions.join(" | ")}`);
       await shot(page, "echo-home-from-goals-1440");
     });
 
@@ -481,13 +484,16 @@ async function main() {
       await shot(page, "goals-running-goal-1440");
     });
 
-    await scenario("Discover Echo: an example fills the composer and nothing is sent or saved", async () => {
+    await scenario("More things Echo can do: a need, then an example that fills the composer; nothing is sent or saved", async () => {
       await openEchoFrom(page, "goals");
       const box = page.getByTestId("echo-transcript-text");
       if ((await box.inputValue()).trim()) await box.fill("");
       await page.getByTestId("echo-home").waitFor();
-      if (!(await page.getByTestId("echo-discover").count())) await page.getByTestId("echo-discover-toggle").click();
+      await page.getByTestId("echo-discover-toggle").click();
       await page.getByTestId("echo-discover").waitFor();
+      check((await page.getByTestId("echo-discover-intention").count()) === 8, "eight needs");
+      await page.locator('[data-testid="echo-discover-intention"][data-category="goal"]').click();
+      await waitFor("the goal need", async () => (await page.getByTestId("echo-discover").getAttribute("data-category")) === "goal");
       // A message left from the last scenario's save, out of the pictures.
       for (const x of await page.getByRole("button", { name: "Dismiss this message" }).all()) await x.click().catch(() => {});
       await page.getByTestId("echo-discover").scrollIntoViewIfNeeded();
@@ -500,6 +506,7 @@ async function main() {
       const example = page.getByTestId("echo-example").first();
       const words = (await example.locator("span").first().innerText()).trim();
       await example.click();
+      await page.getByTestId("echo-home").waitFor();
       await waitFor("the composer to hold the example", async () => (await box.inputValue()) === words);
       check((await stageOf(page)) === "tell", "nothing was sent");
       await shot(page, "echo-discover-picked-1440");

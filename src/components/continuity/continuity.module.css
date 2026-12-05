@@ -1,0 +1,601 @@
+/* ════════════════════════════════════════════════════════════════
+   ECHO CONTINUITY — the shared component language
+   Briefing, recommendation and subject cards, evidence, learning
+   states, measures, empty states, freshness, the Learning Map and
+   (for Phase 04) the simulation card. One set of shapes for every
+   Continuity surface, inside Echo's own column (docs/continuity/03-ux.md).
+
+   Every colour is a theme token, so Lavender, Light, Dark and Crimson
+   paint it their way. State is never colour alone: each has its word
+   and its icon. Nothing moves under reduced motion, and every surface
+   turns solid under reduced transparency and outlined in forced colours.
+   ════════════════════════════════════════════════════════════════ */
+
+.scope {
+  --c-ink: rgb(var(--paper));
+  --c-soft: rgb(var(--paper) / 0.72);
+  --c-faint: rgb(var(--paper) / 0.6);
+  --c-line: rgb(var(--line));
+  --c-card: rgb(var(--card));
+  --c-card-2: rgb(var(--card-2));
+  --c-accent: rgb(var(--accent));
+  --c-accent-ink: rgb(var(--accent-ink));
+  --c-positive: rgb(var(--positive));
+  --c-warning: rgb(var(--warning));
+  --c-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  min-width: 0;
+}
+.scope * {
+  min-width: 0;
+}
+
+/* ── the briefing ──────────────────────────────────────────────── */
+
+.briefing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.lastLine {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--c-soft);
+}
+.lastWhen {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--c-faint);
+}
+.lastWhat {
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+/* LUCID: what Echo noticed, in one sentence under the greeting. */
+.lastCompact {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--c-soft);
+  overflow-wrap: anywhere;
+}
+.important {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.importantItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--c-soft);
+  font-variant-numeric: tabular-nums;
+}
+.importantItem[data-tone="due"] {
+  border-color: rgb(var(--warning) / 0.45);
+}
+
+/* ── freshness ─────────────────────────────────────────────────── */
+
+.freshness {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  color: var(--c-faint);
+}
+.freshnessDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--c-faint);
+}
+.freshness[data-state="synced"] .freshnessDot {
+  background: var(--c-positive);
+}
+.freshness[data-state="pending"] .freshnessDot,
+.freshness[data-state="offline"] .freshnessDot,
+.freshness[data-state="paused"] .freshnessDot {
+  background: var(--c-warning);
+}
+.refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--c-accent-ink);
+}
+.refresh:hover {
+  background: rgb(var(--accent) / 0.08);
+}
+.refresh[aria-busy="true"] {
+  color: var(--c-faint);
+}
+
+/* ── a recommendation ──────────────────────────────────────────── */
+
+.recs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+}
+.rec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--c-line);
+  border-radius: 1.15rem;
+  background: var(--c-card);
+}
+.rec[data-primary="true"] {
+  gap: 0.7rem;
+  padding: 1rem 1.05rem;
+  border-color: rgb(var(--accent) / 0.38);
+  background: linear-gradient(135deg, rgb(var(--accent) / 0.08), rgb(var(--accent) / 0) 60%), var(--c-card);
+}
+.recKicker {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--c-faint);
+}
+.recTitle {
+  margin-top: 0.1rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.rec[data-primary="true"] .recTitle {
+  font-size: 1.05rem;
+}
+.recReason {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--c-soft);
+}
+.recConflict,
+.recDecision {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--c-ink);
+  background: rgb(var(--warning) / 0.1);
+}
+.recDecision {
+  background: rgb(var(--accent) / 0.08);
+}
+.recActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* LUCID: "Why this?" opened: the records behind it, then the other ways to begin. */
+.recWhy {
+  display: grid;
+  gap: 0.55rem;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  /* ONE ECHO: 44 px, a thumb's width, for every action in Echo's panels. */
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.action svg {
+  flex: none;
+}
+.action:hover {
+  border-color: rgb(var(--accent) / 0.45);
+}
+.action[data-primary="true"] {
+  border-color: transparent;
+  background: var(--c-accent);
+  color: rgb(var(--accent-fg));
+}
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-soft);
+}
+.quiet:hover {
+  color: var(--c-ink);
+  background: rgb(var(--paper) / 0.06);
+}
+/* The disclosure's chevron turns; a leading icon (History's pen) stays as it is. */
+.quiet[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.action:focus-visible,
+.quiet:focus-visible,
+.refresh:focus-visible,
+.subjectToggle:focus-visible,
+.topicToggle:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* ── evidence ──────────────────────────────────────────────────── */
+
+.evidence {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.85rem;
+  background: rgb(var(--paper) / 0.04);
+  list-style: none;
+}
+.evidenceItem {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--c-line);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.evidenceItem:first-child {
+  border-top: 0;
+}
+.evidenceLabel {
+  font-weight: 650;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.evidenceBasis {
+  color: var(--c-soft);
+}
+.evidenceMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  color: var(--c-faint);
+}
+.evidenceMeta a {
+  color: var(--c-accent-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prov {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.4rem;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--c-soft);
+}
+
+/* ── learning states and measures ──────────────────────────────── */
+
+.state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--c-soft);
+}
+.state[data-state="completed"] {
+  border-color: rgb(var(--positive) / 0.45);
+  color: var(--c-ink);
+}
+.state[data-state="inProgress"] {
+  border-color: rgb(var(--accent) / 0.45);
+  color: var(--c-ink);
+}
+.state[data-state="revisionDue"] {
+  border-color: rgb(var(--warning) / 0.55);
+  color: var(--c-ink);
+}
+.state[data-state="completed"] svg {
+  color: var(--c-positive);
+}
+.state[data-state="inProgress"] svg {
+  color: var(--c-accent-ink);
+}
+.state[data-state="revisionDue"] svg {
+  color: var(--c-warning);
+}
+.measure {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--c-soft);
+  font-variant-numeric: tabular-nums;
+}
+.measureLabel {
+  font-weight: 650;
+  color: var(--c-ink);
+}
+.meter {
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.08);
+}
+.meter,
+.meterFill {
+  display: block;
+}
+.meterFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-accent);
+}
+
+/* ── empty states ──────────────────────────────────────────────── */
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
+  padding: 1rem 1.05rem;
+  border: 1px dashed var(--c-line);
+  border-radius: 1.15rem;
+  background: var(--c-card);
+}
+.emptyTitle {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--c-ink);
+}
+.emptyBody {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--c-soft);
+}
+
+/* ── the Learning Map ──────────────────────────────────────────── */
+
+.map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 41rem;
+  margin: 0 auto;
+  padding-bottom: 0.5rem;
+}
+.mapHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mapTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+.mapTotals {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--c-line);
+  border-radius: 1.15rem;
+  background: var(--c-card);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.subjects {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.subject {
+  border: 1px solid var(--c-line);
+  border-radius: 1.05rem;
+  background: var(--c-card);
+}
+.subject[data-open="true"] {
+  border-color: rgb(var(--accent) / 0.35);
+}
+.subjectToggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.05rem;
+  text-align: left;
+}
+.subjectName {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.subjectFigures {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.76rem;
+  color: var(--c-soft);
+  font-variant-numeric: tabular-nums;
+}
+.subjectChevron {
+  grid-row: 1;
+  grid-column: 2;
+  color: var(--c-faint);
+}
+.subject[data-open="true"] .subjectChevron {
+  transform: rotate(180deg);
+}
+.subjectNext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0 0.9rem 0.8rem;
+  font-size: 0.76rem;
+  color: var(--c-faint);
+}
+.subjectBody {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0 0.9rem 0.6rem;
+}
+.topics {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0 0.9rem 0.6rem;
+  list-style: none;
+  border-top: 1px solid var(--c-line);
+}
+.topic {
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--c-line);
+}
+.topic:first-child {
+  border-top: 0;
+}
+.topicToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.15rem 0;
+  border-radius: 0.6rem;
+  text-align: left;
+}
+.topicName {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.topicMeta {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--c-faint);
+}
+.topicDetail {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.45rem;
+}
+
+/* ── a simulation (Phase 04's contract) ────────────────────────── */
+
+.scenario {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--c-line);
+  border-left: 3px solid var(--c-accent);
+  border-radius: 1.05rem;
+  background: var(--c-card);
+}
+.scenarioAssumptions {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--c-soft);
+}
+
+.fine {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--c-faint);
+}
+
+/* ── preferences ───────────────────────────────────────────────── */
+
+:global(html[data-transparency="reduced"]) .rec[data-primary="true"] {
+  background: var(--c-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope *,
+  .scope *::before,
+  .scope *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .rec,
+  .empty,
+  .subject,
+  .mapTotals,
+  .scenario,
+  .state,
+  .prov,
+  .importantItem {
+    border: 1px solid CanvasText;
+  }
+  .meterFill,
+  .freshnessDot {
+    background: Highlight;
+  }
+}

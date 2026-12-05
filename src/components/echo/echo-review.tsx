@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -39,13 +39,42 @@ import type { ConfirmationContract, ConfirmationItem } from "@/lib/echo/confirma
 import type { ActionProposal, EchoPermissions, ModuleId } from "@/lib/echo/types";
 import type { JournalEntry } from "@/lib/types";
 import { cn, formatDate, weekday } from "@/lib/utils";
-import { focusOverlap, withPrerequisites, type EchoController, type EchoViewState } from "./controller";
+import { focusOverlap, withPrerequisites, type EchoController, type EchoViewState, type PlanReview } from "./controller";
 import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { RepeatNotice } from "./echo-tell";
 import { refusalText } from "./labels";
-import { changeCard, excludedCount, placesOf, reviewStep, type FlowChoices, type PermissionAsk, type Question } from "./presentation";
+import { changeCard, choicesKey, excludedCount, placesOf, reviewStep, type FlowChoices, type PermissionAsk, type Question } from "./presentation";
 import styles from "./echo.module.css";
 import { ConnectedPreview } from "./connected-progress";
+
+/** ECHO CONTINUITY · HORIZON: a plan's review has no words of the student's to edit; its way back is the plan. */
+/**
+ * Where the review's way back goes. Words go back to the words; a plan's changes to the plan; (ONE ECHO) an
+ * undo or a correction to Echo's history; a goal's change, asked for in words, to Echo's home. Changes that
+ * came as data are never turned into words to edit.
+ */
+export type ReviewBack = "words" | "plan" | "history" | "home";
+export const ReviewBackTo = createContext<ReviewBack>("words");
+const BACK_TEXT: Record<Exclude<ReviewBack, "words">, string> = { plan: "Back to the plan", history: "Back to History", home: "Back to Echo" };
+function EditWordsText() {
+  const back = useContext(ReviewBackTo);
+  return back !== "words" ? (
+    <>
+      <ArrowLeft className="h-4 w-4" aria-hidden /> {BACK_TEXT[back]}
+    </>
+  ) : (
+    <>
+      <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+    </>
+  );
+}
+
+/** ONE ECHO: "changed since" said for what was prepared (an undo, a correction, a goal's change), not only for a plan. */
+const CHANGED_SINCE: Partial<Record<PlanReview["origin"], string>> = {
+  undo: "This changed after the undo was prepared, so it's left out: nothing is set back over the newer change.",
+  correction: "This changed after the correction was prepared, so it's left out: nothing is saved over the newer change.",
+  goal: "The goal changed after this was prepared, so it's left out: nothing is saved over the newer change.",
+};
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT FLOW — Review: here's what I'll update
@@ -74,6 +103,11 @@ const NOTICE_TEXT: Record<NonNullable<EchoViewState["notice"]>, string> = {
   restored: "Your records were restored from a backup since this was prepared, so nothing was saved. Here is what it would change now: check it, then save.",
   already_saved: "This was already saved, by an earlier try. Nothing more needed saving.",
 };
+/** ONE ECHO: the same notice when nothing is left that could be saved (an undo the other device's change overtook). */
+const NOTICE_NOTHING_LEFT: Partial<Record<NonNullable<EchoViewState["notice"]>, string>> = {
+  changed_elsewhere: "Your records changed on another device while this was prepared, so nothing was saved, and nothing here can be saved over the newer change.",
+  restored: "Your records were restored from a backup since this was prepared, so nothing was saved, and nothing here can be saved over them.",
+};
 
 /** PROJECT NEXUS: a follow-up, read with what was said before. Shown with the whole sentence it was read as, so nothing is assumed silently. */
 function FollowUpNotice({ state }: { state: EchoViewState }) {
@@ -91,11 +125,11 @@ function FollowUpNotice({ state }: { state: EchoViewState }) {
   );
 }
 
-function SaveNotice({ notice }: { notice: EchoViewState["notice"] }) {
+function SaveNotice({ notice, nothingLeft = false }: { notice: EchoViewState["notice"]; nothingLeft?: boolean }) {
   if (!notice) return null;
   return (
     <Panel tone="accent" className="mb-3 p-3 text-[0.84rem] leading-relaxed text-paper" role="status" data-testid="echo-save-notice" data-notice={notice}>
-      {NOTICE_TEXT[notice]}
+      {(nothingLeft && NOTICE_NOTHING_LEFT[notice]) || NOTICE_TEXT[notice]}
     </Panel>
   );
 }
@@ -165,6 +199,8 @@ function clock(iso: string): string {
 }
 
 const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"} to check before saving`;
+/** "90-minute", "2-hour": a session's length, as the question about Focus says it. */
+const sessionLength = (minutes: number) => (minutes % 60 === 0 ? `${minutes / 60}-hour` : `${Math.round(minutes)}-minute`);
 
 /* ── the stage ────────────────────────────────────────────────── */
 
@@ -210,7 +246,7 @@ export function ReviewStage({
         </Panel>
         <div className={styles.primaryRow}>
           <Button size="lg" onClick={onEditWords} className={styles.primaryWide} data-testid="echo-edit-words-review">
-            <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+            <EditWordsText />
           </Button>
         </div>
         <div className={styles.secondaryActions}>
@@ -296,7 +332,7 @@ function PermissionStep({
             Not now
           </Button>
           <Button size="sm" variant="subtle" onClick={onEditWords} data-testid="echo-edit-words-review">
-            <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+            <EditWordsText />
           </Button>
         </div>
       </div>
@@ -368,7 +404,7 @@ function QuestionStep({
           <div className={styles.primaryRow}>
             <p className={styles.statusLine}>Only your own words can settle this one: add the detail and review again.</p>
             <Button size="lg" onClick={onEditWords} className={styles.primaryWide} data-testid="echo-edit-words-review">
-              <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+              <EditWordsText />
             </Button>
           </div>
         )}
@@ -383,7 +419,7 @@ function QuestionStep({
           </Button>
           {question.options.length > 0 && (
             <Button size="sm" variant="subtle" onClick={onEditWords} data-testid="echo-edit-words-review">
-              <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+              <EditWordsText />
             </Button>
           )}
         </div>
@@ -420,19 +456,54 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
     : c.approvable.length
       ? `${c.approvable.length} change${c.approvable.length === 1 ? "" : "s"} · ${places.join(", ")}`
       : "Nothing here can be saved yet.";
+  // ONE ECHO: study Focus may already have counted, answered change by change, for these words only.
+  const key = choicesKey(state);
+  const [kept, setKept] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
+  const additional = kept.key === key ? kept.ids : [];
+  const overlapping = c.approvable.filter((pid) => {
+    const p = byId.get(pid);
+    return p ? focusOverlap(p, journal) > 0 : false;
+  });
+  const unanswered = overlapping.filter((pid) => shown.has(pid) && !additional.includes(pid)).length;
+  const answerOverlap = (pid: string, answer: "additional" | "same") => {
+    setKept({ key, ids: answer === "additional" ? [...additional.filter((x) => x !== pid), pid] : additional.filter((x) => x !== pid) });
+    if ((answer === "additional") !== shown.has(pid)) controller.toggle(pid);
+  };
   return (
-    <Stage stageKey="review-changes" width="regular" testId="echo-review" footer={c.approvable.length > 0 ? <ConfirmFooter state={state} controller={controller} contract={c} demo={demo} /> : undefined}>
+    <Stage stageKey="review-changes" width="regular" testId="echo-review" footer={c.approvable.length > 0 ? <ConfirmFooter state={state} controller={controller} contract={c} demo={demo} unanswered={unanswered} /> : undefined}>
       <div className={styles.reviewHead}>
         <StageHeading align="start" title={nothing ? "Nothing to change" : "Here's what I'll update"} lede={<span data-testid="echo-counts">{lede}</span>} id="echo-review-title" />
         <Button size="sm" variant="subtle" onClick={onEditWords} data-testid="echo-edit-words-review" className="shrink-0">
-          <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+          <EditWordsText />
         </Button>
       </div>
-      <SaveNotice notice={state.notice} />
+      {/* ONE ECHO: what Echo understood, in a sentence, before what will change. Words said are shown as said; a plan, an undo or a correction in its own words. */}
+      {!nothing && (
+        <p className={styles.reviewUnderstood} data-testid="echo-review-understood">
+          <span className={styles.reviewLabel}>What Echo understood</span>
+          <span>{state.planReview && u?.planned?.length ? (state.planReview.understood ?? `${state.planReview.title}: ${c.approvable.length} change${c.approvable.length === 1 ? "" : "s"} from the plan you chose.`) : `“${(u?.transcript ?? "").trim()}”`}</span>
+        </p>
+      )}
+      {/* LUCID: what Confirm will do, said plainly before the changes. */}
+      {!nothing && c.approvable.length > 0 && (
+        <p className={styles.reviewStatement} data-testid="echo-review-statement" data-origin={(u?.planned?.length && state.planReview?.origin) || "words"}>
+          {u?.planned?.length && state.planReview?.origin === "correction"
+            ? "This will update your existing entry. Nothing has been saved yet."
+            : u?.planned?.length && state.planReview?.origin === "undo"
+              ? "This sets back what Echo saved. Nothing else changes, and nothing has been saved yet."
+              : "Nothing has been saved yet. Check each change, then confirm."}
+        </p>
+      )}
+      <SaveNotice notice={state.notice} nothingLeft={!nothing && c.approvable.length === 0} />
       <FollowUpNotice state={state} />
       <AliasOffer state={state} controller={controller} demo={demo} />
       {repeat && <RepeatNotice controller={controller} />}
 
+      {c.approvable.length > 0 && (
+        <p className={cn(styles.reviewLabel, styles.reviewWillChange)} data-testid="echo-review-will-change">
+          What will change
+        </p>
+      )}
       {c.groups.map((g) => {
         const ids = g.items.filter((id) => c.items.find((i) => i.proposalId === id)?.approvable);
         if (!ids.length) return null;
@@ -440,7 +511,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
           <Group key={g.module} module={g.module} label={g.label} count={ids.length} selected={ids.filter((id) => shown.has(id)).length}>
             {ids.map((pid, i) => {
               const item = c.items.find((x) => x.proposalId === pid)!;
-              return <ProposalCard key={pid} index={i} item={item} proposal={byId.get(pid)} selected={shown.has(pid)} disabled={saving} today={r.reference.today} journal={journal} controller={controller} contract={c} />;
+              return <ProposalCard key={pid} index={i} item={item} proposal={byId.get(pid)} selected={shown.has(pid)} disabled={saving} today={r.reference.today} journal={journal} controller={controller} contract={c} additional={additional.includes(pid)} onOverlap={(answer) => answerOverlap(pid, answer)} />;
             })}
           </Group>
         );
@@ -448,6 +519,20 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
 
       {/* PROJECT NEXUS: what saving the ticked changes would move, by each goal's and habit's own engine. A preview, said as one. */}
       {!sample && c.approvable.length > 0 && <ConnectedPreview proposals={r.proposals} selected={state.selected} today={r.reference.today} timeZone={r.reference.timeZone} />}
+
+      {/* ONE ECHO: what stays exactly as it is (a correction's other entries, what an undo can't take back), when that matters. */}
+      {u?.planned?.length && state.planReview?.unchanged?.length ? (
+        <section className={styles.reviewUnchanged} aria-labelledby="echo-unchanged-title" data-testid="echo-review-unchanged">
+          <h4 id="echo-unchanged-title" className={styles.groupTitle}>
+            What remains unchanged
+          </h4>
+          <ul>
+            {state.planReview.unchanged.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {(excluded.length > 0 || c.unresolved.length > 0) && (
         <section className={styles.excluded} aria-labelledby="echo-excluded-title" data-testid="echo-excluded">
@@ -457,7 +542,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
           <p className={styles.excludedHint}>These stay out of this save. Nothing about them is changed.</p>
           <ul className="mt-2 space-y-2">
             {excluded.map((item) => (
-              <ExcludedCard key={item.proposalId} item={item} today={r.reference.today} controller={controller} onAnswer={onAnswer} />
+              <ExcludedCard key={item.proposalId} item={item} today={r.reference.today} controller={controller} onAnswer={onAnswer} origin={u?.planned?.length ? state.planReview?.origin : undefined} />
             ))}
           </ul>
           {c.unresolved.length > 0 && (
@@ -491,7 +576,7 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
       {nothing && (
         <div className={styles.primaryRow}>
           <Button size="lg" onClick={onEditWords} className={styles.primaryWide}>
-            <PenLine className="h-4 w-4" aria-hidden /> Edit my words
+            <EditWordsText />
           </Button>
         </div>
       )}
@@ -536,6 +621,8 @@ function ProposalCard({
   journal,
   controller,
   contract,
+  additional,
+  onOverlap,
 }: {
   index: number;
   item: ConfirmationItem;
@@ -546,12 +633,17 @@ function ProposalCard({
   journal: readonly JournalEntry[];
   controller: EchoController;
   contract: ConfirmationContract;
+  /** ONE ECHO: the student said this study is in addition to the Focus session on the same day and subject. */
+  additional: boolean;
+  onOverlap: (answer: "additional" | "same") => void;
 }) {
   const card = changeCard(item, today);
   const Icon = MODULE_ICON[item.module] ?? Circle;
   const id = `echo-p-${item.proposalId}`;
   const overlap = proposal ? focusOverlap(proposal, journal) : 0;
   const params = proposal?.params;
+  const studyMinutes = params?.action === "journal.day.apply" ? (params.studyMinutes?.minutes ?? 0) : 0;
+  const overlapAnswer = !selected ? "same" : additional ? "additional" : null;
   const diary = params?.action === "diary.entry.create" ? params : null;
   const needs = item.dependsOn.map((d) => contract.items.find((x) => x.proposalId === d)).filter((x): x is ConfirmationItem => Boolean(x));
   const dependents = contract.items.filter((x) => x.dependsOn.includes(item.proposalId));
@@ -627,13 +719,28 @@ function ProposalCard({
           </ul>
         )}
 
+        {/* ONE ECHO: study Focus may already have counted is a question, never a guess: kept as additional, or left out. */}
         {overlap > 0 && (
-          <p className={styles.overlap} data-testid="echo-focus-overlap">
+          <div className={styles.overlap} role="group" aria-labelledby={`${id}-overlap`} data-testid="echo-focus-overlap" data-answer={overlapAnswer ?? ""}>
             <Timer className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-            <span>
-              Focus already recorded {overlap} min of study time for this subject {when}. If this is the same study session, exclude this change.
-            </span>
-          </p>
+            <div className="min-w-0">
+              <p id={`${id}-overlap`} className="font-semibold text-paper">
+                Was this {studyMinutes > 0 ? `${sessionLength(studyMinutes)} session` : "study"} additional to your Focus session {when}, or the same session?
+              </p>
+              <p className="mt-0.5">
+                Focus already recorded {overlap} min of this subject {when}.{" "}
+                {overlapAnswer === "additional" ? "Kept: it is saved as more study." : overlapAnswer === "same" ? "Left out: Focus's time stays as it is, counted once." : "Echo saves it only once you say."}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" className="h-11" variant={overlapAnswer === "additional" ? "primary" : "outline"} aria-pressed={overlapAnswer === "additional"} disabled={disabled} onClick={() => onOverlap("additional")} data-testid="echo-overlap-additional">
+                  Additional study
+                </Button>
+                <Button size="sm" className="h-11" variant={overlapAnswer === "same" ? "primary" : "outline"} aria-pressed={overlapAnswer === "same"} disabled={disabled} onClick={() => onOverlap("same")} data-testid="echo-overlap-same">
+                  Already recorded
+                </Button>
+              </div>
+            </div>
+          </div>
         )}
 
         {(needs.length > 0 || dependents.length > 0) && (
@@ -674,7 +781,7 @@ function ProposalCard({
 }
 
 /** A change that stays out of this save, with what would bring it in. */
-function ExcludedCard({ item, today, controller, onAnswer }: { item: ConfirmationItem; today: string; controller: EchoController; onAnswer: (changeKey: string) => void }) {
+function ExcludedCard({ item, today, controller, onAnswer, origin }: { item: ConfirmationItem; today: string; controller: EchoController; onAnswer: (changeKey: string) => void; origin?: PlanReview["origin"] }) {
   const card = changeCard(item, today);
   const Icon = MODULE_ICON[item.module] ?? Circle;
   const permission = item.reasons.find((r) => r.code === "health_permission_required" || r.code === "diary_permission_required");
@@ -698,7 +805,7 @@ function ExcludedCard({ item, today, controller, onAnswer }: { item: Confirmatio
         {item.state !== "valid" && item.reasons.length > 0 && (
           <ul className="mt-1 space-y-0.5 text-[0.8rem] text-paper/75">
             {item.reasons.map((r) => (
-              <li key={r.code}>{r.text}</li>
+              <li key={r.code}>{(r.code === "changed_since_plan" && origin && CHANGED_SINCE[origin]) || r.text}</li>
             ))}
           </ul>
         )}
@@ -722,7 +829,7 @@ function ExcludedCard({ item, today, controller, onAnswer }: { item: Confirmatio
 
 /* ── the one yes ─────────────────────────────────────────────── */
 
-function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoViewState; controller: EchoController; contract: ConfirmationContract; demo: boolean }) {
+function ConfirmFooter({ state, controller, contract: c, demo, unanswered = 0 }: { state: EchoViewState; controller: EchoController; contract: ConfirmationContract; demo: boolean; unanswered?: number }) {
   // A signed-in account's controls: Echo, or only its saving, paused just now.
   const { paused: echoPaused, savePaused, gate } = useEchoInternals();
   const paused = echoPaused || savePaused;
@@ -734,7 +841,10 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
   const repeat = Boolean(u?.repeatOf && !u.repeatConfirmed);
   const sensitive = ids.filter((id) => c.items.find((i) => i.proposalId === id)?.sensitive).length;
   // Your day (Project ONE) can hold the one yes back, saying why: a change for another day than the one open.
-  const disabled = !n || saving || expired || repeat || paused || Boolean(gate) || state.voice.state !== "proposed";
+  // ONE ECHO: and so does a question about Focus not answered yet.
+  const disabled = !n || saving || expired || repeat || unanswered > 0 || paused || Boolean(gate) || state.voice.state !== "proposed";
+  // ONE ECHO: Cancel, beside Confirm: nothing saved, the words gone, back to the start.
+  const cancel = () => controller.cancelReview();
   const failed = state.save?.phase === "failed" ? state.save : null;
   const out = excludedCount(c, n);
   return (
@@ -760,6 +870,9 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
           {n < c.approvable.length ? "Select all" : "Select none"}
         </Button>
       )}
+      <Button variant="outline" size="lg" onClick={cancel} disabled={saving} className={styles.confirmCancel} data-testid="echo-review-cancel">
+        Cancel
+      </Button>
       {expired ? (
         <Button size="lg" onClick={() => void controller.interpret()} data-testid="echo-prepare-again" className={styles.confirmPrimary}>
           <RotateCcw className="h-4 w-4" aria-hidden /> Refresh review
@@ -779,6 +892,11 @@ function ConfirmFooter({ state, controller, contract: c, demo }: { state: EchoVi
         </Button>
       )}
       {repeat && !expired && <p className={styles.confirmWarn}>Say whether it&apos;s a separate change (above) before saving.</p>}
+      {unanswered > 0 && !repeat && !expired && (
+        <p className={styles.confirmWarn} data-testid="echo-overlap-unanswered">
+          Say whether the study is additional to your Focus session (above) before saving.
+        </p>
+      )}
       {gate && !saving && !expired && (
         <p className={styles.confirmWarn} data-testid="echo-save-gated">
           {gate.reason}

@@ -490,6 +490,16 @@ export function useSyncStatus(): SyncStatusValue {
   return ctx;
 }
 
+/** The session, or null outside one (Discover's sample). For what can show without an account. */
+export function useOptionalAccount(): AccountContextValue | null {
+  return useContext(AccountContext);
+}
+
+/** The sync status, or null outside a session. Re-renders on every save, as useSyncStatus does. */
+export function useOptionalSyncStatus(): SyncStatusValue | null {
+  return useContext(SyncStatusContext);
+}
+
 /**
  * An account context with no account behind it, for the interactive demo
  * (components/demo/demo-session.tsx): the pages read it exactly as they read

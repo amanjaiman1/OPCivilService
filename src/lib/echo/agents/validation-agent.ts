@@ -41,6 +41,7 @@ const STATE_OF: Partial<Record<ReasonCode, ProposalState>> = {
   correction_target_missing: "invalid",
   plan_item_not_completable: "invalid",
   entity_missing: "invalid",
+  changed_since_plan: "invalid",
   habit_not_active: "invalid",
   measured_goal_not_writable: "invalid",
   automatic_habit_not_writable: "invalid",
@@ -175,6 +176,7 @@ export function validate(item: WorkItem, virtual: VirtualState, request: EchoReq
     switch (p.action) {
       case "journal.day.apply": {
         if (p.studyMinutes && !(p.studyMinutes.minutes > 0)) reasons.add("value_out_of_range");
+        if (p.studyRows && p.studyRows.rows.some((r) => !(r.hours > 0) || r.hours > MAX_DAY_STUDY_HOURS)) reasons.add("value_out_of_range");
         if (p.rating && (!Number.isInteger(p.rating.value) || p.rating.value < 1 || p.rating.value > 5)) reasons.add(Number.isInteger(p.rating.value) ? "value_out_of_range" : "value_not_representable");
         const draft = applyJournalParams(virtual.journalDraft(p.date), p);
         if (dayMinutes(draft) > MAX_DAY_STUDY_HOURS * 60 + 1e-6) reasons.add("day_total_exceeds_24h");

@@ -4,7 +4,7 @@ import { bucketRevisions } from "@/lib/revision";
 import { isCarried, weeklyTargets, type WeeklyTargetIntent } from "@/lib/roadmap";
 import { completedTopicsOf, customTopicId, normName } from "@/lib/topics";
 import { isPaused } from "@/lib/habit-engine";
-import { applyJournalParams, applyLifeParams, lifeValue, subjectMinutes } from "../actions/apply";
+import { applyJournalParams, applyLifeParams, lifeValue, sameRows, studyRowsOf, subjectMinutes } from "../actions/apply";
 import { formatAmount, formatValue } from "../format";
 import { hashText, stableId } from "../hash";
 import { fieldById } from "../registry";
@@ -186,6 +186,31 @@ export function reconcile(change: MappedChange, virtual: VirtualState, request: 
         return item;
       }
       item.params = { action: "journal.day.apply", date, correction: { fromSubjectId: from, toSubjectId: to } };
+      return item;
+    }
+
+    case "journal.rows": {
+      // ECHO CONTINUITY · ONE ECHO: a correction or an undo of study Echo saved: the subject's rows set exactly.
+      item.action = ACTION_OF.journal;
+      item.unit = "minute";
+      item.operation = "replace";
+      if (!date) return item;
+      item.recordKey = item.writeGroup = `journal:${date}`;
+      item.scopes = [`journal:${date}|study:${t.subjectId}`];
+      const draft = virtual.journalDay(date);
+      const now = studyRowsOf(draft, t.subjectId);
+      const minutesOf = (rows: readonly { hours: number }[]) => rows.reduce((n, r) => n + r.hours * 60, 0);
+      item.existing = now.length ? num(minutesOf(now), "minute") : null;
+      item.proposed = num(minutesOf(t.rows), "minute");
+      item.delta = num(minutesOf(t.rows) - minutesOf(now), "minute");
+      if (blocked) return item;
+      if (sameRows(now, t.rows)) {
+        item.state = "noop";
+        item.reasons.push("already_recorded");
+        return item;
+      }
+      if (minutesOf(t.rows) < minutesOf(now)) item.warnings.push("reduces_existing_value");
+      item.params = { action: "journal.day.apply", date, studyRows: { subjectId: t.subjectId, rows: t.rows.map((r) => ({ hours: r.hours, ...(r.topics?.length ? { topics: [...r.topics] } : {}) })) } };
       return item;
     }
 

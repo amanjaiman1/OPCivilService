@@ -76,9 +76,16 @@ test("memory: yesterday's completed topic and its first revision today; nothing 
   assert.deepEqual(m.revisitToday, ["Parliament"]);
   const g = greetingOf(m);
   assert.equal(g.line, "Yesterday you completed Parliament. Its first revision is due today.");
+  // ECHO CONTINUITY: everything due is one revision recommendation, the longest-waiting first, naming yesterday's completion.
   const cards = suggestionCards(d, TODAY, { health: false });
-  assert.equal(cards[0].title, "Revise Parliament");
+  assert.equal(cards[0].id, "echo:revision:due");
+  assert.match(cards[0].reason, /Parliament, completed yesterday, has its first revision today\./);
+  assert.ok(cards[0].recommendation.evidence.some((e) => e.entity?.id === "polity-t3"));
   assert.ok(cards.length <= 3);
+  // With nothing else due, the card is Parliament's own.
+  const solo = suggestionCards({ ...d, revisions: d.revisions.filter((r) => r.id === "rev_topic_polity-t3") }, TODAY, { health: false }).find((c) => c.id === "echo:revision:due")!;
+  assert.equal(solo.title, "Revise Parliament");
+  assert.equal(solo.reason, "You completed it yesterday, and its first revision is due today.");
 
   // No record yesterday: no continuity is claimed.
   const quiet = fixture();
@@ -110,7 +117,8 @@ const turn = (over: Partial<ConversationTurn>): ConversationTurn => ({ accountId
 
 test("a follow-up changes what is still being reviewed: 'make it 40 hours instead'", () => {
   const r = resolveFollowUp("Make it 40 hours instead", turn({ text: "I want to study 30 hours this week" }), TODAY);
-  assert.deepEqual(r, { kind: "rewrite", text: "I want to study 40 hours this week", explain: "The same as before, with 40 hours." });
+  // ONE ECHO (Phase 03): a correction before Confirm says that nothing was saved yet.
+  assert.deepEqual(r, { kind: "rewrite", text: "I want to study 40 hours this week", explain: "The same as before, with 40 hours. Nothing was saved yet." });
   const d = resolveFollowUp("Change the deadline to Sunday", turn({ text: "I want to run 30 km this week", focus: { goal: { title: "Run 30 km this week", metric: "runKm", target: 30, horizon: "Weekly", createdOn: TODAY } } }), TODAY);
   assert.deepEqual(d.kind === "rewrite" && d.text, "I want to run 30 km by sunday");
 });

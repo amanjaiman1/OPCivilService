@@ -63,7 +63,7 @@ export function verifyLocal(store: EchoStorePort, distribution: DistributionResu
   };
   const state = store.getState() as unknown as ReadState;
   for (const write of distribution.writes) {
-    const clean = writeIsClean(write, state);
+    const clean = writeIsClean(write, state, distribution.writes);
     // The last proposal on each value is the one the record should hold.
     const last = new Map<string, ActionProposal>();
     for (const p of [...write.proposals].sort(byChangeKey)) last.set(`${p.recordKey}|${scopeOf(p)}`, p);

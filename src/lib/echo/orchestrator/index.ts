@@ -15,6 +15,7 @@ import { resolveClauseEntities, type EarlierEntities } from "../agents/entity-ag
 import { mapClause, mergeNights } from "../agents/mapping-agent";
 import { commitToVirtual, reconcile } from "../agents/reconciliation-agent";
 import { validate } from "../agents/validation-agent";
+import { mapPlanned, plannedProblems } from "../agents/plan-agent";
 import { blankItem, VirtualState, type WorkItem } from "../agents/work";
 import { distribute, MemoryLedger, type AccountTarget, type CommitOperation, type CommitOutcome, type ExecutionTarget, type IdempotencyLedger, type Outcome } from "../agents/distribution-agent";
 import {
@@ -149,7 +150,10 @@ function requestProblems(r: EchoRequest): boolean {
     !isValidTimeZone(r.reference.timeZone) ||
     !r.permissions ||
     !r.source ||
-    !["typed", "local-speech", "native-transcription"].includes(r.source.kind)
+    !["typed", "local-speech", "native-transcription"].includes(r.source.kind) ||
+    plannedProblems(r.planned).length > 0 ||
+    // ECHO CONTINUITY · ONE ECHO: an undo names the save it takes back, and only planned operations can.
+    (r.undoOf !== undefined && (typeof r.undoOf !== "string" || !/^eb_[0-9a-f]{22}$/.test(r.undoOf) || !r.planned?.length))
   );
 }
 
@@ -191,6 +195,24 @@ export class EchoOrchestrator {
     let ctx = contextFor(request, snapshot, personal, null);
     if (ctx === "scope_mismatch") return empty("refused", ["scope_mismatch"]);
     diagnostics.push({ stage: "input", code: request.source.kind.replace(/-/g, "_"), count: request.text.length });
+
+    // ECHO CONTINUITY: a reviewed plan's changes are data already. No words are read; from here
+    // on they are reconciled, validated and proposed exactly as changes read from words are.
+    if (request.planned?.length) {
+      const planned = mapPlanned(request.planned, ctx);
+      diagnostics.push({ stage: "mapping", code: "planned", count: planned.changes.length });
+      return this.settle(request, ctx, planned.changes, {
+        intents: planned.intents,
+        traces: planned.traces,
+        notices: [],
+        unresolved: [],
+        duplicateClauses: new Set(),
+        input: { original: request.text, normalized: request.text },
+        diagnostics,
+        receipts,
+        options,
+      });
+    }
 
     // Repairs said within the words themselves ("three hours today, no, two and a half"), as the
     // voice session applies them to a recording: typed or spoken, a value taken back never counts.
@@ -313,6 +335,34 @@ export class EchoOrchestrator {
     const stop2 = cancelled();
     if (stop2) return stop2;
 
+    return this.settle(request, ctx, changes, { intents, traces, notices, unresolved, duplicateClauses, input: { original: input.original, normalized: input.normalized }, diagnostics, receipts, options });
+  }
+
+  /**
+   * From mapped changes to the result: each reconciled and validated against
+   * the records as they would be, then proposed. Words (`propose`) and a
+   * reviewed plan's operations (ECHO CONTINUITY) both end here, so a change
+   * means the same whichever way it was asked for.
+   */
+  private settle(
+    request: EchoRequest,
+    ctx: EchoContext,
+    changes: MappedChange[],
+    parts: {
+      intents: ClauseIntent[];
+      traces: ClauseTrace[];
+      notices: Notice[];
+      unresolved: UnresolvedSegment[];
+      duplicateClauses: Set<number>;
+      input: { original: string; normalized: string };
+      diagnostics: DiagnosticEvent[];
+      receipts: Set<string>;
+      options: ProposeOptions;
+    },
+  ): EchoResult {
+    const { intents, traces, notices, unresolved, duplicateClauses, input, diagnostics, receipts, options } = parts;
+    const empty = (status: ResultStatus, reasons: ReasonCode[], extra: Partial<EchoResult> = {}): EchoResult => this.finish(request, { status, reasons, diagnostics, ...extra });
+    const cancelled = () => (options.signal?.aborted ? empty("cancelled", ["cancelled"]) : null);
     // Reconcile and validate each change against the records as they would be.
     const virtual = new VirtualState(ctx);
     const items: WorkItem[] = [];
@@ -398,6 +448,7 @@ export class EchoOrchestrator {
       buckets: parts.buckets ?? (Object.fromEntries(STATES.map((s) => [s, []])) as unknown as Record<ProposalState, string[]>),
       reasons: parts.reasons,
       diagnostics: sanitizeDiagnostics(parts.diagnostics),
+      ...(valid && request.undoOf ? { undoOf: request.undoOf } : {}),
     };
     return redactDiary(result);
   }

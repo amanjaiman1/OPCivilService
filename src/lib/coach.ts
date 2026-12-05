@@ -2,12 +2,13 @@ import type {
   ChronicleData,
   CoachDecision,
   CoachLog,
+  Goal,
   ISODate,
   PlanPriority,
   RoadmapPlan,
 } from "./types";
 import { addDays, isCarried, normalizeWeekStart, ownCounts, weekPlanFor, weekStartOf } from "./roadmap";
-import { byUrgency, computeGoalProgress, healthLabel, paceNote, type GoalData } from "./goals";
+import { byUrgency, computeGoalProgress, healthLabel, paceNote, type GoalData, type GoalProgress } from "./goals";
 import { habitConsistency, habitContext, habitSource, habitStart, habitStreaks, isActiveHabit, isPaused, SOURCE_LABEL, summarizeToday, todayHabits, type HabitContext } from "./habit-engine";
 import { countedSleepHours } from "./sleep";
 import { daysBetween, formatDate, round, toISODate } from "./utils";
@@ -163,10 +164,84 @@ function goalData(data: CoachInput): GoalData {
     reflections: [],
     mistakes: data.mistakes,
     lifeLog: data.lifeLog,
+    // Goals that count finished planned activities read the Roadmap (PROJECT NEXUS); without it they read as nothing recorded.
+    plans: data.plans,
   };
 }
 
 /* ── Recommendations ─────────────────────────────────────────── */
+
+/**
+ * Last week's activities still open, as one recommendation to carry them on.
+ * Shared with Echo's priority engine (lib/continuity), so both say the same.
+ */
+export function carryRecommendation(plans: RoadmapPlan[], weeks: { thisWeek: { plan?: RoadmapPlan }; lastWeek: { start: ISODate; end: ISODate; plan?: RoadmapPlan } }): Recommendation | null {
+  const lw = weeks.lastWeek.plan;
+  const tw = weeks.thisWeek.plan;
+  if (!lw || (tw && lw.id === tw.id)) return null;
+  const open = (lw.items ?? []).filter((i) => i.kind === "activity" && (i.status === "notStarted" || i.status === "inProgress") && !isCarried(plans, i));
+  if (!open.length) return null;
+  return {
+    id: `carry:${lw.id}`,
+    area: "plan",
+    rank: 80 + Math.min(9, open.length),
+    title: `${plural(open.length, "activity", "activities")} left open from last week`,
+    why: tw
+      ? "Carrying them into this week keeps them in view, and last week's record stays as it was."
+      : "There's no plan for this week to carry them into yet.",
+    evidence: open.slice(0, 5).map((i) => ({ text: `“${i.title}”${i.status === "inProgress" ? " (in progress)" : ""}`, from: weeks.lastWeek.start, to: weeks.lastWeek.end, href: `/roadmap?plan=${lw.id}&item=${i.id}` })),
+    action: tw ? { label: "Open last week's plan", href: `/roadmap?plan=${lw.id}` } : { label: "Plan this week", href: "/roadmap" },
+    changes: tw
+      ? [
+          {
+            kind: "carryForward",
+            fromPlanId: lw.id,
+            toPlanId: tw.id,
+            itemIds: open.map((i) => i.id),
+            text: `Carry ${plural(open.length, "open activity", "open activities")} from last week into this week's plan. Last week keeps them, marked as carried forward.`,
+          },
+        ]
+      : undefined,
+    fingerprint: open.map((i) => i.id).sort().join(","),
+  };
+}
+
+/** This week's and last week's plans, as the coach reads them. */
+export function coachWeeks(plans: RoadmapPlan[], today: ISODate, weekStart: unknown): { thisWeek: { start: ISODate; end: ISODate; plan?: RoadmapPlan }; lastWeek: { start: ISODate; end: ISODate; plan?: RoadmapPlan } } {
+  const start = weekStartOf(today, normalizeWeekStart(weekStart));
+  const lastStart = addDays(start, -7);
+  const live = plans.filter((p) => !p.archivedAt);
+  return {
+    thisWeek: { start, end: addDays(start, 6), plan: weekPlanFor(live, start) },
+    lastWeek: { start: lastStart, end: addDays(lastStart, 6), plan: weekPlanFor(live, lastStart) },
+  };
+}
+
+/**
+ * A goal behind its pace, or at risk, as one recommendation; null otherwise.
+ * Shared with Echo's priority engine, so the id and its evidence key match.
+ */
+export function goalRecommendation(goal: Goal, p: GoalProgress, today: ISODate): Recommendation | null {
+  if (goal.status !== "Active" || goal.metric === "reflectionsWritten") return null;
+  if (p.health !== "behind" && p.health !== "atRisk") return null;
+  return {
+    id: `goal:${goal.id}`,
+    area: "goals",
+    rank: p.health === "behind" ? 72 : 58,
+    title: `“${goal.title}” is ${p.health === "behind" ? "behind" : "at risk"}`,
+    why: paceNote(p),
+    evidence: [
+      {
+        text: `${p.pct ?? 0}% done${p.expectedPct !== null ? `, ${p.expectedPct}% expected by now` : ""}${goal.deadline ? `; due ${formatDate(goal.deadline)}` : ""}.`,
+        from: p.window.start,
+        to: today,
+        href: `/goals?goal=${goal.id}`,
+      },
+    ],
+    action: { label: "Open the goal", href: `/goals?goal=${goal.id}` },
+    fingerprint: `${p.health}|${Math.round((p.pct ?? 0) / 10)}`,
+  };
+}
 
 export function buildRecommendations(data: CoachInput, today: ISODate = toISODate(new Date())): Recommendation[] {
   const r = read(data, today);
@@ -251,36 +326,8 @@ export function buildRecommendations(data: CoachInput, today: ISODate = toISODat
   }
 
   /* Last week's unfinished activities */
-  const lw = r.lastWeek.plan;
-  const tw = r.thisWeek.plan;
-  if (lw && (!tw || lw.id !== tw.id)) {
-    const open = (lw.items ?? []).filter((i) => i.kind === "activity" && (i.status === "notStarted" || i.status === "inProgress") && !isCarried(data.plans, i));
-    if (open.length) {
-      out.push({
-        id: `carry:${lw.id}`,
-        area: "plan",
-        rank: 80 + Math.min(9, open.length),
-        title: `${plural(open.length, "activity", "activities")} left open from last week`,
-        why: tw
-          ? "Carrying them into this week keeps them in view, and last week's record stays as it was."
-          : "There's no plan for this week to carry them into yet.",
-        evidence: open.slice(0, 5).map((i) => ({ text: `“${i.title}”${i.status === "inProgress" ? " (in progress)" : ""}`, from: r.lastWeek.start, to: r.lastWeek.end, href: `/roadmap?plan=${lw.id}&item=${i.id}` })),
-        action: tw ? { label: "Open last week's plan", href: `/roadmap?plan=${lw.id}` } : { label: "Plan this week", href: "/roadmap" },
-        changes: tw
-          ? [
-              {
-                kind: "carryForward",
-                fromPlanId: lw.id,
-                toPlanId: tw.id,
-                itemIds: open.map((i) => i.id),
-                text: `Carry ${plural(open.length, "open activity", "open activities")} from last week into this week's plan. Last week keeps them, marked as carried forward.`,
-              },
-            ]
-          : undefined,
-        fingerprint: open.map((i) => i.id).sort().join(","),
-      });
-    }
-  }
+  const carry = carryRecommendation(data.plans, r);
+  if (carry) out.push(carry);
 
   /* This week's hours against the daily target */
   const target = data.profile.dailyHourTarget || 0;
@@ -345,25 +392,8 @@ export function buildRecommendations(data: CoachInput, today: ISODate = toISODat
   const gd = goalData(data);
   for (const goal of data.goals) {
     if (goal.status !== "Active" || goal.metric === "reflectionsWritten") continue;
-    const p = computeGoalProgress(goal, gd, today);
-    if (p.health !== "behind" && p.health !== "atRisk") continue;
-    out.push({
-      id: `goal:${goal.id}`,
-      area: "goals",
-      rank: p.health === "behind" ? 72 : 58,
-      title: `“${goal.title}” is ${p.health === "behind" ? "behind" : "at risk"}`,
-      why: paceNote(p),
-      evidence: [
-        {
-          text: `${p.pct ?? 0}% done${p.expectedPct !== null ? `, ${p.expectedPct}% expected by now` : ""}${goal.deadline ? `; due ${formatDate(goal.deadline)}` : ""}.`,
-          from: p.window.start,
-          to: today,
-          href: `/goals?goal=${goal.id}`,
-        },
-      ],
-      action: { label: "Open the goal", href: `/goals?goal=${goal.id}` },
-      fingerprint: `${p.health}|${Math.round((p.pct ?? 0) / 10)}`,
-    });
+    const rec = goalRecommendation(goal, computeGoalProgress(goal, gd, today), today);
+    if (rec) out.push(rec);
   }
 
   /* Sleep */

@@ -964,7 +964,7 @@ const ECHO: ReplicaSchema = {
     {
       id: "tell",
       heading: "Tell Echo, or ask it",
-      hint: "English, Hindi or Hinglish · Enter to review",
+      hint: "Type in English, Hindi or Hinglish · Enter to review",
       variant: "section",
       fields: [{ demo: "echo.text", kind: "textarea", label: "What did you accomplish?", placeholder: "For example: I studied Polity for two hours and revised Parliament." }],
     },

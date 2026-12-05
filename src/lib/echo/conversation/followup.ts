@@ -25,7 +25,8 @@ export type LifeKey = "runKm" | "walkKm" | "waterLiters" | "exerciseMinutes" | "
 
 export interface TurnFocus {
   life?: { key: LifeKey; date: ISODate };
-  study?: { subjectName: string; date: ISODate };
+  /** ONE ECHO: `mention`, the words that named the subject, so "actually it was History" can replace exactly them. */
+  study?: { subjectName: string; date: ISODate; subjectId?: string; mention?: string };
   topic?: { name: string };
   goal?: { title: string; metric: GoalMetric; target: number | null; horizon: GoalHorizon; createdOn: ISODate; deadline?: ISODate };
 }
@@ -66,7 +67,8 @@ export function focusOf(result: EchoResult, subjectName: (id: string) => string 
     if (p.fieldId === "journal.study.minutes" && params && typeof params === "object") {
       const sm = (params as { studyMinutes?: { subjectId: string } }).studyMinutes;
       const name = sm ? subjectName(sm.subjectId) : undefined;
-      if (name && !focus.study) focus.study = { subjectName: name, date: date(p) };
+      const mention = result.clauses[p.source.clauseIndex]?.entities.find((e) => e.role === "subject" && e.selected?.id === sm?.subjectId)?.mention;
+      if (name && !focus.study) focus.study = { subjectName: name, date: date(p), subjectId: sm!.subjectId, ...(mention ? { mention } : {}) };
     }
     if ((p.fieldId === "journal.completedTopics" || p.fieldId === "journal.revisionSessions") && p.proposed?.kind === "ref" && !focus.topic) focus.topic = { name: p.proposed.label };
     if (p.action === "goal.create" && params) {
@@ -132,15 +134,29 @@ const step = (x: number, by: number) => Math.max(by, Math.round(x / by) * by);
  * The whole sentence a follow-up stands for, given what was said last; or
  * `none` when the words are a request of their own.
  */
-export function resolveFollowUp(text: string, turn: ConversationTurn | null, today: ISODate): FollowUp {
+export function resolveFollowUp(text: string, turn: ConversationTurn | null, today: ISODate, subjects: { id: string; name: string; match?: (words: string) => boolean }[] = []): FollowUp {
   const t = text.trim();
   const n = t.toLowerCase().replace(/[’']/g, "").replace(/[.!]+$/, "").replace(/,/g, " ").replace(/\s+/g, " ").trim();
   if (n.split(/\s+/).length > 9) return { kind: "none" };
+
+  // ONE ECHO: "Actually, it was History" while the entry is still being reviewed: the same words, with the subject changed.
+  // Nothing is saved yet, so this changes the proposal, never a record.
+  if (turn && !turn.saved && turn.focus.study && subjects.length) {
+    const swap = /^(?:no\s+|sorry\s+)?(?:actually\s+)?(?:it was|it is|that was|i meant|i mean|make it|change it to)?\s*(?:actually\s+)?([a-z][a-z &]+?)(?:\s+not\s+([a-z][a-z &]+))?(?:\s+instead)?$/.exec(n);
+    const named = swap ? subjects.find((x) => x.id !== turn.focus.study!.subjectId && (x.match ? x.match(swap[1]) : x.name.toLowerCase() === swap[1].trim())) : undefined;
+    if (swap && named && (/^(?:no|sorry|actually|it was|it is|that was|i meant|i mean|make it|change it to)\b/.test(n) || swap[2] || /\binstead$/.test(n))) {
+      const was = turn.focus.study.mention ?? turn.focus.study.subjectName;
+      const at = turn.text.toLowerCase().indexOf(was.toLowerCase());
+      if (at < 0) return { kind: "unclear", explain: `Echo couldn't find ${turn.focus.study.subjectName} in what you said. Say the whole entry again with ${named.name}.` };
+      const rewritten = `${turn.text.slice(0, at)}${named.name}${turn.text.slice(at + was.length)}`;
+      return { kind: "rewrite", text: rewritten, explain: `The same entry, for ${named.name} instead of ${turn.focus.study.subjectName}. Nothing was saved yet.` };
+    }
+  }
   /** Nothing but the amount (and a word or two of filler): the rest of the sentence is the earlier one's. */
   const onlyAmount = (s: string) => AMOUNT.test(s) && s.replace(AMOUNT, "").replace(/\b(?:today|please|now|then|instead|more|of it|for it)\b/g, "").trim() === "";
 
   // "Make it 40 hours instead", "change it to 3 km", "actually 5 km".
-  const change = /^(?:no\s+)?(?:make it|change it to|set it to|actually(?: make it)?|its|it was|it is)\s+(.+?)(?:\s+instead)?$/.exec(n) ?? /^(.+?)\s+instead$/.exec(n);
+  const change = /^(?:no\s+)?(?:make it|change it to|set it to|actually(?: make it)?|its|it was|it is|i meant|i mean)\s+(.+?)(?:\s+instead)?$/.exec(n) ?? /^(.+?)\s+instead$/.exec(n);
   if (change && onlyAmount(change[1])) {
     const amount = amountOf(change[1]);
     if (!amount) return { kind: "none" };
@@ -148,9 +164,11 @@ export function resolveFollowUp(text: string, turn: ConversationTurn | null, tod
     if (!turn.saved) {
       // Still being reviewed: the same words with the new amount.
       const was = amountOf(turn.text);
-      if (!was || was.unit !== amount.unit) return { kind: "unclear", explain: `What you said last has no amount in ${amount.unit} to change.` };
-      const rewritten = turn.text.replace(AMOUNT, (m) => m.replace(/^(\d+(?:\.\d+)?|[a-z]+)/i, String(amount.value)));
-      return { kind: "rewrite", text: rewritten, explain: `The same as before, with ${amount.value} ${amount.unit}.` };
+      // A time is a time: "I meant 40 minutes" for "for 2 hours" replaces the whole amount, unit and all.
+      const times = was && ["hours", "minutes"].includes(was.unit) && ["hours", "minutes"].includes(amount.unit);
+      if (!was || (was.unit !== amount.unit && !times)) return { kind: "unclear", explain: `What you said last has no amount in ${amount.unit} to change.` };
+      const rewritten = times && was.unit !== amount.unit ? turn.text.replace(AMOUNT, `${amount.value} ${amount.unit}`) : turn.text.replace(AMOUNT, (m) => m.replace(/^(\d+(?:\.\d+)?|[a-z]+)/i, String(amount.value)));
+      return { kind: "rewrite", text: rewritten, explain: `The same as before, with ${amount.value} ${amount.unit}. Nothing was saved yet.` };
     }
     if (turn.focus.life && LIFE_UNIT[turn.focus.life.key] === amount.unit) {
       const v = LIFE_VERB[turn.focus.life.key];

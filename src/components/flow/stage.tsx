@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
+import { useMatchMedia } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { FLOW_EASE, FLOW_MS, stageEnter } from "./motion";
 import styles from "./flow.module.css";
@@ -176,6 +177,8 @@ export function useKeyboardInset(root: RefObject<HTMLElement | null>): boolean {
  * closed, so nothing in a closed section can take the keyboard's focus.
  */
 export function Reveal({ open, id, children, className }: { open: boolean; id: string; children: ReactNode; className?: string }) {
+  // ECHO CONTINUITY · LUCID: with reduced motion it opens and closes at once (height and opacity too, not only transforms).
+  const reduce = useMatchMedia("(prefers-reduced-motion: reduce)");
   return (
     <AnimatePresence initial={false}>
       {open && (
@@ -187,7 +190,7 @@ export function Reveal({ open, id, children, className }: { open: boolean; id: s
           initial={{ height: 0, opacity: 0, overflow: "hidden" }}
           animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
           exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-          transition={{ duration: FLOW_MS.stage / 1000, ease: FLOW_EASE }}
+          transition={{ duration: reduce ? 0 : FLOW_MS.stage / 1000, ease: FLOW_EASE }}
           className={className}
         >
           <div className="pb-1 pt-1">{children}</div>

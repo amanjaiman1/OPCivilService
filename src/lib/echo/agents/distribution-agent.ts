@@ -1,4 +1,4 @@
-import type { EchoReceipt, ISODate } from "@/lib/types";
+import type { EchoChange, EchoReceipt, ISODate, JournalEntry, PlanItemStatus } from "@/lib/types";
 import type { GoalDraft } from "@/lib/daily-capture";
 import type { WeeklyTargetIntent } from "@/lib/roadmap";
 import { receiptFor } from "@/lib/echo-account";
@@ -16,13 +16,64 @@ import {
   type AdapterContext,
   type EchoStorePort,
 } from "../actions/adapters";
-import type { JournalDayParams, LifeDayParams } from "../actions/apply";
+import { studyRowsOf, type JournalDayParams, type LifeDayParams } from "../actions/apply";
 import { approvalDigest, checkProposal, type EchoApproval } from "../actions/protocol";
 import { ACTIONS, isAllowlisted } from "../actions/registry";
 import { handlerOf, isModuleAction } from "../modules";
 import { Lifecycle } from "../verification/lifecycle";
 import type { ActionProposal, DiagnosticEvent, EchoResult, ModuleParams, ReasonCode } from "../types";
 import { collectionOf, holds, moduleRecordKeys, recordsIn, type AppliedWrite } from "./readback";
+
+type Rec = Record<string, unknown> | undefined;
+
+/**
+ * ECHO CONTINUITY · ONE ECHO: what one applied change did, as values, for its receipt. Only what
+ * Echo can set back through its own actions keeps a before and after (study rows, a goal's target
+ * or deadline, an activity's date, a revision's due day); a created record and anything else are
+ * named, never copied. Diary text, health readings and words said are never kept.
+ */
+function changesOf(p: ActionProposal, before: Map<string, unknown>, after: RecordSource, key: string): EchoChange[] {
+  const x = p.params;
+  if (!x) return [];
+  // The diary and other private fields are named by what they are, never by anything in them (a title, a reading).
+  const quiet = p.sensitive || p.module === "diary" || p.module === "life";
+  // Not even which reading it was (running, sleep): the module alone.
+  if (quiet) return [x.action.endsWith(".create") ? { k: "created", what: x.action, label: "" } : { k: "other", field: p.module, label: "" }];
+  const label = p.proposed?.kind === "ref" ? p.proposed.label : "";
+  if (x.action === "journal.day.apply") {
+    const b = before.get(`journal:${x.date}`) as JournalEntry | undefined;
+    const a = recordFor(after, `journal:${x.date}`) as JournalEntry | undefined;
+    const subjects = [x.studyMinutes?.subjectId, x.correction?.fromSubjectId, x.correction?.toSubjectId, x.studyRows?.subjectId].filter((s): s is string => Boolean(s));
+    if (subjects.length) return [...new Set(subjects)].map((subjectId) => ({ k: "study", date: x.date, subjectId, before: studyRowsOf(b, subjectId), after: studyRowsOf(a, subjectId) }));
+    return [{ k: "other", field: p.fieldId, label }];
+  }
+  if (x.action === "goal.update") {
+    const b = before.get(`goal:${x.goalId}`) as Rec;
+    const a = recordFor(after, `goal:${x.goalId}`) as Rec;
+    const out: EchoChange[] = [];
+    if (x.target !== undefined) out.push({ k: "goal", goalId: x.goalId, field: "target", before: (b?.target as number | undefined) ?? null, after: (a?.target as number | undefined) ?? null });
+    if (x.deadline !== undefined) out.push({ k: "goal", goalId: x.goalId, field: "deadline", before: (b?.deadline as string | undefined) ?? null, after: (a?.deadline as string | undefined) ?? null });
+    return out.length ? out : [{ k: "other", field: p.fieldId, label }];
+  }
+  if (x.action === "roadmap.item.update" && x.targetDate !== undefined) {
+    const item = (plan: Rec) => ((plan?.items as Rec[] | undefined) ?? []).find((i) => i?.id === x.itemId);
+    const b = item(before.get(`plan:${x.planId}`) as Rec);
+    const a = item(recordFor(after, `plan:${x.planId}`) as Rec);
+    return [{ k: "item", planId: x.planId, itemId: x.itemId, title: String(a?.title ?? b?.title ?? ""), status: (a?.status ?? "notStarted") as PlanItemStatus, field: "targetDate", before: (b?.targetDate as string | undefined) ?? null, after: (a?.targetDate as string | undefined) ?? null }];
+  }
+  if (x.action === "revision.item.reschedule") {
+    const b = before.get(`revision:${x.itemId}`) as Rec;
+    const a = recordFor(after, `revision:${x.itemId}`) as Rec;
+    if (typeof b?.nextDue === "string" && typeof a?.nextDue === "string") return [{ k: "revision", itemId: x.itemId, topic: String(a.topic ?? ""), before: b.nextDue, after: a.nextDue }];
+  }
+  if (x.action.endsWith(".create")) return [{ k: "created", what: x.action, label: label || recordTitle(recordFor(after, key)) }];
+  return [{ k: "other", field: p.fieldId, label }];
+}
+
+const recordTitle = (r: unknown) => {
+  const x = r as { title?: unknown; name?: unknown; topic?: unknown } | undefined;
+  return String(x?.title ?? x?.name ?? x?.topic ?? "");
+};
 
 /* ════════════════════════════════════════════════════════════════
    THE DISTRIBUTION AGENT
@@ -328,6 +379,13 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
   }
   const ordered = [...groups.entries()].sort(([ga, a], [gb, b]) => ACTIONS[a[0].action!].order - ACTIONS[b[0].action!].order || ga.localeCompare(gb));
   const outcome = (p: ActionProposal) => outcomes.get(p.proposalId) as Outcome;
+  /**
+   * Each record as this run's own earlier writes left it. Two approved changes to one record in
+   * different groups (an activity added to a plan and another moved in it) were both proposed
+   * against the record as it was; the second finds it changed, but only by the first. That is no
+   * reason to refuse it. A change from anywhere else still is: the record then matches neither.
+   */
+  const ours = new Map<string, string>();
 
   for (const [group, members] of ordered) {
     const extra = folded.get(group) ?? [];
@@ -354,7 +412,11 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
     const state = target.store.getState();
     for (const p of all) {
       if (outcome(p).lifecycle.state !== "approved") continue;
-      if (p.preconditions.some((pre) => fingerprintOf(state, pre.recordKey) !== pre.fingerprint)) outcome(p).lifecycle.stop("stale_precondition");
+      const stale = p.preconditions.some((pre) => {
+        const now = fingerprintOf(state, pre.recordKey);
+        return now !== pre.fingerprint && ours.get(pre.recordKey) !== now;
+      });
+      if (stale) outcome(p).lifecycle.stop("stale_precondition");
     }
     // A diary entry with this deterministic id was written by an earlier run.
     for (const p of all) {
@@ -443,15 +505,30 @@ export function distribute({ result, approval, target, ledger, signal, now: nowI
         return;
       }
       if (!applied.length) return;
-      // The receipts go in with the write: the same batch, the same sync.
+      // The receipts go in with the write: the same batch, the same sync. ECHO CONTINUITY · ONE ECHO: each
+      // also keeps its save's batch and what it changed, as values, so Echo can show it, correct it or set it back.
       const after = target.store.getState();
       const made: EchoReceipt[] = applied.map((x) => {
         const key = write.written.get(x.proposalId) || x.recordKey || x.proposalId;
-        return { id: x.idempotencyKey, at: now, r: key, f: fingerprintOf(after, key) };
+        const changes = changesOf(x, write.before, after, key);
+        return {
+          id: x.idempotencyKey,
+          at: now,
+          r: key,
+          f: fingerprintOf(after, key),
+          b: result.batchId,
+          ...(x.action ? { a: x.action } : {}),
+          ...(changes.length ? { c: changes } : {}),
+          ...(result.undoOf ? { u: result.undoOf } : {}),
+        };
       });
       after.recordEchoReceipts(made, now);
       receiptsMade.push(...made);
     });
+    if (applied.length) {
+      const after = target.store.getState();
+      for (const key of keys) ours.set(key, fingerprintOf(after, key));
+    }
     for (const x of applied) {
       outcome(x).lifecycle.to("applied_locally");
       // An account's working copy isn't the account: its keys are noted once the server has saved them (the orchestrator).

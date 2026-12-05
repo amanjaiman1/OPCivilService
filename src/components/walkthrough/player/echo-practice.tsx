@@ -168,7 +168,7 @@ export function EchoPractice({
             data-demo="echo.text"
           />
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[0.74rem] text-paper/60">English, Hindi or Hinglish · Enter to review</p>
+            <p className="text-[0.74rem] text-paper/60">Type in English, Hindi or Hinglish · Enter to review</p>
             {voice && (
               <span className="inline-flex items-center gap-1.5 text-[0.74rem] font-semibold text-paper/55" title="Voice works in the real Echo, after you allow the microphone there. This practice is typed.">
                 <Mic className="h-3.5 w-3.5" aria-hidden /> Voice: in the real Echo
