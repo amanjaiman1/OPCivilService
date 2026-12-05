@@ -29,6 +29,8 @@ export interface SignalOverview {
     week: { accepted: number; failed: number; expired: number; cancelled: number; displayed: number; opened: number };
     latency: { p50: number | null; p95: number | null; count: number };
     failureClasses: Record<string, number>;
+    /** Stopped on purpose before reaching the push service, by why (absent from an older database). */
+    stopped7d?: Record<string, number>;
     trend: { day: string; accepted: number; failed: number }[];
   };
   heartbeats: SignalHeartbeat[];
@@ -59,9 +61,28 @@ export interface SignalCampaign {
 }
 
 export interface CampaignEstimate {
+  /** Accounts in the audience: it stays in their notifications. */
   users: number;
+  /** Of those, the ones SIGNAL serves now, who see it at once. */
+  inAppNow?: number;
+  /** Of those, the ones that allow device notifications and have a device. */
   pushUsers: number;
   devices: number;
+  relay?: SignalOverview["relay"];
+}
+
+/** What the estimate means, in a sentence, with the rollout's effect said plainly. */
+export function estimateWords(e: CampaignEstimate, push: boolean): string {
+  const accounts = (n: number) => `${n} ${n === 1 ? "account" : "accounts"}`;
+  const now = e.inAppNow ?? e.users;
+  const devices = push ? `; ${e.pushUsers} of them on ${e.devices} ${e.devices === 1 ? "device" : "devices"}` : "";
+  if (e.relay === "off") {
+    return `In the history of ${accounts(e.users)}. SIGNAL serves nobody yet, so nobody sees it until it does${push ? ", and no device notification goes out" : ""}.`;
+  }
+  if (e.relay === "staff" && now < e.users) {
+    return `In the history of ${accounts(e.users)}. SIGNAL serves staff only, so ${accounts(now)} see it now${devices}.`;
+  }
+  return `Reaches ${accounts(e.users)} in the app${devices}.`;
 }
 
 /** Above this many accounts, sending needs the number typed back (the database's rule too). */
@@ -139,6 +160,17 @@ export const FAILURE_LABEL: Record<string, string> = {
   payload: "Message refused (400/413)",
   expired: "Too late to be useful: not sent",
   unknown: "Other",
+};
+
+/** Why a push was stopped before it reached the push service: none of these is a failure. */
+export const STOP_LABEL: Record<string, string> = {
+  cancelled: "Read, done or put off before it went",
+  withdrawn: "Notifications turned off or muted",
+  rollout: "No longer in the rollout",
+  suspended: "Account suspended",
+  reassigned: "Device signed in to another account",
+  abandoned: "Test interrupted: never sent later",
+  duplicate: "Already sent to that device tonight",
 };
 
 export function formatSeconds(s: number | null): string {

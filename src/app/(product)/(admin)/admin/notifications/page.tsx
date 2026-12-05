@@ -23,8 +23,10 @@ import {
   CONFIRM_ABOVE,
   FAILURE_LABEL,
   SCHEDULER_LABEL,
+  STOP_LABEL,
   acceptanceRate,
   audienceSummary,
+  estimateWords,
   formatSeconds,
   schedulerHealth,
   schedulers,
@@ -131,6 +133,7 @@ function ControlRoom({ o }: { o: SignalOverview }) {
   const pendingAge = o.deliveries.oldestPendingAt ? Math.round((now - Date.parse(o.deliveries.oldestPendingAt)) / 60_000) : null;
   const dueAge = o.accounts.oldestDueAt ? Math.round((now - Date.parse(o.accounts.oldestDueAt)) / 60_000) : null;
   const classes = Object.entries(o.deliveries.failureClasses).sort((a, b) => b[1] - a[1]);
+  const stops = Object.entries(o.deliveries.stopped7d ?? {}).sort((a, b) => b[1] - a[1]);
   const peak = Math.max(1, ...o.deliveries.trend.map((t) => t.accepted + t.failed));
   const list = schedulers(o.heartbeats);
   const running = list.some((s) => schedulerHealth(s.heartbeat, now) === "ok");
@@ -169,7 +172,7 @@ function ControlRoom({ o }: { o: SignalOverview }) {
         <ul className="grid gap-2 md:grid-cols-3">
           {list.map(({ source, heartbeat }) => {
             const health = schedulerHealth(heartbeat, now);
-            const r = heartbeat?.result as { signal?: { accepted?: number; failed?: number }; legacy?: { sent?: number; skipped?: string }; ok?: boolean } | undefined;
+            const r = heartbeat?.result as { signal?: { accepted?: number; failed?: number }; legacy?: { sent?: number; skipped?: string }; ok?: boolean; error?: unknown; mode?: unknown } | undefined;
             return (
               <li key={source} className="rounded-2xl border border-line px-3.5 py-3" data-scheduler={source} data-health={health}>
                 <p className="flex items-center justify-between gap-2 text-xs font-semibold text-paper">
@@ -188,9 +191,9 @@ function ControlRoom({ o }: { o: SignalOverview }) {
                   )}
                 </p>
                 {r && (
-                  <p className="mt-0.5 text-[0.7rem] text-paper/45">
-                    {r.ok === false ? "Last run reported a problem. " : ""}
-                    {r.signal ? `SIGNAL ${r.signal.accepted ?? 0} accepted, ${r.signal.failed ?? 0} failed` : "SIGNAL idle"}
+                  <p className={cn("mt-0.5 text-[0.7rem]", r.ok === false ? "text-warning" : "text-paper/45")} data-run-problem={r.ok === false ? "true" : undefined}>
+                    {r.ok === false ? (typeof r.error === "string" && r.error ? `Last run: ${r.error} ` : "Last run reported a problem. ") : ""}
+                    {r.signal ? `SIGNAL ${r.signal.accepted ?? 0} accepted, ${r.signal.failed ?? 0} failed` : r.mode === "unknown" ? "" : "SIGNAL idle"}
                     {r.legacy ? (r.legacy.skipped ? ` · earlier dispatcher: ${r.legacy.skipped}` : ` · earlier dispatcher sent ${r.legacy.sent ?? 0}`) : ""}
                   </p>
                 )}
@@ -236,6 +239,20 @@ function ControlRoom({ o }: { o: SignalOverview }) {
               {classes.map(([cls, n]) => (
                 <li key={cls} className="flex items-center justify-between gap-3 text-xs">
                   <span className="text-paper/70">{FAILURE_LABEL[cls] ?? cls}</span>
+                  <span className="tabular font-semibold text-paper">{n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 text-sm font-semibold text-paper">Stopped before sending (7 days)</p>
+          <p className="mt-0.5 text-[0.7rem] leading-relaxed text-paper/45">Checked again just before each send. Not failures: these were no longer wanted.</p>
+          {stops.length === 0 ? (
+            <p className="mt-2 text-xs text-paper/55">Nothing stopped.</p>
+          ) : (
+            <ul className="mt-2 space-y-1.5" data-stopped>
+              {stops.map(([cls, n]) => (
+                <li key={cls} className="flex items-center justify-between gap-3 text-xs" data-stop={cls}>
+                  <span className="text-paper/70">{STOP_LABEL[cls] ?? cls}</span>
                   <span className="tabular font-semibold text-paper">{n}</span>
                 </li>
               ))}
@@ -290,8 +307,12 @@ function CampaignRow({ c, onEdit, onSend, onChanged }: { c: SignalCampaign; onEd
   const test = async () => {
     setBusy(true);
     try {
-      const r = await adminApi.post<{ devices: number }>(`signal/campaigns/${c.id}/test`);
-      toast({ title: "Test sent to you", description: r.devices ? `In your notifications, and to ${r.devices} of your devices within a couple of minutes.` : "In your notifications. Turn on device notifications to see it on a device too." });
+      const r = await adminApi.post<{ devices: number; served?: boolean }>(`signal/campaigns/${c.id}/test`);
+      toast(
+        r.served === false
+          ? { title: "Test saved, not sent", description: "SIGNAL doesn't serve your account yet (Platform settings → Notifications), so it waits in your notifications until it does, and no device gets it." }
+          : { title: "Test sent to you", description: r.devices ? `In your notifications, and to ${r.devices} of your devices within a couple of minutes.` : "In your notifications. Turn on device notifications to see it on a device too." },
+      );
     } catch (e) {
       toast({ title: "Not sent", description: e instanceof Error ? e.message : undefined, tone: "error" });
     } finally {
@@ -551,12 +572,8 @@ function Composer({ item, onClose, onSaved }: { item: SignalCampaign | null; onC
               <Switch label="Also as a device notification" checked={push} onChange={setPush} />
             </div>
           </div>
-          <p className="tabular text-xs text-paper/60" aria-live="polite" data-estimate>
-            {estimate
-              ? `Reaches ${estimate.users} ${estimate.users === 1 ? "account" : "accounts"} in the app${push ? `; ${estimate.pushUsers} of them on ${estimate.devices} ${estimate.devices === 1 ? "device" : "devices"}` : ""}.`
-              : audience
-                ? "Counting…"
-                : "Choose who it's for."}
+          <p className={cn("tabular text-xs", estimate?.relay === "off" ? "text-warning" : "text-paper/60")} aria-live="polite" data-estimate data-rollout={estimate?.relay}>
+            {estimate ? estimateWords(estimate, push) : audience ? "Counting…" : "Choose who it's for."}
             {estimate && estimate.users > CONFIRM_ABOVE ? " You'll be asked to type the number to confirm." : ""}
           </p>
         </div>
@@ -634,10 +651,8 @@ function SendDialog({ c, onClose, onDone }: { c: SignalCampaign; onClose: () => 
         <p className="text-sm text-paper/70">
           <strong className="text-paper">{c.title}</strong> to {audienceSummary(c.audience).toLowerCase()}.
         </p>
-        <p className="tabular rounded-xl bg-paper/[0.04] px-3 py-2 text-xs text-paper/70" data-estimate>
-          {estimate
-            ? `${estimate.users} ${estimate.users === 1 ? "account" : "accounts"} in the app${c.push ? `; ${estimate.pushUsers} on ${estimate.devices} devices` : "; no device notifications"}.`
-            : "Counting…"}
+        <p className={cn("tabular rounded-xl px-3 py-2 text-xs", estimate?.relay === "off" ? "bg-warning/10 text-paper/80" : "bg-paper/[0.04] text-paper/70")} data-estimate data-rollout={estimate?.relay}>
+          {estimate ? `${estimateWords(estimate, c.push)}${c.push ? "" : " No device notifications."}` : "Counting…"}
         </p>
         <Segmented
           label="When"
