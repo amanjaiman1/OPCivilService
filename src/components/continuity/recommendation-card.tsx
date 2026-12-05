@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowRight, CalendarRange, ChevronDown, Compass, Map as MapIcon, PenLine, Sunrise, Timer, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarRange, Check, ChevronDown, Compass, History, Map as MapIcon, MessageCircleQuestion, PenLine, Sunrise, Timer, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { EchoAction, Recommendation } from "@/lib/continuity/types";
 import { EvidenceList } from "./primitives";
 import styles from "./continuity.module.css";
@@ -14,7 +14,7 @@ import styles from "./continuity.module.css";
    what it is: it isn't done until the records show it.
    ════════════════════════════════════════════════════════════════ */
 
-const ICON: Record<EchoAction["kind"], LucideIcon> = { focus: Timer, link: ArrowRight, compose: PenLine, map: MapIcon, plan: CalendarRange, foresight: Compass, comeback: Sunrise };
+const ICON: Record<EchoAction["kind"], LucideIcon> = { focus: Timer, link: ArrowRight, compose: PenLine, map: MapIcon, plan: CalendarRange, foresight: Compass, comeback: Sunrise, resolve: Check, history: History, ask: MessageCircleQuestion };
 
 export function RecommendationCard({
   rec,

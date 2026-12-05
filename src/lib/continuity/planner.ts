@@ -1,4 +1,4 @@
-import type { Goal, GoalHorizon, ISODate, PlanItemStatus } from "../types";
+import type { EchoStudyRow, Goal, GoalHorizon, ISODate, PlanItemStatus } from "../types";
 import type { GoalProgress } from "../goals";
 import { addDays } from "../roadmap";
 import { fromISODate } from "../utils";
@@ -54,7 +54,9 @@ export type PlanChange =
   | { kind: "addActivity"; planId: string; title: string; subjectId?: string; date: ISODate; taskId: string; label: string }
   | { kind: "dateActivity"; planId: string; itemId: string; title: string; status: PlanItemStatus; date: ISODate; from: ISODate | null; taskId: string; label: string }
   | { kind: "moveRevision"; itemId: string; topic: string; date: ISODate; from: ISODate; taskId: string; label: string }
-  | { kind: "changeGoal"; goalId: string; title: string; field: "target" | "deadline"; from: number | ISODate | null; to: number | ISODate; label: string };
+  | { kind: "changeGoal"; goalId: string; title: string; field: "target" | "deadline"; from: number | ISODate | null; to: number | ISODate; label: string }
+  /** ECHO CONTINUITY · ONE ECHO: a subject's study rows on a day set exactly (a correction or an undo of Echo's own study), from the rows as they are. */
+  | { kind: "studyRows"; date: ISODate; subjectId: string; subjectName: string; rows: EchoStudyRow[]; expected: EchoStudyRow[]; taskId: string; label: string };
 
 /** Something Echo needs from the student before it can plan, or plan fully. */
 export type PlanNeed =

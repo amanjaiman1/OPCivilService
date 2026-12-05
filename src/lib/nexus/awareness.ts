@@ -1,4 +1,4 @@
-import type { ChronicleData, CoachLog, ISODate, JournalEntry, Profile, Subject } from "../types";
+import type { ChronicleData, CoachLog, EchoReceipt, ISODate, JournalEntry, Profile, Subject } from "../types";
 import type { ContextSnapshot, ContinuityFeatures, EchoAction, EvidenceRef, LearningSummary, Recommendation, ScopeMode, SubjectLearning } from "../continuity/types";
 import { buildContext, type ContextInput } from "../continuity/context";
 import { prioritize } from "../continuity/priority";
@@ -7,7 +7,11 @@ import { learningSummary, measureText, subjectLearning } from "../continuity/lea
 import { continuation, lastRecorded, revisionWorkload } from "../continuity/selectors";
 import type { Availability } from "../continuity/availability";
 import type { Estimates } from "../continuity/work";
-import { runScenario, scenarioBase, scenarioGoals, type ScenarioAsk } from "../continuity/foresight";
+import { runScenario, scenarioBase, scenarioGoals, type ScenarioAsk, type ScenarioParams } from "../continuity/foresight";
+import { goalRefOf, resolveGoal, type ConversationRead, type GoalPick } from "../continuity/conversation";
+import { echoSaves, studyReductions } from "../continuity/saves";
+import { quantityOf } from "../continuity/quantity";
+import { describeTarget, evaluateDay, habitContext } from "../habit-engine";
 import { datesIn } from "../continuity/capacity";
 import { readPlanningWords, type PlanningRead } from "../continuity/plan-words";
 import { workloadWords } from "../continuity/planner";
@@ -66,6 +70,12 @@ export type AnswerKind =
   | "subject"
   | "why"
   | "scenario"
+  /** ECHO CONTINUITY · ONE ECHO: one goal, how it's going. */
+  | "goal"
+  /** Which one: a few meaningful choices, when the words fit more than one record, or none. */
+  | "clarify"
+  /** Why a figure is what it is: a goal's, a habit's. */
+  | "explain"
   | "unsupported";
 
 export interface AnswerItem {
@@ -805,7 +815,8 @@ function scenarioAnswer(ctx: ContextSnapshot, read: ForesightRead, planning: Ans
     if (w.status === "shortfall" && w.shortfall) figure = { value: formatAmount(w.shortfall, s, "up"), unit: "more" };
   } else if (what) {
     const when = what.assumptions.flatMap((a) => (a.when ? [a.when] : []));
-    headline = `If ${when.join(" and ")}: ${workloadWords(what.workload, goalWords).replace(/^(It|Done|No|This) /, (x) => x.toLowerCase()).replace(/^Done:/, "done:")}`;
+    // ONE ECHO: a what-if that changes nothing (its inputs are the records' own) is said as it is, never "If :".
+    headline = when.length ? `If ${when.join(" and ")}: ${workloadWords(what.workload, goalWords).replace(/^(It|Done|No|This) /, (x) => x.toLowerCase()).replace(/^Done:/, "done:")}` : workloadWords(what.workload, goalWords);
   }
   const needsTime = w.status === "needsAvailability";
   const items = (what ?? actual).outcomes.map((o) => ({ label: o.label, detail: o.text }));
@@ -830,6 +841,148 @@ function scenarioAnswer(ctx: ContextSnapshot, read: ForesightRead, planning: Ans
       { id: "foresight", label: needsTime ? "Give Echo your time" : "Explore what-if", kind: "foresight", scenario },
       ...(base.goal ? [{ id: "plan", label: "Plan with this", kind: "plan" as const, plan: { purpose: "goal" as const, goalId: base.goal.id } }] : base.source === "revisions" ? [{ id: "plan", label: "Plan this week's revision", kind: "plan" as const, plan: { purpose: "week" as const } }] : []),
     ],
+  };
+}
+
+/* ── ECHO CONTINUITY · ONE ECHO: one goal, which one, and why ─── */
+
+const goalLabel = (p: GoalProgress) => `${p.goal.title} · ${p.goal.horizon.toLowerCase()}`;
+
+/** "How is my weekly study goal going?": one goal, measured by the Goals Engine, against the time given. */
+export function goalStatusAnswer(ctx: ContextSnapshot, p: GoalProgress, planning: AnswerOptions["planning"]): Answer {
+  const base = scenarioBase(ctx, { goalId: p.goal.id }, planning?.estimates ?? {});
+  const w = base ? runScenario(base, planning?.availability ?? {}, {}, false).workload : null;
+  const s = base?.spec;
+  const headline = w && s ? workloadWords(w, { title: p.goal.title }) : `“${p.goal.title}”: ${p.current ?? 0} of ${p.target}${p.goal.unit ? ` ${p.goal.unit}` : ""}.`;
+  const items = w && s ? [
+    { label: "Recorded", detail: formatAmount(w.verified ?? 0, s) },
+    { label: "Target", detail: formatAmount(w.target, s) },
+    ...(w.remaining ? [{ label: "Remaining", detail: formatAmount(w.remaining, s, "up") }] : []),
+    ...(w.pace !== null && w.remaining ? [{ label: "Needed", detail: `${formatPace(w.pace, s)} over ${w.eligibleDays} ${w.eligibleDays === 1 ? "day" : "days"}` }] : []),
+  ] : [];
+  return {
+    kind: "goal",
+    understood: `How “${p.goal.title}” is going`,
+    headline,
+    ...(w && s && w.remaining ? { figure: { value: formatAmount(w.remaining, s, "up"), unit: "to go" } } : {}),
+    items,
+    period: { start: p.window.start, end: p.window.end, label: p.goal.horizon === "Weekly" ? "this week" : p.goal.horizon.toLowerCase(), range: `${formatDate(p.window.start)} – ${formatDate(p.window.end)}` },
+    sources: [{ label: "Short Term Goals", href: `/goals?goal=${p.goal.id}` }],
+    note: "Measured by the Goals Engine from your records. Ask “Make it 40 hours” to change the target, or “What if I study four hours daily?” to explore.",
+    actions: [
+      { id: "foresight", label: "Explore what-if", kind: "foresight", scenario: { goalId: p.goal.id } },
+      { id: "plan", label: "Plan with this", kind: "plan", plan: { purpose: "goal", goalId: p.goal.id } },
+    ],
+  };
+}
+
+/** "Which goal did you mean?": the goals the words fit, each a choice that carries the request on. */
+export function goalChoiceAnswer(read: ConversationRead & { goal: GoalPick }, choices: GoalProgress[]): Answer {
+  return {
+    kind: "clarify",
+    understood: read.understood,
+    headline: "Which goal did you mean?",
+    items: [],
+    sources: [{ label: "Short Term Goals", href: "/goals" }],
+    actions: choices.slice(0, 4).map((p) => ({ id: `goal-${p.goal.id}`, label: goalLabel(p), kind: "resolve" as const, resolve: { ...read, goal: { id: p.goal.id } } as ConversationRead })),
+  };
+}
+
+/** No goal fits the words: said, with what can be done instead. Nothing is guessed. */
+export function noGoalAnswer(read: ConversationRead): Answer {
+  return {
+    kind: "clarify",
+    understood: read.understood,
+    headline: "No active goal with a target fits that.",
+    items: [],
+    sources: [{ label: "Short Term Goals", href: "/goals" }],
+    note: "Echo only changes or explores goals you have. Name the goal as it's titled, or set one first.",
+    actions: [
+      { id: "goal-new", label: "Set a weekly study goal", kind: "compose", text: "I want to study 30 hours this week" },
+      { id: "goals", label: "See your goals", kind: "link", href: "/goals" },
+    ],
+  };
+}
+
+/** A what-if on one goal, with a hypothetical target or time: never the goal itself. */
+export function goalScenarioAnswer(ctx: ContextSnapshot, goalId: string, params: ScenarioParams, planning: AnswerOptions["planning"], understood: string): Answer | null {
+  // A what-if target that is the goal's own target: nothing to imagine, so how the goal stands, said so.
+  const only = Object.keys(params).every((k) => k === "target");
+  const p = params.target != null && only ? resolveGoal(ctx, { id: goalId })[0] : undefined;
+  if (p && p.target === params.target) {
+    const status = goalStatusAnswer(ctx, p, planning);
+    const spec = scenarioBase(ctx, { goalId }, planning?.estimates ?? {})?.spec;
+    const amount = spec ? formatAmount(params.target!, spec) : `${params.target}${p.goal.unit ? ` ${p.goal.unit}` : ""}`;
+    return { ...status, understood, headline: `${amount} is already the target of “${p.goal.title}”. ${status.headline}` };
+  }
+  return scenarioAnswer(ctx, { kind: "foresight", question: "whatIf", ask: { goalId }, params, understood }, planning);
+}
+
+const DROP = /\bwhy\b.*\b(?:goal|progress|hours|figure|total)\b.*\b(?:decrease|decreased|drop|dropped|go down|gone down|went down|fall|fell|fallen|lower|less|reduce|reduced)\b/;
+const HABIT_WHY = /\bwhy\b.*\bhabits?\b.*\b(?:complete|completed|done|tick|ticked|count|counted|kept|met)\b|\bwhy\b.*\b(?:hasnt|hasn t|isnt|didnt|not)\b.*\bhabit\b/;
+
+/** "Why did my goal progress decrease?": the goal's period, what counts, and the changes Echo knows of; never a guess. */
+function goalDropAnswer(ctx: ContextSnapshot, data: AwarenessData, n: string): Answer {
+  const ref = goalRefOf(n.replace(/\bwhy\b.*?\b(?:my|the)\b/, ""), ctx.records.subjects);
+  const found = resolveGoal(ctx, ref);
+  const goals = (found.length ? found : resolveGoal(ctx, { words: [] })).slice(0, 3);
+  const saves = echoSaves((data as { profile?: { echo?: { receipts?: EchoReceipt[] } } }).profile?.echo?.receipts, ctx.records);
+  const items: AnswerItem[] = [];
+  const reasons: string[] = [];
+  for (const p of goals) {
+    const s = quantityOf(p.goal);
+    const recent = daysBetween(p.window.start, ctx.day.today) <= 1;
+    const reductions = studyReductions(saves, p.window, ctx.records);
+    if (recent) reasons.push(`“${p.goal.title}” counts from ${formatDate(p.window.start)}: a new ${p.goal.horizon === "Weekly" ? "week" : "period"} started, so earlier study counts for the last one.`);
+    for (const r of reductions) reasons.push(`${r.words}, through Echo.`);
+    items.push({ label: p.goal.title, detail: `${"kind" in s ? formatAmount(p.current ?? 0, s) : p.current ?? 0} so far, ${formatDate(p.window.start)} – ${formatDate(p.window.end)}`, href: `/goals?goal=${p.goal.id}` });
+  }
+  return {
+    kind: "explain",
+    understood: "Why a goal's figure went down",
+    headline: reasons.length ? reasons[0] : "Echo can't tell from your records why it went down.",
+    items,
+    sources: [{ label: "Short Term Goals", href: "/goals" }],
+    note: reasons.length > 1 ? reasons.slice(1).join(" ") : reasons.length ? undefined : "Echo keeps no earlier figures, and changes made outside Echo (in the Journal or on a page) leave no history it can read. A goal's figure is worked out again from the records each time, for its own period only.",
+    actions: [{ id: "history", label: "See what Echo saved", kind: "history" }],
+  };
+}
+
+/** "Why hasn't my habit completed?": the habit engine's own reading of today. A habit read from My Health is explained only with the permission to read health readings. */
+function habitWhyAnswer(data: AwarenessData, today: ISODate, n: string, permissions: AwarenessPermissions): Answer {
+  const habits = (data.habits ?? []).filter((h) => !h.archived);
+  const words = n.split(" ").filter((w) => w.length > 3 && !["habit", "hasnt", "completed", "complete", "today", "didnt", "isnt", "count", "counted"].includes(w));
+  const named = habits.filter((h) => words.some((w) => h.name.toLowerCase().includes(w)));
+  const hctx = habitContext({ ...data, profile: data.profile } as Parameters<typeof habitContext>[0], today);
+  const days = (named.length ? named : habits).map((h) => ({ h, d: evaluateDay(h, hctx, today) }));
+  // A habit read from My Health, without the permission: its state isn't read, not even to choose which to name first.
+  const readable = (h: (typeof habits)[number]) => h.source !== "life" || permissions.health;
+  const open = days.filter((x) => readable(x.h) && x.d.status !== "done");
+  if (!habits.length) return { kind: "explain", understood: "Why a habit isn't done", headline: "You have no habits yet.", items: [], sources: [{ label: "Habits", href: "/habits" }], actions: [] };
+  const pick = (open.length ? open : [...days.filter((x) => readable(x.h)), ...days.filter((x) => !readable(x.h))]).slice(0, 3);
+  const say = ({ h, d }: { h: (typeof habits)[number]; d: ReturnType<typeof evaluateDay> }) => {
+    const target = describeTarget(h);
+    // Its reading is a health reading: neither the value nor whether it was met is said without the permission.
+    if (h.source === "life" && !permissions.health) return `“${h.name}” counts a reading from My Health, which Echo reads only with your permission to read health readings.`;
+    switch (d.status) {
+      case "done": return `“${h.name}” is done today.`;
+      case "rest": return `“${h.name}” isn't due today.`;
+      case "paused": return `“${h.name}” is paused.`;
+      case "before": case "future": return `“${h.name}” hadn't started on this day.`;
+      default:
+        // ONE ECHO: a habit ticked off by hand counts no record: said so, not "nothing it counts is recorded".
+        if (!h.source || h.source === "manual") return `“${h.name}” is ticked off by you, and isn't ticked today.`;
+        return d.value === null ? `“${h.name}” (${target}): nothing it counts is recorded today yet.` : `“${h.name}” (${target}): ${round(d.value, 2)} of ${round(d.target, 2)} recorded today.`;
+    }
+  };
+  return {
+    kind: "explain",
+    understood: "Why a habit isn't done",
+    headline: say(pick[0]),
+    items: pick.slice(1).map((x) => ({ label: x.h.name, detail: say(x) })),
+    sources: [{ label: "Habits", href: "/habits" }],
+    note: "A habit counts the records it's linked to (study in the journal, a reading, a revision), for its own day. Recording the missing work through Echo or the page completes it.",
+    actions: [{ id: "record", label: "Record my day", kind: "compose", text: "Today I studied " }],
   };
 }
 
@@ -881,6 +1034,9 @@ export function answerQuestion(text: string, data: AwarenessData, today: ISODate
   let built: ContextSnapshot | null = null;
   const ctx = () => (built ??= contextFor(data, today, permissions, { minutes, scope: options.scope }));
   if (read?.kind === "foresight") return scenarioAnswer(ctx(), read, options.planning);
+  // ECHO CONTINUITY · ONE ECHO: why a figure went down, why a habit isn't done: explained from the records, or said not to be known.
+  if (DROP.test(n)) return goalDropAnswer(ctx(), data, n);
+  if (HABIT_WHY.test(n)) return habitWhyAnswer(data, today, n, permissions);
   if (WHY.test(n)) return whyAnswer(ctx(), options.recommendationId);
   if (NEXT.test(n) && !/\bdue\b/.test(n)) return nextAnswer(ctx(), minutes);
   if (/\boverdue\b/.test(n) && !/\bdue\b/.test(n) && !REVISED_DONE.test(n)) return revisionDueAnswer(ctx(), true);

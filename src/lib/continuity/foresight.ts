@@ -81,6 +81,8 @@ export interface ScenarioParams {
   deadline?: ISODate | null;
   /** Another minutes-per-unit. */
   perUnitMinutes?: number | null;
+  /** ECHO CONTINUITY · ONE ECHO: another target, in the goal's unit ("What if I increase my target to 40 hours?"). Never the goal's own. */
+  target?: number | null;
 }
 
 export interface ScenarioResult {
@@ -229,7 +231,8 @@ export function runScenario(base: ScenarioBase, actual: Availability, params: Sc
   const availability = hypothetical ? scenarioAvailability(actual, params) : actual;
   const window = hypothetical && params.deadline && params.deadline >= base.today ? { start: base.window.start, end: params.deadline } : base.window;
   const perUnit = hypothetical && params.perUnitMinutes && params.perUnitMinutes > 0 ? { minutes: params.perUnitMinutes, provenance: "estimate" as const, basis: "for this scenario" } : base.perUnit;
-  const w = workload({ spec: base.spec, target: base.target, verified: base.verified, window, today: base.today, availability, commitments: base.fixed, perUnit });
+  const target = hypothetical && params.target && params.target > 0 ? params.target : base.target;
+  const w = workload({ spec: base.spec, target, verified: base.verified, window, today: base.today, availability, commitments: base.fixed, perUnit });
   const s = base.spec;
   const assumptions: ScenarioResult["assumptions"] = [];
   if (base.source === "goal") assumptions.push({ text: `${formatAmount(base.verified, s)} so far, measured by the Goals Engine from your records`, provenance: "verified" });
@@ -243,6 +246,7 @@ export function runScenario(base: ScenarioBase, actual: Availability, params: Sc
     const missed = [...new Set(params.missed ?? [])].sort();
     for (const d of missed) assumptions.push({ text: `${dayWord(d)} missed`, provenance: "assumption", ...(d === missed[0] ? { when: `you miss ${missed.map(said).join(" and ")}` } : {}) });
     if (params.deadline && params.deadline !== base.window.end) assumptions.push({ text: `A last day of ${dayWord(params.deadline)} instead of ${dayWord(base.window.end)}`, provenance: "assumption", when: `the last day is ${dayWord(params.deadline)}` });
+    if (params.target && params.target > 0 && params.target !== base.target) assumptions.push({ text: `A target of ${formatAmount(params.target, s)} instead of ${formatAmount(base.target, s)}`, provenance: "assumption", when: `the target were ${formatAmount(params.target, s)}` });
     if (params.perUnitMinutes) assumptions.push({ text: `${formatMinutes(params.perUnitMinutes)} for each ${s.unit.replace(/s$/, "")}`, provenance: "assumption", when: `one ${s.unit.replace(/s$/, "")} takes ${formatMinutes(params.perUnitMinutes)}` });
   } else if (saidAnything(availability)) {
     // The student's own statement of their time: shown as theirs ("You said"), in their terms.

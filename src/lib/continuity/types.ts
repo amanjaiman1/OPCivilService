@@ -88,13 +88,19 @@ export interface EchoAction {
    * plan: the planner, on a request; foresight: what-if, on a goal or a target;
    * comeback: picking up after a gap. None of them saves anything.
    */
-  kind: "compose" | "link" | "focus" | "map" | "plan" | "foresight" | "comeback";
+  kind: "compose" | "link" | "focus" | "map" | "plan" | "foresight" | "comeback" | "resolve" | "history" | "ask";
   text?: string;
   href?: string;
   focus?: { subjectId: string | null; topicId: string | null; minutes: number; objective: string };
   subjectId?: string;
   plan?: import("./planner").PlanAsk;
   scenario?: import("./foresight").ScenarioAsk & { params?: import("./foresight").ScenarioParams };
+  /**
+   * ECHO CONTINUITY · ONE ECHO: resolve: the request as read, with the record the student chose (a
+   * clarification's answer). history: Echo's history of saves. ask: `text`, a question, answered from
+   * the records at once (reading only).
+   */
+  resolve?: import("./conversation").ConversationRead;
 }
 
 /* ── the context ───────────────────────────────────────────── */

@@ -1,6 +1,7 @@
 import type { PlannedOperation } from "@/lib/echo/types";
 import type { PlanChange } from "@/lib/continuity/planner";
-import type { Goal, RevisionItem, RoadmapPlan } from "@/lib/types";
+import type { Goal, JournalEntry, RevisionItem, RoadmapPlan } from "@/lib/types";
+import { rowsOf } from "@/lib/continuity/saves";
 
 /* ECHO CONTINUITY · HORIZON — a plan's changes as Echo's planned operations (lib/echo/types.ts).
    The planner (lib/continuity) can't import Echo's engine, so the one translation lives here, in
@@ -22,6 +23,8 @@ export function plannedOperations(changes: readonly PlanChange[]): PlannedOperat
         return c.field === "target"
           ? { kind: "goal.update", goalId: c.goalId, target: c.to as number, expected: { target: (c.from as number | null) ?? null, deadline: null }, words: c.label }
           : { kind: "goal.update", goalId: c.goalId, deadline: c.to as string, expected: { target: null, deadline: (c.from as string | null) ?? null }, words: c.label };
+      case "studyRows":
+        return { kind: "journal.study.rows", date: c.date, subjectId: c.subjectId, rows: c.rows.map((r) => ({ ...r })), expected: c.expected.map((r) => ({ ...r })), words: c.label };
     }
   });
 }
@@ -36,6 +39,8 @@ export interface RecordsLike {
   plans: RoadmapPlan[];
   revisions: RevisionItem[];
   goals: Goal[];
+  /** For corrections and undo of study. */
+  journal?: JournalEntry[];
 }
 
 /** Whether the records hold a change. */
@@ -51,6 +56,10 @@ export function changeHolds(c: PlanChange, r: RecordsLike): boolean {
       return r.revisions.some((x) => x.id === c.itemId && x.nextDue === c.date);
     case "changeGoal":
       return r.goals.some((g) => g.id === c.goalId && (c.field === "target" ? g.target === c.to : g.deadline === c.to));
+    case "studyRows": {
+      const now = rowsOf(r.journal?.find((e) => e.date === c.date), c.subjectId);
+      return now.length === c.rows.length && now.every((x, i) => Math.abs(x.hours - c.rows[i].hours) < 1e-6 && (x.topics ?? []).join("\u0000") === (c.rows[i].topics ?? []).join("\u0000"));
+    }
   }
 }
 

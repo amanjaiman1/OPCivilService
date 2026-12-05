@@ -128,7 +128,8 @@ export function readPlanningWords(text: string, today: ISODate, subjects: { id: 
       return { kind: "foresight", question: "custom", ask: { custom: { kind, amount, days } }, params: {}, understood: `Whether ${amount} ${kind} fit in ${days} days` };
     }
   }
-  if (/\bwhat if i (?:study|studied|have|had|do|did|put in|give)\b/.test(n) && minutes !== null && /\b(?:daily|a day|per day|each day|every day|everyday)\b/.test(n)) {
+  // ONE ECHO: "What if I only study four hours daily?" as well ("only", "just", "can", "could" before the verb).
+  if (/\bwhat if i (?:only |just |also |actually |really |can |could |can only |could only )?(?:study|studied|have|had|do|did|put in|give|manage)\b/.test(n) && minutes !== null && /\b(?:daily|a day|per day|each day|every day|everyday)\b/.test(n)) {
     return { kind: "foresight", question: "whatIf", ask: {}, params: { perDayMinutes: minutes, uniform: true }, understood: `What ${minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} hours`} a day would do`, goalHint: "weeklyStudy" };
   }
   if (/\bwhat if i (?:miss|skip|lose|cant study|cannot study|dont study)\b.*\btomorrow\b|\bif i miss tomorrow\b/.test(n)) {
