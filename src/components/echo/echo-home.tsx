@@ -6,24 +6,23 @@ import {
   CalendarRange,
   ChevronDown,
   CornerDownLeft,
-  Dumbbell,
   Flag,
-  Library,
-  ListChecks,
   Map as MapIcon,
-  CalendarRange as PlanIcon,
   Compass,
-  MessageCircleQuestion,
   Mic,
+  NotebookPen,
   Repeat,
-  Timer,
+  Sunrise,
+  Telescope,
+  TrendingUp,
   TriangleAlert,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import { useToday } from "@/lib/hooks";
 import { ECHO_LIMITS } from "@/lib/echo/config";
 import { learningMemory, isAccountQuestion, type AwarenessData, type EchoAction } from "@/lib/nexus/awareness";
-import { discoverCatalogue, exampleNames, greetingOf, SHORTCUTS, type CapabilityId } from "@/lib/nexus/suggestions";
+import { discoverCatalogue, exampleNames, greetingOf, SHORTCUTS, type CapabilityId, type DiscoverExample, type ShortcutId } from "@/lib/nexus/suggestions";
 import type { Recommendation } from "@/lib/continuity/types";
 import { LastRecorded, Remaining } from "@/components/continuity/briefing";
 import { RecommendationCard } from "@/components/continuity/recommendation-card";
@@ -40,7 +39,7 @@ import { useContinuity } from "./use-continuity";
 import { ComebackCard, useComebackCard } from "./echo-comeback";
 import { comebackOf } from "@/lib/continuity/comeback";
 import { SPEECH_TEXT } from "./labels";
-import { SignatureOrb, type SignatureState } from "@/components/nexus/signature-orb";
+import type { SignatureState } from "@/components/nexus/signature-orb";
 import styles from "@/components/nexus/nexus.module.css";
 
 /* ════════════════════════════════════════════════════════════════
@@ -63,6 +62,14 @@ import styles from "@/components/nexus/nexus.module.css";
    is sent, and nothing is saved, until the student presses Review and
    then Confirm. A question is answered here from the records and writes
    nothing.
+
+   ECHO CONTINUITY · ONE ECHO: the identity is the workspace header's
+   orb (echo-workspace.tsx), which shows the real state in every step,
+   so the home starts with the greeting. The composer comes before the
+   briefing (docs/continuity/03-ux.md: typing never moves it, and it is
+   in the first screen at 320 px). The four shortcuts are actions:
+   words to finish, the plan for today, and one question. Discover is
+   by what the student wants to do, not by page.
    ════════════════════════════════════════════════════════════════ */
 
 /** The orb's state, read from what the controller is really doing: never staged. */
@@ -83,26 +90,31 @@ export function signatureStateOf(state: EchoViewState, available = true): Signat
 
 
 const CATEGORY_ICON: Record<CapabilityId, LucideIcon> = {
-  daily: BookOpen,
-  goals: Flag,
-  habits: Repeat,
-  health: Dumbbell,
-  topics: ListChecks,
-  planning: CalendarRange,
-  progress: MessageCircleQuestion,
-  focus: Timer,
-  library: Library,
+  record: NotebookPen,
+  progress: TrendingUp,
+  continue: BookOpen,
+  plan: CalendarRange,
+  recover: Sunrise,
+  foresight: Telescope,
+  correct: Undo2,
+};
+const SHORTCUT_ICON: Record<ShortcutId, LucideIcon> = { record: NotebookPen, goal: Flag, plan: CalendarRange, revise: Repeat };
+/** What sending an example does, said beside it. */
+const KIND_TEXT: Record<DiscoverExample["kind"], string> = {
+  ask: "· answers only",
+  plan: "· shows a plan, saves nothing",
+  record: "· you review it first",
+  create: "· you review it first",
+  change: "· you review it first",
+  correct: "· you review it first",
 };
 
-const AREA_CATEGORY: Record<string, CapabilityId> = { goals: "goals", health: "health", subjects: "topics", revision: "topics", focus: "focus", roadmap: "planning" };
-const AREA_PLACEHOLDER: Record<string, string> = {
-  goals: "For example: I want to run 30 km this week",
-  health: "For example: I ran 4 km today",
-  subjects: "For example: I completed Fundamental Rights in Polity today",
-  revision: "For example: Which topics are due for revision?",
-  focus: "For example: What should I focus on next? I have 45 minutes",
-  roadmap: "For example: Add Modern History revision to this week's Roadmap",
-};
+/**
+ * Opened from a page: Discover on what that page is for, with examples written from the account's own
+ * syllabus. (ONE ECHO: the composer's placeholder is the same everywhere; the page's examples are Discover's.)
+ */
+const AREA_CATEGORY: Record<string, CapabilityId> = { goals: "plan", health: "record", subjects: "continue", revision: "continue", focus: "continue", roadmap: "plan" };
+const PLACEHOLDER = "Ask, plan or record your preparation…";
 
 /** The records the home reads, one slice at a time (a selector returning a new object would re-render forever). */
 function useAwareness(): AwarenessData {
@@ -157,7 +169,7 @@ export function EchoHome({
   const briefingTitle = useRef<HTMLHeadingElement>(null);
   const runRecommendation = (a: EchoAction, rec: Recommendation) => {
     if (a.kind === "link" && a.href === "#discover") {
-      setDiscover("daily");
+      setDiscover("record");
       return;
     }
     // Its main action means the student accepted it, which isn't the same as doing it.
@@ -206,16 +218,15 @@ export function EchoHome({
     return () => window.clearTimeout(id);
   }, []);
 
-  const order = launch?.area && AREA_CATEGORY[launch.area] ? [AREA_CATEGORY[launch.area], ...SHORTCUTS.map((s) => s.id).filter((id) => id !== AREA_CATEGORY[launch.area!])] : SHORTCUTS.map((s) => s.id);
-  const shortcuts = order.slice(0, 4).map((id) => SHORTCUTS.find((s) => s.id === id) ?? { id, label: catalogue.find((c) => c.id === id)?.title ?? id, hint: catalogue.find((c) => c.id === id)?.summary.split(";")[0] ?? "" });
   const shownCategory = catalogue.find((c) => c.id === discover);
+  // Typed in three languages, spoken in one: said as it is (docs/continuity/03-ux.md).
+  const languages = voiceOffered ? "Type in English, Hindi or Hinglish · speak in English" : "Type in English, Hindi or Hinglish";
   const phase = phaseOf(new Date());
   const interpretingError = v.error && v.error !== "no_speech" && v.state !== "proposing";
 
   return (
     <div className={cn(styles.home, styles.scope)} data-testid="echo-home" data-area={launch?.area ?? "general"}>
       <header className={styles.greeting}>
-        <SignatureOrb state={signatureStateOf(state, typedOffered || voiceOffered)} />
         <div className="min-w-0">
           <p className={styles.eyebrow}>{greetingFor(phase)}</p>
           <h3 className={styles.title} data-stage-heading tabIndex={-1} data-testid="echo-greeting">
@@ -243,8 +254,13 @@ export function EchoHome({
               send();
             }
           }}
+          // ONE ECHO: with the keyboard up on a small phone, the whole box (its Review button too) is brought into view, once the keyboard has risen.
+          onFocus={(e) => {
+            const box = e.currentTarget.parentElement;
+            window.setTimeout(() => box?.scrollIntoView({ block: "nearest" }), 250);
+          }}
           readOnly={!editable || interpreting || !typedOffered}
-          placeholder={(launch?.area && AREA_PLACEHOLDER[launch.area]) || "Tell Echo what you did, set a goal, or ask about your progress"}
+          placeholder={PLACEHOLDER}
           maxLength={ECHO_LIMITS.maxInputChars}
           rows={2}
           spellCheck
@@ -252,8 +268,15 @@ export function EchoHome({
           aria-describedby="echo-composer-hint"
         />
         <div className={styles.composerBar}>
-          <span id="echo-composer-hint" className={styles.composerHint}>
-            {asking ? "A question: answered from your records, nothing changes" : "English, Hindi or Hinglish · Enter to review"}
+          <span id="echo-composer-hint" className={styles.composerHint} data-testid="echo-composer-hint">
+            {asking ? (
+              "A question: answered from your records, nothing changes"
+            ) : (
+              <>
+                {languages}
+                <span className="max-sm:hidden"> · Enter to review</span>
+              </>
+            )}
           </span>
           <div className={styles.composerActions}>
             {voiceOffered && (
@@ -339,10 +362,7 @@ export function EchoHome({
                 <MapIcon className="h-3.5 w-3.5" aria-hidden />
                 Open the Learning Map
               </button>
-              <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "plan", ask: { purpose: "today" } })} data-testid="echo-open-plan">
-                <PlanIcon className="h-3.5 w-3.5" aria-hidden />
-                Plan my day
-              </button>
+              {/* ONE ECHO: planning today is the "Plan today" shortcut below, once. */}
               <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "foresight", ask: {}, params: {} })} data-testid="echo-open-foresight">
                 <Compass className="h-3.5 w-3.5" aria-hidden />
                 What if…
@@ -353,12 +373,15 @@ export function EchoHome({
             </p>
           </section>
 
-          <section aria-label="What Echo can do" className="grid gap-2">
+          <section aria-labelledby="echo-shortcuts-title" className="grid gap-2">
+            <h4 id="echo-shortcuts-title" className="sr-only">
+              Shortcuts
+            </h4>
             <div className={styles.shortcuts}>
-              {shortcuts.map((s) => {
-                const Icon = CATEGORY_ICON[s.id];
+              {SHORTCUTS.map((s) => {
+                const Icon = SHORTCUT_ICON[s.id];
                 return (
-                  <button key={s.id} type="button" className={styles.shortcut} aria-pressed={discover === s.id} onClick={() => setDiscover((d) => (d === s.id ? null : s.id))} data-testid="echo-shortcut" data-category={s.id}>
+                  <button key={s.id} type="button" className={styles.shortcut} onClick={() => action.run(s.action, field.current)} data-testid="echo-shortcut" data-shortcut={s.id} data-kind={s.action.kind}>
                     <Icon className={cn(styles.shortcutIcon, "h-4 w-4")} aria-hidden />
                     <span className={styles.shortcutLabel}>{s.label}</span>
                     <span className={styles.shortcutHint}>{s.hint}</span>
@@ -366,30 +389,34 @@ export function EchoHome({
                 );
               })}
             </div>
-            <button type="button" className={styles.discoverToggle} aria-expanded={discover !== null} aria-controls="echo-discover" onClick={() => setDiscover((d) => (d === null ? "daily" : null))} data-testid="echo-discover-toggle">
-              {discover === null ? "Discover everything Echo can do" : "Hide what Echo can do"}
+            <button type="button" className={styles.discoverToggle} aria-expanded={discover !== null} aria-controls="echo-discover" onClick={() => setDiscover((d) => (d === null ? "record" : null))} data-testid="echo-discover-toggle">
+              {discover === null ? "Discover what Echo can do" : "Hide what Echo can do"}
               <ChevronDown className={cn("h-4 w-4 transition-transform", discover !== null && "rotate-180")} aria-hidden />
             </button>
           </section>
 
           {discover !== null && shownCategory && (
-            <section id="echo-discover" className={styles.discover} aria-label="Discover Echo" data-testid="echo-discover">
-              <div className={styles.chips} role="group" aria-label="Kinds of things Echo does">
-                {catalogue.map((c) => (
-                  <button key={c.id} type="button" className={styles.chip} aria-pressed={c.id === discover} onClick={() => setDiscover(c.id)}>
-                    {c.title}
-                  </button>
-                ))}
+            <section id="echo-discover" className={styles.discover} aria-label="Discover Echo" data-testid="echo-discover" data-category={discover}>
+              <div className={styles.chips} role="group" aria-label="What you want to do">
+                {catalogue.map((c) => {
+                  const Icon = CATEGORY_ICON[c.id];
+                  return (
+                    <button key={c.id} type="button" className={styles.chip} aria-pressed={c.id === discover} onClick={() => setDiscover(c.id)} data-testid="echo-discover-intention" data-category={c.id}>
+                      <Icon className="h-3.5 w-3.5" aria-hidden />
+                      {c.title}
+                    </button>
+                  );
+                })}
               </div>
               <p className={styles.categorySummary}>{shownCategory.summary}</p>
               <ul className={styles.examples}>
                 {shownCategory.examples.map((ex) => (
                   <li key={ex.text}>
-                    <button type="button" className={styles.example} onClick={() => pick(ex.text)} data-testid="echo-example">
+                    <button type="button" className={styles.example} onClick={() => pick(ex.text)} data-testid="echo-example" data-kind={ex.kind}>
                       <span className={styles.exampleText}>{ex.text}</span>
                       <span className={styles.exampleDoes}>
                         {ex.does}
-                        <span className={styles.exampleKind}>{ex.kind === "ask" ? "· answers only" : "· you review it first"}</span>
+                        <span className={styles.exampleKind}>{KIND_TEXT[ex.kind]}</span>
                       </span>
                     </button>
                   </li>

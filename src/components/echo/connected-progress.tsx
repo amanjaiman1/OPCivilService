@@ -105,11 +105,12 @@ function MovedText({ text }: { text: string }) {
   );
 }
 
-function Rows({ rows, more, testId, title }: { rows: Row[]; more: number; testId: string; title: string }) {
+function Rows({ rows, more, testId, title, lede }: { rows: Row[]; more: number; testId: string; title: string; lede?: string }) {
   if (!rows.length) return null;
   return (
     <section className={cn(styles.connected, styles.scope)} aria-label={title} data-testid={testId}>
       <h4 className={styles.connectedTitle}>{title}</h4>
+      {lede && <p className={styles.fine}>{lede}</p>}
       <ul className={styles.connectedList}>
         {rows.map((r) => (
           <li key={r.key} className={styles.connectedRow} data-kind={r.kind} data-done={r.done ? "true" : "false"} data-testid="echo-connected-row">
@@ -149,6 +150,7 @@ export function ConnectedPreview({ proposals, selected, today, timeZone }: { pro
       return { rows: [], more: 0 };
     }
   }, [now, proposals, selected, today, timeZone]);
-  return <Rows rows={rows} more={more} testId="echo-connected-preview" title="Saving this would also move" />;
+  // ONE ECHO: named as the review's "Connected effects", and said to be a preview.
+  return <Rows rows={rows} more={more} testId="echo-connected-preview" title="Connected effects" lede="Saving this would also move these. Nothing has moved yet." />;
 }
 

@@ -191,7 +191,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 2.5rem;
+  /* ONE ECHO: 44 px, a thumb's width, for every action in Echo's panels. */
+  min-height: 2.75rem;
   max-width: 100%;
   padding: 0.35rem 0.95rem;
   border: 1px solid var(--c-line);
@@ -219,7 +220,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 0.7rem;
   border-radius: 999px;
   font-size: 0.8rem;
@@ -230,7 +231,8 @@
   color: var(--c-ink);
   background: rgb(var(--paper) / 0.06);
 }
-.quiet[aria-expanded="true"] svg {
+/* The disclosure's chevron turns; a leading icon (History's pen) stays as it is. */
+.quiet[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
 }
 .action:focus-visible,

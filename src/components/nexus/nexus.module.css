@@ -88,6 +88,7 @@
   --n-orb: 4.25rem;
   --n-tint: var(--accent);
   --n-tint-2: var(--accent-2);
+  --n-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   display: grid;
   place-items: center;
@@ -100,6 +101,17 @@
   .orb {
     --n-orb: 5rem;
   }
+}
+/* ONE ECHO: the workspace header's orb, Echo's one identity, in every step. */
+.orb[data-size="small"] {
+  --n-orb: 2.35rem;
+  flex: none;
+}
+.orb[data-size="small"] .orbCore {
+  box-shadow:
+    inset 0 -4px 9px rgb(0 0 0 / 0.16),
+    inset 0 3px 7px rgb(255 255 255 / 0.28),
+    0 6px 16px -8px rgb(var(--n-tint) / 0.6);
 }
 .orbCore,
 .orbHalo,
@@ -242,16 +254,30 @@
   flex: 1 1 0;
   min-width: 0;
   font-size: 0.74rem;
+  line-height: 1.35;
   color: var(--n-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* ONE ECHO: the languages are said whole on a narrow screen, on two lines, never cut off. */
+  overflow-wrap: anywhere;
 }
 .composerActions {
   display: flex;
   flex: none;
   align-items: center;
   gap: 0.4rem;
+}
+/* ONE ECHO: on a narrow phone the buttons keep their row and the languages go under them, whole. */
+@container nexus-home (max-width: 26rem) {
+  .composerBar {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+  }
+  .composerActions {
+    margin-left: auto;
+  }
+  .composerHint {
+    flex-basis: 100%;
+    order: 2;
+  }
 }
 .micButton {
   display: inline-grid;
@@ -426,12 +452,8 @@
   text-align: left;
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
-.shortcut:hover,
-.shortcut[aria-pressed="true"] {
+.shortcut:hover {
   background: rgb(var(--accent) / 0.1);
-}
-.shortcut[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px rgb(var(--accent) / 0.45);
 }
 .shortcutIcon {
   color: var(--n-accent-ink);
@@ -450,7 +472,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 0.2rem;
   font-size: 0.86rem;
   font-weight: 600;
@@ -479,7 +501,10 @@
 }
 .chip {
   flex: 0 0 auto;
-  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
   padding: 0 0.85rem;
   border: 1px solid var(--n-line);
   border-radius: 999px;
@@ -636,7 +661,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 0.9rem;
   border: 1px solid var(--n-line);
   border-radius: 999px;
@@ -763,8 +788,7 @@
   .shortcut {
     border: 1px solid CanvasText;
   }
-  .chip[aria-pressed="true"],
-  .shortcut[aria-pressed="true"] {
+  .chip[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }
 }

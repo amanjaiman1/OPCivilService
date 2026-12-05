@@ -21,6 +21,8 @@ export function AnswerCard({ answer, state, controller }: { answer: Answer; stat
   const action = useEchoAction(controller, state);
   const field = useRef<HTMLTextAreaElement | null>(null);
   const actions = answer.actions.filter((a) => a.kind !== "focus" || action.focusAvailable);
+  // ONE ECHO: a question with choices ("Which goal did you mean?") offers them as equals: none is filled in as the answer.
+  const choosing = actions.length > 1 && actions.every((a) => a.kind === "resolve");
   return (
     <section className={cn(styles.answer, styles.scope)} aria-labelledby="echo-answer-headline" data-testid="echo-answer" data-kind={answer.kind}>
       <div className={styles.answerTop}>
@@ -77,9 +79,9 @@ export function AnswerCard({ answer, state, controller }: { answer: Answer; stat
       )}
 
       {actions.length > 0 && (
-        <div className={styles.actions}>
+        <div className={styles.actions} {...(choosing ? { role: "group", "aria-labelledby": "echo-answer-headline" } : {})}>
           {actions.map((a, i) => (
-            <button key={`${a.id}:${i}`} type="button" className={styles.action} data-primary={i === 0 ? "true" : "false"} onClick={() => action.run(a, field.current)} data-testid="echo-answer-action" data-kind={a.kind}>
+            <button key={`${a.id}:${i}`} type="button" className={styles.action} data-primary={i === 0 && !choosing ? "true" : "false"} onClick={() => action.run(a, field.current)} data-testid="echo-answer-action" data-kind={a.kind}>
               {a.kind === "focus" ? <Timer className="h-3.5 w-3.5" aria-hidden /> : a.kind === "map" ? <MapIcon className="h-3.5 w-3.5" aria-hidden /> : null}
               {a.label}
               {a.kind === "link" ? <ArrowRight className="h-3.5 w-3.5" aria-hidden /> : null}

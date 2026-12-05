@@ -89,7 +89,8 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
   const base = outcomeView(save, state.contract, demo);
   // ECHO CONTINUITY · HORIZON: a plan saved is a plan, not progress: nothing in it counts as studied.
   const fromPlan = Boolean(state.planReview && state.voice.utterance?.planned?.length);
-  const view = fromPlan && base.step === "success" ? { ...base, title: state.planReview?.origin === "goal" ? "Your goal is updated." : "Your plan is saved." } : base;
+  const TITLE = { goal: "Your goal is updated.", undo: "Undone.", correction: "Corrected.", plan: "Your plan is saved.", recovery: "Your plan is saved." } as const;
+  const view = fromPlan && base.step === "success" ? { ...base, title: TITLE[state.planReview?.origin ?? "plan"] } : base;
   const status = save.phase === "failed" || !save.report ? "failed" : save.report.status;
   const all = [...view.completed, ...view.remaining];
   // Said once when every change ended the same way, rather than under each.

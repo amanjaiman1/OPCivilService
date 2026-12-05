@@ -21,9 +21,10 @@ export function PlanOutcome({ state, controller }: { state: EchoViewState; contr
   const plans = useEchoRecords((s) => s.plans);
   const revisions = useEchoRecords((s) => s.revisions);
   const goals = useEchoRecords((s) => s.goals);
+  const journal = useEchoRecords((s) => s.journal);
   const recordCoachDecision = useEchoRecords((s) => s.recordCoachDecision);
   const action = useEchoAction(controller, state);
-  const records: RecordsLike = { plans, revisions, goals };
+  const records: RecordsLike = { plans, revisions, goals, journal };
   const held = review.changes.map((c) => ({ change: c, holds: changeHolds(c, records) }));
   const verified = held.filter((h) => h.holds).length;
   const settled = useRef(false);
@@ -37,7 +38,17 @@ export function PlanOutcome({ state, controller }: { state: EchoViewState; contr
 
   return (
     <section className={`${horizon.scope} ${continuityStyles.scope} ${horizon.card} mt-4 w-full text-left`} data-tone="calm" aria-label="Your plan, read back" data-testid="horizon-plan-outcome" data-verified={String(verified)} data-total={String(held.length)}>
-      <p className={horizon.cardTitle}>{verified === held.length ? (review.origin === "goal" ? "Your goal is updated" : "Your plan is on your Roadmap") : `${verified} of ${held.length} changes are in your records`}</p>
+      <p className={horizon.cardTitle}>
+        {verified === held.length
+          ? review.origin === "goal"
+            ? "Your goal is updated"
+            : review.origin === "undo"
+              ? "Set back, as it was before"
+              : review.origin === "correction"
+                ? "Corrected in your records"
+                : "Your plan is on your Roadmap"
+          : `${verified} of ${held.length} changes are in your records`}
+      </p>
       <ul className={horizon.list}>
         {held.map(({ change, holds }) => (
           <li key={change.label} data-holds={holds ? "true" : "false"}>
@@ -49,7 +60,11 @@ export function PlanOutcome({ state, controller }: { state: EchoViewState; contr
           </li>
         ))}
       </ul>
-      <p className={horizon.fine}>Planned, not done: nothing counts as studied or revised until you record it.</p>
+      {review.origin === "undo" || review.origin === "correction" ? (
+        <p className={horizon.fine}>Only Echo&apos;s own entry changed. Goals and habits that count it are worked out again from the records.</p>
+      ) : (
+        <p className={horizon.fine}>Planned, not done: nothing counts as studied or revised until you record it.</p>
+      )}
       {review.next && verified > 0 && (
         <div className={horizon.footer}>
           <button type="button" className={continuityStyles.action} data-primary="true" onClick={() => action.run(review.next!)} data-testid="horizon-outcome-focus">

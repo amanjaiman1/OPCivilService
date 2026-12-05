@@ -61,6 +61,13 @@ export function useEchoAction(controller: EchoController, state: EchoViewState) 
         const { params, ...ask } = a.scenario ?? {};
         controller.openPanel({ kind: "foresight", ask, params: params ?? {} });
       } else if (a.kind === "comeback") controller.openPanel({ kind: "comeback", unrecorded: false });
+      // ECHO CONTINUITY · ONE ECHO: a clarification's choice carries the request on; History opens Echo's saves.
+      else if (a.kind === "resolve" && a.resolve) {
+        controller.dismissAnswer();
+        void controller.resolveConversation(a.resolve);
+      } else if (a.kind === "history") controller.openPanel({ kind: "history" });
+      // A question (the "What should I revise?" shortcut): answered from the records at once. Reading only.
+      else if (a.kind === "ask" && a.text) controller.ask(a.text);
     },
   };
 }

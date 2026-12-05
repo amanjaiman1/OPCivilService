@@ -1,21 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleHelp, Mic, MicOff, Settings2, ShieldCheck, Timer, X } from "lucide-react";
+import { CircleHelp, History, Mic, MicOff, Settings2, ShieldCheck, Timer, X } from "lucide-react";
 import { StageIndicator, useKeyboardInset, useStageFocus } from "@/components/flow/stage";
 import { Modal } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
 import { cn } from "@/lib/utils";
 import { echoVoiceOffered } from "./availability";
 import { DoneStage } from "./echo-outcome";
-import { ReviewFromPlan, ReviewStage } from "./echo-review";
+import { ReviewBackTo, ReviewStage, type ReviewBack } from "./echo-review";
 import { useEchoInternals, useEchoState } from "./echo-runtime";
 import { EchoSettings } from "./echo-settings";
 import { EchoLearningPanel } from "./echo-learning";
 import { EchoPlanPanel } from "./echo-plan";
 import { EchoForesightPanel } from "./echo-foresight";
 import { EchoComebackPanel } from "./echo-comeback";
+import { EchoHistoryPanel } from "./echo-history";
+import { signatureStateOf } from "./echo-home";
 import { TellStage } from "./echo-tell";
+import { SignatureOrb } from "@/components/nexus/signature-orb";
 import { choicesKey, ECHO_STEPS, echoStage, type EchoStage, type FlowChoices } from "./presentation";
 import styles from "./echo.module.css";
 
@@ -91,8 +94,12 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
   const panel = view === "flow" ? state.panel : null;
   const learning = Boolean(panel);
   const shown = view === "settings" ? "settings" : panel ? (panel.kind === "plan" ? "plan" : panel.kind) : stage;
-  // A review that came from a plan goes back to the plan, not to words to edit.
-  const planAsk = state.voice.utterance?.planned?.length ? state.planReview?.ask : undefined;
+  // A review that came from a plan goes back to the plan, not to words to edit. ONE ECHO: an undo or a
+  // correction goes back to Echo's history, and a goal's change asked for in words to the home.
+  const planned = Boolean(state.voice.utterance?.planned?.length && state.planReview);
+  const planAsk = planned ? state.planReview?.ask : undefined;
+  const origin = planned ? state.planReview!.origin : null;
+  const back: ReviewBack = !planned ? "words" : planAsk ? "plan" : origin === "undo" || origin === "correction" ? "history" : "home";
   useStageFocus(root, shown);
   const keyboard = useKeyboardInset(root);
 
@@ -119,12 +126,11 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
       >
         <header className={styles.head}>
           <div className={styles.brand}>
-            <span className={styles.mark} aria-hidden>
-              <span className={styles.markGlass} />
-            </span>
-            <div className="min-w-0">
+            {/* ONE ECHO: one identity, the signature orb, showing what Echo is really doing in every step. */}
+            <SignatureOrb state={signatureStateOf(state, inputs.typed || inputs.voice)} size="small" />
+            <div className={cn("min-w-0", styles.brandText)}>
               <h2 className={styles.brandName}>Echo</h2>
-              <p className={styles.brandSub}>{demo ? "Interactive demo · sample records" : "Record, plan and ask, by voice or text"}</p>
+              <p className={styles.brandSub}>{demo ? "Interactive demo · sample records" : voiceOffered ? "Record, plan and ask, by voice or text" : "Record, plan and ask about your preparation"}</p>
             </div>
           </div>
           <div className={styles.tools}>
@@ -146,6 +152,22 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
                 data-walkthrough-button=""
               >
                 <CircleHelp className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+            {!sample && (
+              <button
+                type="button"
+                className={styles.round}
+                onClick={() => {
+                  setView("flow");
+                  controller.openPanel({ kind: "history" });
+                }}
+                aria-pressed={panel?.kind === "history"}
+                aria-label="What Echo saved"
+                title="History: what Echo saved, with Undo"
+                data-testid="echo-history-button"
+              >
+                <History className="h-4 w-4" aria-hidden />
               </button>
             )}
             <button type="button" className={styles.round} onClick={openSettings} aria-pressed={view === "settings"} aria-label="Echo settings" title="Settings" data-testid="echo-settings-button">
@@ -193,6 +215,8 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
           <EchoForesightPanel key={JSON.stringify(panel.ask)} state={state} controller={controller} ask={panel.ask} initial={panel.params} />
         ) : panel?.kind === "comeback" ? (
           <EchoComebackPanel key={String(panel.unrecorded)} state={state} controller={controller} unrecorded={panel.unrecorded} day={panel.day} />
+        ) : panel?.kind === "history" ? (
+          <EchoHistoryPanel state={state} controller={controller} />
         ) : stage === "tell" ? (
           <TellStage
             state={state}
@@ -205,7 +229,7 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
             onBackToReview={() => setChoices({ editing: false })}
           />
         ) : stage === "review" ? (
-          <ReviewFromPlan.Provider value={Boolean(planAsk)}>
+          <ReviewBackTo.Provider value={back}>
             <ReviewStage
               state={state}
               controller={controller}
@@ -213,15 +237,22 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
               choices={choices}
               onChoices={setChoices}
               onEditWords={
-                planAsk
+                back === "plan" && planAsk
                   ? () => {
                       controller.startOver();
                       controller.openPanel({ kind: "plan", ask: planAsk });
                     }
-                  : () => setChoices({ editing: true })
+                  : back === "history"
+                    ? () => {
+                        controller.startOver();
+                        controller.openPanel({ kind: "history" });
+                      }
+                    : back === "home"
+                      ? () => controller.startOver()
+                      : () => setChoices({ editing: true })
               }
             />
-          </ReviewFromPlan.Provider>
+          </ReviewBackTo.Provider>
         ) : (
           <DoneStage state={state} controller={controller} demo={demo} onClose={close} />
         )}
