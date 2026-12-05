@@ -119,7 +119,7 @@ export type PushFailure =
  * rejected registration tears the local subscription back down rather than
  * leaving that lie in place.
  */
-export async function subscribeToPush(): Promise<
+export async function subscribeToPush(options: { renew?: boolean } = {}): Promise<
   { ok: true } | { ok: false; reason: PushFailure; detail?: string }
 > {
   // The demo has no account to send to, and must not register this browser for a real one.
@@ -137,6 +137,17 @@ export async function subscribeToPush(): Promise<
 
   const reg = await serviceWorkerReady();
   if (!reg) return { ok: false, reason: "no-worker" };
+
+  /**
+   * Repairing a device: the push service said its subscription has ended, or
+   * the server lost it. Registering the same address again would only fail
+   * again, so this browser's subscription is replaced with a new one, and the
+   * old record goes from the account's devices.
+   */
+  if (options.renew) {
+    const old = await reg.pushManager.getSubscription().catch(() => null);
+    if (old) await Promise.all([tellServerToForget(old.endpoint, token), old.unsubscribe().catch(() => false)]);
+  }
 
   let sub: PushSubscription;
   try {
@@ -218,7 +229,13 @@ export async function sendTestPush(scope: "this" | "all" = "all"): Promise<
   };
   if (!res.ok) return { ok: false, error: body.error ?? `HTTP ${res.status}`, limited: body.limited === true };
   if (!body.sent) {
-    return { ok: false, error: "The push service didn't accept it. Try reconnecting this device.", failed: body.failed };
+    const classes = new Set((body.failed ?? []).map((f) => f.class));
+    const error = classes.has("gone")
+      ? "The push service says this device's registration has ended. Reconnect this device to get a new one."
+      : classes.has("auth")
+        ? "The push service refused DoOrDie's signature. That's on our side, not your device's."
+        : "The push service didn't accept it. Try reconnecting this device.";
+    return { ok: false, error, failed: body.failed };
   }
   return { ok: true, sent: body.sent, devices: body.devices ?? body.sent, key: body.key };
 }
@@ -420,11 +437,11 @@ export function usePushSubscription() {
    * `finally`, so a throw anywhere on the way — the worker, the push service,
    * the network — can't leave the switch disabled for the rest of the visit.
    */
-  const enable = useCallback(async () => {
+  const enable = useCallback(async (options?: { renew?: boolean }) => {
     setBusy(true);
     setError(null);
     try {
-      const result = await subscribeToPush();
+      const result = await subscribeToPush(options);
       if (!result.ok) setError(result.reason);
       return result.ok;
     } catch {

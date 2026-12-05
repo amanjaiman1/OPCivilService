@@ -12,7 +12,7 @@
    team's on the shared one), and when the app comes back after five
    minutes away. No polling.
 
-   Off (`signal_live`, a runtime control), this does nothing but tell
+   Off (`signal_relay`, a runtime control), this does nothing but tell
    the service worker who is signed in, which every account needs so a
    push for someone else on a shared computer shows nothing of theirs.
    ════════════════════════════════════════════════════════════════ */
@@ -39,7 +39,7 @@ export interface Handoff {
 }
 
 export interface SignalValue {
-  /** SIGNAL is on for this account (a signed-in account, with `signal_live` on for it). */
+  /** SIGNAL serves this account (a signed-in account, with `signal_relay` covering it). */
   enabled: boolean;
   userId: string | null;
   accountId: string;

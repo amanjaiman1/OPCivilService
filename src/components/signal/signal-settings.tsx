@@ -95,7 +95,7 @@ export function SignalSettingsPane({ settings: stored }: { settings: NotifySetti
             </div>
             <div className="mt-2 divide-y divide-line">
               <Row title="One summary a day instead" hint="A single notification with everything that's due, plus any reminders you set for a time.">
-                <Switch label="One summary a day" checked={s.summary} onChange={(v) => update({ digest: v, version: 1 })} />
+                <Switch label="One summary a day" checked={s.summary} onChange={(v) => update({ summary: v, version: 1 })} />
               </Row>
               {s.summary && (
                 <Row title="Summary time">
@@ -275,10 +275,11 @@ function ThisDevice({ deliver }: { deliver: boolean }) {
   const state = connectState({ ...input, registered: devices && hash ? devices.some((d) => d.endpointHash === hash && !d.retiredAt) : undefined });
   const fix = firstFix(checks);
 
-  const connect = async () => {
+  /** `renew`: repairing, so a new subscription replaces the one that stopped working. */
+  const connect = async (renew = false) => {
     const answer = permission === "granted" ? "granted" : await request();
     if (answer !== "granted") return;
-    if (await push.enable()) update({ deliver: true });
+    if (await push.enable({ renew })) update({ deliver: true });
     await load();
   };
   const runFix = async () => {
@@ -287,7 +288,7 @@ function ThisDevice({ deliver }: { deliver: boolean }) {
     else if (fix === "connect" || fix === "reconnect") {
       setChecking(true);
       try {
-        await connect();
+        await connect(fix === "reconnect");
       } finally {
         setChecking(false);
       }

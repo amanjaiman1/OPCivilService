@@ -4,9 +4,11 @@
 --
 -- Additive and safe to re-run. Nothing existing is dropped or rewritten:
 -- the push subscriptions keep their rows and ids, the earlier dispatcher
--- keeps working, and the new worker serves no one until the platform
--- setting `signal_relay` is changed from 'off' (Admin → Platform
--- settings → Notifications). See docs/signal/ACTIVATION.md.
+-- keeps working, and SIGNAL serves no one until the platform setting
+-- `signal_relay` is changed from 'off' (Admin → Platform settings →
+-- Notifications (SIGNAL)): 'staff', then 'everyone'. One switch for the
+-- app and for device notifications, so an account is served by SIGNAL or
+-- by the earlier notifications, never by both. See docs/signal/ACTIVATION.md.
 --
 --   signal_accounts     when each account next needs looking at (indexed)
 --   signal_events       what was planned, sent or shown, with its identity
@@ -269,10 +271,8 @@ as $$
     'echo_voice', false,
     'echo_execution', false,
     'focus_enabled', false,
-    -- Project SIGNAL: which accounts the new notification worker serves. Off: the earlier dispatcher serves everyone.
-    'signal_relay', 'off',
-    -- And which accounts see SIGNAL in the app (banners, the new centre, the invitation). Off: the app as before.
-    'signal_live', 'off'
+    -- Project SIGNAL: which accounts it serves, in the app and on their devices. Off: the earlier notifications for everyone.
+    'signal_relay', 'off'
   )
 $$;
 
@@ -294,7 +294,7 @@ begin
     return case when jsonb_typeof(p_value) = 'string' and (p_value #>> '{}') in ('off', 'staff', 'everyone')
                 then null else 'Unknown option.' end;
   end if;
-  if p_key in ('signal_relay', 'signal_live') then
+  if p_key = 'signal_relay' then
     return case when jsonb_typeof(p_value) = 'string' and (p_value #>> '{}') in ('off', 'staff', 'everyone')
                 then null else 'Unknown option.' end;
   end if;
@@ -349,7 +349,7 @@ end
 $$;
 
 -- What the signed-in account may use now (lib/runtime-features.ts): as in
--- 20261227120000_echo_focus_release.sql, plus `signal`, SIGNAL in the app.
+-- 20261227120000_echo_focus_release.sql, plus `signal`: SIGNAL serves it.
 create or replace function public.platform_features_for(p_user uuid)
 returns jsonb
 language plpgsql
@@ -360,7 +360,7 @@ as $$
 declare
   s jsonb := public.platform_settings_current();
   audience text := coalesce(s ->> 'echo_audience', 'off');
-  live text := coalesce(s ->> 'signal_live', 'off');
+  live text := public.signal_relay_mode();
   active boolean;
   staff boolean;
   echo_on boolean;
@@ -533,7 +533,8 @@ begin
   update public.signal_deliveries d
      set status = 'cancelled', failure_class = 'reassigned', lease_owner = null, lease_until = null, updated_at = now()
    where d.subscription_id = p_subscription and d.user_id <> p_user and d.status in ('queued', 'retrying', 'processing');
-  update public.chronicle_push_subscriptions set verified_at = now(), retired_at = null where id = p_subscription and user_id = p_user;
+  -- Alive again, if the push service had retired it. `verified_at` waits for a test the student says arrived.
+  update public.chronicle_push_subscriptions set retired_at = null where id = p_subscription and user_id = p_user;
   perform public.signal_touch_account(p_user, now());
   if p_new then
     insert into public.signal_events (user_id, key, kind, source, category, priority, title, body, action_label, href,
@@ -545,6 +546,45 @@ begin
             now() + interval '30 days')
     on conflict (user_id, key, round) do nothing;
   end if;
+end
+$$;
+
+-- Registers one browser's push subscription for an account (/api/push/subscribe),
+-- in one statement: whose it was before is read under a row lock, so two
+-- registrations at once can't both think the device is new, or miss that it
+-- came from another account on a shared computer. The identity is the
+-- verified token's, never the request body's.
+create or replace function public.signal_register_device(p_user uuid, p_endpoint text, p_p256dh text, p_auth text,
+                                                         p_platform text, p_timezone text, p_user_agent text,
+                                                         p_installed boolean, p_label text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  prior uuid;
+  had boolean;
+  sid uuid;
+  is_new boolean;
+begin
+  if p_user is null or coalesce(p_endpoint, '') = '' or coalesce(p_p256dh, '') = '' or coalesce(p_auth, '') = '' then
+    raise exception 'platform:invalid' using detail = 'That device can''t be registered.';
+  end if;
+  select s.user_id into prior from public.chronicle_push_subscriptions s where s.endpoint = p_endpoint for update;
+  had := found;
+  is_new := not had or prior is distinct from p_user;
+  insert into public.chronicle_push_subscriptions (user_id, endpoint, key_p256dh, key_auth, platform, timezone, user_agent,
+                                                   last_seen_at, failure_count, installed, retired_at)
+  values (p_user, p_endpoint, p_p256dh, p_auth, left(p_platform, 400), left(p_timezone, 400), left(p_user_agent, 400),
+          now(), 0, p_installed, null)
+  on conflict (endpoint) do update
+    set user_id = excluded.user_id, key_p256dh = excluded.key_p256dh, key_auth = excluded.key_auth,
+        platform = excluded.platform, timezone = excluded.timezone, user_agent = excluded.user_agent,
+        last_seen_at = now(), failure_count = 0, installed = excluded.installed, retired_at = null
+  returning id into sid;
+  perform public.signal_device_registered(p_user, sid, is_new, p_label);
+  return jsonb_build_object('id', sid, 'new', is_new);
 end
 $$;
 
@@ -1390,7 +1430,6 @@ begin
   select jsonb_build_object(
     'generatedAt', now(),
     'relay', public.signal_relay_mode(),
-    'live', coalesce(public.platform_settings_current() ->> 'signal_live', 'off'),
     'accounts', jsonb_build_object(
       'eligible', (select count(*) from auth.users u where u.banned_until is null or u.banned_until <= now()),
       'withDevices', (select count(distinct s.user_id) from public.chronicle_push_subscriptions s where s.retired_at is null),
@@ -1864,6 +1903,7 @@ begin
     'public.signal_mark_account_due()',
     'public.signal_touch_account(uuid, timestamptz)',
     'public.signal_device_registered(uuid, uuid, boolean, text)',
+    'public.signal_register_device(uuid, text, text, text, text, text, text, boolean, text)',
     'public.signal_claim_accounts(text, integer, integer, text)',
     'public.signal_plan_context(uuid[])',
     'public.signal_plan_commit(text, jsonb)',

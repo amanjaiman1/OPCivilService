@@ -8,7 +8,9 @@
    An account saved before SIGNAL (no `version`) keeps exactly what it
    had: its daily digest if that was on, and never more interruptions
    than its old "most per day". Nothing here raises a limit someone set;
-   SIGNAL's larger budgets apply only once they choose a personality.
+   SIGNAL's budgets apply only once they choose (or a new account starts
+   with them). SIGNAL's choices are its own fields, so nothing chosen here
+   changes what the earlier dispatcher does for an account it serves.
    ════════════════════════════════════════════════════════════════ */
 
 import { withDefaults, type NotifySettings } from "../notifications";
@@ -50,13 +52,14 @@ export function signalSettings(stored?: Partial<NotifySettings> | null): SignalS
     details: s.details === true,
     personality,
     current,
-    summary: s.digest === true,
+    // SIGNAL's own choice once made; until then, the earlier digest.
+    summary: current ? s.summary === true : s.digest === true,
     summaryHour: clampHour(s.digestHour, 7),
     quietFrom: clampHour(s.quietFrom, 22),
     quietTo: clampHour(s.quietTo, 7),
     minGapMinutes: Number.isFinite(s.minGapMinutes) ? Math.max(0, Math.min(600, s.minGapMinutes)) : 45,
     reminderHour: clampHour(s.reminderHour, 18),
-    budget: Math.max(1, Math.min(PERSONALITIES[personality].budget, cap)),
+    budget: current ? PERSONALITIES[personality].budget : Math.max(1, Math.min(PERSONALITIES[personality].budget, cap)),
     mutedRules: Array.isArray(s.mutedRules) ? s.mutedRules : [],
     mutedCategories: Array.isArray(s.mutedCategories) ? s.mutedCategories : [],
   };
@@ -67,19 +70,19 @@ function clampHour(v: unknown, fallback: number): number {
 }
 
 /**
- * What choosing a personality writes. The old cap follows the choice, so a
- * later look at "most per day" agrees with what was picked, and the day's
- * rhythm replaces the single summary unless the summary is chosen again.
+ * What choosing a personality writes: SIGNAL's own fields, and the day's
+ * rhythm instead of a single summary. The earlier "most per day" follows
+ * the choice, so the two settings never disagree; the earlier digest is
+ * left as it was.
  */
 export function choosePersonality(personality: Personality): Partial<NotifySettings> {
-  return { personality, maxPerDay: PERSONALITIES[personality].budget, digest: false, version: 1 };
+  return { personality, maxPerDay: PERSONALITIES[personality].budget, summary: false, version: 1 };
 }
 
 /** The settings a new account starts with (the store's initial state; never merged into an older account's). */
 export const NEW_ACCOUNT_SIGNAL: Partial<NotifySettings> = {
   personality: "smart",
-  maxPerDay: PERSONALITIES.smart.budget,
-  digest: false,
+  summary: false,
   inApp: true,
   details: false,
   version: 1,

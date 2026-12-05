@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import type { ChronicleData, Goal, Habit, JournalEntry, Profile, RevisionItem, RoadmapPlan } from "@/lib/types";
-import { evaluate, type NoticeView, type NotifySettings } from "@/lib/notifications";
+import { RULES, evaluate, type NoticeView, type NotifySettings } from "@/lib/notifications";
 import type { Snapshot } from "@/lib/push-dispatch";
 import { toISODate } from "@/lib/utils";
 import { fromNotice, isEventKey, lockScreenText, safeHref } from "@/lib/signal/model";
@@ -69,6 +69,12 @@ test("three personalities: a budget and the day's windows, never a quota", () =>
   // Choosing one sets the old cap to match and replaces the single summary with the rhythm.
   const chosen = signalSettings({ ...choosePersonality("accountability") });
   assert.deepEqual([chosen.personality, chosen.budget, chosen.summary, chosen.current], ["accountability", 7, false, true]);
+  // SIGNAL's choices are its own fields: the earlier dispatcher's digest and cap stay as they were.
+  assert.deepEqual(Object.keys(NEW_ACCOUNT_SIGNAL).sort(), ["details", "inApp", "personality", "summary", "version"]);
+  assert.equal("digest" in choosePersonality("smart"), false);
+  const both = signalSettings({ digest: true, ...choosePersonality("smart") });
+  assert.equal(both.summary, false, "a legacy digest doesn't decide SIGNAL's rhythm once SIGNAL is chosen");
+  assert.equal(signalSettings({ digest: false, summary: true, version: 1 }).summary, true);
   assert.equal(windowAt(7 * 60 + 29, "smart"), null, "nothing before the day's first window");
   assert.equal(windowAt(7 * 60 + 30, "smart")?.id, "morning");
   assert.equal(windowAt(23 * 60, "smart")?.id, "night");
@@ -173,7 +179,7 @@ test("a reminder at a time they set comes at that time, on every personality and
   assert.deepEqual(d.kind === "interrupt" && [d.lane, d.group], ["timed", "timed:2026-12-04:late-morning:habit-reminder:1300"]);
   const essential = decide([habit], wall(13), { settings: smart({ ...choosePersonality("essential") }) });
   assert.equal(essential.kind === "interrupt" && essential.lane, "timed");
-  const summary = decide([habit], wall(13), { settings: smart({ digest: true }) });
+  const summary = decide([habit], wall(13), { settings: smart({ summary: true }) });
   assert.deepEqual(summary.kind === "interrupt" && [summary.mode, summary.lane], ["summary", "timed"]);
 });
 
@@ -373,7 +379,8 @@ test("grouped: the lead carries the push, the others ride along, and the lock sc
   assert.deepEqual([lead.push_title, lead.push_body, lead.href], ["2 reminders from DoOrDie", "Revision and Roadmap.", "/dashboard"]);
   assert.deepEqual(lead.payload.members, ["revision-overdue:2026-12-04", "roadmap-due-today:2026-12-04"]);
   assert.equal(member.href, "/roadmap");
-  assert.ok(!JSON.stringify(lead).includes("Laxmikanth") || lead.push_body !== "Read Laxmikanth ch. 4", "no activity title on the lock screen");
+  assert.ok(p.events.every((e) => !`${e.push_title ?? ""} ${e.push_body ?? ""}`.includes("Laxmikanth")), "no activity title on the lock screen");
+  assert.deepEqual([member.push_title, member.push_body], [null, null], "only the lead is pushed");
 });
 
 test("on screen with banners on, the app shows it; in Focus, routine reminders wait for the end", () => {
@@ -459,13 +466,13 @@ function data(over: Partial<ChronicleData> = {}): ChronicleData {
 }
 const habit = (id: string, over: Partial<Habit> = {}): Habit => ({ id, name: `Habit ${id}`, cadence: "daily", createdOn: "2026-11-01", log: {}, ...over });
 const quiet = { mutedRules: ["review-unwritten", "reflection-gap", "subject-stale-topics", "ca-gap", "journal-unlogged", "first-study-entry"] } as Partial<NotifySettings>;
-const ids = (d: ChronicleData, now: Date) => evaluate(d, { now, settings: quiet }).map((n) => n.id);
+const ids = (d: ChronicleData, now: Date) => evaluate(d, { now, settings: quiet, signal: true }).map((n) => n.id);
 
 test("a habit with its own reminder time is reminded at that time; the rest wait for the evening, together", () => {
   const habits = [habit("a", { remindAt: "07:00" }), habit("b", { remindAt: "21:00" }), habit("c")];
   assert.deepEqual(ids(data({ habits }), at(7, 30)), [`habit-reminder:0700:${TODAY}`]);
   assert.deepEqual(ids(data({ habits }), at(18)).sort(), [`habit-reminder:0700:${TODAY}`, `habits-pending:${TODAY}`]);
-  const night = evaluate(data({ habits }), { now: at(21, 30), settings: quiet });
+  const night = evaluate(data({ habits }), { now: at(21, 30), settings: quiet, signal: true });
   assert.deepEqual(night.map((n) => n.id).sort(), [`habit-reminder:0700:${TODAY}`, `habit-reminder:2100:${TODAY}`, `habits-pending:${TODAY}`]);
   const nine = night.find((n) => n.id === `habit-reminder:2100:${TODAY}`);
   assert.deepEqual([nine?.timed, nine?.title, nine?.dedupeKey], [true, "Time for Habit b", "habit-reminder:2100"]);
@@ -473,6 +480,24 @@ test("a habit with its own reminder time is reminded at that time; the rest wait
   // Kept: nothing more about it.
   const kept = [habit("a", { remindAt: "07:00", log: { [TODAY]: true } })];
   assert.deepEqual(ids(data({ habits: kept }), at(7, 30)).filter((id) => id.startsWith("habit-reminder")), []);
+});
+
+test("without SIGNAL, the rules are exactly the earlier ones", () => {
+  const habits = [habit("a", { remindAt: "07:00" }), habit("c")];
+  const legacy = (d: ChronicleData, now: Date) => evaluate(d, { now, settings: quiet }).map((n) => n.id);
+  // A habit's own time joins the rest once it has come; no reminder of its own.
+  assert.deepEqual(legacy(data({ habits }), at(7, 30)).filter((id) => id.startsWith("habit")), [`habits-pending:${TODAY}`]);
+  assert.equal(evaluate(data({ habits }), { now: at(7, 30), settings: quiet }).find((n) => n.ruleId === "habits-pending")?.count, 1);
+  // Mocks counted from the start date, as before.
+  assert.ok(legacy(data(), at(10)).some((id) => id.startsWith("mock-drought")));
+  assert.equal(evaluate(data(), { now: at(10), settings: quiet }).find((n) => n.ruleId === "mock-drought")?.title, "No mock attempted yet");
+  // No Roadmap reminders, no acknowledgements.
+  const plans = [{ id: "p", level: "week", start: "2026-11-09", end: "2026-11-22", items: [{ id: "a1", kind: "activity", title: "x", status: "notStarted", targetDate: TODAY }] }] as unknown as RoadmapPlan[];
+  const goals: Goal[] = [{ id: "g1", title: "Finish Polity", horizon: "short", status: "Completed", createdOn: "2026-11-01", completedOn: TODAY } as unknown as Goal];
+  const list = evaluate(data({ plans, goals }), { now: at(10), settings: quiet });
+  assert.ok(!list.some((n) => n.category === "roadmap" || n.kind === "acknowledgement"));
+  // And the settings without SIGNAL don't offer what can't happen without it.
+  assert.deepEqual(RULES.filter((r) => r.signalOnly).map((r) => r.id).sort(), ["goal-achieved", "habit-reminder", "habit-streak", "journal-streak", "roadmap-due-today", "roadmap-milestone", "roadmap-overdue"]);
 });
 
 test("mock reminders only for someone who logs mocks", () => {
@@ -485,7 +510,7 @@ test("acknowledgements: a goal completed today, a study streak and a habit strea
   const goals: Goal[] = [{ id: "g1", title: "Finish Polity", horizon: "short", status: "Completed", createdOn: "2026-11-01", completedOn: TODAY } as unknown as Goal];
   const journal = Array.from({ length: 7 }, (_, i) => studyDay(`2026-11-${String(9 + i).padStart(2, "0")}`));
   const log = Object.fromEntries(journal.map((j) => [j.date, true]));
-  const list = evaluate(data({ goals, journal, habits: [habit("h", { createdOn: "2026-11-09", log })] }), { now: at(19), settings: quiet });
+  const list = evaluate(data({ goals, journal, habits: [habit("h", { createdOn: "2026-11-09", log })] }), { now: at(19), settings: quiet, signal: true });
   const acks = list.filter((n) => n.kind === "acknowledgement");
   assert.deepEqual(acks.map((n) => n.id).sort(), ["goal-achieved:g1", "habit-streak:h:7", "journal-streak:7"]);
   assert.ok(acks.every((n) => n.priority === "low"), "acknowledgements never interrupt");
@@ -508,7 +533,7 @@ test("Roadmap: planned for today, past its date, and a milestone near; archived,
     },
     { id: "old", level: "week", start: "2026-11-09", end: "2026-11-15", archivedAt: "2026-11-14T00:00:00Z", items: [{ id: "z", kind: "activity", title: "Archived", status: "notStarted", targetDate: TODAY }] },
   ] as unknown as RoadmapPlan[];
-  const list = evaluate(data({ plans }), { now: at(10), settings: quiet }).filter((n) => n.category === "roadmap");
+  const list = evaluate(data({ plans }), { now: at(10), settings: quiet, signal: true }).filter((n) => n.category === "roadmap");
   assert.deepEqual(list.map((n) => [n.id, n.count ?? null, n.priority]).sort(), [
     [`roadmap-due-today:${TODAY}`, 1, "normal"],
     [`roadmap-milestone:m1:${TODAY}`, null, "normal"],

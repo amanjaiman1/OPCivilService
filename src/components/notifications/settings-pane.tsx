@@ -326,7 +326,9 @@ function LegacySettingsPane({ settings }: { settings: NotifySettings }) {
         : [...settings.mutedCategories, c],
     });
 
-  const categories = [...new Set(RULES.map((r) => r.category))];
+  // The rules that exist without Project SIGNAL (its own are listed in its settings).
+  const rules = RULES.filter((r) => !r.signalOnly);
+  const categories = [...new Set(rules.map((r) => r.category))];
 
   return (
     <div className="space-y-6">
@@ -443,7 +445,7 @@ function LegacySettingsPane({ settings }: { settings: NotifySettings }) {
       <section>
         <p className="eyebrow mb-1">What to watch for</p>
         <div className="divide-y divide-line">
-          {RULES.map((r) => {
+          {rules.map((r) => {
             const categoryMuted = settings.mutedCategories.includes(r.category);
             return (
               <Row key={r.id} title={r.label} hint={r.description}>

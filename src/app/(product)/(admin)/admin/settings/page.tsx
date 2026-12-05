@@ -30,8 +30,8 @@ const GROUPS: { title: string; description: string; keys: SettingKey[] }[] = [
   },
   {
     title: "Notifications (SIGNAL)",
-    description: "The rollout of Project SIGNAL: staff first, then everyone. Each switch is separate, so the app and device notifications can move one at a time. The Control Room (Admin → Notifications) shows how delivery is going.",
-    keys: ["signal_live", "signal_relay"],
+    description: "The rollout of Project SIGNAL: staff first, then everyone. Off puts every account back on the earlier notifications at once. Admin → Notifications shows how delivery is going.",
+    keys: ["signal_relay"],
   },
 ];
 

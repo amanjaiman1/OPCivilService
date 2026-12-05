@@ -631,22 +631,12 @@ export const SETTINGS = {
     help: "Students can start Focus sessions. Off: Focus leaves the dock; a session already running finishes and is kept. This hides Focus in the app; it isn't a server barrier.",
   },
   // Project SIGNAL (supabase/migrations/20261230120000_signal.sql, docs/signal/ACTIVATION.md): off until switched on here.
-  signal_live: {
-    kind: "choice",
-    label: "SIGNAL in the app",
-    help: "Who sees SIGNAL inside the app: banners for what's due, the new notification centre, and the invitation to turn on device notifications. Nobody: the app's notifications exactly as before. Staff means accounts with an Admin Center role.",
-    options: [
-      { id: "off", label: "Nobody" },
-      { id: "staff", label: "Staff only" },
-      { id: "everyone", label: "Everyone" },
-    ],
-  },
   signal_relay: {
     kind: "choice",
-    label: "SIGNAL device notifications",
-    help: "Which accounts SIGNAL's worker sends device notifications to (the queue, retries and per-device records). Everyone else keeps the earlier dispatcher, so no account gets both. Needs a scheduler calling the dispatcher (Supabase Cron every two minutes); check the Control Room before choosing Everyone.",
+    label: "Project SIGNAL",
+    help: "Who SIGNAL serves: banners and the new notification centre in the app, the invitation to turn on device notifications, and device notifications through SIGNAL's queue, retries and per-device records. Everyone else keeps the earlier notifications exactly as before, so no account gets both. Device notifications need a scheduler calling the dispatcher (Supabase Cron every two minutes); check Admin → Notifications before choosing Everyone.",
     options: [
-      { id: "off", label: "Nobody (earlier dispatcher)" },
+      { id: "off", label: "Nobody (the earlier notifications)" },
       { id: "staff", label: "Staff only" },
       { id: "everyone", label: "Everyone" },
     ],

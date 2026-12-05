@@ -82,8 +82,8 @@ export interface PlannedEvent {
   rule_id: string;
   title: string;
   body: string;
-  push_title: string;
-  push_body: string;
+  push_title: string | null;
+  push_body: string | null;
   href: string;
   action_label: string;
   local_day: string;
@@ -267,7 +267,7 @@ export function planAccount(
   const data = snapshotData(snapshot, tz);
   const habits = data.habits ?? [];
 
-  const notices = evaluate(data, { now: local, settings: snapshot.notify, roadmapKnown: Array.isArray(snapshot.plans) });
+  const notices = evaluate(data, { now: local, settings: snapshot.notify, roadmapKnown: Array.isArray(snapshot.plans), signal: true });
   const bedtime = bedtimeNotice(data, withDefaults(snapshot.notify), local, knownZone);
   // Bedtime is a shortcut the student keeps for themselves: it comes at its time.
   const all = bedtime ? [...notices, { ...bedtime, timed: true }] : notices;
@@ -361,8 +361,9 @@ export function planAccount(
     rule_id: n.ruleId,
     title: n.title.slice(0, 160),
     body: n.body.slice(0, 400),
-    push_title: (i === 0 ? lock.title : n.title).slice(0, 160),
-    push_body: (i === 0 ? lock.body : n.body).slice(0, 400),
+    // Only the lead is pushed: the others need no lock-screen words of their own.
+    push_title: i === 0 ? lock.title.slice(0, 160) : null,
+    push_body: i === 0 ? lock.body.slice(0, 400) : null,
     href: i === 0 && grouped ? "/dashboard" : safeHref(n.href),
     action_label: n.cta.slice(0, 40),
     local_day: today,

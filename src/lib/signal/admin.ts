@@ -19,7 +19,6 @@ export interface SignalHeartbeat {
 export interface SignalOverview {
   generatedAt: string;
   relay: "off" | "staff" | "everyone";
-  live: "off" | "staff" | "everyone" | string;
   accounts: { eligible: number; withDevices: number; scheduled: number; due: number; oldestDueAt: string | null; focusing: number };
   devices: { active: number; installed: number; byPlatform: Record<string, number>; retired30d: number; failing: number };
   events: { day: number; week: number; byChannel7d: Record<string, number>; read7d: number };

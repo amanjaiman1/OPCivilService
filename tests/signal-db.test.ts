@@ -236,6 +236,28 @@ test("a shared device that changes hands takes nothing of the previous account w
   assert.ok(notes[0].read_at, "the new owner's history notes it, already read");
 });
 
+test("registering a device is one call: new to the account or not, and a browser changing hands drops the previous account's queue", async () => {
+  const a = await account();
+  const b = await account();
+  const endpoint = `https://fcm.googleapis.com/fcm/send/register-${n}`;
+  const register = async (user: string) =>
+    (await service<{ r: { id: string; new: boolean } }>("select public.signal_register_device($1, $2, 'p256', 'auth', 'android', 'Asia/Kolkata', 'UA', false, 'your Android device') as r", [user, endpoint]))[0].r;
+  const first = await register(a.id);
+  assert.equal(first.new, true);
+  assert.equal((await register(a.id)).new, false, "the same browser again is the same device");
+  await due(a.id);
+  await claimAccounts("w-reg");
+  await commit("w-reg", [{ user: a.id, next: new Date(Date.now() + 3600_000).toISOString(), result: "x", events: [event("goal-deadline:reg", { rule_id: "goal-deadline", category: "goals" })], cancel: [] }]);
+  const moved = await register(b.id);
+  assert.deepEqual([moved.id, moved.new], [first.id, true], "the same row, now the other account's, and new to it");
+  const left = await q<{ status: string }>("select d.status from public.signal_deliveries d where d.subscription_id = $1", [first.id]);
+  assert.deepEqual(left.map((r) => r.status), ["cancelled"]);
+  const row = await q<{ user_id: string; verified_at: Date | null; failure_count: number }>("select user_id, verified_at, failure_count from public.chronicle_push_subscriptions where id = $1", [first.id]);
+  assert.deepEqual([row[0].user_id, row[0].verified_at, row[0].failure_count], [b.id, null, 0], "registered is not confirmed: only a received test confirms");
+  assert.equal((await q("select 1 from public.signal_events where user_id = $1 and key = $2", [b.id, `device:${first.id}`])).length, 1);
+  await assert.rejects(student(a.id, "select public.signal_register_device($1, $2, 'p', 'a', null, null, null, null, null)", [a.id, endpoint]), /permission denied/);
+});
+
 test("reading it, opening it, or seeing it in the app stops the pushes still on their way", async () => {
   await q("update public.signal_deliveries set status = 'cancelled' where status in ('queued', 'retrying', 'processing')");
   const s = await account({ devices: 2 });
@@ -583,7 +605,6 @@ test("the Control Room's figures are aggregates, for roles that may read them", 
   const o = (await service<{ o: Record<string, Record<string, unknown>> }>("select public.signal_admin_overview($1) as o", [admin]))[0].o;
   for (const k of ["accounts", "devices", "events", "deliveries", "heartbeats", "campaigns"]) assert.ok(k in o, k);
   assert.equal(o.relay as unknown as string, "everyone");
-  assert.equal(o.live as unknown as string, "off", "the in-app switch is reported beside the relay");
   assert.ok(!JSON.stringify(o).includes("@example.com"), "no account in it");
   await assert.rejects(service("select public.signal_admin_overview($1)", [mod]), /platform:forbidden/);
 });

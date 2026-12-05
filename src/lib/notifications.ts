@@ -135,6 +135,8 @@ export interface RuleMeta {
   category: Category;
   label: string;
   description: string;
+  /** Only where Project SIGNAL serves the account (`EvaluateOptions.signal`); the earlier settings don't list it. */
+  signalOnly?: true;
 }
 
 export const RULES: RuleMeta[] = [
@@ -176,12 +178,14 @@ export const RULES: RuleMeta[] = [
   },
   {
     id: "journal-streak",
+    signalOnly: true,
     category: "journal",
     label: "Study streak milestones",
     description: "A word of acknowledgement, in the app, at 7, 14, 30, 50 and 100 days and beyond.",
   },
   {
     id: "habit-streak",
+    signalOnly: true,
     category: "habits",
     label: "Habit streak milestones",
     description: "A word of acknowledgement, in the app, when a habit reaches 7, 14, 30 or more days.",
@@ -190,10 +194,11 @@ export const RULES: RuleMeta[] = [
     id: "habits-pending",
     category: "habits",
     label: "Habits pending",
-    description: "Habits due today that aren't kept yet, after your evening reminder time.",
+    description: "Habits due today that aren't kept yet, after the reminder time (or each habit's own).",
   },
   {
     id: "habit-reminder",
+    signalOnly: true,
     category: "habits",
     label: "Habit reminder times",
     description: "A habit with its own reminder time, at that time, while it isn't kept yet.",
@@ -218,24 +223,28 @@ export const RULES: RuleMeta[] = [
   },
   {
     id: "goal-achieved",
+    signalOnly: true,
     category: "goals",
     label: "Goal completed",
     description: "A word of acknowledgement, in the app, on the day you complete a goal.",
   },
   {
     id: "roadmap-due-today",
+    signalOnly: true,
     category: "roadmap",
     label: "Planned for today",
     description: "Roadmap activities planned for today that aren't done yet.",
   },
   {
     id: "roadmap-overdue",
+    signalOnly: true,
     category: "roadmap",
     label: "Past their date",
     description: "Roadmap activities from the last two weeks that are past their date and still open.",
   },
   {
     id: "roadmap-milestone",
+    signalOnly: true,
     category: "roadmap",
     label: "Milestone near",
     description: "A Roadmap milestone due within three days.",
@@ -244,7 +253,7 @@ export const RULES: RuleMeta[] = [
     id: "mock-drought",
     category: "study",
     label: "No recent mock",
-    description: "Two weeks since your last logged mock. Only once you have logged one.",
+    description: "No mock test attempted for two weeks.",
   },
   {
     id: "review-unwritten",
@@ -331,6 +340,11 @@ export interface NotifySettings {
   details?: boolean;
   /** 1 once the account uses SIGNAL's settings (new accounts, or after choosing in Settings or SIGNAL Connect). */
   version?: number;
+  /**
+   * SIGNAL's "one summary a day instead". Kept apart from `digest`, which the
+   * earlier dispatcher reads: choosing in SIGNAL never changes what it does.
+   */
+  summary?: boolean;
   /** "Don't ask again" on the invitation to turn on device notifications, for every device. */
   inviteDeclined?: boolean;
 }
@@ -388,6 +402,13 @@ export interface EvaluateOptions {
    * left out rather than guessed. Defaults to true.
    */
   roadmapKnown?: boolean;
+  /**
+   * Project SIGNAL serves this account (lib/signal): its rules apply too, the
+   * Roadmap's reminders, each habit's own reminder time as a reminder of its
+   * own, mock reminders only once a mock is logged, and acknowledgements.
+   * Off (the default, and the earlier dispatcher): the rules exactly as before.
+   */
+  signal?: boolean;
 }
 
 /**
@@ -397,7 +418,7 @@ export interface EvaluateOptions {
  */
 export function evaluate(
   data: ChronicleData,
-  { now, settings, roadmapKnown = true }: EvaluateOptions,
+  { now, settings, roadmapKnown = true, signal = false }: EvaluateOptions,
 ): Notice[] {
   const cfg = withDefaults(settings);
   if (!cfg.enabled) return [];
@@ -527,7 +548,7 @@ export function evaluate(
   }
 
   /** Today logged, and the streak it extends is a round number: said once, in the app. */
-  if (hoursToday > 0 && STREAK_MILESTONES.includes(streak)) {
+  if (signal && hoursToday > 0 && STREAK_MILESTONES.includes(streak)) {
     push({
       id: `journal-streak:${streak}`,
       ruleId: "journal-streak",
@@ -576,7 +597,7 @@ export function evaluate(
    * set for 7:00 and another for 21:00 are two reminders, as asked.
    */
   const byTime = new Map<number, { name: string }[]>();
-  for (const h of openHabits) {
+  for (const h of signal ? openHabits : []) {
     if (h.remindAt === null || nowMinutes < h.remindAt) continue;
     const list = byTime.get(h.remindAt);
     if (list) list.push(h);
@@ -599,7 +620,10 @@ export function evaluate(
     });
   }
 
-  const pendingHabits = openHabits.filter((h) => h.remindAt === null && nowMinutes >= cfg.reminderHour * 60);
+  // Without SIGNAL, as before: a habit with its own time joins the rest once that time has come.
+  const pendingHabits = signal
+    ? openHabits.filter((h) => h.remindAt === null && nowMinutes >= cfg.reminderHour * 60)
+    : openHabits.filter((h) => nowMinutes >= (h.remindAt ?? cfg.reminderHour * 60));
   if (pendingHabits.length > 0) {
     push({
       id: `habits-pending:${today}`,
@@ -616,7 +640,7 @@ export function evaluate(
   }
 
   /** A habit kept today that reaches a round number of days in a row: said once, in the app. */
-  for (const t of habitsToday) {
+  for (const t of signal ? habitsToday : []) {
     if (!t.done || t.streakUnit !== "day" || !STREAK_MILESTONES.includes(t.streak)) continue;
     push({
       id: `habit-streak:${t.habit.id}:${t.streak}`,
@@ -648,7 +672,7 @@ export function evaluate(
   };
 
   for (const goal of data.goals ?? []) {
-    if (goal.status === "Completed" && goal.completedOn === today) {
+    if (signal && goal.status === "Completed" && goal.completedOn === today) {
       push({
         id: `goal-achieved:${goal.id}`,
         ruleId: "goal-achieved",
@@ -743,7 +767,7 @@ export function evaluate(
    */
   const dueToday: { title?: string }[] = [];
   const pastDate: { title?: string }[] = [];
-  for (const plan of data.plans ?? []) {
+  for (const plan of signal ? (data.plans ?? []) : []) {
     if (!plan || plan.archivedAt || !Array.isArray(plan.items)) continue;
     for (const item of plan.items) {
       if (!item || !item.targetDate || item.carriedTo) continue;
@@ -806,20 +830,22 @@ export function evaluate(
   /* ── study ────────────────────────────────────────────────── */
 
   /**
-   * Only for someone who logs mocks: with none logged there is no mock habit
-   * to fall out of, and a reminder about tests they may not take would be noise.
+   * With SIGNAL, only for someone who logs mocks: with none logged there is no
+   * mock habit to fall out of, and a reminder about tests they may not take
+   * would be noise. Without it, as before: counted from the start date too.
    */
   const mocks = [...(data.mocks ?? [])].sort((a, b) => a.date.localeCompare(b.date));
   const lastMock = mocks.length > 0 ? mocks[mocks.length - 1].date : null;
-  if (lastMock) {
-    const since = daysBetween(lastMock, today);
+  const mockBasis = lastMock ?? (signal ? null : (data.profile?.startDate ?? null));
+  if (mockBasis) {
+    const since = daysBetween(mockBasis, today);
     if (since >= 14) {
       push({
         id: `mock-drought:${week}`,
         ruleId: "mock-drought",
         category: "study",
         priority: "high",
-        title: `No mock in ${plural(since, "day")}`,
+        title: lastMock ? `No mock in ${plural(since, "day")}` : "No mock attempted yet",
         body: "A mock shows where you stand. Plan one when it suits you.",
         href: "/mocks",
         cta: "Log a mock",

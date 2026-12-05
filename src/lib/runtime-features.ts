@@ -36,10 +36,10 @@ export interface RuntimeFeatures {
   /** How many times the account's data was put back (restore, Data Guardian, confirmed replace): Echo approvals carry it. */
   recovery: number;
   /**
-   * Project SIGNAL in the app (`signal_live`): banners, the notification
-   * centre's new layout, the invitation to turn on device notifications.
-   * Off: the app's notifications exactly as before. Optional, so an answer
-   * from a server without it reads as off.
+   * Project SIGNAL serves this account (`signal_relay`): banners, the new
+   * notification centre and settings, the invitation to turn on device
+   * notifications, SIGNAL's rules. Off: the app's notifications exactly as
+   * before. Optional, so an answer from a server without it reads as off.
    */
   signal?: boolean;
 }

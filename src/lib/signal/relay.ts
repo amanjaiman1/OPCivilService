@@ -238,7 +238,8 @@ export async function runSignalTick(deps: SignalTickDeps, options: TickOptions =
   const {
     accountsPerClaim = 50,
     deliveriesPerClaim = 100,
-    concurrency = 16,
+    // 32 pushes in flight: measured at about 170 a second against about 100 at 16 (docs/signal/BENCHMARK.md).
+    concurrency = 32,
     leaseSeconds = 120,
     planBudgetMs = 20_000,
     budgetMs = 40_000,

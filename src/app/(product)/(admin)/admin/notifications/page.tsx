@@ -45,6 +45,8 @@ import {
    ════════════════════════════════════════════════════════════════ */
 
 const MODE_WORDS: Record<string, string> = { off: "Nobody", staff: "Staff only", everyone: "Everyone" };
+/** Where an event reached the student. "none": only in the notification centre (a device's own note, say). */
+const CHANNEL_WORDS: Record<string, string> = { push: "device notification", banner: "banner", page: "page notification", none: "notification centre only" };
 const STATUS_TONE: Record<SignalCampaign["status"], "ghost" | "warning" | "positive" | "outline"> = { draft: "ghost", scheduled: "warning", sent: "positive", cancelled: "outline" };
 
 export default function AdminNotificationsPage() {
@@ -139,10 +141,13 @@ function ControlRoom({ o }: { o: SignalOverview }) {
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-paper">Rollout</p>
-            <p className="mt-1 text-xs leading-relaxed text-paper/60">
-              SIGNAL in the app: <strong className="text-paper">{MODE_WORDS[o.live] ?? o.live}</strong>. Device notifications by SIGNAL:{" "}
-              <strong className="text-paper">{MODE_WORDS[o.relay] ?? o.relay}</strong>
-              {o.relay !== "everyone" ? "; the earlier dispatcher serves everyone else." : "."}
+            <p className="mt-1 text-xs leading-relaxed text-paper/60" data-rollout={o.relay}>
+              SIGNAL serves: <strong className="text-paper">{MODE_WORDS[o.relay] ?? o.relay}</strong>
+              {o.relay === "off"
+                ? ". Every account has the earlier notifications."
+                : o.relay === "staff"
+                  ? ", in the app and on their devices. Everyone else keeps the earlier notifications."
+                  : ", in the app and on their devices."}
             </p>
           </div>
           <Link href="/admin/settings" className="lg-clear rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-paper">
@@ -209,7 +214,7 @@ function ControlRoom({ o }: { o: SignalOverview }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <p className="text-sm font-semibold text-paper">The last 7 days</p>
-          <div className="mt-3 flex h-28 items-end gap-2" role="img" aria-label={o.deliveries.trend.map((t) => `${t.day}: ${t.accepted} accepted, ${t.failed} failed`).join("; ")}>
+          <div className="mt-3 flex h-28 gap-2" role="img" aria-label={o.deliveries.trend.map((t) => `${t.day}: ${t.accepted} accepted, ${t.failed} failed`).join("; ")}>
             {o.deliveries.trend.map((t) => (
               <div key={t.day} className="flex flex-1 flex-col items-center gap-1">
                 <div className="flex w-full flex-1 flex-col justify-end overflow-hidden rounded-lg bg-paper/[0.04]">
@@ -248,7 +253,7 @@ function ControlRoom({ o }: { o: SignalOverview }) {
           <p className="mt-4 text-sm font-semibold text-paper">Events</p>
           <p className="mt-1 text-xs text-paper/60">
             {o.events.day} today · {o.events.week} this week · {o.events.read7d} read · shown by{" "}
-            {Object.entries(o.events.byChannel7d).map(([c, n]) => `${c} ${n}`).join(", ") || "none yet"} · {o.accounts.focusing} in Focus now
+            {Object.entries(o.events.byChannel7d).map(([c, n]) => `${CHANNEL_WORDS[c] ?? c} ${n}`).join(", ") || "nothing yet"} · {o.accounts.focusing} in Focus now
           </p>
         </Card>
       </div>

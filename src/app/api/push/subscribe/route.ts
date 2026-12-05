@@ -47,63 +47,58 @@ export async function POST(request: Request) {
 
   const str = (v: unknown) => (typeof v === "string" && v ? v.slice(0, 400) : null);
   const platform = str(body.platform);
-
-  // Whose it was before: the same browser, signed in to another account on a shared computer, is "new" here.
-  const before = await admin.from("chronicle_push_subscriptions").select("id, user_id").eq("endpoint", endpoint).maybeSingle();
-  const isNew = !before.error && (!before.data || before.data.user_id !== userId);
+  const installed = typeof body.installed === "boolean" ? body.installed : null;
 
   /**
-   * Conflict on `endpoint`, not on the row id: the same browser re-subscribing
-   * must update its existing row rather than accumulate duplicates, and the
-   * endpoint is the only thing that identifies a device across sessions.
-   *
-   * `failure_count` resets — a device that just told us it is alive has earned a
-   * clean slate, whatever happened to it before.
+   * One database call (`signal_register_device`): the row is stored under the
+   * endpoint, whose it was before is read under a lock (a shared computer's
+   * browser moving to this account takes nothing of the previous account's
+   * with it), the account is looked at now, and a device new to it gets a
+   * line in its history. Conflict on `endpoint`, not on the row id: the same
+   * browser re-subscribing updates its existing row, and `failure_count`
+   * resets, since a device that just told us it is alive has earned a clean
+   * slate.
    */
-  const row = {
-    user_id: userId,
-    endpoint,
-    key_p256dh: p256dh,
-    key_auth: auth,
-    platform,
-    timezone: str(body.timezone),
-    user_agent: str(body.userAgent),
-    last_seen_at: new Date().toISOString(),
-    failure_count: 0,
-  };
-  const installed = typeof body.installed === "boolean" ? body.installed : null;
-  let saved = await admin
-    .from("chronicle_push_subscriptions")
-    .upsert({ ...row, installed, retired_at: null }, { onConflict: "endpoint" })
-    .select("id")
-    .single();
-  // A database without the SIGNAL migration has no `installed` or `retired_at`: store what it knows.
-  if (saved.error && /installed|retired_at|PGRST204/i.test(`${saved.error.code} ${saved.error.message}`)) {
-    saved = await admin.from("chronicle_push_subscriptions").upsert(row, { onConflict: "endpoint" }).select("id").single();
+  const registered = await admin.rpc("signal_register_device", {
+    p_user: userId,
+    p_endpoint: endpoint,
+    p_p256dh: p256dh,
+    p_auth: auth,
+    p_platform: platform,
+    p_timezone: str(body.timezone),
+    p_user_agent: str(body.userAgent),
+    p_installed: installed,
+    p_label: deviceLabel(platform, installed),
+  });
+  if (!registered.error) {
+    return NextResponse.json({ ok: true, id: (registered.data as { id?: string } | null)?.id ?? null });
   }
-
-  if (saved.error || !saved.data) {
+  if (registered.error.code !== "PGRST202" && !/could not find the function/i.test(registered.error.message ?? "")) {
     // The database's own words stay in the server log.
-    console.error(`[push] subscription not stored: ${saved.error?.message ?? "no row"}`);
+    console.error(`[push] subscription not stored: ${registered.error.message}`);
     return NextResponse.json({ error: "This device couldn't be registered. Try again." }, { status: 500 });
   }
 
-  /**
-   * SIGNAL hears of it: nothing still queued for a previous account goes to
-   * this browser, the account is looked at now, and a device new to the
-   * account gets a line in its history. Without the migration this does
-   * nothing, and the device still works with the earlier dispatcher.
-   */
-  const registered = await admin.rpc("signal_device_registered", {
-    p_user: userId,
-    p_subscription: (saved.data as { id: string }).id,
-    p_new: isNew,
-    p_label: deviceLabel(platform, installed),
-  });
-  if (registered.error && registered.error.code !== "PGRST202") {
-    console.error(`[signal] device not registered: ${registered.error.message}`);
+  // Before the SIGNAL migration is applied: the earlier registration, unchanged.
+  const { error } = await admin.from("chronicle_push_subscriptions").upsert(
+    {
+      user_id: userId,
+      endpoint,
+      key_p256dh: p256dh,
+      key_auth: auth,
+      platform,
+      timezone: str(body.timezone),
+      user_agent: str(body.userAgent),
+      last_seen_at: new Date().toISOString(),
+      failure_count: 0,
+    },
+    { onConflict: "endpoint" },
+  );
+  if (error) {
+    console.error(`[push] subscription not stored: ${error.message}`);
+    return NextResponse.json({ error: "This device couldn't be registered. Try again." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, id: (saved.data as { id: string }).id });
+  return NextResponse.json({ ok: true });
 }
 
 /** How the account's history names a device: never its address or browser string. */
