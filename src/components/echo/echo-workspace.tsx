@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleHelp, Mic, MicOff, Settings2, ShieldCheck, Timer, X } from "lucide-react";
+import { Mic, MicOff, Settings2, ShieldCheck, Timer, X } from "lucide-react";
 import { StageIndicator, useKeyboardInset, useStageFocus } from "@/components/flow/stage";
 import { Modal } from "@/components/ui/modal";
 import { useWalkthrough } from "@/components/walkthrough/walkthrough-context";
+import { LumenGlyph } from "@/components/walkthrough/lumen-glyph";
 import { cn } from "@/lib/utils";
 import { echoVoiceOffered } from "./availability";
 import { DoneStage } from "./echo-outcome";
@@ -132,11 +133,11 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
                 onFocus={walkthrough.prepare}
                 aria-haspopup="dialog"
                 aria-expanded={walkthrough.isOpen}
-                aria-label="How to use Echo"
-                title="How to use Echo: watch it work on sample records. Nothing is saved."
+                aria-label="Show me how Echo works"
+                title="Show me how Echo works: a short lesson on example records. Nothing is saved."
                 data-walkthrough-button=""
               >
-                <CircleHelp className="h-4 w-4" aria-hidden />
+                <LumenGlyph className="h-[1.05rem] w-[1.05rem]" />
               </button>
             )}
             <button type="button" className={styles.round} onClick={openSettings} aria-pressed={view === "settings"} aria-label="Echo settings" title="Settings" data-testid="echo-settings-button">

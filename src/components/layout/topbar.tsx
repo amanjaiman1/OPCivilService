@@ -20,7 +20,7 @@ import { daysBetween } from "@/lib/utils";
  * field that opens the command palette (⌘K / Ctrl+K), then the exam countdown
  * and the one loud action, logging today. The account and notifications live
  * on the rail there. On a phone the bar carries the menu, account and
- * notifications. The "How to fill" button isn't here: it belongs to the
+ * notifications. The "Show me how" button isn't here: it belongs to the
  * page it explains, beside the page's title (walkthrough-button.tsx).
  */
 export function Topbar({

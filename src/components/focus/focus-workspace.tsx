@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BarChart3, ChevronDown, History, Maximize2, Minimize2, Settings2, X } from "lucide-react";
 import { StageIndicator, useKeyboardInset, useStageFocus } from "@/components/flow/stage";
 import { Modal } from "@/components/ui/modal";
-import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
+import { LearnButton } from "@/components/walkthrough/walkthrough-button";
 import { isActiveState } from "@/lib/focus/controller";
 import { awaitingCredit, readFocusData } from "@/lib/focus/records";
 import { useChronicle } from "@/lib/store";
@@ -109,7 +109,7 @@ export function FocusWorkspace({ returnFocus }: { returnFocus: HTMLElement | nul
                 </button>
               ))}
             </nav>
-            <FormWalkthroughButton id="focus" />
+            <LearnButton id="focus" />
             {canFull && (
               <button type="button" onClick={() => void toggleFull()} className={styles.round} aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"}>
                 {full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}

@@ -5,7 +5,7 @@ import { ArrowLeft, Lock, Mic, ShieldCheck, Trash2 } from "lucide-react";
 import { Panel, Stage, StageHeading } from "@/components/flow/stage";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { FormWalkthroughButton } from "@/components/walkthrough/walkthrough-button";
+import { LearnButton } from "@/components/walkthrough/walkthrough-button";
 import type { EchoController, EchoViewState } from "./controller";
 import { echoVoiceOffered } from "./availability";
 import { useEchoInternals, useEchoRecords } from "./echo-runtime";
@@ -168,8 +168,8 @@ export function EchoSettings({
         </h4>
         <Panel className="grid gap-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[0.84rem] text-paper/75">See Echo work on sample records. Nothing listens and nothing is saved.</p>
-            {!sample && <FormWalkthroughButton id="echo" label="Watch the walkthrough" />}
+            <p className="text-[0.84rem] text-paper/75">A short lesson on example records, then try it yourself. Nothing listens and nothing is saved.</p>
+            {!sample && <LearnButton id="echo" label="Show me how Echo works" />}
           </div>
           {examples.length > 0 && (
             <div>

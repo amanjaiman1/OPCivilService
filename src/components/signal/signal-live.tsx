@@ -131,7 +131,8 @@ function LiveHost({ blocked, signal }: { blocked: boolean; signal: SignalValue }
   const settings = useMemo(() => signalSettings(notify), [notify]);
   const focus = useFocus();
   const capture = useCapture();
-  const { isOpen: walkthroughOpen } = useWalkthrough();
+  // A lesson, a guide or an offer card is showing: banners wait (Project LUMEN).
+  const { busy: walkthroughOpen } = useWalkthrough();
   const team = useInbox();
   const { permission } = useNotificationPermission();
   const push = usePushSubscription();

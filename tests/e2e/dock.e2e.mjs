@@ -566,7 +566,7 @@ async function scenarios(browser, { student, waiting, owner, drafter }) {
     // It's the real form: its four categories, Review & finish, its own walkthrough.
     for (const id of ["day", "life", "goals", "habit"]) check(await capture(page).getByTestId(`day-category-${id}`).count(), `Your day has no ${id} category`);
     check(await capture(page).getByTestId("day-review-button").count(), "no Review & finish");
-    check(await capture(page).getByRole("button", { name: /^How to fill this form/ }).count(), "no How to fill button in Your day");
+    check(await capture(page).getByRole("button", { name: /^Show me how Daily Capture works/ }).count(), "no Show me how button in Your day");
     await closeCapture(page);
     check((await focusedTestId(page)) === "quick-actions-plus", "closing Your day didn't return focus to the quick-actions button");
   });

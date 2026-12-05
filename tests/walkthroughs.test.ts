@@ -26,7 +26,7 @@ import type {
 } from "@/lib/walkthroughs/types";
 import { demoWorld, type DemoWorld } from "@/lib/walkthroughs/fixtures";
 import { buildDefinition } from "@/lib/walkthroughs/definitions";
-import { DEFAULT_SPEED, PLAYBACK_SPEEDS, REVEAL_ROW, atSpeed, nextSpeed, revealDwellMs } from "@/lib/walkthroughs/playback";
+import { DEFAULT_SPEED, OUTCOMES_SHOWN, PLAYBACK_SPEEDS, REVEAL_ROW, atSpeed, revealArrivedMs, sceneMs, waitsForPerson } from "@/lib/walkthroughs/playback";
 import {
   goalsOutcomes,
   lifeOutcomes,
@@ -277,15 +277,17 @@ for (const id of ["daily-capture", "journal"] as const) {
   });
 }
 
-test("the reveal shows a revision pass only where the form demonstrates one", () => {
+test("the outcomes show a revision pass only where the form demonstrates one", () => {
   const w = demoWorld(TODAY);
   const isPass = (c: Connection) => c.module === "Revision" && c.kind === "automatic";
-  const due = finalValues("daily-capture", w)["revision.due"] as string[];
-  assert.ok(due.some((t) => t.startsWith("Fundamental Rights") && t.endsWith("✓")), "Daily Capture marks the due topic revised");
-  assert.ok(ecosystemOf("daily-capture", w).links.some(isPass));
-  // The Journal's demonstration has no revision field, so no pass is claimed.
-  assert.equal(finalValues("journal", w)["revision.due"], undefined);
-  assert.ok(!ecosystemOf("journal", w).links.some(isPass));
+  for (const id of ["daily-capture", "journal"] as const) {
+    const due = finalValues(id, w)["revision.due"];
+    const ticked = Array.isArray(due) && (due as string[]).some((t) => t.startsWith("Fundamental Rights") && t.endsWith("✓"));
+    assert.equal(ecosystemOf(id, w).links.some(isPass), ticked, `${id}: a revision pass is shown ${ticked ? "without" : "but"} the form ticking one`);
+  }
+  // Daily Capture's deeper Revision chapter is where a due topic is ticked, on its own.
+  const extra = buildDefinition("daily-capture", w, prefsFor(TODAY)).extras?.find((c) => c.id === "revision");
+  assert.ok(extra, "Daily Capture has a Revision chapter to go deeper");
 });
 
 test("Daily Capture's closing recap quotes the goal figures its reveal shows", () => {
@@ -331,39 +333,50 @@ test("dated examples move with today instead of naming a fixed date", () => {
   assert.equal(finalValues("journal", demoWorld(TODAY))["journal.date"], TODAY);
 });
 
-/* ── playback: half speed by default, and every step moves on ── */
+/* ── playback: natural speed, pauses at what matters, never closes by itself ── */
 
-test("playback starts at half speed and the control steps 0.5×, 1×, 1.5×, 2×, then round", () => {
-  assert.equal(DEFAULT_SPEED, 0.5);
-  assert.deepEqual([...PLAYBACK_SPEEDS], [0.5, 1, 1.5, 2]);
-  const seen = [DEFAULT_SPEED as number];
-  for (let i = 0; i < PLAYBACK_SPEEDS.length; i++) seen.push(nextSpeed(seen[seen.length - 1]));
-  assert.deepEqual(seen, [0.5, 1, 1.5, 2, 0.5]);
-  // Half speed takes twice as long as 1×.
-  assert.equal(atSpeed(6000, DEFAULT_SPEED), 12000);
+test("playback starts at natural speed, with slower and faster in the lesson's menu", () => {
+  assert.equal(DEFAULT_SPEED, 1);
+  assert.deepEqual([...PLAYBACK_SPEEDS], [0.75, 1, 1.5]);
+  assert.equal(atSpeed(6000, 0.75), 8000);
+  assert.equal(atSpeed(6000, 1.5), 4000);
 });
 
-test("the reveal stays until its last connection has arrived, then gives each one time", () => {
-  for (const n of [1, 3, 10]) {
+test("the outcomes wait until the last one shown has arrived", () => {
+  for (const n of [1, 3, OUTCOMES_SHOWN]) {
     const arrived = (REVEAL_ROW.first + (n - 1) * REVEAL_ROW.gap + REVEAL_ROW.pulseDelay + REVEAL_ROW.pulse) * 1000;
-    assert.ok(revealDwellMs(n) > arrived, `${n} connections: ${revealDwellMs(n)}ms`);
+    assert.ok(Math.abs(revealArrivedMs(n) - arrived) < 1, `${n} outcomes: ${revealArrivedMs(n)}ms`);
   }
-  assert.ok(revealDwellMs(10) > revealDwellMs(3));
-  // Every walkthrough's reveal gets at least a second of reading per connection.
+  // Beyond the ones shown first, the rest wait behind "Show more", so they add no waiting.
+  assert.equal(revealArrivedMs(OUTCOMES_SHOWN + 5), revealArrivedMs(OUTCOMES_SHOWN));
   const w = demoWorld(TODAY);
   for (const meta of WALKTHROUGHS) {
     for (const s of scenesOf(meta.id, w)) {
-      if (s.kind === "ecosystem") assert.ok(revealDwellMs(s.links.length) >= 1000 * s.links.length, meta.id);
+      if (s.kind === "ecosystem") assert.ok(sceneMs(s) > revealArrivedMs(s.links.length), meta.id);
     }
   }
 });
 
-test("every walkthrough ends on its closing step, which closes it by itself", () => {
+test("every lesson ends on its completion, which waits for the person: nothing closes by itself", () => {
   const w = demoWorld(TODAY);
   for (const meta of WALKTHROUGHS) {
     const scenes = scenesOf(meta.id, w);
-    assert.equal(scenes[scenes.length - 1].kind, "finale", `${meta.id} doesn't end on its closing step`);
-    // No step waits for Next with motion on, so playing through reaches the end.
-    for (const s of scenes) if (s.kind === "form") assert.notEqual(s.hold, "manual", `${meta.id}: "${s.title}" waits for Next`);
+    const last = scenes[scenes.length - 1];
+    assert.equal(last.kind, "finale", `${meta.id} doesn't end on its completion`);
+    assert.ok(waitsForPerson(last), `${meta.id}: the completion moves on by itself`);
+    // Only the end is a completion: a lesson never finishes part way.
+    assert.equal(scenes.filter((s) => s.kind === "finale").length, 1, `${meta.id} has more than one completion`);
+  }
+});
+
+test("each chapter ends at a moment that waits for Continue, and reduced motion waits at every step", () => {
+  const w = demoWorld(TODAY);
+  for (const meta of WALKTHROUGHS) {
+    const def = buildDefinition(meta.id, w, prefsFor(TODAY));
+    for (const c of [...def.chapters, ...(def.extras ?? [])]) {
+      const end = c.scenes[c.scenes.length - 1];
+      assert.ok(waitsForPerson(end), `${meta.id}: chapter "${c.label}" runs straight on into the next`);
+      for (const s of c.scenes) assert.ok(waitsForPerson(s, true), `${meta.id}: "${s.title}" moves on by itself with reduced motion`);
+    }
   }
 });

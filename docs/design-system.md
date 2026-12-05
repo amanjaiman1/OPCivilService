@@ -420,41 +420,43 @@ figures. It counts days only: hours and minutes would be noise months out.
 Screen readers hear one sentence ("186 days to UPSC CSE 2027, on 24 May 2027"),
 and the tooltip adds how much of the preparation time has passed.
 
-## Interactive walkthroughs
+## Show me how (Project Lumen)
 
-Each entry form has an animated walkthrough that shows the real form filling
-itself in, a simulated save, and the connected modules the entry flows into,
-opened by itself on first use and, at any time, from the **How to fill**
-button beside the page's title. The architecture is in
-[`interactive-walkthroughs.md`](interactive-walkthroughs.md). For the look:
+Every feature with a lesson offers it from **Show me how**, beside the page's
+title or in its workspace's header. A lesson can be watched (Show me),
+practised on example records (Let me try) or followed on the real page
+(Guide me). The architecture and the writing rules are in
+[`lumen/README.md`](lumen/README.md). For the look:
 
-- **The player stands on the theme's own backdrop**, lit by three soft glows
-  (reusing `.tour-glow`): violet, peach and mint on Lavender, sky blues on
-  Light, a faint white on Dark. The demonstrated form keeps the person's theme;
-  the instructional overlay uses a consistent cinematic treatment.
+- **One frame for every view.** On a larger screen a large panel with the page
+  softly visible around it, behind a blurred scrim; on a phone a full-height
+  sheet. The panel is nearly solid, so the page never shows through the text,
+  and changing view (the introduction to Show me, Show me to Let me try) keeps
+  the scrim in place, so the page never flashes through.
+- **A stage and a rail.** The stage holds the replica form or the picture; the
+  rail holds one headline, one sentence and the action that matters now. The
+  rail sits beside the stage on a wide screen and below it on a phone.
 - **The replica is drawn with the app's own form primitives** (`ui/form`) and
-  tokens, so each theme dresses it exactly as it dresses the real pages
-  (`[data-surface="black"] .walk-root` carries the Dark variant).
-- **Motion is transform and opacity**: the guided pointer glides on a transform
-  transition, values type into fields, light pulses down each connection.
-  Nothing blurs. With Reduce motion the pointer and typing stop, every value is
-  placed at once, autoplay is off, and the instructional content stays.
-- **It plays at half speed and closes itself.** Every step moves on by itself,
-  and the closing step shows "Closes in 12s" beside the chapter name in the
-  footer before it closes. Pause, on every step, holds it ("Paused"). The speed
-  control in the header steps 0.5×, 1×, 1.5×, 2×; the pointer's glide, its tap
-  and the reveal's connections all scale with it.
-- **The caption stays pinned** while the form scrolls under the focus camera, so
-  the explanation is always readable. Whatever the camera, a control the
-  pointer touches is brought onto the stage with room around it: a Save button
-  below a long form scrolls up before it's pressed.
-- **The How to fill button's mark fills a form in on a loop**: two lines write
-  themselves, a tick lands in the accent, and it clears and starts again every
-  3.6 seconds. It's drawn with stroke dashes, so it's transform-free and cheap,
-  and it pauses while its walkthrough is open. With Reduce motion it shows the
-  filled form, still. Where the mark names the feature instead of opening it
-  (search, Settings, the offer card) it sits still in one colour
-  (`.htf-still`), since it often sits on an accent fill there.
+  tokens, so each theme dresses it as it dresses the real pages. The control in
+  focus comes forward, lit by the accent (`.lumen-spot`); everything else steps
+  back with opacity and saturation, never darkness.
+- **Natural speed, and nothing closes by itself.** Small steps hold for a
+  moment to read, and Continue fills while they do; pictures, the connected
+  outcomes and the end wait for Continue. 0.75× and 1.5× are in the options
+  menu. With Reduce motion every step waits and values are placed at once.
+- **Practice says so the whole time**: "Practice mode — Nothing is saved to
+  your account." sits in the header, on its own line on a phone.
+- **No confetti.** Each lesson ends on its own picture arriving (a motif per
+  feature, `player/motifs.tsx`): the path reaching its milestone, the target
+  struck, the ring closing. Echo and Focus Mode add their line under it ("Tell.
+  Review. Done.", "Choose. Focus. Accomplish.").
+- **The Show me how mark** (`LumenGlyph`) is a lens whose three points of light
+  come on one after another and resolve into a tick. It plays once when the
+  button appears and once more on hover or focus, never on a loop; with Reduce
+  motion it rests on the tick. Where it names learning rather than opening it
+  (Settings, search) it sits still (`LumenMark`).
+- **Guide me** is a soft ring around a real control and a note beside it. The
+  ring lets every press through, and the note never covers the control.
 
 ## Text over media
 

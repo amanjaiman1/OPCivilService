@@ -6,7 +6,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Download, Feather, Lock, MoreHo
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/misc";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import { DIARY_CATEGORIES, NO_DIARY_FILTER, PROMPT_GROUPS, allTags, byMonth, entryTitle, excerpt, filterEntries, promptOfTheDay, sortEntries, type DiaryFilter } from "@/lib/diary";
 import { activeFilters, dateTile, isFiltering, librarySections, type LibraryView } from "@/lib/diary-session";
 import { useChronicle } from "@/lib/store";
@@ -76,13 +76,13 @@ export function DiaryLibrary({
             <h1 id="diary-title" className={styles.heroTitle}>
               Personal Diary
             </h1>
-            <HowToFillButton />
+            <ShowMeHowButton />
           </div>
           <p className={styles.heroStatement}>A little space for yourself.</p>
           <p className={styles.heroLede}>A thought, a memory, or simply something you want to remember.</p>
           {!empty && (
             <div className={styles.heroActions}>
-              <Button size="lg" onClick={() => onWrite()} className={styles.writeButton} data-testid="diary-write-new">
+              <Button size="lg" onClick={() => onWrite()} className={styles.writeButton} data-testid="diary-write-new" data-walkthrough-target="diary.new">
                 <Feather className="h-[1.1rem] w-[1.1rem]" aria-hidden /> Write a new entry
               </Button>
             </div>

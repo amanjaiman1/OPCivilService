@@ -729,22 +729,23 @@ async function accountScenarios(browser, { meera, ravi }) {
     check(!errors.length, `page errors: ${errors.join(" | ")}`);
   });
 
-  await scenario("the walkthrough plays on an isolated replica and saves nothing", async () => {
+  await scenario("the lesson, and a practice habit built in it, save nothing", async () => {
     const before = JSON.stringify(await storedHabits(page, meera.id));
-    await page.locator("main").getByRole("button", { name: /^How to fill the form on this page/ }).click();
-    const walk = page.locator(".walk-root").first();
+    await page.locator("main").getByRole("button", { name: /^Show me how this page works/ }).click();
+    const walk = page.locator(".lumen-root").first();
     await walk.waitFor();
+    // Let me try: a habit typed into the practice is read by the real engine and never saved.
+    await walk.getByTestId("lumen-try").click();
     await walk.getByText("What would you like to do consistently?").first().waitFor();
-    for (let i = 0; i < 4; i++) {
-      const next = walk.getByRole("button", { name: /^Next/ });
-      if (!(await next.isVisible().catch(() => false))) break;
-      await next.click();
-      await sleep(400);
-    }
+    await walk.locator('[data-demo="habit.intent"]').fill("Read the newspaper every day");
+    await walk.getByTestId("lumen-next").click();
+    await walk.getByTestId("lumen-next").click();
+    await walk.getByRole("button", { name: /^Finish & build habit/ }).click();
+    await walk.getByText("You've built your first practice habit.").first().waitFor();
     await page.keyboard.press("Escape");
     await walk.waitFor({ state: "detached" });
-    check(JSON.stringify(await storedHabits(page, meera.id)) === before, "the walkthrough changed the account's habits");
-    await pageTakesClicks(page, page.getByTestId("habit-new"), "after the walkthrough");
+    check(JSON.stringify(await storedHabits(page, meera.id)) === before, "the lesson changed the account's habits");
+    await pageTakesClicks(page, page.getByTestId("habit-new"), "after the lesson");
   });
 
   await scenario("switching accounts: the next account sees none of these habits, and an unfinished one is never written to it", async () => {

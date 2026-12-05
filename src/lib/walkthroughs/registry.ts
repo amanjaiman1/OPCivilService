@@ -27,16 +27,19 @@ import type { FeatureKey } from "../features";
 import type { WalkthroughId } from "./types";
 
 /* ════════════════════════════════════════════════════════════════
-   INTERACTIVE WALKTHROUGHS — the registry
-   Every walkthrough the app has, with what the always-loaded parts need
-   to know about it: which pages and forms it belongs to, its version,
-   and what its last step offers. The demonstrations themselves are in
-   components/walkthrough/definitions and load only when one plays.
+   PROJECT LUMEN — the registry
+   Every lesson the app has, with what the always-loaded parts need to
+   know about it: which pages and forms it belongs to, its version, where
+   the Learning Centre lists it, how long it honestly takes, and what its
+   last step offers. The lessons themselves (lessons/*.ts) and their
+   introductions (lumen.ts) load only when one opens.
 
-   `version` changes only when the workflow a walkthrough teaches changes
-   in a way that matters (a new required field, a different save). A
-   reworded caption or a new colour is not a reason: a person who has
-   finished a walkthrough is offered it again only for a new version.
+   The ids are the interactive walkthroughs' ids, so every account's
+   progress carries over. `version` changes only when the workflow a lesson
+   teaches changes in a way that matters (a new required field, a different
+   save). Project LUMEN redesigned how lessons look and play, not the
+   workflows they teach, so no version moved with it: a person who finished
+   a walkthrough has finished its lesson.
    ════════════════════════════════════════════════════════════════ */
 
 /** Accounts set up before this day had the app before walkthroughs existed. */
@@ -48,50 +51,72 @@ export type WalkthroughCta =
   | { kind: "href"; label: string; href: string }
   /** Open Daily Capture, or return to it when that's where it was started. */
   | { kind: "capture"; label: string }
-  /** Close and put focus on a real control on the page (`data-walkthrough-target`). */
+  /** Close, go to the lesson's page, and put focus on a real control there (`data-walkthrough-target`). */
   | { kind: "focus"; label: string; target: string }
-  /** Close and return to the form the walkthrough was opened over. */
+  /** Close and open a real workspace: Echo or Focus Mode. Nothing starts by itself there. */
+  | { kind: "open"; label: string; target: "echo" | "focus" }
+  /** Close and return to where it was opened. */
   | { kind: "close"; label: string };
 
 export interface WalkthroughRoute {
   path: string;
-  /** Plays by itself on the first visit to this page. */
+  /** Offers its lesson by itself on the first visit to this page. */
   auto: boolean;
 }
+
+/** The Learning Centre's groups, in order. */
+export type LearningGroup = "start" | "intelligent" | "direction" | "study" | "personal" | "help";
+
+export const LEARNING_GROUPS: readonly { id: LearningGroup; title: string; line: string }[] = [
+  { id: "start", title: "Getting started", line: "Find your way, and record your first day." },
+  { id: "intelligent", title: "Intelligent preparation", line: "Let DoOrDie do the busywork." },
+  { id: "direction", title: "Direction and discipline", line: "Plans, goals and habits that hold." },
+  { id: "study", title: "Study and improve", line: "Your syllabus, revision and tests." },
+  { id: "personal", title: "Your personal space", line: "Health, sleep and a private diary." },
+  { id: "help", title: "Help and community", line: "Talk to the team, on your terms." },
+];
 
 export interface WalkthroughMeta {
   id: WalkthroughId;
   version: number;
   title: string;
-  /** One line: what it teaches. */
+  /** One plain line: what the feature is for. */
   purpose: string;
   icon: LucideIcon;
   /** The feature it belongs to, for access; null for help surfaces. */
   feature: FeatureKey | null;
-  /** Pages whose How to fill button opens it. */
+  /** Where the Learning Centre lists it. */
+  group: LearningGroup;
+  /** Pages whose Show me how button opens it. */
   routes: WalkthroughRoute[];
-  /** Forms that open it by themselves on first use (they register as hosts). */
+  /** Forms that offer it by themselves on first use (they register as hosts). */
   forms: string[];
-  /** Roughly how long it plays at normal speed, in minutes. */
-  minutes: number;
+  /**
+   * How long Show me plays at normal speed, in seconds, with a moment at each
+   * pause. Held to the lesson's own timeline by tests/lumen.test.ts.
+   */
+  seconds: number;
+  /** The real page has a Guide me coach (guide.ts). */
+  guide: boolean;
   cta: WalkthroughCta;
-  /** Other walkthroughs worth watching next. */
+  /** Other lessons worth taking next. */
   related?: WalkthroughId[];
 }
 
 export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
   {
-    // Project GENESIS: Home's own walkthrough. Like Daily Capture's before it, it never opens by
-    // itself on Home, so a first visit isn't met by a tutorial (and two never follow each other).
+    // Project GENESIS: Home never offers its lesson by itself, so a first visit isn't met by a lesson.
     id: "home",
     version: 1,
     title: "Home",
-    purpose: "See where you are, what matters today and what to do next, then record the day in Daily Capture.",
+    purpose: "See where you stand, what matters today, and the one thing to do next.",
     icon: LayoutDashboard,
     feature: "dashboard",
+    group: "start",
     routes: [{ path: "/dashboard", auto: false }],
     forms: [],
-    minutes: 2,
+    seconds: 38,
+    guide: true,
     cta: { kind: "close", label: "Back to Home" },
     related: ["daily-capture", "habits", "goals"],
   },
@@ -99,53 +124,61 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "daily-capture",
     version: 1,
     title: "Daily Capture",
-    purpose: "Record a whole day in one place: study, life, goals and habits, saved together.",
+    purpose: "Record your day in one place. Fill only what you did; the rest of DoOrDie updates itself.",
     icon: PenSquare,
     feature: "journal",
-    // Opened from Daily Capture's own How to fill, and by itself on the form's first use.
+    group: "start",
+    // Opened from Daily Capture's own Show me how, and offered inside it on first use.
     routes: [],
     forms: ["daily-capture"],
-    minutes: 3,
+    seconds: 43,
+    guide: false,
     cta: { kind: "capture", label: "Start my entry" },
-    related: ["journal", "habits", "revision"],
+    related: ["echo", "journal", "habits"],
   },
   {
     id: "focus",
     version: 2,
     title: "Focus Mode",
-    purpose: "Choose how to study, focus with a clock you can trust, then decide whether the minutes go to your journal.",
+    purpose: "Choose how to study, focus on one thing, then decide whether the minutes go to your journal.",
     icon: Timer,
     feature: "focus",
+    group: "intelligent",
     routes: [],
     forms: [],
-    minutes: 2,
-    cta: { kind: "close", label: "Start focusing" },
+    seconds: 50,
+    guide: false,
+    cta: { kind: "open", label: "Start focusing", target: "focus" },
     related: ["daily-capture", "journal"],
   },
   {
     id: "echo",
     version: 2,
     title: "Echo",
-    purpose: "Tell Echo about your study day, answer what it asks, review each change, and confirm once.",
+    purpose: "Tell Echo what you did in a sentence. Check every change, then confirm once.",
     icon: AudioLines,
     feature: "echo",
+    group: "intelligent",
     routes: [],
     forms: [],
-    minutes: 2,
-    cta: { kind: "close", label: "Try it myself" },
+    seconds: 50,
+    guide: false,
+    cta: { kind: "open", label: "Try Echo myself", target: "echo" },
     related: ["daily-capture", "journal", "life"],
   },
   {
     id: "journal",
     version: 1,
     title: "Daily Journal",
-    purpose: "Find any day you've logged, and edit an entry with the full journal form.",
+    purpose: "Every day you've studied, in one place. Find a day, and fix it if you need to.",
     icon: NotebookPen,
     feature: "journal",
+    group: "start",
     routes: [{ path: "/journal", auto: true }],
     forms: [],
-    minutes: 2,
-    cta: { kind: "capture", label: "Log today's study" },
+    seconds: 35,
+    guide: true,
+    cta: { kind: "capture", label: "Record today" },
     related: ["daily-capture", "subjects"],
   },
   {
@@ -153,12 +186,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     // 3: Project ASCEND (the Goal Studio, Finish, focus, progress, achievements, shared Roadmap targets).
     version: 3,
     title: "Short Term Goals",
-    purpose: "Say what you want in one sentence, Finish, and see it move, by itself or in two presses, until you mark it complete.",
+    purpose: "Say what you want to achieve in one sentence. DoOrDie works out how to track it.",
     icon: Target,
     feature: "goals",
+    group: "direction",
     routes: [{ path: "/goals", auto: true }],
     forms: [],
-    minutes: 2,
+    seconds: 47,
+    guide: true,
     cta: { kind: "href", label: "Create my goal", href: "/goals?new=1" },
     related: ["daily-capture", "roadmap"],
   },
@@ -166,12 +201,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "habits",
     version: 3,
     title: "My Habits",
-    purpose: "Build a habit from one sentence, keep today's rhythm, and see your consistency honestly: rest days and pauses never count against you.",
+    purpose: "Build a habit from one sentence, and see your rhythm honestly. Rest days never count against you.",
     icon: ListChecks,
     feature: "habits",
+    group: "direction",
     routes: [{ path: "/habits", auto: true }],
     forms: [],
-    minutes: 2,
+    seconds: 44,
+    guide: true,
     cta: { kind: "href", label: "Create my habit", href: "/habits?new=1" },
     related: ["daily-capture", "life"],
   },
@@ -179,12 +216,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "roadmap",
     version: 2,
     title: "Roadmap",
-    purpose: "Choose how far ahead, add the work and Finish; then tick it off and review the week.",
+    purpose: "Turn a big ambition into a plan: a period, an aim, and the work you'll actually do.",
     icon: Route,
     feature: "roadmap",
+    group: "direction",
     routes: [{ path: "/roadmap", auto: true }],
     forms: [],
-    minutes: 3,
+    seconds: 48,
+    guide: true,
     cta: { kind: "href", label: "Start planning", href: "/roadmap?new=week" },
     related: ["daily-capture", "goals", "performance-review"],
   },
@@ -192,12 +231,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "subjects",
     version: 1,
     title: "Subject Progress",
-    purpose: "Build your syllabus topic by topic and see where it stands.",
+    purpose: "Build your syllabus topic by topic, and see where each one stands.",
     icon: Layers,
     feature: "subjects",
+    group: "study",
     routes: [{ path: "/subjects", auto: true }],
     forms: [],
-    minutes: 2,
+    seconds: 24,
+    guide: true,
     cta: { kind: "focus", label: "Open my syllabus", target: "subjects.new" },
     related: ["revision", "daily-capture"],
   },
@@ -205,12 +246,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "revision",
     version: 1,
     title: "Revision",
-    purpose: "Revise what's due, record how it went, and let the schedule move itself.",
+    purpose: "Revise what's due, say how much you remembered, and the next date sets itself.",
     icon: Repeat,
     feature: "revision",
+    group: "study",
     routes: [{ path: "/revision", auto: true }],
     forms: [],
-    minutes: 2,
+    seconds: 25,
+    guide: true,
     cta: { kind: "focus", label: "Go to my queue", target: "revision.add" },
     related: ["subjects", "habits"],
   },
@@ -218,12 +261,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "life",
     version: 1,
     title: "My Health",
-    purpose: "Log the readings you have, leave the rest blank, and read the trends.",
+    purpose: "Record the readings you have, leave the rest blank, and read honest trends.",
     icon: HeartPulse,
     feature: "life",
+    group: "personal",
     routes: [{ path: "/wellbeing", auto: true }],
     forms: [],
-    minutes: 2,
+    seconds: 27,
+    guide: true,
     cta: { kind: "focus", label: "Log today", target: "life.log" },
     related: ["sleep", "habits"],
   },
@@ -231,25 +276,29 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "sleep",
     version: 1,
     title: "Sleep",
-    purpose: "Record bedtime and wake-up in two taps, and correct the time asleep.",
+    purpose: "Record your night with two times. DoOrDie works out the rest, even past midnight.",
     icon: Moon,
     feature: "life",
+    group: "personal",
     routes: [{ path: "/wellbeing/sleep", auto: true }],
     forms: [],
-    minutes: 2,
-    cta: { kind: "close", label: "Record my night" },
+    seconds: 27,
+    guide: true,
+    cta: { kind: "focus", label: "Record my night", target: "sleep.record" },
     related: ["life", "habits"],
   },
   {
     id: "mocks",
     version: 1,
     title: "Mock Analytics",
-    purpose: "Log a test section by section and see what negative marking cost.",
+    purpose: "Record a test, and see what your score and negative marking really say.",
     icon: BarChart3,
     feature: "mocks",
+    group: "study",
     routes: [{ path: "/mocks", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 26,
+    guide: true,
     cta: { kind: "focus", label: "Log my mock", target: "mocks.log" },
     related: ["mistakes", "goals"],
   },
@@ -257,36 +306,42 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "current-affairs",
     version: 1,
     title: "Current Affairs",
-    purpose: "Keep a news note with its source and tags, and find it again.",
+    purpose: "Keep the news that matters for your exam, and find it again in seconds.",
     icon: Newspaper,
     feature: "currentAffairs",
+    group: "study",
     routes: [{ path: "/current-affairs", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 24,
+    guide: true,
     cta: { kind: "focus", label: "Add my note", target: "current-affairs.add" },
   },
   {
     id: "library",
     version: 1,
     title: "Library",
-    purpose: "Add a book and move its page as you read.",
+    purpose: "Add the books you read, and move the page as you go.",
     icon: BookOpen,
     feature: "library",
+    group: "study",
     routes: [{ path: "/books", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 21,
+    guide: true,
     cta: { kind: "focus", label: "Add my book", target: "library.add" },
   },
   {
     id: "mistakes",
     version: 1,
     title: "Mistake Tracker",
-    purpose: "Log a wrong answer with its correction and review it until it sticks.",
+    purpose: "Write down a wrong answer and the right one. It comes back until it sticks.",
     icon: TriangleAlert,
     feature: "mistakes",
+    group: "study",
     routes: [{ path: "/mistakes", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 28,
+    guide: true,
     cta: { kind: "focus", label: "Log my mistake", target: "mistakes.log" },
     related: ["mocks"],
   },
@@ -294,24 +349,28 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "diary",
     version: 2,
     title: "Personal Diary",
-    purpose: "Open a page and write. It saves itself; Finish takes you back to your entries. Nothing else reads it.",
+    purpose: "A quiet page just for you. It saves itself, and nothing else in DoOrDie reads it.",
     icon: BookLock,
     feature: "diary",
+    group: "personal",
     routes: [{ path: "/diary", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 27,
+    guide: true,
     cta: { kind: "focus", label: "Start writing", target: "diary.new" },
   },
   {
     id: "performance-review",
     version: 1,
     title: "Performance Review",
-    purpose: "Pick a period, read the figures gathered for you, and answer what's useful.",
+    purpose: "Look back at a week with figures gathered for you, and choose one thing to improve.",
     icon: CalendarCheck,
     feature: "performanceReview",
+    group: "study",
     routes: [{ path: "/performance-review", auto: true }],
     forms: [],
-    minutes: 2,
+    seconds: 23,
+    guide: true,
     cta: { kind: "focus", label: "Review my week", target: "performance-review.open" },
     related: ["roadmap"],
   },
@@ -319,12 +378,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "coach",
     version: 1,
     title: "Study Coach",
-    purpose: "Read a suggestion's evidence, then apply, accept or dismiss it.",
+    purpose: "Suggestions you can check: each shows its evidence, and nothing changes until you confirm.",
     icon: Sparkles,
     feature: "coach",
+    group: "intelligent",
     routes: [{ path: "/coach", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 21,
+    guide: true,
     cta: { kind: "close", label: "See my suggestions" },
     related: ["roadmap", "revision"],
   },
@@ -332,12 +393,14 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "knowledge-graph",
     version: 1,
     title: "Knowledge Graph",
-    purpose: "Open a topic and link it to another, across subjects.",
+    purpose: "See how topics connect across subjects, and link the ones that belong together.",
     icon: Network,
     feature: "knowledgeGraph",
+    group: "study",
     routes: [{ path: "/knowledge-graph", auto: true }],
     forms: [],
-    minutes: 1,
+    seconds: 27,
+    guide: true,
     cta: { kind: "close", label: "Explore my graph" },
     related: ["subjects"],
   },
@@ -345,24 +408,28 @@ export const WALKTHROUGHS: readonly WalkthroughMeta[] = [
     id: "feedback",
     version: 1,
     title: "Help & feedback",
-    purpose: "Tell the team about a bug or an idea, with a screenshot if it helps.",
+    purpose: "Tell the team about a problem or an idea, in a few words.",
     icon: MessageCircleQuestion,
     feature: null,
+    group: "help",
     routes: [],
     forms: [],
-    minutes: 1,
+    seconds: 13,
+    guide: false,
     cta: { kind: "close", label: "Write my message" },
   },
   {
     id: "product-review",
     version: 1,
     title: "Review DoOrDie",
-    purpose: "Rate the app, say what helped, and choose exactly what may be shared.",
+    purpose: "Share your experience if you'd like to, and choose exactly what may be shared.",
     icon: Star,
     feature: null,
+    group: "help",
     routes: [],
     forms: [],
-    minutes: 1,
+    seconds: 13,
+    guide: false,
     cta: { kind: "close", label: "Write my review" },
   },
 ];
@@ -380,22 +447,38 @@ export function isWalkthroughId(value: unknown): value is WalkthroughId {
 }
 
 /**
- * The walkthrough a page belongs to, and whether it plays by itself there.
+ * The lesson a page belongs to, and whether it is offered by itself there.
  * The longest matching route wins, so /wellbeing/sleep is Sleep while every
- * other /wellbeing page is My Health. Pages without an entry form have none.
+ * other /wellbeing page is My Health. Pages without a lesson have none.
+ * `auto` holds only on the page itself, never on a page under it: a journal
+ * day or a health metric is somewhere the person is already working.
  */
 export function walkthroughForPath(pathname: string): { meta: WalkthroughMeta; auto: boolean } | null {
   let best: { meta: WalkthroughMeta; auto: boolean; length: number } | null = null;
   for (const meta of WALKTHROUGHS) {
     for (const route of meta.routes) {
-      const hit = pathname === route.path || pathname.startsWith(`${route.path}/`);
-      if (hit && (!best || route.path.length > best.length)) best = { meta, auto: route.auto, length: route.path.length };
+      const exact = pathname === route.path;
+      const hit = exact || pathname.startsWith(`${route.path}/`);
+      if (hit && (!best || route.path.length > best.length)) best = { meta, auto: route.auto && exact, length: route.path.length };
     }
   }
   return best ? { meta: best.meta, auto: best.auto } : null;
 }
 
-/** The walkthrough a form opens, by the host name the form registers with. */
+/** The lesson a form offers, by the host name the form registers with. */
 export function walkthroughForForm(form: string): WalkthroughMeta | null {
   return WALKTHROUGHS.find((w) => w.forms.includes(form)) ?? null;
+}
+
+/** "About 40 seconds", "About 1 minute": honest, rounded, never precise to the second. */
+export function durationLabel(seconds: number): string {
+  if (seconds < 55) return `About ${Math.max(10, Math.round(seconds / 5) * 5)} seconds`;
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return `About ${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+
+/** The short form, for a chip: "40 sec", "1 min". */
+export function durationShort(seconds: number): string {
+  if (seconds < 55) return `${Math.max(10, Math.round(seconds / 5) * 5)} sec`;
+  return `${Math.max(1, Math.round(seconds / 60))} min`;
 }

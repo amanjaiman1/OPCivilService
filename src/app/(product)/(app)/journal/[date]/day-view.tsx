@@ -38,7 +38,7 @@ import { FilePreview } from "@/components/attachments/file-preview";
 import { Loading } from "@/components/ui/loading";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/misc";
@@ -268,7 +268,7 @@ export function JournalDayView() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <HowToFillButton />
+          <ShowMeHowButton />
           {entry && (
             <>
               <Button variant="ghost" onClick={() => setOpen(true)}>

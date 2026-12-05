@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Compass, Target } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import { ExamCountdown } from "@/components/dashboard/exam-countdown";
 import { cn, dateFormat, formatDate, fromISODate } from "@/lib/utils";
 import { firstNameOf, greetingFor, taglineFor } from "@/lib/genesis/day-atmosphere";
@@ -53,7 +53,7 @@ export function GenesisWorld({ model, arrive, onPutOff }: { model: HomeModel; ar
               <span className={styles.weekday}>{weekdayOf(today)} </span>
               {dayMonthOf(today)}
             </time>
-            <HowToFillButton className={styles.htf} />
+            <ShowMeHowButton className={styles.htf} />
           </div>
           <h2 id="genesis-world-title" className="sr-only">
             Your World

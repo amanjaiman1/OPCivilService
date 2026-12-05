@@ -16,8 +16,8 @@ import { AccountSecurity, DangerZone } from "@/components/settings/account-setti
 import { DataSettings } from "@/components/settings/data-settings";
 import { ReviewSettings } from "@/components/settings/review-settings";
 import { InstallCard } from "@/components/pwa/install-prompt";
-import { WalkthroughLibrary } from "@/components/settings/walkthrough-library";
-import { HtfMark } from "@/components/walkthrough/htf-glyph";
+import { LearningCentre } from "@/components/settings/learning-centre";
+import { LumenMark } from "@/components/walkthrough/lumen-glyph";
 // Project DISCOVER's Product updates: nothing where Discover is off, and no code of it in that build.
 import { ProductUpdates, useHasProductUpdates } from "@/components/discover/entry/gate";
 import { useDiscoverSummary } from "@/components/discover/entry/summary-context";
@@ -28,7 +28,7 @@ const JUMPS = [
   { id: "appearance", label: "Appearance" },
   { id: "notifications", label: "Notifications" },
   { id: "app", label: "App" },
-  { id: "walkthroughs", label: "Walkthroughs" },
+  { id: "walkthroughs", label: "Learning Centre" },
   { id: "updates", label: "Product updates", releasesOnly: true },
   { id: "review", label: "Review DoOrDie", cloudOnly: true },
   { id: "data", label: "Data" },
@@ -161,11 +161,11 @@ export default function SettingsPage() {
 
       <SettingsSection
         id="walkthroughs"
-        icon={HtfMark}
-        title="Interactive walkthroughs"
-        description="A guided demonstration for each entry form: the real form filling itself in, a simulated save, and where the entry flows. Replay any of them."
+        icon={LumenMark}
+        title="Learning Centre"
+        description="Discover DoOrDie at your own pace."
       >
-        <WalkthroughLibrary />
+        <LearningCentre />
       </SettingsSection>
 
       {hasReleases && discover && <ProductUpdates summary={discover} />}

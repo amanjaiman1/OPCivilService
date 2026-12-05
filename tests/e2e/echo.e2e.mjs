@@ -432,17 +432,18 @@ async function demoScenarios(browser) {
     await waitFor("focus back on the quick-actions button", async () => (await focused(page)) === "quick-actions-plus");
   });
 
-  await scenario("How to use Echo plays its walkthrough over the workspace on sample values; nothing listens, nothing is saved", async () => {
+  await scenario("Show me how Echo works plays its lesson over the workspace on example values; nothing listens, nothing is saved", async () => {
     await openEcho(page);
-    await workspace(page).getByRole("button", { name: "How to use Echo" }).click();
-    const walk = page.getByRole("dialog", { name: "Echo walkthrough" });
+    await workspace(page).getByRole("button", { name: "Show me how Echo works" }).click();
+    const walk = page.getByRole("dialog", { name: "Echo lesson" });
     await walk.waitFor();
+    await walk.getByTestId("lumen-show").click();
     await sleep(2500);
     await shot(page, "echo-walkthrough-desktop.png");
     await page.keyboard.press("Escape");
     await walk.waitFor({ state: "detached" });
     await page.getByTestId("echo-first-use").waitFor();
-    check((await page.evaluate(() => window.__gum)) === 0, "the walkthrough asked for the microphone");
+    check((await page.evaluate(() => window.__gum)) === 0, "the lesson asked for the microphone");
     await closeEcho(page);
   });
 

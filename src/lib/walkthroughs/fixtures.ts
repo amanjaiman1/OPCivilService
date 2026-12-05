@@ -246,3 +246,16 @@ export function demoWorld(today: ISODate, weekStart = 1): DemoWorld {
 
   return { today, weekStart, subjects, journal, revisions, goals, habits, plans, lifeLog, mocks, mistakes, books };
 }
+
+/**
+ * The example world for Echo's lesson: the same aspirant, who recorded an
+ * hour and a half of Polity this morning. So "I studied Polity for two
+ * hours" really could mean two more hours or two in total, and Echo asks,
+ * exactly as it would (tests/lumen-echo.test.ts runs the real engine on
+ * this world and holds the lesson to what it proposes).
+ */
+export function echoWorld(today: ISODate, weekStart = 1): DemoWorld {
+  const w = demoWorld(today, weekStart);
+  const morning: JournalEntry = { ...day(1.5, [["demo-polity", 1.5]], today), id: "demo-j-morning" };
+  return { ...w, journal: [...w.journal, morning] };
+}

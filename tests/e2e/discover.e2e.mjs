@@ -323,7 +323,7 @@ async function student(browser, asha) {
     const text = await ws.innerText();
     check(text.includes("Interactive demo · sample records"), "the workspace doesn't say it's the sample");
     check((await page.getByTestId("echo-mic-indicator").getAttribute("data-on")) === "false", "the microphone is on");
-    check(!(await ws.getByRole("button", { name: "How to use Echo" }).count()), "the sample offers the walkthrough, which records progress");
+    check(!(await ws.getByRole("button", { name: "Show me how Echo works" }).count()), "the sample offers the lesson, which records progress");
     check((await page.getByTestId("echo-transcript-text").inputValue()) === SENTENCE, "the sentence isn't typed in");
     check((await page.getByTestId("echo-voice-off").innerText()).includes("typed only"), "the sample doesn't say it's typed only");
     await page.getByTestId("echo-read").click();
@@ -452,12 +452,12 @@ async function student(browser, asha) {
     await page.getByRole("dialog", { name: "Your day" }).waitFor({ state: "detached" });
     // The diary's chapter: its walkthrough plays only when asked.
     await open(page, `/${R}/a-more-personal-space`);
-    check(!(await page.locator(".walk-root").count()), "a walkthrough opened by itself");
+    check(!(await page.locator(".lumen-root").count()), "a lesson opened by itself");
     check((await page.locator('[data-action="open"]').first().getByRole("link").getAttribute("href")) === "/diary?new=1", "Write a new entry doesn't go to the diary");
     await page.locator('[data-action="walkthrough"]').getByRole("button").click();
-    await page.locator(".walk-root").first().waitFor({ timeout: 15_000 });
+    await page.locator(".lumen-root").first().waitFor({ timeout: 15_000 });
     await page.keyboard.press("Escape");
-    await page.locator(".walk-root").first().waitFor({ state: "detached", timeout: 15_000 });
+    await page.locator(".lumen-root").first().waitFor({ state: "detached", timeout: 15_000 });
   });
 
   await scenario("the diary's sample: a made-up library, reading, writing that saves 1.2 s after a pause, and Finish; your diary untouched", async () => {
@@ -558,7 +558,9 @@ async function student(browser, asha) {
     await page.getByTestId("discover-connected-record").click();
     check((await page.getByTestId("discover-connected").getAttribute("data-recorded")) === "true", "the entry isn't recorded");
     const links = await page.getByTestId("discover-connected").locator("[data-kind]").count();
-    check(links >= 6, `${links} connected modules`);
+    // Project LUMEN: the Daily Capture lesson's core entry (study and a finished topic) reaches five
+    // modules; Revision, Goals, Habits and Life have their own deeper chapters.
+    check(links >= 5, `${links} connected modules`);
     await startSample(page, "responsive-walkthrough");
     await waitFor("the phone screenshots", () => page.getByTestId("discover-phone-evidence").locator("img").evaluateAll((els) => els.length === 2 && els.every((i) => i.complete && i.naturalWidth === 780)), 10_000);
     await endSample(page, "responsive-walkthrough");

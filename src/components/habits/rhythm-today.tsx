@@ -6,7 +6,7 @@ import type { Habit, ISODate } from "@/lib/types";
 import { describeSource, habitMetric, isAutomatic, progressText, type HabitToday } from "@/lib/habit-engine";
 import { EXAMPLE_HABITS, checkInOf, type Resting, type TodayRhythm } from "@/lib/rhythm";
 import { Button } from "@/components/ui/button";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import { cn, formatDate } from "@/lib/utils";
 import { HABIT_ICONS, useTimeFormat } from "./habit-ui";
 import { CheckButton, HabitGlyph, SourceLink, StatePill, Streak, rowStateOf } from "./rhythm-parts";
@@ -41,7 +41,7 @@ export function RhythmHero({ empty, onNew }: { empty: boolean; onNew: () => void
               <Plus className="h-[1.1rem] w-[1.1rem]" aria-hidden /> New habit
             </Button>
           )}
-          <HowToFillButton />
+          <ShowMeHowButton />
         </div>
       </div>
       <RhythmWave className={styles.heroWave} />

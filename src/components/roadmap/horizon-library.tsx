@@ -27,7 +27,7 @@ import { activityShare, librarySections, summarize, type LevelFilter } from "@/l
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { HowToFillButton } from "@/components/walkthrough/walkthrough-button";
+import { ShowMeHowButton } from "@/components/walkthrough/walkthrough-button";
 import { cn } from "@/lib/utils";
 import { LevelMark, MoreMenu, ProgressRing, useHorizon } from "./horizon-bits";
 import { FinishBanner } from "./horizon-finish";
@@ -162,7 +162,7 @@ export function HorizonLibrary({
         <div className="min-w-0">
           <div className={styles.heroTitleRow}>
             <h1 className={styles.pageTitle}>My plans</h1>
-            <HowToFillButton />
+            <ShowMeHowButton />
           </div>
           <p className={styles.pageLede} data-testid="horizon-library-count">
             {liveCount === 0 && archivedCount === 0 ? "No plans here yet." : `${liveCount} ${liveCount === 1 ? "plan" : "plans"}${archivedCount ? ` · ${archivedCount} archived` : ""}`}

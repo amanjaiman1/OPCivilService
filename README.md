@@ -26,12 +26,13 @@ their devices through Supabase and kept within Supabase's free plan.
   [Performance Review](docs/performance-review.md),
   [the Personal Diary](docs/personal-diary.md) and
   [the Study Coach](docs/study-coach.md).
-- **Interactive walkthroughs** (a per-form animated demonstration that shows the
-  real form filling itself in, a simulated save and where the entry flows,
-  opened on first use and from the contextual HTF, "How to fill", button; it
-  plays at half speed and closes itself when it finishes):
-  [`docs/interactive-walkthroughs.md`](docs/interactive-walkthroughs.md) and its
-  [coverage matrix](docs/interactive-walkthroughs-coverage.md).
+- **Show me how (Project Lumen)**: a lesson for every main feature, taken three
+  ways: Show me (a short demonstration on example records), Let me try (a
+  practice where nothing is saved) and Guide me (a light coach on the real
+  page). Opened from Show me how beside the page title, offered once on first
+  use, and listed in Settings' Learning Centre. Nothing closes by itself:
+  [`docs/lumen/README.md`](docs/lumen/README.md) and its
+  [coverage matrix](docs/lumen/coverage.md).
 - **The dock and its radial command wheel** (Home, and a Plus that opens a
   circular wheel with Daily Capture at its centre and Help & feedback in its
   bottom sector): [`docs/radial-command-dock.md`](docs/radial-command-dock.md).

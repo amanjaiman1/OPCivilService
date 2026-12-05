@@ -259,7 +259,7 @@ export default function LifeDashboardPage() {
             <Button variant="ghost" onClick={() => setFieldsOpen(true)}>
               <SlidersHorizontal className="h-4 w-4" /> What you track
             </Button>
-            <Button onClick={() => openForm(today)}>
+            <Button onClick={() => openForm(today)} data-walkthrough-target="life.log">
               {te ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {te ? "Edit today" : "Log today"}
             </Button>
           </div>

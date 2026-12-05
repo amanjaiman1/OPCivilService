@@ -234,7 +234,9 @@ export default function CoachPage() {
         <SignalRow ctx={ctx} />
       </Card>
 
-      <Segmented label="Coach views" compact value={tab} onChange={(v) => setTab(v as Tab)} options={TABS} />
+      <div data-walkthrough-target="coach.views">
+        <Segmented label="Coach views" compact value={tab} onChange={(v) => setTab(v as Tab)} options={TABS} />
+      </div>
 
       {tab === "briefing" && <BriefingPanel briefing={daily} />}
       {tab === "suggestions" && <RecommendationsPanel shown={visible.shown} settled={visible.settled} />}

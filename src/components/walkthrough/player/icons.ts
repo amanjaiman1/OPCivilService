@@ -7,6 +7,7 @@ import {
   BookOpenCheck,
   CalendarCheck,
   CircleCheck,
+  Clock,
   GraduationCap,
   HeartPulse,
   Layers,
@@ -18,19 +19,22 @@ import {
   Newspaper,
   NotebookPen,
   PenSquare,
+  Play,
   Repeat,
   Route,
   Sparkles,
   Star,
   Target,
+  Timer,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 
 /* ════════════════════════════════════════════════════════════════
-   INTERACTIVE WALKTHROUGHS — icon keys
-   Connections and sources name their icon by a string (so the pure
-   lib/walkthroughs layer carries no React). The player resolves it here.
+   PROJECT LUMEN — icon keys
+   Connections, sources and choices name their icon by a string (so the
+   pure lib/walkthroughs layer carries no React). The player resolves it
+   here.
    ════════════════════════════════════════════════════════════════ */
 
 const ICONS: Record<string, LucideIcon> = {
@@ -42,6 +46,7 @@ const ICONS: Record<string, LucideIcon> = {
   BookOpenCheck,
   CalendarCheck,
   CircleCheck,
+  Clock,
   GraduationCap,
   HeartPulse,
   Layers,
@@ -53,11 +58,13 @@ const ICONS: Record<string, LucideIcon> = {
   Newspaper,
   NotebookPen,
   PenSquare,
+  Play,
   Repeat,
   Route,
   Sparkles,
   Star,
   Target,
+  Timer,
   TriangleAlert,
 };
 
