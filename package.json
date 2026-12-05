@@ -28,6 +28,7 @@
     "test:e2e:project-one": "node tests/e2e/project-one.e2e.mjs",
     "test:e2e:theme": "node tests/e2e/theme.e2e.mjs",
     "test:e2e:popups": "node tests/e2e/popups.e2e.mjs",
+    "test:e2e:signal": "node tests/e2e/signal.e2e.mjs",
     "test:e2e:focus": "node tests/e2e/focus.e2e.mjs",
     "test:e2e:diary": "node tests/e2e/diary.e2e.mjs",
     "discover:validate": "node --import tsx scripts/discover/validate.mjs",
