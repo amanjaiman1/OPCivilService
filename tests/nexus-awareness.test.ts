@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answerQuestion, isAccountQuestion, learningMemory, recommendations, type AwarenessData } from "@/lib/nexus/awareness";
 import { greetingOf, suggestionCards } from "@/lib/nexus/suggestions";
-import { focusOf, resolveFollowUp, turnIsLive, FOLLOW_UP_TTL_MS, type ConversationTurn } from "@/lib/nexus/followup";
+import { focusOf, resolveFollowUp, turnIsLive, FOLLOW_UP_TTL_MS, type ConversationTurn } from "@/lib/echo/conversation/followup";
 import { propose } from "./echo/harness";
 import { ALL_PERMISSIONS, TODAY, YESTERDAY, phase03Data } from "./echo/fixtures";
 import type { ChronicleData } from "@/lib/types";

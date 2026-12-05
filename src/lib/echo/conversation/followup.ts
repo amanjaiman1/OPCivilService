@@ -1,7 +1,7 @@
-import type { GoalHorizon, GoalMetric, ISODate } from "../types";
-import type { ActionProposal, EchoResult } from "../echo/types";
-import { goalWindow } from "../goals";
-import { round } from "../utils";
+import type { GoalHorizon, GoalMetric, ISODate } from "@/lib/types";
+import type { ActionProposal, EchoResult } from "../types";
+import { goalWindow } from "@/lib/goals";
+import { round } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT NEXUS — follow-ups: "make it 40 hours instead"
