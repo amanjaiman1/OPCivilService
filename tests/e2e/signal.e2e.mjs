@@ -6,8 +6,13 @@
  * acted on), the notification centre, the invitation to turn on device
  * notifications (with the browser's PushManager mocked: headless Chromium
  * has no push service), the iPhone's Home Screen guide, a test sent through
- * the server's real path, the dispatcher's SIGNAL tick through the
- * database's claims, and the Admin Center's Control Room and composer.
+ * the server's real path, turning device notifications off stopping what
+ * waits, the dashboard's connection card (every theme, Not now, Don't show
+ * again, a new account's first record, Turn on), the invitation to Smart
+ * mode for an account from before SIGNAL (close, keep, switch), the
+ * dispatcher refusing to send when the rollout can't be read, the
+ * dispatcher's SIGNAL tick through the database's claims, and the Admin
+ * Center's Control Room and composer.
  *
  *     npx playwright install chromium          # once
  *     npm run test:e2e:signal                   # builds against the mock, then runs
@@ -149,16 +154,43 @@ const NOTIFY = {
   mutedRules: ["review-unwritten", "reflection-gap", "subject-stale-topics", "ca-gap", "journal-unlogged", "exam-countdown"],
   mutedCategories: [], personality: "smart", inApp: true, details: false, version: 1,
 };
-function snapshot(who, { revisions = true, deliver = false } = {}) {
-  const study = (n) => ({ id: `j${n}`, date: dayIn(ZONE, -n), blocks: [{ subjectId: "polity", hours: 2 }], totalHours: 2, mood: 3, energy: 3, motivation: 3, focus: 3 });
+/** An account saved before SIGNAL: the earlier daily summary at 07:00, its own most-a-day, and none of SIGNAL's fields. */
+const LEGACY_NOTIFY = {
+  enabled: true, deliver: false, digest: true, digestHour: 7, quietFrom: 22, quietTo: 7, maxPerDay: 4, minGapMinutes: 45, reminderHour: 18,
+  mutedRules: NOTIFY.mutedRules, mutedCategories: [],
+};
+const study = (n) => ({ id: `j${n}`, date: dayIn(ZONE, -n), blocks: [{ subjectId: "polity", hours: 2 }], totalHours: 2, mood: 3, energy: 3, motivation: 3, focus: 3 });
+function snapshot(who, { revisions = true, deliver = false, legacy = false, records = true } = {}) {
   const revision = (id) => ({ id, subjectId: "polity", topic: `Topic ${id}`, addedOn: "2026-10-01", nextDue: dayIn(ZONE, -3), intervalDays: 3, repetitions: 1, confidence: 3 });
   return {
     profile: { name: who.name, examDate: "2028-05-28", startDate: "2026-10-01", targetExam: "UPSC CSE 2028", attemptNumber: 1, optionalSubject: "", dailyHourTarget: 8, onboardedAt: "2026-10-01", timezone: ZONE },
-    journal: [study(5), study(4)],
-    revisions: revisions ? [revision("r1"), revision("r2")] : [],
-    notify: { ...NOTIFY, deliver },
+    journal: records ? [study(5), study(4)] : [],
+    revisions: records && revisions ? [revision("r1"), revision("r2")] : [],
+    notify: legacy ? { ...LEGACY_NOTIFY, deliver } : { ...NOTIFY, deliver },
   };
 }
+const notifyOf = async (who) => (await sql(`select data -> 'notify' as n from public.chronicle_state where user_id = '${who.id}'`))[0]?.n ?? null;
+/** The account's first real record, saved the way the app saves (over whatever the app saved before). */
+async function firstRecord(who) {
+  const row = (await sql(`select data, version, schema_version from public.chronicle_state where user_id = '${who.id}'`))[0];
+  const data = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
+  const res = await fetch(`${MOCK}/rest/v1/rpc/chronicle_save`, {
+    method: "POST",
+    headers: { "content-type": "application/json", apikey: ANON, authorization: `Bearer ${who.token}` },
+    body: JSON.stringify({ p_data: { ...data, journal: [study(0)] }, p_base_version: Number(row.version), p_schema: Number(row.schema_version), p_device: "e2e" }),
+  });
+  const out = await res.json().catch(() => null);
+  check(res.ok && out?.[0]?.status === "saved", `saving ${who.email}'s first record: ${res.status} ${JSON.stringify(out)}`);
+}
+const resetLocal = (page, who, field) =>
+  page.evaluate(
+    ([k, f]) => {
+      const v = JSON.parse(localStorage.getItem(k) || "{}");
+      v[f] = { shownAt: null, later: 0, until: null };
+      localStorage.setItem(k, JSON.stringify(v));
+    },
+    [`upsc-chronicle-signal:${who.id}`, field],
+  );
 async function seed(who, opts) {
   const res = await fetch(`${MOCK}/rest/v1/rpc/save_chronicle_state`, {
     method: "POST",
@@ -284,13 +316,15 @@ const THEMES = [
   ["Dark", "dark"],
   ["Crimson Liquid Glass", "crimson-liquid-glass"],
 ];
+/** Each theme's surface (lib/theme.ts, THEME_SURFACES). */
+const SURFACE = { lavender: "lavender", light: "white", dark: "black", "crimson-liquid-glass": "crimson" };
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
 const heightFor = (w) => (w < 768 ? 844 : w < 1440 ? 900 : 1000);
 
 /* ── the scenarios ─────────────────────────────────────────────── */
 
 async function scenarios(browser, p) {
-  const { owner, admin, s1, s2, s3, s4 } = p;
+  const { owner, admin, s1, s2, s3, s4, s5, s6, s7, s8 } = p;
   const today = dayIn(ZONE);
 
   await scenario("off by default: the bell and the app are exactly as before, and nothing is planned", async () => {
@@ -430,7 +464,8 @@ async function scenarios(browser, p) {
 
   const sub2 = fakeSubscription();
   await scenario("the invitation comes after real use, asks plainly, and Maybe later waits three days", async () => {
-    const { ctx, page } = await opening(browser, s2, { push: sub2 });
+    // Away from the dashboard, whose own card asks instead.
+    const { ctx, page } = await opening(browser, s2, { push: sub2, path: "/journal" });
     const sheet = page.locator("[data-signal-connect]");
     await sheet.waitFor({ timeout: 75_000 });
     for (const words of ["Stay connected to your preparation.", "Get helpful reminders about your goals, study plans and daily progress — even when DoOrDie is closed.", "Never miss important deadlines.", "Stay consistent with your preparation.", "Receive reminders at the right time.", "You're always in control."]) {
@@ -446,7 +481,7 @@ async function scenarios(browser, p) {
   });
 
   await scenario("on an iPhone in Safari, the invitation shows how to add DoOrDie to the Home Screen", async () => {
-    const { ctx, page } = await opening(browser, s2, { ...devices["iPhone 14"], push: sub2 });
+    const { ctx, page } = await opening(browser, s2, { ...devices["iPhone 14"], push: sub2, path: "/journal" });
     await page.evaluate((k) => {
       const v = JSON.parse(localStorage.getItem(k) || "{}");
       if (v.invite) v.invite = { shownAt: null, later: 0, until: null };
@@ -463,7 +498,7 @@ async function scenarios(browser, p) {
   });
 
   await scenario("Enable: permission, this device registered with the server, and device notifications on", async () => {
-    const { ctx, page } = await opening(browser, s2, { push: sub2, viewport: { width: 390, height: 844 } });
+    const { ctx, page } = await opening(browser, s2, { push: sub2, path: "/journal", viewport: { width: 390, height: 844 } });
     await page.evaluate((k) => {
       const v = JSON.parse(localStorage.getItem(k) || "{}");
       v.invite = { shownAt: null, later: 0, until: null };
@@ -514,6 +549,260 @@ async function scenarios(browser, p) {
     await page.locator("[data-signal-settings]").first().screenshot({ path: join(SHOTS, "device-after-test-1440.jpg"), type: "jpeg", quality: 72 });
     console.log(`\n   (test delivery to a made-up endpoint: ${test[0].status}${test[0].failure_class ? `, ${test[0].failure_class}` : ""})`);
     await ctx.close();
+  });
+
+  /** A reminder waiting to be pushed to each of the account's devices, as the planner leaves one. */
+  const queueReminder = async (who, key) => {
+    await sql(`insert into public.signal_events (user_id, key, kind, source, category, priority, rule_id, title, push_title, push_body, dedupe_key, group_key, routine, expires_at, delivery_state)
+               values ('${who.id}', '${key}', 'reminder', 'rules', 'revision', 'high', 'revision-overdue', '2 revisions overdue', 'Revision', '2 revisions are past their date.', 'revision-overdue', 'rhythm:${key}', true, now() + interval '1 hour', 'pending')`);
+    await sql(`insert into public.signal_deliveries (event_id, user_id, subscription_id, expires_at, priority)
+               select e.id, e.user_id, s.id, now() + interval '1 hour', 1 from public.signal_events e join public.chronicle_push_subscriptions s on s.user_id = e.user_id
+                where e.user_id = '${who.id}' and e.key = '${key}' and s.retired_at is null`);
+  };
+  const deliveriesFor = (key) => sql(`select d.user_id, d.status, d.failure_class from public.signal_deliveries d join public.signal_events e on e.id = d.event_id where e.key = '${key}' order by d.created_at`);
+
+  await scenario("turning device notifications off in Settings stops what was waiting to be pushed, in the same save", async () => {
+    // The made-up endpoint may have been retired by the push service's answer to the test: it's this device again.
+    await sql(`update public.chronicle_push_subscriptions set retired_at = null, failure_count = 0 where user_id = '${s2.id}'`);
+    const { ctx, page } = await opening(browser, s2, { push: sub2, connected: true, path: "/settings#notifications", viewport: { width: 1440, height: 1800 } });
+    // A new browser profile has no service worker until the app registers one.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.reload();
+    const device = page.locator('[data-signal-device="connected"]');
+    await device.waitFor({ timeout: 20_000 });
+    const key = `revision-overdue:consent-${RUN}`;
+    await queueReminder(s2, key);
+    check((await deliveriesFor(key)).every((d) => d.status === "queued"), "the reminder is waiting");
+    await device.getByRole("switch", { name: "Notifications on my devices" }).click();
+    const stopped = await waitFor("the waiting push stopped", async () => {
+      const rows = await deliveriesFor(key);
+      return rows.length && rows.every((d) => d.status === "cancelled") ? rows : null;
+    }, 30_000);
+    check(stopped.every((d) => d.failure_class === "withdrawn"), `stopped as withdrawn: ${JSON.stringify(stopped)}`);
+    // Back on for the scenarios after this one; what was stopped stays stopped.
+    await device.getByRole("switch", { name: "Notifications on my devices" }).click();
+    await waitFor("device notifications on again", async () => (await notifyOf(s2))?.deliver === true, 30_000);
+    check((await deliveriesFor(key)).every((d) => d.status === "cancelled"), "turning them back on revived a stopped push");
+    await ctx.close();
+  });
+
+  const cardSel = "[data-signal-connect-card]";
+  const sub6 = fakeSubscription();
+  const asked = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem("e2e-push") || "{}").permission ?? null);
+  await scenario("a device not connected gets a compact card on the dashboard, in every theme, and nowhere else", async () => {
+    const ctx = await newContext(browser, s6, { push: sub6 });
+    const page = await ctx.newPage();
+    for (const [label, mode] of THEMES) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await chooseTheme(page, label, mode);
+      await page.goto(`${APP}/dashboard`);
+      const card = page.locator(cardSel);
+      await card.waitFor({ timeout: 20_000 });
+      check((await card.getAttribute("data-signal-connect-card")) === "ask", `the card's state: ${await card.getAttribute("data-signal-connect-card")}`);
+      for (const w of [390, 1440]) {
+        await page.setViewportSize({ width: w, height: heightFor(w) });
+        await sleep(350);
+        const f = await fits(page, cardSel);
+        check(f.ok, `the card in ${mode} at ${w}: ${f.why}`);
+        await card.screenshot({ path: join(SHOTS, `connect-card-${mode}-${w}.jpg`), type: "jpeg", quality: 74 });
+      }
+    }
+    await chooseTheme(page, "Lavender", "lavender");
+    for (const w of [390, 1440]) {
+      await page.setViewportSize({ width: w, height: heightFor(w) });
+      await page.goto(`${APP}/dashboard`);
+      await page.locator(cardSel).waitFor({ timeout: 20_000 });
+      await sleep(500);
+      await page.screenshot({ path: join(SHOTS, `connect-card-dashboard-${w}.jpg`), type: "jpeg", quality: 72 });
+    }
+    check((await asked(page)) === null, "the browser was asked for permission without a tap");
+    await page.goto(`${APP}/journal`);
+    await page.getByRole("button", { name: /^Account:/ }).first().waitFor();
+    await sleep(2_000);
+    check((await page.locator(cardSel).count()) === 0, "the card appeared outside the dashboard");
+    await ctx.close();
+  });
+
+  await scenario("Not now waits three days on this device; Don't show again stops it on every device", async () => {
+    const { ctx, page } = await opening(browser, s6, { push: sub6 });
+    const card = page.locator(cardSel);
+    await card.waitFor({ timeout: 20_000 });
+    await card.getByRole("button", { name: "Not now" }).click();
+    await card.waitFor({ state: "detached" });
+    const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), localKey(s6));
+    const days = Math.round((local.invite?.until - Date.now()) / 86_400_000);
+    check(local.invite?.later === 1 && days === 3, `Not now: ${JSON.stringify(local.invite)}`);
+    await page.reload();
+    await page.getByRole("button", { name: /^Account:/ }).first().waitFor();
+    await sleep(2_500);
+    check((await card.count()) === 0, "the card came back the same day");
+    await resetLocal(page, s6, "invite");
+    await page.reload();
+    await card.waitFor({ timeout: 20_000 });
+    await card.getByRole("button", { name: "Don't show again" }).click();
+    await card.waitFor({ state: "detached" });
+    await waitFor("Don't show again synced", async () => (await notifyOf(s6))?.inviteDeclined === true, 30_000);
+    await ctx.close();
+    const other = await opening(browser, s6, { push: fakeSubscription(), viewport: { width: 390, height: 844 } });
+    await sleep(3_000);
+    check((await other.page.locator(cardSel).count()) === 0, "Don't show again didn't reach another device");
+    await other.ctx.close();
+  });
+
+  const sub8 = fakeSubscription();
+  await scenario("a new account sees the card after its first real record; Turn on asks the browser only then, and connects", async () => {
+    const first = await opening(browser, s8, { push: sub8 });
+    await sleep(3_000);
+    check((await first.page.locator(cardSel).count()) === 0, "a new account with nothing logged got the card");
+    await first.ctx.close();
+    await firstRecord(s8);
+    const { ctx, page } = await opening(browser, s8, { push: sub8, viewport: { width: 390, height: 844 } });
+    const card = page.locator(cardSel);
+    await card.waitFor({ timeout: 20_000 });
+    check((await asked(page)) === null, "the browser was asked before Turn on");
+    await card.getByRole("button", { name: "Turn on" }).click();
+    await page.locator('[data-signal-connect-card="connected"]').waitFor({ timeout: 20_000 });
+    check((await asked(page)) === "granted", "the tap asked the browser");
+    await sleep(300);
+    await page.screenshot({ path: join(SHOTS, "connect-card-connected-390.jpg"), type: "jpeg", quality: 72 });
+    const rows = await waitFor("the device on the server", async () => {
+      const r = await sql(`select endpoint from public.chronicle_push_subscriptions where user_id = '${s8.id}'`);
+      return r.length ? r : null;
+    });
+    check(rows[0].endpoint === sub8.endpoint, `registered: ${JSON.stringify(rows)}`);
+    await waitFor("device notifications on, synced", async () => (await notifyOf(s8))?.deliver === true, 30_000);
+    await card.getByRole("button", { name: "Done" }).click();
+    await card.waitFor({ state: "detached" });
+    await ctx.close();
+  });
+
+  const upgradeSel = "[data-signal-upgrade]";
+  await scenario("an account on its earlier settings is invited to Smart mode at a calm moment; closing it changes nothing", async () => {
+    const before = await notifyOf(s5);
+    check(before && before.version === undefined && before.digest === true && before.personality === undefined, `s5 starts on its earlier settings: ${JSON.stringify(before)}`);
+    const { ctx, page } = await opening(browser, s5, { path: "/journal" });
+    const sheet = page.locator(upgradeSel);
+    check((await sheet.count()) === 0, "offered the moment the app opened");
+    await sheet.waitFor({ timeout: 60_000 });
+    for (const words of ["Meet Smart notifications.", "One summary a day, at 07:00", "Up to 5 a day, only when something is due", "Quiet hours and Focus sessions are always respected.", "Several things due at once arrive together, as one.", "A reminder you keep ignoring comes less often, never more.", "Nothing changes unless you choose. You can switch back any time in Settings → Notifications."]) {
+      check(await sheet.getByText(words, { exact: true }).count(), `the invitation says "${words}"`);
+    }
+    for (const name of ["Switch to Smart mode", "Keep my daily summary", "Not now", "Close"]) check(await sheet.getByRole("button", { name, exact: true }).count(), `a ${name} button`);
+    // Every theme, as the theme picker puts it on the page (the same two attributes), while the invitation is open.
+    for (const [, mode] of THEMES) {
+      await page.evaluate(([m, s]) => {
+        document.documentElement.setAttribute("data-theme-mode", m);
+        document.documentElement.setAttribute("data-surface", s);
+      }, [mode, SURFACE[mode]]);
+      for (const w of [390, 1440]) {
+        await page.setViewportSize({ width: w, height: heightFor(w) });
+        await sleep(400);
+        const f = await fits(page, upgradeSel);
+        check(f.ok, `the invitation in ${mode} at ${w}: ${f.why}`);
+        await page.screenshot({ path: join(SHOTS, `upgrade-${mode}-${w}.jpg`), type: "jpeg", quality: 72 });
+      }
+    }
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("data-theme-mode", "lavender");
+      document.documentElement.setAttribute("data-surface", "lavender");
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check(JSON.stringify(await notifyOf(s5)) === JSON.stringify(before), "the settings changed while it was only shown");
+    await sheet.getByRole("button", { name: "Close", exact: true }).click();
+    await sheet.waitFor({ state: "detached" });
+    const local = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), localKey(s5));
+    const days = Math.round((local.upgrade?.until - Date.now()) / 86_400_000);
+    check(local.upgrade?.later === 1 && days === 7, `closing waits a week here: ${JSON.stringify(local.upgrade)}`);
+    await sleep(1_500);
+    check(JSON.stringify(await notifyOf(s5)) === JSON.stringify(before), "closing it changed the settings");
+    await page.reload();
+    await page.getByRole("button", { name: /^Account:/ }).first().waitFor();
+    await sleep(34_000);
+    check((await sheet.count()) === 0, "offered again the same day");
+    await ctx.close();
+  });
+
+  await scenario("Keep my daily summary is an answer, on every device, and leaves every setting as it was", async () => {
+    const before = await notifyOf(s5);
+    const { ctx, page } = await opening(browser, s5, { path: "/journal", viewport: { width: 390, height: 844 } });
+    await resetLocal(page, s5, "upgrade");
+    await page.reload();
+    const sheet = page.locator(upgradeSel);
+    await sheet.waitFor({ timeout: 60_000 });
+    await sheet.getByRole("button", { name: "Keep my daily summary" }).click();
+    await sheet.waitFor({ state: "detached" });
+    const after = await waitFor("the answer synced", async () => {
+      const n = await notifyOf(s5);
+      return n?.upgradeDeclined === true ? n : null;
+    }, 30_000);
+    const { upgradeDeclined, ...rest } = after;
+    check(upgradeDeclined && JSON.stringify(rest) === JSON.stringify(before), `only the answer was added: ${JSON.stringify(after)}`);
+    await ctx.close();
+    const other = await opening(browser, s5, { path: "/journal" });
+    await sleep(34_000);
+    check((await other.page.locator(upgradeSel).count()) === 0, "offered again on another device after Keep");
+    await other.ctx.close();
+  });
+
+  await scenario("Switch to Smart mode: up to five a day, with quiet hours, mutes and the earlier summary kept; Settings agrees", async () => {
+    // Settings says what an earlier account has, with the switch beside it.
+    const settings = await opening(browser, s7, { path: "/settings#notifications", viewport: { width: 1440, height: 2200 } });
+    const callout = settings.page.locator("[data-signal-legacy]");
+    await callout.waitFor({ timeout: 20_000 });
+    check(/Now: one summary a day, at 07:00\. Smart mode: up to 5 a day, only when something is due\./.test(await callout.innerText()), `the callout: ${await callout.innerText()}`);
+    await callout.scrollIntoViewIfNeeded();
+    await sleep(300);
+    await settings.page.locator("[data-signal-settings]").first().screenshot({ path: join(SHOTS, "settings-legacy-1440.jpg"), type: "jpeg", quality: 72 });
+    await settings.ctx.close();
+
+    const before = await notifyOf(s7);
+    const { ctx, page } = await opening(browser, s7, { path: "/journal" });
+    const sheet = page.locator(upgradeSel);
+    await sheet.waitFor({ timeout: 60_000 });
+    await sheet.getByRole("button", { name: "Switch to Smart mode" }).click();
+    await page.locator('[data-signal-upgrade="switched"]').getByText("You're on Smart mode.").waitFor();
+    await sleep(400);
+    await page.screenshot({ path: join(SHOTS, "upgrade-switched-1440.jpg"), type: "jpeg", quality: 72 });
+    const after = await waitFor("Smart mode saved", async () => {
+      const n = await notifyOf(s7);
+      return n?.version === 1 ? n : null;
+    }, 30_000);
+    check(after.personality === "smart" && after.summary === false && after.maxPerDay === 5, `Smart, five a day: ${JSON.stringify(after)}`);
+    for (const k of ["quietFrom", "quietTo", "digest", "digestHour", "deliver", "mutedRules", "mutedCategories", "reminderHour", "minGapMinutes"]) {
+      check(JSON.stringify(after[k]) === JSON.stringify(before[k]), `${k} changed: ${JSON.stringify(before[k])} → ${JSON.stringify(after[k])}`);
+    }
+    await page.locator('[data-signal-upgrade="switched"]').getByRole("button", { name: "Done" }).click();
+    await sheet.waitFor({ state: "detached" });
+    await page.goto(`${APP}/settings#notifications`);
+    await page.locator("[data-signal-settings]").first().waitFor({ timeout: 20_000 });
+    check((await page.getByRole("radio", { name: /^Smart/ }).getAttribute("aria-checked")) === "true", "Settings shows Smart chosen");
+    check((await page.locator("[data-signal-legacy]").count()) === 0, "the earlier-settings callout stayed after switching");
+    await ctx.close();
+  });
+
+  await scenario("the dispatcher sends nothing when it can't tell who SIGNAL serves, and says why", async () => {
+    const pending = async () => (await sql(`select count(*)::int as n from public.signal_deliveries where status in ('queued', 'retrying')`))[0].n;
+    const key = `revision-overdue:failsafe-${RUN}`;
+    await queueReminder(s2, key);
+    const waiting = await pending();
+    // A failure that isn't a missing migration: an outage inside the function.
+    await sql(`alter function public.signal_relay_mode() rename to signal_relay_mode_saved`);
+    await sql(`create function public.signal_relay_mode() returns text language plpgsql as $f$ begin raise exception 'simulated outage'; end $f$`);
+    let r;
+    try {
+      r = await call(null, "GET", "/api/push/dispatch?source=e2e-failsafe", undefined, { authorization: `Bearer ${CRON_SECRET}` });
+    } finally {
+      await sql(`drop function public.signal_relay_mode()`);
+      await sql(`alter function public.signal_relay_mode_saved() rename to signal_relay_mode`);
+    }
+    check(r.status === 503 && r.body?.ok === false && r.body?.relay === "unknown", `answered ${r.status}: ${JSON.stringify(r.body)}`);
+    check(/nothing was sent/.test(r.body?.error ?? ""), `says why: ${r.body?.error}`);
+    check(r.body?.signal === undefined && r.body?.sent === undefined, `a sender ran: ${JSON.stringify(r.body)}`);
+    check((await pending()) === waiting, "something waiting was claimed or sent");
+    check((await deliveriesFor(key)).every((d) => d.status === "queued"), "the waiting reminder was touched");
+    const back = await call(null, "GET", "/api/push/dispatch?source=e2e", undefined, { authorization: `Bearer ${CRON_SECRET}` });
+    check(back.body?.relay === "everyone" && back.body?.signal, `back to normal: ${JSON.stringify(back.body)}`);
+    check((await deliveriesFor(key)).every((d) => d.status !== "queued"), "the reminder wasn't sent once the rollout could be read");
   });
 
   await scenario("the dispatcher's SIGNAL tick plans through the database, keeps the lock screen discreet, and shares the budget with banners", async () => {
@@ -634,13 +923,22 @@ async function main() {
     const s2 = await signUpApi("Vikram Iyer", `signal-s2-${RUN}@example.com`);
     const s3 = await signUpApi("Nisha Menon", `signal-s3-${RUN}@example.com`);
     const s4 = await signUpApi("Rohan Das", `signal-s4-${RUN}@example.com`);
+    // Two accounts from before SIGNAL (the earlier daily summary), one with records and no device, one brand new.
+    const s5 = await signUpApi("Priya Nair", `signal-s5-${RUN}@example.com`);
+    const s6 = await signUpApi("Kavya Reddy", `signal-s6-${RUN}@example.com`);
+    const s7 = await signUpApi("Arjun Mehta", `signal-s7-${RUN}@example.com`);
+    const s8 = await signUpApi("Neha Kapoor", `signal-s8-${RUN}@example.com`);
     await seed(s1);
     await seed(s4);
     await seed(s2, { revisions: false });
     await seed(s3);
     await seed(admin, { revisions: false });
-    for (const who of [admin, s1, s2, s4]) await enrol(browser, who);
-    await scenarios(browser, { owner, admin, s1, s2, s3, s4 });
+    await seed(s5, { legacy: true, revisions: false });
+    await seed(s6, { revisions: false });
+    await seed(s7, { legacy: true, revisions: false });
+    await seed(s8, { records: false });
+    for (const who of [admin, s1, s2, s4, s5, s6, s7, s8]) await enrol(browser, who);
+    await scenarios(browser, { owner, admin, s1, s2, s3, s4, s5, s6, s7, s8 });
     console.log(`\nAll ${passed} scenarios passed.`);
   } catch (e) {
     console.log("✗");
