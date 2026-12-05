@@ -151,3 +151,215 @@ All answered from the shared context by `answerQuestion()`. None writes.
 | What should I do next? | `next` | the first three recommendations and their reasons |
 | Why is this relevant? | `why` | the recommendation the student last saw (the briefing's first, or an answer's), its reason, its records, its class, and how current they are; if it has since changed, says so and explains the current one |
 | I revised Parliament but forgot the important articles. | a record | not a question: it goes through Echo's pipeline as a revision with `recalled: false`, to review and Confirm, and the Learning Map then shows "not recalled" on that day (F21) |
+
+## Phase 02: Project HORIZON
+
+The planner, the comeback and Foresight are pure functions of the context,
+the student's stated time and the student's stated durations. They read no
+login, sleep, habit or health signal, and they never infer that a day is
+free. Nothing in them writes.
+
+### The capacity and workload engine (`capacity.ts`)
+
+One rule, shared by the planner, recovery and Foresight, so a plan and a
+what-if can't disagree:
+
+| Figure | Definition |
+|---|---|
+| remaining | max(0, target − verified). Verified is the Goals Engine's own figure for the goal's window. |
+| eligible days | from today (or the window's first day, if later) to the window's last day, inclusive, without days marked unavailable, rest days and days given 0 minutes |
+| pace | remaining ÷ eligible days; none when there are no eligible days (never a division by zero) |
+| capacity | the explicit minutes on eligible days, in the goal's unit: hours for a study-time goal; minutes ÷ the student's own minutes-per-unit for anything else, whole items only (7.5 topics is 7) |
+| projected | verified + capacity: the most the target can reach |
+| shortfall | max(0, target − projected) |
+| left over | max(0, capacity − remaining) |
+| more per day | shortfall ÷ eligible days, in the goal's unit and in minutes |
+
+The statuses: `achieved` (nothing remains), `fits`, `shortfall`,
+`noDaysLeft`, `closed` (the window ended), `unknownProgress` (the Goals
+Engine can't measure it), `needsAvailability` (a day in the window has no
+time given, and the known time doesn't cover it: a question, never a
+shortfall), `needsEstimate` (the target isn't time and there's no
+minutes-per-unit).
+
+**Today counts.** Eligible days include today, and the window's last day.
+The Goals Engine's own "days left" doesn't count today; the planner does,
+because the student can still plan today. Recorded study today is already in
+"verified"; the time asked for today is what's still free from now.
+
+**Rounding.** Everything is worked out exactly, in minutes. Only the words
+round, and against the student: what's needed rounds up (a pace of 7 h 20 min
+is never shown as 7 h), what's available rounds down. 597 minutes is "3 min
+short" of 10 hours, never "fits".
+
+**The 40-hour reference** (H01): a weekly goal of 40 h with 18 h recorded,
+three days left at 6 h each. Remaining 22 h; capacity 18 h; projected 36 h at
+most; shortfall 4 h; pace 7 h 20 min a day; 1 h 20 min more a day would
+close it. Through Foresight, 7 h 20 min a day (labelled hypothetical) reaches
+exactly 40 h.
+
+### Availability (`availability.ts`)
+
+Time is the student's own statement, kept for the sitting and never saved:
+
+| Input | Meaning |
+|---|---|
+| today | minutes still free today, from now |
+| per day | minutes on each day without a figure of its own |
+| a particular day | "only an hour on Thursday" |
+| days off | no preparation time at all |
+| rest weekdays | 0 Sunday … 6 Saturday |
+
+The order, for a day: an explicit day off, then today's figure (today only),
+then that day's own figure, then a rest weekday, then the every-day figure,
+else unknown. A figure outside 0–16 hours is refused with the reason, and a
+past day is dropped. The latest thing said about a day wins: giving a time
+to a day marked unavailable makes it available again.
+
+Total, allocated, unallocated and unknown time are kept apart. A day's
+minutes are its whole preparation time. Work already dated on that day (a
+Roadmap activity with an estimate) is part of them, and is taken out once
+when other work is fitted around it, never twice. For a study-time goal it
+isn't taken out at all, because doing it is study time. Dated work with no
+estimate is asked about, and until then the day's free time is said to be
+uncertain.
+
+### Allocation, steps 1 to 10 (`work.ts`, `allocate.ts`, `planner.ts`)
+
+1. **What's in reach for the period**: revisions due by its end (the
+   schedule's own buckets); open Roadmap activities on the current plans,
+   dated in the period or overdue (undated ones on this week's plan only);
+   the topic being learnt; for "finish my Polity topics", the subject's
+   topics not yet completed.
+2. **Never**: completed, deferred, archived, carried-forward or objective
+   items, topics no longer in the syllabus, or a past week's plan (H17).
+3. **One task per piece of work**: a revision the Roadmap names ("Revise
+   Fundamental Rights") is one task with both records (H07); a Roadmap
+   activity that studies the topic being learnt is that topic's task.
+4. **Fixed work stays where the student put it.** An activity dated in the
+   period is placed on its own day first and is never moved (H05). Work
+   dated for another day (a revision planned for today, in tomorrow's plan)
+   stays on that day and is left out of this plan, with a note for a
+   revision.
+5. **The rest in Phase 01's order** (due work, then committed, then
+   continuing), each on the earliest eligible day with room for its whole
+   estimate, no earlier than it is useful (an upcoming revision's due day)
+   and no later than it belongs (an undated activity's week). Overdue work
+   moves into the period only as a change the student approves, saying from
+   where.
+6. **Durations only from the student**: what they said for a revision, a
+   topic, an activity or a goal's unit; or, for revisions, the median of the
+   journal's revision sessions with minutes, when there are at least three
+   ("from your journal"). Nothing is guessed from a name (H08).
+7. **Nothing is split**: a revision, an activity and a topic are each one
+   piece of work.
+8. **What doesn't fit is listed with its reason**: needs an estimate; doesn't
+   fit in the time given; longer than any day; planned for a day with no
+   time. Unknown days hold nothing.
+9. **Choices when the goal or the work doesn't fit** (below).
+10. **Saving** is the chosen choice's changes, through Echo's review (see
+    [01-architecture.md](01-architecture.md)), read back from the records.
+
+Earliest-deadline-first in one pass: bounded by tasks × days, the same result
+for the same records, and each placement explainable in a sentence.
+
+### The choices (alternatives A to D)
+
+Shown only when the goal is short or the work doesn't fit.
+
+| | Label | What it does | When it is offered |
+|---|---|---|---|
+| A | Keep my target (Keep my commitments, when there is no goal) | Plans what fits; the goal, its deadline and every commitment stay; the shortfall is said exactly | always |
+| B | Adjust my workload | Due revisions and dated work first; optional work waits, listed | only when it is a different plan from A |
+| C | Review my target / Review my deadline | Lowers the target to what the time reaches (time to the half hour below, units to the whole item below), or moves a long-term goal's deadline to the day the every-day time covers it | separate: approved on its own, never with other changes; a recurring goal's note says it changes every week (or month) |
+| D | No change | Nothing is saved | always |
+
+### The plan's purposes
+
+| Request | Purpose | Days |
+|---|---|---|
+| "Plan my preparation today." "I have three hours available today." | today | today |
+| "Make a plan for the rest of this week." "I can study 2 hours a day." "What can I realistically accomplish?" | week | today to the week's end |
+| "Help me finish my remaining Polity topics." | subject | to the subject's topics goal's end, else the week's |
+| "Can I still complete my weekly study goal?" then "Plan with this" | goal | the goal's window |
+| "I have an important revision tomorrow." | revisionDay | tomorrow; revision first, other work optional unless dated that day |
+| "Adjust my remaining preparation plan." "How should I adjust my plan?" | adjust | the rest of the week |
+| the welcome back's time, "Help me get back on track" | recovery | today |
+
+Every plan has a version key (the account, the day, every source version,
+the health permission, the availability, the estimates and the request). Any
+change to one makes a new plan on screen (H20), and a plan's first activity
+can be prepared in Focus, which completes nothing (H21).
+
+### Coming back (`comeback.ts`)
+
+| State | When |
+|---|---|
+| loading | the records are still loading |
+| new | nothing recorded at all: a first step, no history |
+| continuing | something recorded today, or a gap of fewer than 3 days |
+| gap | at least 3 complete local days with nothing recorded since the last record; today never counts |
+| dismissed | Skip, for this last record |
+| planned | a recovery plan saved for this last record |
+
+"Recorded" is Phase 01's: study hours, completed topics or revision sessions
+in the journal, revision passes, completed Roadmap work. Signing in, the
+sleep prompt, health readings and habit ticks don't count (H14). The
+decision (Skip, or a recovery plan saved) is the Study Coach's, in its log,
+with `recId` `echo:comeback` and a fingerprint of the last record's date: it
+holds while that is the last record, and a new record followed by a new gap
+brings a new welcome back (H16). Study recorded afterwards, through Echo's
+ordinary review, closes the gap at once (H15).
+
+The words are calm: "Ready to continue?", "Your last recorded study activity
+was Modern History, on 29 Nov 2026.", "Next in Modern History: Advent of
+Europeans." (or "You were on …" for a topic in progress), at most three
+counts (revisions overdue, planned activities past their date, goals due
+within a week and behind), and "How much time do you have today?". No
+streak, no warning.
+
+Study not recorded offers four ways: record what you studied (Echo starts
+the sentence on the day the student named, else the day after the last
+record, never later than yesterday, and fills in nothing else), continue
+with current commitments (the recovery plan), review the revision queue, or
+skip.
+
+### Foresight (`foresight.ts`)
+
+A scenario is a base worked out once from the records (the target, the
+verified progress, the window, the fixed work, a minutes-per-unit the
+records support) and hypothetical inputs applied to it through the same
+`workload()`: time per day (every day the same, when the question says
+"daily"), days missed, another last day, another minutes-per-unit.
+
+| Question | The base | The inputs |
+|---|---|---|
+| Can I complete 120 topics in 60 days? | a target said outright: 120 topics from today over 60 days | the student's time and minutes per topic |
+| What if I study six hours daily? | the week's study-time goal | 6 h on every day |
+| How many pages should I complete every day? | the goal counted in pages | — (the pace) |
+| What if I miss tomorrow? | the week's study-time goal | tomorrow missed |
+| Can I revise all my pending topics this week? | the revisions due by the week's end | the minutes per revision |
+| How much additional time would I need? | the week's study-time goal | — (the shortfall) |
+| Can I maintain my target if I change my availability? What happens if my availability changes? | the week's study-time goal | explored in the panel |
+
+What is recorded, what the student said and what is supposed are listed
+apart ("Recorded: 7 h 30 min so far, measured by the Goals Engine", "You
+said: 4 h on each day", "Assumed: Thu 26 Nov missed"). An answer's large
+figure is never a projection: it is what's short, what's left, or a pace
+needed. A what-if is said to be one, with its inputs as a clause ("If you
+miss Thu 26 Nov: …"), and it never writes (H18). "Use this plan" turns the
+hypothetical time into the planner's time, where the student reviews it like
+any plan; another deadline stays a what-if, because changing a goal's
+deadline is its own approved change.
+
+### HORIZON's answers
+
+| Question | Answer kind | What it says |
+|---|---|---|
+| Can I still complete my weekly study goal? | `scenario` | "12 h 30 min short of 40 h for “Prelims study hours”: 7 h 30 min recorded and 20 h of time to come. 2 h 30 min more on each of the 5 days would close it." With no time given: what's left, the pace, and "Give Echo your time" |
+| Can I complete 120 topics in 60 days? | `scenario` | "Yes: 120 topics in 60 days needs 2 topics a day over 60 days, and your time holds 240 topics at 1 h each." / "Not with the time you gave: … 60 topics short." / without a time for a topic, that it decides the answer |
+| What if I study six hours daily? | `scenario` | "If you study 6 h on each day: …" |
+| What if I miss tomorrow? | `scenario` | "If you miss Thu 26 Nov: …" |
+| How many pages should I complete every day? | `scenario` | "80 pages a day over 6 days: 480 pages to go for “Spectrum pages”." |
+| Can I revise all my pending topics this week? | `scenario` | whether the due revisions fit, at the student's minutes per revision |
+| How much additional time would I need? | `scenario` | "12 h 30 min more: 2 h 30 min more on each of the 5 days." or "None: the time you gave already covers it." |

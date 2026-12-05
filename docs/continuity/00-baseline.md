@@ -74,3 +74,30 @@ Found during the audit, and treated as limits rather than worked around:
   one the schedule uses. Echo writes `recalled: false` only when the student
   says they forgot; the journal's form writes `true` or `false`. Continuity
   reads both the schedule's way, which is what makes G1 hold.
+
+## Phase 02 (Project HORIZON): the starting point
+
+| | |
+|---|---|
+| Branch | `feat/echo-continuity`, continued (no new branch), PR #123 still open |
+| Phase 01 head | `d15730b` |
+| Unit tests at the start | 1468 of 1468 passed (`npm test`) |
+| Type-check, lint | clean |
+| Phase 01 regressions | the Continuity, NEXUS and Study Coach tests passed before any change |
+| Blueprint | `ECHO_CONTINUITY_Final_Blueprint.pdf` was still not in the request, the repository or the sandbox. Phase 02 was built from the brief's text alone, like Phase 01. |
+
+What the records don't hold, found while building the planner:
+
+- **No availability record.** Nothing in the account says how much time the
+  student has on a day. `profile.dailyHourTarget` is a target, not time
+  available, so it is not used as one. Time comes only from what the student
+  says to Echo, and is kept for the sitting (see
+  [02-intelligence.md](02-intelligence.md)).
+- **No duration on a revision, a topic or a Roadmap activity.** The only
+  recorded durations are journal revision sessions with minutes. Their median
+  (at least three sessions) is offered as "from your journal"; otherwise Echo
+  asks.
+- **No page metric.** A goal counted in pages exists only as a manual goal in
+  that unit; there is no page record to plan from beyond the goal itself.
+- **No login, sleep or habit signal is a study record**, and none is used to
+  decide that the student is back.
