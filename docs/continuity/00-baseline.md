@@ -101,3 +101,48 @@ What the records don't hold, found while building the planner:
   that unit; there is no page record to plan from beyond the goal itself.
 - **No login, sleep or habit signal is a study record**, and none is used to
   decide that the student is back.
+
+## The final phase (LUCID APEX and LUCID FLOW): the starting point
+
+Pinned at `9c97bb6`, the head of Phase 03 on `feat/echo-continuity` (PR #123,
+open). The final phase's blueprint, `ECHO_CONTINUITY_Final_Blueprint.pdf`, is
+still not in the workspace: a search of the whole file system found nothing.
+This phase follows the written brief in the session, and anything only the
+blueprint says can't be checked here (BLOCKED).
+
+What Echo's home showed before LUCID, measured on the demo build of `9c97bb6`
+by `node scripts/lucid-audit.mjs --label before` (the sample account, Echo
+opened from Subject Progress):
+
+| On the home | 1440 × 900 | 390 × 844 |
+|---|---|---|
+| Controls (in the first screen) | 24 (14) | 24 (11) |
+| Filled accent actions | 1 | 1 |
+| Words (in the first screen) | 226 (144) | 215 (119) |
+| Headings | 6 | 6 |
+| Recommendation cards (in the first screen) | 3 (2) | 3 (2) |
+| Height of the home's column | 1147 px | 1519 px |
+
+Tasks from the home, in clicks and typed characters: record a study entry 2
+and 21; start today's plan 1; see what to revise 1; see syllabus coverage 1;
+see whether a goal fits 1; create a goal 2 and 24; record a mock without
+typing a command 3; undo the last save 2.
+
+In-page timings (p50 / p95, ms): Echo opens 23.4 / 115.8; a composer
+keystroke, the page's own handlers 1.2 / 2.2, and to the next paint 144 / 272
+(headless Chromium, bound by paint); the planner opens 90.9 / 138.9; a plan
+worked out again on a new time 83.3 / 139.7; the Learning Map opens
+83.7 / 131.8; a what-if slider step 63.5 / 66.5; a review from typed words
+124.8 / 132. Echo's JavaScript chunks: 483,018 bytes (143,769 gzipped).
+
+Screenshots: `evidence/lucid-before-*.jpg`. The same measures after LUCID, and
+the comparison, are in [FINAL-REPORT.md](FINAL-REPORT.md).
+
+Also found at the start:
+
+- The Dashboard and the Study Coach keep their own calculations of the next
+  step and of what's due (the audit and the plan are in
+  [06-coach-retirement.md](06-coach-retirement.md)).
+- Echo's workspace now sets reduced motion itself (`MotionConfig
+  reducedMotion="user"`), so it holds wherever Echo opens, Discover's sample
+  included.

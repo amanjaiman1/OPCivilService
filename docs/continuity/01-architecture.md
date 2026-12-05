@@ -211,8 +211,8 @@ module actions, and read-back.
 When a record no longer looks as the plan saw it (another device moved the
 activity, it was completed, the goal was edited), the change gets the reason
 `changed_since_plan` and the state `invalid`: it is left out of the save and
-the review says so ("This changed after the plan was made, so it's left out.
-Make the plan again to include it."). A review made before another device's
+the review says so ("This part of your plan changed since you opened it, so it's left out.
+Open the plan again to review the updated version."). A review made before another device's
 save is refused by Echo's own precondition (`stale_precondition`); for a
 signed-in account the server's commit is refused, the device catches up, and
 the same operations are checked again on the newer records. Both cases are
@@ -378,3 +378,72 @@ and planner figures (`npm run continuity:bench`, this sandbox) are where
 Phase 02 left them: the briefing and Learning Map after a change, a median of
 3.1 ms on the demo and 13.6 ms on the heavy account; today's plan and the
 week's, 2.7 ms and 18.8 ms. Exhaustive benchmarking is Phase 04's.
+
+## The final phase: LUCID (one home, guided views, motion)
+
+LUCID changes what a student sees and how they move through it. The
+intelligence and the only write path are Phase 01–03's.
+
+```
+a starting action, More things Echo can do, or a page's next step
+  → a view inside Echo's workspace (EchoPanel)
+      reading only: figures from the selectors the briefing, the map and the answers use
+      or words for the composer, or a plan
+  → Echo's reading (EchoController.interpret / proposePlan)
+  → Echo's review → Confirm (the only write)
+```
+
+### Where the code is
+
+| File | What it is |
+|---|---|
+| `src/components/echo/echo-home.tsx` | the home: greeting, composer, the page Echo was opened from (`CONTEXT`), one recommendation, four starting actions, More things Echo can do |
+| `src/components/echo/echo-record.tsx` | "Record my day": what, then subject or topic, then how long, then the sentence, sent with `proposeWords` |
+| `src/components/echo/echo-progress.tsx` | "See my progress": `learningSummary`, `dailyBriefing`, `progressAnswers` |
+| `src/components/echo/echo-discover.tsx` | "More things Echo can do": the eight needs of `discoverCatalogue` |
+| `src/components/echo/echo-plan.tsx` | the planner: `PlanObjective` (what to plan) then `PlanView` (the time, one estimate at a time, the plan, the choices, the review) |
+| `src/components/echo/echo-foresight.tsx` | "Can I reach my goal?": the result first, one control, More options, How this was worked out |
+| `src/components/echo/echo-back.tsx` | Back, to the view a view was opened from |
+| `src/components/echo/flow.tsx` | `FlowOriginProvider` and `FlowSurface`: one view at a time, and its entrance |
+| `src/components/echo/tween.ts` | a changed figure moving to its new value (240 ms) |
+| `src/components/echo/lucid.module.css` | the guided views' pieces |
+| `src/lib/continuity/guided.ts` | `recordSentence`, `durationWords`, `spokenName` |
+| `src/lib/nexus/suggestions.ts` | the eight needs (ways in without words, words to try), `SHORTCUTS`, `EXAMPLE_EFFECT` |
+| `src/lib/nexus/awareness.ts` | `progressAnswers` |
+| `src/lib/continuity/planner.ts` | `reachHeadline`, and the choices' labels |
+
+### Contracts
+
+- `EchoAction` gains the kind `"panel"` (`panel: GuidedPanel`), and `choose`
+  (with `"plan"`: ask what to plan first). `GuidedPanel` is `record` (with
+  `what`), `progress` or `discover` (with `intention`). Each opens a view or
+  prepares words; none writes.
+- `EchoPanel` gains the guided panels and `from`. A view opened from "See my
+  progress" or "More things Echo can do" remembers it, and
+  `EchoController.backPanel()` returns there; `closePanel()` goes to the home.
+- `EchoController.proposeWords(text)`: words a guided choice put together,
+  read exactly as typed words are (`edit`, then `interpret`): the same
+  reading, review and Confirm. There is no second parser and no second way to
+  save.
+
+### Motion
+
+`FlowSurface` keys the view (the home, a panel, settings): a new key is a new
+view. The view it replaces goes at once; the new one enters with a CSS
+animation of transform and opacity (`echo.module.css`, `.flowEnter`): 300 ms
+growing from the action pressed (`FlowOriginProvider` records where it was),
+240 ms otherwise, and none with reduced motion. A CSS animation runs on the
+compositor from the first frame painted, so rendering work in the view can't
+hold it back or keep the view invisible. The first view, as Echo opens,
+doesn't move: the dialog's opening is the motion then. Inside the views:
+`Reveal` (280 ms of height and opacity, at once with reduced motion), the
+recommendation's three beats (180 ms, 50 ms apart), the plan's slots (200 ms,
+30 ms apart), presses (120–140 ms) and the orb's single rings (420–450 ms).
+The workspace sets `MotionConfig reducedMotion="user"`.
+
+### What is worked out, and when
+
+Unchanged. Opening a view builds nothing new: `useContinuity`'s context is
+the one the home uses, and `learningSummary`, `dailyBriefing`, `prioritize`,
+`buildPlan` and `scenarioBase` are memoised on the records. The timings are
+in [FINAL-REPORT.md](FINAL-REPORT.md) §11.

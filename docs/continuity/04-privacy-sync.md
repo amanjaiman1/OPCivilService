@@ -94,3 +94,29 @@ What another device does is respected:
   it is not even chosen as the one to explain (O09).
 - Echo's conversation reads the same `ContextSnapshot` as the briefing, so a
   closed feature's records and the diary are not in it at all.
+
+## The final phase: LUCID
+
+LUCID keeps nothing new and sends nothing new.
+
+- No new stored or synced key: `SNAPSHOT_KEYS` are as they were at `9c97bb6`
+  (`tests/lucid.test.ts`, DG03), and backups hold what they held.
+- The view on screen, the view it was opened from, a guided recording's
+  answers so far, and the time and estimates given to the planner are kept in
+  memory for the account's session, as Phase 02's planning inputs are. None
+  of them is saved or synced.
+- The new views use no network call and no browser storage: none of `fetch`,
+  `localStorage`, `sessionStorage`, IndexedDB or cookies appears in them.
+- Guided recording prepares a sentence and hands it to
+  `EchoController.proposeWords`, which reads it as typed words, so the same
+  permissions apply in the review. "Record health" offers words to try (they
+  go into the composer); reading or writing health readings still needs
+  Echo's health permission, asked in the review.
+- More things Echo can do never suggests the Personal Diary (LU03).
+- See my progress uses the answers' own functions with the sitting's health
+  permission: goals measured from My Health are left out without it, and the
+  view says so.
+- Data Guardian: the tests use synthetic accounts only (the `echo-synthetic:`
+  prefix). Data Guardian refuses a synthetic backup for production recovery
+  (DG01). A backup written and restored gives the same briefing, learning
+  totals, progress answers, Echo's History and plan (DG02).

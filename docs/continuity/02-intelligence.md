@@ -269,10 +269,12 @@ Shown only when the goal is short or the work doesn't fit.
 
 | | Label | What it does | When it is offered |
 |---|---|---|---|
-| A | Keep my target (Keep my commitments, when there is no goal) | Plans what fits; the goal, its deadline and every commitment stay; the shortfall is said exactly | always |
-| B | Adjust my workload | Due revisions and dated work first; optional work waits, listed | only when it is a different plan from A |
-| C | Review my target / Review my deadline | Lowers the target to what the time reaches (time to the half hour below, units to the whole item below), or moves a long-term goal's deadline to the day the every-day time covers it | separate: approved on its own, never with other changes; a recurring goal's note says it changes every week (or month) |
-| D | No change | Nothing is saved | always |
+| A | Keep my current goal (Keep what I've planned, when there is no goal) | Plans what fits; the goal, its deadline and every commitment stay; the shortfall is said exactly | always |
+| B | Focus on the most important work | Due revisions and dated work first; optional work waits, listed | only when it is a different plan from A |
+| C | Change my target / Change my deadline | Lowers the target to what the time reaches (time to the half hour below, units to the whole item below), or moves a long-term goal's deadline to the day the every-day time covers it | separate: approved on its own, never with other changes; a recurring goal's note says it changes every week (or month) |
+| D | Leave everything as it is | Nothing is saved | always |
+
+The labels are LUCID's (the final phase): Phase 02 called them Keep my target (Keep my commitments), Adjust my workload, Review my target or deadline and No change. Only the words changed.
 
 ### The plan's purposes
 
@@ -514,3 +516,84 @@ set back by Echo now.", with each part and why. A save that was tried and
 didn't go through is Echo's outcome "Nothing was saved", with the reason. An
 undo is not undone, and a save already undone isn't offered again: record the
 change again instead.
+
+## The final phase: LUCID
+
+LUCID adds no new measure. It adds a few ways to say the existing ones, and
+it checks that each figure shown in more than one place comes from one
+calculation.
+
+### One calculation per figure (`tests/lucid.test.ts`, A01–A06)
+
+| Figure | Shown in | Worked out by | Test |
+|---|---|---|---|
+| Due for revision | the recommendation, See my progress, the Learning Map, "Which topics are due for revision?" | `revisionWorkload` (topics still in the syllabus) | A01 |
+| Studied this week | See my progress, "How much have I studied this week?" | the study answer itself (`progressAnswers` calls it) | A02 |
+| Goals behind | See my progress, "Which goals are falling behind?", the briefing's count | the goals answer itself, on `goalProgress` (the Goals Engine) | A03 |
+| Syllabus completed | See my progress, the Learning Map, "What have I actually completed?" | `learningSummary` | A04 |
+| Your next step | the home, "What should I focus on next?" | `prioritize` | A05 |
+| Whether a goal fits | the planner, Can I reach my goal? | the one workload rule (`capacity.ts`) | A06 |
+
+### "Can I reach my goal?", answered first
+
+`reachHeadline(workload, hypothetical)` gives one sentence from the
+workload's status before any arithmetic: "You would be 4 h short with your
+current time.", "You can reach it with this time, with 3 h to spare.",
+"You've already reached it." When the time isn't known for every day: "Echo
+doesn't know your time for every day yet. Try a time below to see whether it
+fits." The full arithmetic (`workloadWords`) stays beside it, unchanged.
+
+### Guided recording, as words
+
+`recordSentence` turns a guided recording's answers into the sentence a
+student would type: "Today I studied Economy for 45 minutes", "I completed
+Parliament in Polity today", "I revised Fundamental Rights today".
+`durationWords` says 60 minutes as "1 hour" and 90 as "90 minutes", as Echo's
+reading takes them. `spokenName` drops a bracketed part ("Ethics (GS4)"
+becomes "Ethics") unless another subject would then have the same name. The
+sentence goes through `EchoController.interpret`, like typed words.
+
+LU01 reads every sentence the panel can make on a new account (every subject
+at six durations, today and yesterday, and every topic of the starting
+syllabus); LU02 does the same on a lived-in account. Two things were found:
+
+- "I completed Welfare Schemes in Social Justice today" also matched the
+  Essay topic "Social". Fixed: when a subject and a topic are named equally
+  well, the subject's whole name wins over a shorter topic name inside it
+  (`entity-agent.ts`).
+- "Editorials" (a Current Affairs topic) is also a word for current affairs
+  reading, so "I completed Editorials in Current Affairs today" isn't read as
+  that topic. The review asks rather than guesses. LU01 lists it, and so do
+  the limitations in [FINAL-REPORT.md](FINAL-REPORT.md).
+
+### More things Echo can do
+
+Eight needs: Record something, Plan my preparation, Know what to revise,
+Understand my progress, Reach a goal, Get back on track, Correct something,
+Explore other things. Each has ways in without words (a guided view, a plan,
+a question, a view) and words to try, which fill the composer and are never
+sent by themselves. Each example says what sending it does: "answers only",
+"shows a plan, saves nothing" or "you review it first". LU03: together they
+reach every module Echo can save, except the Personal Diary (private, never
+suggested), weekly and monthly reviews (written on their own page) and
+personal words (learnt from a review).
+
+### Echo beside the Dashboard, on identical records (D01–D03)
+
+On the same records, the Dashboard (`lib/genesis`) and Echo agree on today's
+hours and on every goal's figures (one Goals Engine), and both start a new
+account with recording. They differ in three ways, each by its own design,
+and this PR keeps both as they are:
+
+- The Dashboard counts a revision item whose topic is no longer in the
+  syllabus as due. Echo keeps it in the queue, leaves it out of "due", and
+  says so under How Echo knows this.
+- The first step has its own id on each: Home's `revision-due`, the Study
+  Coach's `revision:overdue`, and Echo's own.
+- The Dashboard's next steps include the Study Coach's rules (a neglected
+  subject, pace, a journal gap, habits, sleep, mocks), which Echo's priority
+  engine doesn't have.
+
+Switching the Dashboard to Echo's priorities is part of retiring the Study
+Coach ([06-coach-retirement.md](06-coach-retirement.md)), which waits for the
+owner's approval.

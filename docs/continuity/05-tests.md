@@ -149,7 +149,7 @@ actions, which the Echo suites cover; the pages themselves are unchanged.
 | H09 | A non-time target needs the student's minutes per unit; incompatible goals refused; whole units floored | (`horizon-capacity`) | pass |
 | H10 | An infeasible workload shows its exact shortfall; partly unknown time is a question; rounding never makes it fit | (`horizon-capacity`) | pass |
 | H11 | Alternatives A–D: no near-duplicates; the goal changes only in its own, separately approved alternative; a long-term goal's later deadline | (`horizon-plan`) | pass |
-| H12 | A review cancelled or never confirmed leaves every record as it was; "No change" saves nothing | (`horizon-plan`), and in the browser | pass |
+| H12 | A review cancelled or never confirmed leaves every record as it was; "No change" (since LUCID: "Leave everything as it is") saves nothing | (`horizon-plan`), and in the browser | pass |
 | H13 | A gap is 3 complete local days with nothing recorded; today never counts; new and loading states; at most 3 counts; the topic said for what it is | (`horizon-plan`), and on a signed-in account in the browser | pass |
 | H14 | Signing in, the sleep prompt, health readings and habit ticks don't close a gap | (`horizon-plan`), and in the browser (sign-in and the sleep prompt) | pass |
 | H15 | Study recorded afterwards through Echo's review closes the gap at once; Echo starts the sentence on the right day and fills in nothing else | (`horizon-plan`), and in the browser | pass |
@@ -357,3 +357,112 @@ A, C, F and G in the cloud, and J on two devices (above).
   change out.
 - `tests/e2e/horizon.e2e.mjs`: "Plan my day" under the briefing is now the
   Plan today shortcut (`data-shortcut="plan"`).
+
+## The final phase: LUCID
+
+### Commands and results (the final code, `3415b02`)
+
+| Check | Command | Result |
+|---|---|---|
+| Unit tests | `npm test` | **PASS**: 1537 of 1537 (1521 at `9c97bb6`, 16 added in `tests/lucid.test.ts`) |
+| Type-check | `npx tsc --noEmit -p tsconfig.json` | **PASS**: clean |
+| Lint | `npm run lint` | **PASS**: clean |
+| Class check | `npm run check:classes` | **PASS** |
+| Production build | `npx next build` | **PASS** |
+| LUCID in the browser | `npm run test:e2e:lucid` | **PASS**: 23 of 23 (L02–L20, M01–M04) |
+| ONE ECHO | `npm run test:e2e:one-echo` | **PASS**: 13 of 13 |
+| ONE ECHO, signed in (with L01 and L11) | `npm run test:e2e:one-echo-accounts` | **PASS**: 4 of 4 |
+| HORIZON | `npm run test:e2e:horizon` | **PASS**: 11 of 11 |
+| HORIZON, signed in | `npm run test:e2e:horizon-accounts` | **PASS**: 4 of 4 |
+| Continuity | `npm run test:e2e:continuity` | **PASS**: 10 of 10 |
+| Continuity, signed in | `npm run test:e2e:continuity-accounts` | **PASS**: 3 of 3 |
+| NEXUS | `npm run test:e2e:nexus` (build with `NEXT_PUBLIC_NEXUS_CONCEPTS=1`) | **PASS**: 14 of 14 |
+| Echo | `npm run test:e2e:echo` | **PASS**: 25 of 25 |
+| Home | `npm run test:e2e:home` | **PASS**: 20 of 20 |
+| Discover | `npm run test:e2e:discover` | **PASS**: 28 of 28 |
+| Project ONE | `npm run test:e2e:project-one` | **PASS**: 17 of 17 |
+| Focus | `npm run test:e2e:focus` | **PASS**: 15 of 15 |
+| Genesis (the Dashboard) | `npm run test:e2e:genesis` | **PASS**: 36 of 36 |
+| Goals | `npm run test:e2e:goals` | accounts and phones **PASS** (26 of 26); demo **FAIL** at "an expired deadline: Needs attention says the date passed…" ("still past its date after the change"), and the demo scenarios after it didn't run (**BLOCKED**) |
+| Habits | `npm run test:e2e:habits` | demo and phones **PASS** (9 of 9); accounts **FAIL** at "one question when it's needed: how often?…" (waiting for "0 of 3 days this week"), and the accounts scenarios after it didn't run (**BLOCKED**) |
+| Roadmap | `npm run test:e2e:roadmap` | **FAIL** at its first scenario, "the first weekly plan, guided…" ("the next step after a first plan"); the rest didn't run (**BLOCKED**) |
+| The audit | `node scripts/lucid-audit.mjs --label after --shots` | ran: [FINAL-REPORT.md](FINAL-REPORT.md) §6 and §11 |
+| Timing | `npm run continuity:bench` | ran: [FINAL-REPORT.md](FINAL-REPORT.md) §11 |
+
+The Goals, Habits and Roadmap failures happen identically at `9c97bb6`,
+built and run the same way on the same day (Saturday 5 December 2026), so
+LUCID didn't cause them. Each involves the week or the clock, and the NEXUS
+report notes these suites depend on the weekday they run on. They weren't
+investigated in this phase.
+
+Not run: accounts, admin, admin-users, creator, diary, dock, echo-lab,
+intent, loaders, popups, release, release-studio, theme and discover-one.
+None of them uses a selector LUCID changed (searched).
+
+### In Node (`tests/lucid.test.ts`)
+
+| | What it checks | Result |
+|---|---|---|
+| LU01 | On a new account, every sentence Record my day can make is read as exactly that record: every subject at six durations, today and yesterday, and every topic of the starting syllabus (except Editorials, which is asked about, never guessed) | PASS |
+| LU02 | On a lived-in account, each is that record, or one clear question (add or total; an extra revision or the next one); a revision is the queue's own item | PASS |
+| LU03 | More things Echo can do reaches every module Echo can save, except the diary, reviews and personal words, which it never suggests | PASS |
+| LU04 | The four starting actions, the ways in without words and the page links save nothing by themselves | PASS |
+| A01–A06 | One calculation per figure: due for revision, studied this week, goals, syllabus completed, the next step, whether a goal fits | PASS |
+| D01 | Echo and the Dashboard on identical records: the same hours today and goal figures; the one difference in "due" is an item for a removed topic | PASS |
+| D02 | The first step: both lead with the overdue revision, each with its own id | PASS |
+| D03 | A new account: both start with recording, and neither claims a history | PASS |
+| DG01 | Only synthetic accounts; Data Guardian refuses a synthetic backup for production recovery | PASS |
+| DG02 | A backup written and restored gives the same briefing, learning totals, progress answers, Echo's History and plan | PASS |
+| DG03 | LUCID adds no stored key; the view and the planner's inputs live in memory only | PASS |
+
+### The usability tests in the browser (L01–L20)
+
+| | What it checks | Where | Result |
+|---|---|---|---|
+| L01 | First opening (a new student, signed in): what Echo is for in one sentence, ways to begin, the four starting actions, at most one filled action, the composer focused, plain words; a goal begun from More things Echo can do, reviewed and saved by the server | `one-echo-accounts` A | PASS |
+| L02 | Recording: Record my day, then what, subject and how long, reaches Echo's review of exactly those words in 5 presses; plain words; Cancel saves nothing | `lucid` | PASS |
+| L03 | Planning: what to plan first (Today, This week, A specific goal, Continue existing preparation), none pushed, every target 44 px or more | `lucid` | PASS |
+| L04 | Availability: 1, 2 or 3 hours or your own; said back in one line with Change; a typed time isn't cut off part-way | `lucid` | PASS |
+| L05 | Estimates: one question at a time, each saying which work it's for; the answers said back | `lucid` | PASS |
+| L06 | The plan: the time used against the time given, the days in order, each piece of work's time, what doesn't fit and why, what you planned, Review my plan, the arithmetic a press away, the choices in the student's words | `lucid` | PASS |
+| L07 | Revision: one press; how many first, the first three, Show all, one action | `lucid` | PASS |
+| L08 | Learning progress: three figures, the goals in a sentence, every subject a press away, Back to your progress | `lucid` | PASS |
+| L09 | Goal exploration: the answer first, one control, the rest under More options and How this was worked out | `lucid` | PASS |
+| L10 | Hypothetical safety: said to change nothing; a tried time drawn as a hypothetical; Use this plan only opens a plan; the goal's target unchanged | `lucid` | PASS |
+| L11 | Recovery: Ready to continue?, the last activity named, the time choices as equals, at most three counts, no blame; with a real six-day gap, the welcome back leads alone | `lucid`, `one-echo-accounts` C | PASS |
+| L12 | Correction: after a save, "This will update your existing entry.", before and after, what stays, plain words | `lucid` | PASS |
+| L13 | Undo: from History, "This sets back what Echo saved. Nothing else changes", then confirmed like any change | `lucid` | PASS |
+| L14 | Explanation: Why this? shows the records with links; How Echo knows this shows an answer's sources | `lucid` | PASS |
+| L15 | Review: what Echo understood, what will change, one Confirm and Cancel, nothing saved yet, plain words, the orb ready for review | `lucid` | PASS |
+| L16 | Outcome: said as far as it is verified; the orb shows saved only once it is; the check mark only for a save that fully landed | `lucid` | PASS |
+| L17 | More things Echo can do: eight needs, each with a way in without words; a view opened from one comes back to it | `lucid` | PASS |
+| L18 | Opened from a page: Goals offers Can I reach my goal?; Subject Progress offers Record a finished topic, which opens on which subject | `lucid` | PASS |
+| L19 | Phones: at 390 × 844 and 320 × 640 (touch), the home, recording, planning and progress fit, with no sideways scrolling, targets of 44 px and the composer in the first screen | `lucid` | PASS |
+| L20 | Detail: your progress, Can I reach my goal? and the plan keep how they were worked out (with the records' links) a press away, closed until asked for | `lucid` | PASS |
+
+### Motion (M01–M04)
+
+| | What it checks | Result |
+|---|---|---|
+| M01 | A view opened from a starting action is in the page 26–51 ms after the press and settles 290–424 ms after it appears (300 ms configured); Back to the home settles 291–366 ms after it appears (240 ms configured). Both measured in headless Chromium, frame timing included | PASS |
+| M02 | Layout shift while typing on the home: 0 | PASS |
+| M03 | Reduced motion: a view changes at once (settled within 40 ms of appearing) and nothing animates on the home or in the views | PASS |
+| M04 | The home and See my progress in Lavender, Light, Dark and Crimson Liquid Glass, with nothing sideways | PASS |
+
+### Tests changed deliberately
+
+- `tests/nexus-discover.test.ts`: the eight needs, their ways in without
+  words, and the four starting actions.
+- `tests/horizon-plan.test.ts` and `tests/horizon-words.test.ts`: the new
+  label "Keep what I've planned", and "as Short Term Goals measures it".
+- `one-echo.e2e`: the home, the four starting actions and More things Echo
+  can do, as LUCID has them.
+- `horizon.e2e`: what to plan first, the time said in a line, one estimate
+  at a time, and Can I reach my goal? (opened from your progress, its
+  controls under More options).
+- `continuity.e2e`: one way to begin on the card (the others under Why
+  this?), the counts and today so far in your progress, and the map opened
+  from your progress.
+- `nexus.e2e`: the page's own next steps instead of Discover on the home.
+- The account suites: L01 and L11, the Discover path to a goal, "Skip for
+  now", and the welcome back with nothing beside it.
