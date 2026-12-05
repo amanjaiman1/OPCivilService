@@ -4,8 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { adminClient } from "@/lib/supabase-admin";
 import type { Snapshot } from "@/lib/push-dispatch";
-import { runDispatch, type DispatchDeps, type DispatchRow } from "@/lib/push-dispatch-run";
+import { runDispatch, type DispatchDeps, type DispatchResult, type DispatchRow } from "@/lib/push-dispatch-run";
 import type { DeliveryLog } from "@/lib/notifications";
+import { runSignalTick, type TickResult } from "@/lib/signal/relay";
+import { recordRun, relayMode, signalDeps, tickSummary, trySlot, workerName } from "@/lib/signal/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,19 +15,24 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Send the notifications that are due, to every subscribed device.
+ * Send the notifications that are due.
  *
- * Called on a schedule — see docs/notifications.md for the cron options. Every
- * decision is made by the same pure engine the browser uses, so a pushed
- * notification and the bell can never disagree. The pass itself, in batches
- * that are each recorded before the next, is `runDispatch`
- * (lib/push-dispatch-run.ts); this route is its database and network.
+ * Called on a schedule by any of: Supabase Cron (every two minutes, the
+ * primary), GitHub Actions and Vercel Cron (fallbacks). See
+ * docs/signal/ACTIVATION.md. Each says where it is calling from with
+ * `?source=`, which the Control Room shows as that scheduler's heartbeat.
  *
- * Run it often. The engine's own rate limits (one per subject per day, the
- * per-day cap, the minimum gap, quiet hours, the digest hour) are what decide
- * whether anything is actually sent, so calling every 15 minutes does not mean
- * notifying every 15 minutes — it means the hour-gated rules fire close to their
- * hour instead of up to an hour late.
+ * Two senders share this route, and never serve the same account:
+ *
+ *   SIGNAL (lib/signal) serves the accounts the platform setting
+ *   `signal_relay` names ('staff', then 'everyone'): it plans each due
+ *   account, then sends what is queued, through the database's atomic
+ *   claims, so schedulers calling at the same moment never send twice.
+ *
+ *   The earlier dispatcher (`runDispatch`, lib/push-dispatch-run.ts) serves
+ *   everyone else exactly as before, at most once every 14 minutes however
+ *   often this is called. Before the SIGNAL migration is applied it is the
+ *   only sender, and runs on every call as it always did.
  */
 
 /** Rows per read of the subscriptions table; PostgREST answers at most 1,000 at a time. */
@@ -61,7 +68,26 @@ export async function GET(request: Request) {
   return dispatch(request);
 }
 
-function liveDeps(admin: SupabaseClient, started: number): DispatchDeps {
+/** Where the call came from: `?source=`, Vercel's own cron, or a person. */
+function sourceOf(request: Request): string {
+  let source: string | null = null;
+  try {
+    source = new URL(request.url).searchParams.get("source");
+  } catch {
+    source = null;
+  }
+  if (source && /^[a-z][a-z0-9_-]{0,30}$/.test(source)) return source;
+  return /^vercel-cron\//i.test(request.headers.get("user-agent") ?? "") ? "vercel" : "manual";
+}
+
+/** The accounts SIGNAL serves in 'staff' mode: the earlier dispatcher leaves them alone. */
+async function staffIds(admin: SupabaseClient): Promise<Set<string> | null> {
+  const { data, error } = await admin.from("platform_admin_memberships").select("user_id");
+  if (error) return null;
+  return new Set(((data ?? []) as { user_id: string }[]).map((r) => r.user_id));
+}
+
+function liveDeps(admin: SupabaseClient, started: number, exclude: Set<string> | null = null): DispatchDeps {
   return {
     now: () => new Date(),
     elapsed: () => Date.now() - started,
@@ -82,7 +108,9 @@ function liveDeps(admin: SupabaseClient, started: number): DispatchDeps {
     },
     async eligible(userIds) {
       const { data, error } = await admin.rpc("platform_push_eligible_users", { p_users: userIds });
-      return error || !Array.isArray(data) ? null : (data as string[]);
+      if (error || !Array.isArray(data)) return null;
+      // Never an account SIGNAL serves: one sender per account.
+      return exclude ? (data as string[]).filter((id) => !exclude.has(id)) : (data as string[]);
     },
     async removeExpiredActions(at) {
       await admin.from("chronicle_sleep_push_actions").delete().lt("expires_at", at.toISOString());
@@ -165,14 +193,59 @@ async function dispatch(request: Request) {
     return NextResponse.json({ error: "Supabase service role is not configured." }, { status: 503 });
   }
 
+  const source = sourceOf(request);
   // Bounded and idempotent per UTC day, independent of the presence of subscribers.
   await admin.rpc("platform_sample_footprint");
-  try {
-    const result = await runDispatch(liveDeps(admin, started));
-    if (!result.ok) return NextResponse.json(result, { status: result.status });
-    return NextResponse.json(result);
-  } catch (e) {
-    console.error(`[push] dispatch failed: ${e instanceof Error ? e.message : String(e)}`);
-    return NextResponse.json({ ok: false, error: "Subscriptions unavailable." }, { status: 500 });
+
+  // Null: the SIGNAL migration isn't applied, and the earlier dispatcher runs as it always did.
+  const mode = await relayMode(admin);
+  let signal: TickResult | null = null;
+  if (mode === "staff" || mode === "everyone") {
+    try {
+      // Staff are few: their tick leaves most of the time to the earlier dispatcher's pass.
+      signal = await runSignalTick(
+        signalDeps(admin, { started, owner: workerName(source), audience: mode }),
+        mode === "staff" ? { planBudgetMs: 10_000, budgetMs: 20_000 } : {},
+      );
+    } catch (e) {
+      console.error(`[signal] tick failed: ${e instanceof Error ? e.message : String(e)}`);
+      signal = { ok: false, campaigns: 0, planned: 0, events: 0, queued: 0, sent: 0, accepted: 0, retrying: 0, failed: 0, gone: 0, expired: 0, cancelled: 0, more: false, error: "The tick failed." };
+    }
   }
+
+  let legacy: DispatchResult | null = null;
+  let legacySkipped: string | null = null;
+  if (mode === "everyone") {
+    legacySkipped = "SIGNAL serves every account.";
+  } else {
+    const slot = mode === null ? true : await trySlot(admin, "legacy", 14);
+    const exclude = mode === "staff" ? await staffIds(admin) : null;
+    if (mode === "staff" && exclude === null) {
+      // Without the list, it can't tell whose SIGNAL's are: skip rather than send twice.
+      legacySkipped = "Staff list unavailable.";
+    } else if (slot === false) {
+      legacySkipped = "Ran less than 14 minutes ago.";
+    } else {
+      try {
+        legacy = await runDispatch(liveDeps(admin, started, exclude));
+      } catch (e) {
+        console.error(`[push] dispatch failed: ${e instanceof Error ? e.message : String(e)}`);
+        legacy = { ok: false, status: 503, error: "Subscriptions unavailable.", users: 0, sent: 0, pruned: 0, remaining: 0 };
+      }
+    }
+  }
+
+  const ok = (signal?.ok ?? true) && (legacy?.ok ?? true);
+  if (mode !== null) {
+    await recordRun(admin, source, {
+      ok,
+      mode,
+      ms: Date.now() - started,
+      ...(signal ? { signal: tickSummary(signal) } : {}),
+      legacy: legacy ? { ok: legacy.ok, users: legacy.users, sent: legacy.sent, pruned: legacy.pruned, remaining: legacy.remaining } : { skipped: legacySkipped },
+    });
+  }
+  // The earlier dispatcher's response shape, at the top level, as its scheduler logs expect; SIGNAL's beside it.
+  const body = { ...(legacy ?? { ok: true, skipped: legacySkipped }), ok, source, relay: mode ?? "not installed", ...(signal ? { signal: tickSummary(signal) } : {}) };
+  return NextResponse.json(body, { status: ok ? 200 : legacy && !legacy.ok ? legacy.status : 503 });
 }

@@ -482,7 +482,7 @@ test("mock reminders only for someone who logs mocks", () => {
 });
 
 test("acknowledgements: a goal completed today, a study streak and a habit streak reaching a round number", () => {
-  const goals: Goal[] = [{ id: "g1", title: "Finish Polity", horizon: "monthly", status: "Completed", createdOn: "2026-11-01", completedOn: TODAY } as Goal];
+  const goals: Goal[] = [{ id: "g1", title: "Finish Polity", horizon: "short", status: "Completed", createdOn: "2026-11-01", completedOn: TODAY } as unknown as Goal];
   const journal = Array.from({ length: 7 }, (_, i) => studyDay(`2026-11-${String(9 + i).padStart(2, "0")}`));
   const log = Object.fromEntries(journal.map((j) => [j.date, true]));
   const list = evaluate(data({ goals, journal, habits: [habit("h", { createdOn: "2026-11-09", log })] }), { now: at(19), settings: quiet });

@@ -329,6 +329,32 @@ test("a push isn't planned for what the app showed while the plan was being work
   assert.deepEqual(r, { committed: 1, events: 0, deliveries: 0 }, "neither the push nor the rest of its group");
 });
 
+test("\"Later\" on a notification puts its whole group off for an hour; a confirmed test marks the devices it reached as working", async () => {
+  await q("update public.signal_deliveries set status = 'cancelled' where status in ('queued', 'retrying', 'processing')");
+  const s = await account({ devices: 2 });
+  const group_key = "rhythm:2026-12-04:afternoon:roadmap-due-today";
+  await due(s.id);
+  await claimAccounts("w-later");
+  await commit("w-later", [{
+    user: s.id, next: new Date(Date.now() + 3600_000).toISOString(), result: "x", cancel: [],
+    events: [event("roadmap-due-today:later", { group_key, rule_id: "roadmap-due-today", category: "roadmap" }), event("roadmap-overdue:later", { group_key, push: false, rule_id: "roadmap-overdue", category: "roadmap" })],
+  }]);
+  const [one] = (await claimDeliveries("w-later-send", 1)).filter((d) => d.user_id === s.id);
+  assert.equal((await service<{ r: string }>("select public.signal_ack($1, 'later') as r", [sha(one.ack_token)]))[0].r, "ok");
+  const rows = await q<{ snoozed_until: Date | null; read_at: Date | null }>("select snoozed_until, read_at from public.signal_events where user_id = $1", [s.id]);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((r) => r.snoozed_until && r.snoozed_until.getTime() > Date.now() + 55 * 60_000 && !r.read_at), "both, an hour, and still unread");
+  assert.equal((await claimDeliveries("w-later-2")).filter((d) => d.user_id === s.id).length, 0, "the other device's copy is stopped");
+
+  const before = await q<{ verified_at: Date | null }>("select verified_at from public.chronicle_push_subscriptions where user_id = $1", [s.id]);
+  assert.ok(before.every((d) => d.verified_at === null));
+  const t = (await service<{ r: { key: string; deliveries: { delivery_id: string }[] } }>("select public.signal_test_begin($1, null, 'w-test-c') as r", [s.id]))[0].r;
+  await finish("w-test-c", [{ id: t.deliveries[0].delivery_id, outcome: "accepted", status: 201 }, { id: t.deliveries[1].delivery_id, outcome: "failed", status: 403, class: "auth" }]);
+  await student(s.id, "select public.signal_mark(array[$1], 'confirmed')", [t.key]);
+  const after = await q<{ verified_at: Date | null }>("select verified_at from public.chronicle_push_subscriptions where user_id = $1", [s.id]);
+  assert.equal(after.filter((d) => d.verified_at !== null).length, 1, "only the device the test reached");
+});
+
 test("students reach only their own events and devices, and only through the functions", async () => {
   const a = await account({ devices: 1 });
   const b = await account({ devices: 1 });

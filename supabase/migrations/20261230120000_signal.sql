@@ -920,7 +920,7 @@ declare
   v_key text;
   v_group text;
 begin
-  if p_hash !~ '^[a-f0-9]{64}$' or p_kind not in ('displayed', 'opened', 'dismissed') then
+  if p_hash !~ '^[a-f0-9]{64}$' or p_kind not in ('displayed', 'opened', 'dismissed', 'later') then
     return 'invalid';
   end if;
   select x.id, x.event_id, x.user_id into d from public.signal_deliveries x
@@ -932,6 +932,19 @@ begin
     update public.signal_deliveries set displayed_at = coalesce(displayed_at, now()), updated_at = now() where id = d.id;
   elsif p_kind = 'dismissed' then
     update public.signal_deliveries set dismissed_at = coalesce(dismissed_at, now()), displayed_at = coalesce(displayed_at, now()), updated_at = now() where id = d.id;
+  elsif p_kind = 'later' then
+    -- "Later" on the notification: put off for an hour, and it may come back once (lib/signal/policy.ts).
+    update public.signal_deliveries set dismissed_at = coalesce(dismissed_at, now()), displayed_at = coalesce(displayed_at, now()), updated_at = now() where id = d.id;
+    select e.key, e.group_key into v_key, v_group from public.signal_events e where e.id = d.event_id;
+    update public.signal_events e
+       set snoozed_until = greatest(coalesce(e.snoozed_until, now()), now() + interval '1 hour')
+     where e.user_id = d.user_id and e.routine and e.read_at is null
+       and (e.id = d.event_id or e.key = v_key or (v_group is not null and e.group_key = v_group));
+    update public.signal_deliveries x
+       set status = 'cancelled', failure_class = 'cancelled', updated_at = now()
+      from public.signal_events e
+     where e.id = x.event_id and e.user_id = d.user_id and x.status in ('queued', 'retrying')
+       and (e.id = d.event_id or e.key = v_key or (v_group is not null and e.group_key = v_group));
   else
     update public.signal_deliveries set opened_at = coalesce(opened_at, now()), displayed_at = coalesce(displayed_at, now()), updated_at = now() where id = d.id;
     select e.key, e.group_key into v_key, v_group from public.signal_events e where e.id = d.event_id;
@@ -1161,6 +1174,15 @@ begin
          confirmed_at = case when p_action = 'confirmed' then coalesce(e.confirmed_at, now()) else e.confirmed_at end
    where e.user_id = uid and e.key = any (p_keys);
   get diagnostics n = row_count;
+  -- "Yes, it arrived" after a test: the devices it reached are known to work.
+  if p_action = 'confirmed' then
+    update public.chronicle_push_subscriptions s
+       set verified_at = now()
+      from public.signal_deliveries d
+      join public.signal_events e on e.id = d.event_id
+     where d.subscription_id = s.id and s.user_id = uid and e.user_id = uid and e.kind = 'test'
+       and e.key = any (p_keys) and d.status = 'accepted';
+  end if;
   if p_action in ('read', 'opened', 'dismissed', 'snooze') then
     update public.signal_deliveries d
        set status = 'cancelled', failure_class = 'cancelled', updated_at = now()

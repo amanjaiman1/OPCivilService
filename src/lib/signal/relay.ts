@@ -25,6 +25,7 @@
    ════════════════════════════════════════════════════════════════ */
 
 import { mapWithConcurrency, payloadForPlatform, type PushPayload, type Snapshot } from "../push-dispatch";
+import { isAllowedPushEndpoint } from "../push-endpoint";
 import type { AccountPlan, PlanContext, PlanDevice } from "./planner";
 import { planAccount } from "./planner";
 
@@ -64,6 +65,8 @@ export interface DeliveryResult {
   class?: FailureClass | "expired" | "cancelled" | "duplicate" | null;
   retryAt?: string | null;
   error?: string | null;
+  /** The push service was asked (counted as sent, whatever it answered). */
+  attempted?: boolean;
 }
 
 /** What the service worker reads: the push, and SIGNAL's identity for it. */
@@ -302,7 +305,7 @@ export async function runSignalTick(deps: SignalTickDeps, options: TickOptions =
       else if (x.outcome === "expired") r.expired++;
       else if (x.outcome === "cancelled") r.cancelled++;
       else r.failed++;
-      if (x.outcome === "accepted" || x.outcome === "retry" || x.outcome === "gone" || x.outcome === "failed") r.sent++;
+      if (x.attempted) r.sent++;
     }
     if (batch.length < deliveriesPerClaim) break;
     if (deps.elapsed() >= budgetMs) r.more = true;
@@ -316,6 +319,8 @@ async function deliverOne(deps: SignalTickDeps, d: ClaimedDelivery, random: () =
   const nowMs = deps.now().getTime();
   const expires = Date.parse(d.expires_at);
   if (Number.isFinite(expires) && expires <= nowMs) return { id: d.delivery_id, outcome: "expired", class: "expired" };
+  // Only ever a public push service (a row stored before addresses were checked is retired, never sent to).
+  if (!isAllowedPushEndpoint(d.endpoint)) return { id: d.delivery_id, outcome: "gone", class: "gone", error: "Not a public push service." };
   const payload = pushPayloadFor(d);
   let tokenHash: string | undefined;
   const bedtime = d.event.ruleId === "bedtime-reminder" ? d.event.payload?.bedtime : null;
@@ -347,9 +352,9 @@ async function deliverOne(deps: SignalTickDeps, d: ClaimedDelivery, random: () =
       // A repeat of the same event replaces the first while both wait at the push service.
       topic: deps.sha256(`signal:${d.event.tag}`).slice(0, 32),
     });
-    return { id: d.delivery_id, outcome: "accepted", status: 201 };
+    return { id: d.delivery_id, outcome: "accepted", status: 201, attempted: true };
   } catch (e) {
     if (tokenHash) await deps.revokeAction(tokenHash).catch(() => undefined);
-    return outcomeForError(d, e, deps.now().getTime(), random);
+    return { ...outcomeForError(d, e, deps.now().getTime(), random), attempted: true };
   }
 }

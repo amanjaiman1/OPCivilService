@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase, isCloudConfigured } from "./supabase";
 import { isDemo } from "./demo/mode";
+import { isStandalone } from "./pwa";
 
 /* ════════════════════════════════════════════════════════════════
    BACKGROUND PUSH — the browser half
@@ -166,6 +167,8 @@ export async function subscribeToPush(): Promise<
       platform: detectPlatform(),
       timezone: deviceTimeZone(),
       userAgent: navigator.userAgent,
+      // The installed app (home screen, dock) or a browser tab: Settings shows which.
+      installed: isStandalone(),
     }),
   }).catch(() => null);
 
@@ -188,16 +191,20 @@ export async function subscribeToPush(): Promise<
  * would prove nothing: a local notification works even with no subscription at
  * all. This exercises the real path end to end.
  */
-export async function sendTestPush(): Promise<
-  { ok: true; sent: number; devices: number } | { ok: false; error: string }
+export async function sendTestPush(scope: "this" | "all" = "all"): Promise<
+  | { ok: true; sent: number; devices: number; key?: string }
+  | { ok: false; error: string; limited?: boolean; failed?: { class: string | null; status: number | null }[] }
 > {
   if (isDemo()) return { ok: false, error: "The demo doesn't send notifications." };
   const token = await accessToken();
   if (!token) return { ok: false, error: "Sign in first." };
+  const endpoint = scope === "this" ? (await currentSubscription(LOOKUP_WAIT_MS))?.endpoint : undefined;
+  if (scope === "this" && !endpoint) return { ok: false, error: "This device isn't connected yet." };
 
   const res = await fetch("/api/push/test", {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(scope === "this" ? { scope, endpoint } : { scope }),
   }).catch(() => null);
 
   if (!res) return { ok: false, error: "Couldn't reach the server." };
@@ -205,12 +212,41 @@ export async function sendTestPush(): Promise<
     error?: string;
     sent?: number;
     devices?: number;
+    key?: string;
+    limited?: boolean;
+    failed?: { class: string | null; status: number | null }[];
   };
-  if (!res.ok) return { ok: false, error: body.error ?? `HTTP ${res.status}` };
+  if (!res.ok) return { ok: false, error: body.error ?? `HTTP ${res.status}`, limited: body.limited === true };
   if (!body.sent) {
-    return { ok: false, error: "The push service accepted nothing. Try re-enabling." };
+    return { ok: false, error: "The push service didn't accept it. Try reconnecting this device.", failed: body.failed };
   }
-  return { ok: true, sent: body.sent, devices: body.devices ?? body.sent };
+  return { ok: true, sent: body.sent, devices: body.devices ?? body.sent, key: body.key };
+}
+
+/**
+ * "Did you receive it?": yes marks the devices that test reached as working
+ * (Settings shows "Confirmed"). No changes nothing on the server; the app
+ * shows what to check instead.
+ */
+export async function confirmTestPush(key: string): Promise<boolean> {
+  if (isDemo() || !supabase || !/^test:[a-f0-9]{32}$/.test(key)) return false;
+  const { error } = await supabase.rpc("signal_mark", { p_keys: [key], p_action: "confirmed" });
+  return !error;
+}
+
+/**
+ * Tells this device's service worker who is signed in (or that nobody is), so
+ * a push meant for another account on a shared computer shows nothing of
+ * theirs (public/sw.js). Best effort: without a worker there are no pushes.
+ */
+export async function announceAccount(account: string | null): Promise<void> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  try {
+    const reg = await within(navigator.serviceWorker.getRegistration(), LOOKUP_WAIT_MS, undefined);
+    (reg?.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "signal:account", account });
+  } catch {
+    /* no worker: nothing to tell */
+  }
 }
 
 /** Unsubscribe this device and forget it server-side. */
@@ -315,6 +351,8 @@ function forgetRelease(endpoint?: string): void {
  */
 export function releasePushSubscription(token: string | null): { told: Promise<void> } {
   if (isDemo() || !isPushSupported()) return { told: Promise.resolve() };
+  // Nobody is signed in here now: anything still arriving shows nothing of theirs.
+  void announceAccount(null);
   const told = (async () => {
     const sub = await currentSubscription(LOOKUP_WAIT_MS);
     if (!sub) return;
