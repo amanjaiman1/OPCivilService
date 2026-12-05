@@ -88,24 +88,26 @@ Everything below was run on this branch in this environment.
 - `npm test`: **1580 tests, 1580 pass**. The lesson tests are
   `tests/lumen.test.ts` (17), `tests/lumen-echo.test.ts`,
   `tests/walkthroughs.test.ts`, `tests/walkthroughs-contract.test.ts` and
-  `tests/walkthrough-isolation.test.ts` (59 together). Two Discover tests
-  first failed on this branch and were fixed: the lesson layer no longer
-  imports `lib/focus/records.ts` (its four default lengths are written in
-  the lesson and held to `DEFAULT_FOCUS_PREFS` by a test), and two
-  Discover inventory entries now cite the player files that exist.
+  `tests/walkthrough-isolation.test.ts` (59 together). Three Discover
+  tests first failed on this branch, from two causes, and were fixed: the
+  lesson layer no longer imports `lib/focus/records.ts` (its four default
+  lengths are written in the lesson and held to `DEFAULT_FOCUS_PREFS` by a
+  test), and two Discover inventory entries now cite the player files that
+  exist.
 - `npx tsc --noEmit`, `npm run lint`, `npm run check:classes`: clean.
-- `npm run build`: passes. First Load JS shared by all is **104 kB**
-  (105 kB on `main`). App routes are about 3 kB larger on first load (the
-  always-loaded provider, button and registry grew), and Settings 8 kB
-  (the Learning Centre draws each lesson's picture):
+- `npm run build`: passes, after merging the latest `main` (7cc9b7b).
+  First Load JS shared by all is **104 kB** (105 kB on `main`). App routes
+  are about 3 kB larger on first load (the always-loaded provider, button
+  and registry grew), and Settings 8 kB (the Learning Centre draws each
+  lesson's picture):
 
   | Route | `main` | This branch |
   | --- | --- | --- |
   | /dashboard | 375 kB | 378 kB |
-  | /goals | 409 kB | 413 kB |
+  | /goals | 410 kB | 413 kB |
   | /roadmap | 392 kB | 397 kB |
-  | /settings | 407 kB | 415 kB |
-  | /revision | 253 kB | 256 kB |
+  | /settings | 408 kB | 416 kB |
+  | /revision | 254 kB | 257 kB |
 
 ### In the browser
 
@@ -117,7 +119,10 @@ viewport, nothing is wider than its column, and the action that matters
 is on screen and not covered. It also fails on any console error.
 
 Final run, on the final build: **every check passed** (178 in the core
-blocks, 133 across the other 14 lessons, 22 for first use).
+blocks, 133 across the other 14 lessons, 22 for first use). After merging
+the latest `main` (the brand update), the introduction, Goals and Echo
+practices, the Learning Centre, Guide me and first use were run again: 103
+checks, all passed.
 
 | What | Where | Result |
 | --- | --- | --- |
@@ -178,8 +183,9 @@ and width. A selection:
 
 ### What the browser runs found and fixed
 
-- The end of a lesson wrapped "Guide me on the page" into four lines on
-  a phone: the end actions now have one fixed shape, labels never wrap.
+- The end of a lesson wrapped "Guide me on the page" into four lines,
+  on a phone and in the desktop rail: the end actions now have one fixed
+  shape, and labels never wrap.
 - The practice notice was cut to "Practice mode — Nothing is s…" on a
   phone: it now has its own line.
 - On a 320×568 phone the end of Show me left the picture 91 px tall: the
@@ -200,12 +206,14 @@ and width. A selection:
 ### End-to-end suites
 
 Run against the local mock Supabase (`scripts/mock-supabase.mjs`), each
-with the build flags its file sets:
+with the build flags its file sets. They ran before the latest `main` was
+merged, except `brand`, which arrived with it and ran after:
 
 | Suite | Result |
 | --- | --- |
 | accounts (all scenarios, plus `--web-route-smoke`, `--phase-02`, `--phase-03`) | 24/24; routes and lesson fit at 320×568, 390×844 and 844×390 pass |
 | admin | 37/37 |
+| brand | 8/8 |
 | creator | 10/10 |
 | diary | 30/30 |
 | discover | 28/28 |
@@ -224,9 +232,10 @@ with the build flags its file sets:
 | habits | 33 pass, 2 fail; the same scenarios fail on `main` |
 | roadmap | 36 pass, 1 fails; the same scenario fails on `main` |
 
-The failures on `goals`, `habits` and `roadmap` are date-dependent
-scenarios (a week ending, a deadline passing) that fail the same way on
-`main` on this date. Three expectations changed with Lumen: Discover's
+The failures on `goals`, `habits` and `roadmap` fail the same way on
+`main`, so they predate this branch. Most involve this week or a deadline,
+so they likely depend on the date they run (here, a Saturday at the end of
+a week). Three expectations changed with Lumen: Discover's
 "One entry, connected" sample now shows the Daily Capture lesson's core
 entry, which reaches five modules (the test asked for six; the old lesson
 showed ten, including sleep and health, which are now a deeper chapter),
