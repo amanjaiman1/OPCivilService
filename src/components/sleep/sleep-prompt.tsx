@@ -1,7 +1,7 @@
 "use client";
 
 import { useChronicle } from "@/lib/store";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { nightLabel } from "@/lib/sleep";
 import { toISODate } from "@/lib/utils";
 import { SleepEditor } from "./sleep-editor";
@@ -39,7 +39,7 @@ export function SleepPrompt({ promptKey }: { promptKey: string }) {
         aria-labelledby="sleep-prompt-title"
       >
         <div className="flex flex-col items-center text-center">
-          <Logo className="h-9 w-9" />
+          <BrandMark className="h-9 w-9" size={36} />
           <h1 id="sleep-prompt-title" className="mt-4 font-display text-2xl font-bold tracking-tightest text-paper">
             {greeting(hour)}. How did you sleep?
           </h1>

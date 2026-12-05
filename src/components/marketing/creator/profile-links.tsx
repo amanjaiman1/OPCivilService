@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { Logo } from "@/components/layout/logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { CREATOR } from "@/content/creator";
 import { cn } from "@/lib/utils";
 import { GitHubMark, LinkedInMark } from "./brand-marks";
@@ -35,7 +35,7 @@ export function ProfileButtons({ className }: { className?: string }) {
       </li>
       <li>
         <Link href="/" data-track="creator_doordie" className={cn(styles.btn, "rounded-full border border-line text-paper")}>
-          <Logo className={styles.btnIcon} />
+          <BrandMark className={styles.btnIcon} size={18} interactive lazy />
           Explore DoOrDie
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
@@ -73,7 +73,7 @@ export function ProfileCards() {
       name: "DoOrDie",
       action: "Explore DoOrDie",
       display: "itsdoordie.site",
-      icon: <Logo className="h-6 w-6" />,
+      icon: <BrandMark className="h-6 w-6" size={24} lazy />,
       tone: styles.profileIconCrystal,
       track: "creator_connect_doordie",
     },

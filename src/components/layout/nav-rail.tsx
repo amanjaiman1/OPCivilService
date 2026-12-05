@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/button";
 import { AccountMenu } from "@/components/account/account-menu";
 import { NotificationCentre } from "@/components/notifications/centre";
-import { Logo } from "./logo";
+import { BrandMark } from "@/components/brand/brand-mark";
 
 import { useFeatureAccess } from "@/components/features/feature-access";
 import { canAccessFeature } from "@/lib/features";
@@ -128,7 +128,7 @@ export function NavRail({
           title="DoOrDie"
           className="mb-4 grid h-11 w-11 place-items-center rounded-2xl border border-line bg-card shadow-soft transition-transform duration-200 hover:-translate-y-px"
         >
-          <Logo className="h-6 w-6" />
+          <BrandMark className="h-6 w-6" size={24} interactive />
         </Link>
       )}
 
