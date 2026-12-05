@@ -89,6 +89,9 @@ function view(over: { state?: VoiceState; mode?: EchoViewState["mode"]; engine?:
     interruption: null,
     notice: null,
     announcement: { id: 0, text: "" },
+    answer: null,
+    followUp: null,
+    launch: null,
   };
 }
 

@@ -449,7 +449,8 @@ export interface EntityResolution {
 export type ChangeTarget =
   | { kind: "journal.study"; subjectId: string | null }
   | { kind: "journal.correct"; fromSubjectId: string | null; toSubjectId: string | null }
-  | { kind: "journal.topic"; subjectId: string | null; topicId: string | null; name: string | null }
+  /** PROJECT NEXUS: `newName`, the words naming a topic the subject doesn't have yet, which can be added in the same save. */
+  | { kind: "journal.topic"; subjectId: string | null; topicId: string | null; name: string | null; newName?: string | null }
   | { kind: "journal.revision"; subjectId: string | null; topicId: string | null; name: string | null; recalled: boolean }
   | { kind: "journal.rating"; key: JournalRatingKey }
   | { kind: "life.metric"; key: LifeNumberKey; exerciseType?: string }
@@ -627,7 +628,7 @@ export type ClarificationChoice =
    */
   | { kind: "value"; name: ClarifiedValue; value: string };
 
-export type ClarifiedValue = "name" | "paper" | "category" | "metric" | "pages" | "max" | "type" | "create" | "keep" | "relation" | "questions";
+export type ClarifiedValue = "name" | "paper" | "category" | "metric" | "pages" | "max" | "type" | "create" | "keep" | "relation" | "questions" | "target" | "advance";
 
 export interface ClarificationOption {
   id: string;
@@ -661,7 +662,8 @@ export type ActionParams =
       /** Per subject, the minutes the day should hold for it afterwards (create, add, set). */
       studyMinutes?: { subjectId: string; minutes: number; mode: "append-row" | "replace-row" | "new-row" };
       correction?: { fromSubjectId: string; toSubjectId: string };
-      topic?: { subjectId: string; topicId: string; name: string };
+      /** `create`: the topic is new; the journal save adds it to its subject under `topicId` (customTopicId) and completes it, together or not at all. */
+      topic?: { subjectId: string; topicId: string; name: string; create?: true };
       revision?: { revisionItemId: string | null; subjectId: string | null; topic: string; recalled: boolean };
       rating?: { key: JournalRatingKey; value: number };
       /** Phase 03: the person's words added to a list, or appended to a text, of the day. */
@@ -810,6 +812,10 @@ export const REASON_CODES = [
   "too_many_proposals",
   "no_recordable_information",
   "question_not_a_record",
+  // PROJECT NEXUS: "I want to run 30 km" is an aim, never a record of a run.
+  "intention_not_a_record",
+  // PROJECT NEXUS: a topic named for the first time, offered to be added and completed in one save.
+  "topic_not_in_syllabus",
   "negated_statement",
   "ambiguous_unit",
   "unsupported_unit",

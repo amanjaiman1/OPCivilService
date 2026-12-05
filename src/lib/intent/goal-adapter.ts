@@ -306,6 +306,28 @@ export function suggestedTitle(plan: GoalPlan, subjectName?: string): string {
       return amount ? `Write ${amount} diary ${unit}${tail}` : `Write in my diary${tail}`;
     case "mistakesMastered":
       return amount ? `Master ${amount} ${unit}` : "Master my mistakes";
+    case "revisionPassesTotal":
+      return amount ? `Do ${amount} revision ${unit}${tail}` : `Revise regularly${tail}`;
+    case "subjectTopicsCompleted":
+      return amount ? `Finish ${amount} ${subjectName ?? "subject"} ${unit}${tail}` : `Finish ${subjectName ?? "subject"} topics${tail}`;
+    case "subjectRevisions":
+      return amount ? `Revise ${amount} ${subjectName ?? "subject"} ${unit}${tail}` : `Revise ${subjectName ?? "a subject"}${tail}`;
+    case "roadmapActivities":
+      return amount ? `Finish ${amount} planned ${unit}${tail}` : `Finish my planned activities${tail}`;
+    case "runKm":
+      return amount ? `Run ${amount} km${tail}` : `Run more${tail}`;
+    case "walkKm":
+      return amount ? `Walk ${amount} km${tail}` : `Walk more${tail}`;
+    case "exerciseMinutes":
+      return amount ? `Exercise ${amount} ${unit}${tail}` : `Exercise more${tail}`;
+    case "meditationMinutes":
+      return amount ? `Meditate ${amount} ${unit}${tail}` : `Meditate regularly${tail}`;
+    case "sleepHours":
+      return amount ? `Sleep ${amount} ${unit} a night${tail}` : `Sleep well${tail}`;
+    case "waterLiters":
+      return amount ? `Drink ${amount} ${unit} of water a day${tail}` : `Drink enough water${tail}`;
+    case "screenTimeHours":
+      return amount ? `Keep screen time under ${amount} ${unit} a day${tail}` : `Cut down screen time${tail}`;
     case "milestones":
       return subjectName ? `Complete ${subjectName}` : "Complete it step by step";
     default:

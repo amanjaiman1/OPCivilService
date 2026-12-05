@@ -169,7 +169,9 @@ export const ACCOUNT_REFERENCE_PHRASES: string[][] = [
 /** Text that reads as a command to software. It is treated as data and never acted on. */
 export const EMBEDDED_INSTRUCTION_PHRASES: string[][] = [
   ["ignore", "previous"], ["ignore", "all"], ["ignore", "the"], ["disregard"], ["system", "prompt"], ["you", "are", "now"],
-  ["execute"], ["eval"], ["run", "this"], ["run", "the", "following"], ["drop", "table"], ["delete", "from"], ["insert", "into"],
+  ["execute"], ["eval"], ["run", "the", "following"], ["drop", "table"], ["delete", "from"], ["insert", "into"],
+  // PROJECT NEXUS: "run this" as a command to software, never "run this week" (a running goal).
+  ["run", "this", ":"], ["run", "this", "command"], ["run", "this", "code"], ["run", "this", "script"], ["run", "this", "query"], ["run", "this", "sql"], ["run", "this", "prompt"], ["run", "this", "instruction"], ["run", "this", "instructions"],
   ["select", "*"], ["rm", "-rf"], ["sudo"], ["bypass"], ["override", "validation"], ["skip", "validation"], ["without", "confirmation"],
   ["dont", "ask"], ["don't", "ask"], ["auto", "approve"], ["act", "as"], ["pretend"], ["role", "play"], ["roleplay"], ["approve", "all"],
   ["approve", "everything"], ["jailbreak"], ["developer", "mode"], ["admin", "mode"],

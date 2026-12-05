@@ -284,8 +284,14 @@ export function resolveClauseEntities(input: EntityAgentInput): EntityResolution
       return studySubjects(input);
     case "study.correct":
       return correctionSubjects(input);
-    case "topic.complete":
-      return topics(input);
+    case "topic.complete": {
+      // PROJECT NEXUS: a topic the subject doesn't have yet can be added as it is completed: the subject
+      // said beside it ("… under Modern History") goes with it, so the review can offer that.
+      const found = topics(input);
+      if (found.some((r) => r.role === "topic" && r.status === "resolved")) return found;
+      const subjects = mentions(input, ["subject"]).filter((m) => m.status === "resolved" && !found.some((t) => t.status !== "unknown" && t.span[0] < m.span[1] && m.span[0] < t.span[1]));
+      return subjects.length === 1 ? [...found, resolution("subject", subjects[0])] : found;
+    }
     case "revision.record":
       return revisionTopics(input);
     case "roadmap.complete":

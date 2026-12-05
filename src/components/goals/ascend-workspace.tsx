@@ -17,6 +17,7 @@ import { AchievementRing } from "./ascend-achievement-ring";
 import { Celebration } from "./ascend-celebration";
 import { ProgressUpdater, RecordLink, StatusPill } from "./ascend-parts";
 import { HistorySection, LinksSection, NotesSection, RoadmapSection, StepsSection } from "./goal-sections";
+import { GoalOffers } from "./nexus-goal-offers";
 import styles from "./ascend.module.css";
 
 /* ════════════════════════════════════════════════════════════════
@@ -265,6 +266,9 @@ export function AscendWorkspace({
         )}
         {g.deadline && g.status !== "Completed" && <p className={styles.remainDates}>Target date: {formatDate(g.deadline)}.</p>}
       </section>
+
+      {/* PROJECT NEXUS: a record that could keep this goal, or a category it fits better: offered, never applied for you. */}
+      <GoalOffers key={g.id} goal={g} data={data} today={today} />
 
       <Panel title="How this goal progresses" defaultOpen={kind === "auto"} testId="goal-how">
         <div className={styles.how}>

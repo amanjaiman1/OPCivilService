@@ -1,7 +1,7 @@
 # Project Echo — Field Coverage Matrix
 
 Generated from the registry by `scripts/echo-coverage.ts` (`coverageMatrix()` in
-`src/lib/echo/registry/coverage.ts`), registry version `2026-12-02.3` (registry v3).
+`src/lib/echo/registry/coverage.ts`), registry version `2026-12-05.4` (registry v4).
 Do not edit by hand: run `npm run echo:coverage`.
 
 Every field ends Phase 03 in exactly one of eight statuses. The first three
@@ -110,7 +110,7 @@ against those only.
 | `roadmap.item.journalDates` | roadmap | unsupported | — | — | standard | savePlan | Recognised but not interpreted. |
 | `goals.goal.title` | goals | partially supported | `goal.create` | set | standard | upsertGoal | A new goal only; renaming one is done in Short Term Goals. |
 | `goals.goal.horizon` | goals | partially supported | `goal.create` | set | standard | upsertGoal | Set when a goal is created (said, or the window to its deadline); changed later in Short Term Goals. |
-| `goals.goal.metric` | goals | partially supported | `goal.create` | set | standard | upsertGoal | A new goal is tracked by hand unless the person picks otherwise; connecting a goal to a measure is done in the goal form. |
+| `goals.goal.metric` | goals | partially supported | `goal.create` | set | standard | upsertGoal | A new goal is measured the way the Goal Studio reads the same words (Project Intent's recognizeIntent): a run from My Health, study hours from the journal. Words no record can measure make a goal tracked by hand. |
 | `goals.goal.target` | goals | supported | `goal.create`, `goal.update` | set | standard | upsertGoal | Phase 03 |
 | `goals.goal.deadline` | goals | supported | `goal.create`, `goal.update` | set | standard | upsertGoal | Phase 03 |
 | `goals.goal.category` | goals | partially supported | `goal.create` | set | standard | upsertGoal | The category is set on a new goal; its priority is chosen in the goal form. |

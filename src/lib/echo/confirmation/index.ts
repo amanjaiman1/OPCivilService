@@ -27,6 +27,8 @@ export const REASON_TEXT: Readonly<Record<ReasonCode, string>> = {
   too_many_proposals: "That would change too many records at once. Say it in parts.",
   no_recordable_information: "Nothing here could be recorded.",
   question_not_a_record: "That's a question, not something to record.",
+  intention_not_a_record: "That sounds like something you plan to do, so nothing is recorded as done. To aim for it, say “Set a goal to …” with an amount, or add it to your Roadmap.",
+  topic_not_in_syllabus: "That topic isn't in the subject yet. Add it and mark it completed?",
   negated_statement: "That says what didn't happen, so nothing is recorded.",
   ambiguous_unit: "The unit isn't clear. Say it with the unit (hours, pages, km...).",
   unsupported_unit: "That unit isn't one this field keeps.",
@@ -213,6 +215,7 @@ export const DOWNSTREAM_TEXT: Readonly<Record<DownstreamCode, string>> = {
   weekly_target_journal_link: "The weekly target links to the journal day.",
   book_status: "The book's status follows its page.",
   goal_current_figure: "The goal's current figure changes.",
+  topic_added: "The topic joins its subject in Subject Progress.",
 };
 
 /** How a change is made, in the person's words. */

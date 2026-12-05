@@ -8,6 +8,7 @@ import { useWorkHold, type WorkHold } from "@/lib/work-in-progress";
 import type { AccountHostOptions } from "./account-host";
 import { EchoController, draftOf, type EchoViewState } from "./controller";
 import type { SampleRecords } from "./sample-host";
+import type { EchoLaunchRequest } from "@/lib/echo-launch";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT ECHO — the account's runtime in the page
@@ -116,6 +117,7 @@ export function EchoRuntime({
   savePaused = false,
   inputs = { typed: true, voice: true },
   sample,
+  launch = null,
 }: {
   mode: AccountMode;
   opened: { opener: HTMLElement | null } | null;
@@ -131,6 +133,8 @@ export function EchoRuntime({
   inputs?: { typed: boolean; voice: boolean };
   /** Discover's sample (echo-sample.tsx): its own records, never the account's. */
   sample?: { records: SampleRecords; alive: () => boolean; draft?: string };
+  /** PROJECT NEXUS: where it was opened from. */
+  launch?: EchoLaunchRequest | null;
 }) {
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -159,6 +163,11 @@ export function EchoRuntime({
       window.removeEventListener("pagehide", onHide);
     };
   }, [controller]);
+
+  // PROJECT NEXUS: each opening says where it came from (a page, or the dock, which says nothing).
+  useEffect(() => {
+    if (opened) controller.setLaunch(launch);
+  }, [opened, launch, controller]);
 
   // Closing the workspace (its dialog, or Echo inside Your day) turns the microphone off, whatever it was doing.
   const showing = Boolean(opened) || embedded;

@@ -605,7 +605,21 @@ export type GoalMetric =
   | "currentAffairsLogged"
   | "reflectionsWritten"
   | "mistakesMastered"
-  | "milestones";
+  | "milestones"
+  /* PROJECT NEXUS: what My Health already records, read by goals as well as
+     habits, so a running goal and a running habit read the same run. */
+  | "runKm"
+  | "walkKm"
+  | "exerciseMinutes"
+  | "meditationMinutes"
+  | "waterLiters"
+  | "sleepHours"
+  | "screenTimeHours"
+  /* PROJECT NEXUS: the learning record, by subject and by revision pass. */
+  | "revisionPassesTotal"
+  | "subjectTopicsCompleted"
+  | "subjectRevisions"
+  | "roadmapActivities";
 
 export type GoalCategory =
   | "Study"

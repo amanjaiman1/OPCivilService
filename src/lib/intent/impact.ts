@@ -42,6 +42,7 @@ export function goalDataOf(s: ProgressState): GoalData {
     reflections: s.reflections,
     mistakes: s.mistakes,
     lifeLog: s.lifeLog,
+    plans: s.plans,
   };
 }
 

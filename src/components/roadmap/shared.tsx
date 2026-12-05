@@ -27,9 +27,10 @@ export function useGoalData(): GoalData {
   const reflections = useChronicle((s) => s.reflections);
   const mistakes = useChronicle((s) => s.mistakes);
   const lifeLog = useChronicle((s) => s.lifeLog);
+  const plans = useChronicle((s) => s.plans);
   return useMemo(
-    () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog }),
-    [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog],
+    () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans }),
+    [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans],
   );
 }
 

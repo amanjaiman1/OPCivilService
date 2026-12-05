@@ -1,5 +1,5 @@
 import type { CaptureKind, CaptureSpan, Token } from "../types";
-import { ANCHORS, COMMAND_VERBS } from "./lexicon";
+import { ANCHORS, COMMAND_VERBS, EN_NUMBERS, EN_TENS } from "./lexicon";
 import { longestPhraseAt } from "./tokens";
 
 /* ════════════════════════════════════════════════════════════════
@@ -46,7 +46,40 @@ interface CueDef {
   after?: CaptureKind[] | "any_create";
   /** A fixed detail for the capture (a review question key). */
   detail?: string;
+  /** PROJECT NEXUS: only when the body says an amount ("run 30 km this week"): an aim with a number to reach. */
+  needsAmount?: boolean;
+  /** The cue doesn't apply when the body starts with one of these words: "I want to add a topic" is a command. */
+  notBefore?: ReadonlySet<string>;
 }
+
+/** Words that start a request rather than an aim: "I want to log two hours", "I'd like to mark it done". */
+export const REQUEST_STARTS: ReadonlySet<string> = new Set([...COMMAND_VERBS, "log", "record", "note", "save", "tick", "write", "delete", "remove", "clear", "know", "see", "check", "ask", "tell", "find"]);
+
+/** PROJECT NEXUS: the words that say an aim rather than something done, at the start of a sentence. */
+export const INTENTION_LEADS: readonly (readonly string[])[] = [
+  ["i", "want", "to"],
+  ["i", "really", "want", "to"],
+  ["i", "wanna"],
+  ["id", "like", "to"],
+  ["i", "would", "like", "to"],
+  ["i", "plan", "to"],
+  ["im", "planning", "to"],
+  ["i", "am", "planning", "to"],
+  ["i", "intend", "to"],
+  ["i", "aim", "to"],
+  ["im", "aiming", "to"],
+  ["i", "am", "aiming", "to"],
+  ["i", "hope", "to"],
+  ["i", "will"],
+  ["ill"],
+  ["im", "going", "to"],
+  ["i", "am", "going", "to"],
+  ["im", "gonna"],
+  ["i", "need", "to"],
+  ["i", "have", "to"],
+  ["i", "should"],
+  ["i", "must"],
+];
 
 const ARTICLE = ["a", "an", "the"];
 const MY = ["my", "today", "todays", "the", "one", "yesterday", "yesterdays", "aaj"];
@@ -82,6 +115,11 @@ const CUES: CueDef[] = [
   { kind: "create.mistake", body: "sentence", slots: [W("i"), W("made"), O(...ARTICLE), O(...MISTAKE_WORDS), O(...MISTAKE_WORDS), W("mistake", "error")] },
   { kind: "create.habit", body: "sentence", slots: [W("create", "add", "start", "make", "begin"), O(...ARTICLE), O("new"), GAP(0, 4), W("habit"), O("called", "named", "titled")] },
   { kind: "create.goal", body: "sentence", slots: [W("create", "add", "set", "make", "start"), O(...ARTICLE), O("new"), GAP(0, 3), W("goal"), O("to", "of", "called", "named", "titled", ":")] },
+  // PROJECT NEXUS: an aim with an amount is a goal to set ("I want to run 30 km this week", "my target
+  // this month is to finish 20 topics"), never a record of something done. Without an amount it isn't
+  // captured, and the intent agent records nothing for it (intention_not_a_record).
+  ...INTENTION_LEADS.map((lead): CueDef => ({ kind: "create.goal", body: "sentence", needsAmount: true, notBefore: REQUEST_STARTS, slots: lead.map((w) => W(w)) })),
+  { kind: "create.goal", body: "sentence", needsAmount: true, notBefore: REQUEST_STARTS, slots: [W("my"), O("new"), W("goal", "target", "aim"), O("for"), O("this", "the", "today", "todays"), O("week", "weeks", "month", "months", "quarter", "day"), W("is", ":"), O("to")] },
   { kind: "create.planItem", body: "sentence", slots: [W("create", "add", "set", "make"), O(...ARTICLE), O("new"), O("weekly", "monthly", "yearly"), W("objective", "activity", "milestone", "task"), O("to", "called", "named", "titled", "for", ":")] },
   // "Add Modern History to next week's Roadmap": the title comes first.
   { kind: "create.planItem", body: "sentence", slots: [W("add", "put", "plan"), GAP(1, 7), W("to", "in", "into", "on"), O("my", "the"), O("next", "this", "coming"), O("week", "weeks", "month", "months", "year", "years", "weekly", "monthly", "yearly"), W("roadmap", "plan")] },
@@ -153,6 +191,15 @@ const RECORD_STARTS = ANCHORS.filter((a) => ["study", "revision", "complete", "r
 const LEADS = new Set(["that", ":", ",", "-", "–", "—", "as"]);
 const POSSESSIVE = new Set(["my", "your", "our", "existing", "mera", "meri", "mere"]);
 
+/** Words that place an aim after today. */
+const FUTURE_WORDS: ReadonlySet<string> = new Set(["tomorrow", "tomorrows", "next", "coming", "upcoming", "parso"]);
+
+/** The first token of the sentence token `i` is in. */
+function sentenceStart(tokens: Token[], i: number): number {
+  for (let k = i - 1; k >= 0; k--) if (SENTENCE_END.has(tokens[k].norm)) return k + 1;
+  return 0;
+}
+
 /** Where a body that started at `from` stops: the end of its sentence, or where a new record starts. */
 function bodyEnd(tokens: Token[], from: number, to: "sentence" | "end"): number {
   if (to === "end") return tokens.length;
@@ -204,6 +251,20 @@ export function findCaptures(tokens: Token[], text: string): CaptureSpan[] {
     while (from < tokens.length && LEADS.has(tokens[from].norm)) from++;
     const to = bodyEnd(tokens, from, hit.def.body);
     const bodyTokens = tokens.slice(from, to);
+    // An aim's cue applies only to an aim: a request after it ("I want to add …") or no amount to reach isn't a goal.
+    if (hit.def.notBefore && bodyTokens.length && hit.def.notBefore.has(bodyTokens[0].norm)) {
+      i++;
+      continue;
+    }
+    if (hit.def.needsAmount && !bodyTokens.some((t) => t.kind === "number" || EN_NUMBERS[t.norm] !== undefined || EN_TENS[t.norm] !== undefined)) {
+      i++;
+      continue;
+    }
+    // A goal is measured from today: an aim for tomorrow or next week isn't one it can measure, so it stays unsaid.
+    if (hit.def.needsAmount && tokens.slice(sentenceStart(tokens, i), to).some((t) => FUTURE_WORDS.has(t.norm))) {
+      i++;
+      continue;
+    }
     const span: [number, number] = bodyTokens.length ? [bodyTokens[0].start, bodyTokens[bodyTokens.length - 1].end] : [tokens[hit.m.end - 1].end, tokens[hit.m.end - 1].end];
     const body = bodyTokens.length ? text.slice(span[0], span[1]) : "";
     const gap = hit.m.gap;

@@ -10,6 +10,7 @@ import { computeGoalProgress, emptyGoal, goalPortfolio, goalViewCounts, type Goa
 import { weeklyGoalItems } from "@/lib/weekly-goal-items";
 import {
   DEFAULT_FILTER,
+  categoryCounts,
   chooseFocus,
   glance as glanceOf,
   goalMatches,
@@ -135,8 +136,8 @@ export function AscendApp() {
   /* ── the records ────────────────────────────────────────────── */
 
   const data: GoalData = useMemo(
-    () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog }),
-    [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog],
+    () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans }),
+    [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans],
   );
   const all = useMemo(() => goals.map((g) => computeGoalProgress(g, data, today)), [goals, data, today]);
   const byId = useMemo(() => new Map(all.map((p) => [p.goal.id, p])), [all]);
@@ -145,6 +146,7 @@ export function AscendApp() {
   const viewCounts = useMemo(() => goalViewCounts(all), [all]);
   const counts = { active: viewCounts.active, completed: viewCounts.completed, all: viewCounts.all };
   const categories = useMemo(() => usedCategories(goals, weekly.length > 0), [goals, weekly.length]);
+  const perCategory = useMemo(() => categoryCounts(all, filter, today), [all, filter, today]);
 
   const focus = useMemo(() => {
     // A goal completed from the focus stays there while it's celebrated.
@@ -576,7 +578,7 @@ export function AscendApp() {
           focusHighlight={Boolean(highlight && focus?.p.goal.id === highlight)}
           celebrating={celebrating?.id ?? null}
           attention={glance.attention}
-          library={{ filter, onFilter: changeFilter, shown, counts, categories, highlight, total: goals.length }}
+          library={{ filter, onFilter: changeFilter, shown, counts, categories, categoryCounts: perCategory, highlight, total: goals.length }}
           weekly={{ rows: weeklyShown, total: weekly.length }}
           glance={glance}
           saved={saved}

@@ -115,7 +115,7 @@ export function EchoWorkspace({ returnFocus }: { returnFocus: HTMLElement | null
             </span>
             <div className="min-w-0">
               <h2 className={styles.brandName}>Echo</h2>
-              <p className={styles.brandSub}>{demo ? "Interactive demo · sample records" : "Record your day by voice or text"}</p>
+              <p className={styles.brandSub}>{demo ? "Interactive demo · sample records" : "Record, plan and ask, by voice or text"}</p>
             </div>
           </div>
           <div className={styles.tools}>

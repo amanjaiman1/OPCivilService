@@ -114,7 +114,7 @@ function dailyCapture(w: DemoWorld, prefs: DemoPrefs): Definition {
       scenes: [
         {
           kind: "form",
-          title: "Tell Echo about your day",
+          title: "Tell Echo, or ask it",
           text: "Speak or type it the way you'd say it. Echo works out what it would record and shows every change for you to check. Speaking asks for the microphone first, only when you choose it; this demonstration types.",
           tags: ["Your choice", "Simulated"],
           camera: "focus",

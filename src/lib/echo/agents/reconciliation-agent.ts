@@ -2,7 +2,7 @@ import type { ISODate } from "@/lib/types";
 import { readingOn } from "@/lib/daily-capture";
 import { bucketRevisions } from "@/lib/revision";
 import { isCarried, weeklyTargets, type WeeklyTargetIntent } from "@/lib/roadmap";
-import { completedTopicsOf, normName } from "@/lib/topics";
+import { completedTopicsOf, customTopicId, normName } from "@/lib/topics";
 import { isPaused } from "@/lib/habit-engine";
 import { applyJournalParams, applyLifeParams, lifeValue, subjectMinutes } from "../actions/apply";
 import { formatAmount, formatValue } from "../format";
@@ -14,6 +14,10 @@ import { isManualGoal, takesManualCheckin } from "../context";
 import { handlerOf } from "../modules";
 import { shownText } from "../modules/kit";
 import type { BookRead, CARef, JournalEntry, MockRef } from "@/lib/types";
+import { formatDate, weekday } from "@/lib/utils";
+
+/** "Tue 01 Dec 2026": a day in a choice the student reads, as the review shows dates. */
+const dayText = (iso: ISODate) => `${weekday(iso)} ${formatDate(iso)}`;
 
 /* ════════════════════════════════════════════════════════════════
    THE RECONCILIATION AGENT
@@ -190,6 +194,49 @@ export function reconcile(change: MappedChange, virtual: VirtualState, request: 
       item.operation = "append";
       if (!date) return item;
       item.recordKey = item.writeGroup = `journal:${date}`;
+      // PROJECT NEXUS: a topic the subject doesn't have yet, added and completed in the one journal save
+      // (saveJournalEntry adds it under its deterministic id, credits it and queues its first revision),
+      // so a failed save can never leave a completion without its topic, or a topic with a half-made day.
+      if (!t.topicId && t.subjectId && t.newName) {
+        const subject = ctx.records.subjects.find((s) => s.id === t.subjectId);
+        const label = subject?.name ?? "the subject";
+        const creating = change.clarified.some((c) => c.kind === "value" && c.name === "create" && c.value === "topic");
+        if (!creating) {
+          item.options.push({ id: `${change.key}:create:topic`, label: `Add “${t.newName}” to ${label} and mark it completed`, choice: { kind: "value", name: "create", value: "topic" } });
+          // Nothing close in the subject: say what it is plainly, instead of "that doesn't match anything".
+          if (item.reasons.includes("unknown_entity")) item.reasons = item.reasons.filter((r) => r !== "unknown_entity");
+          if (!item.reasons.length) {
+            item.state = "needs_info";
+            item.reasons.push("topic_not_in_syllabus");
+          }
+          return item;
+        }
+        if (!subject) {
+          item.state = "invalid";
+          item.reasons.push("entity_missing");
+          return item;
+        }
+        const name = t.newName.trim().replace(/\s+/g, " ");
+        const existing = subject.topics.find((x) => normName(x.name) === normName(name));
+        const topicId = existing?.id ?? customTopicId(subject.id, name);
+        item.scopes = [`journal:${date}|topic:${topicId}`];
+        item.proposed = { kind: "ref", id: topicId, label: existing?.name ?? name };
+        const draft = virtual.journalDay(date);
+        if ((draft?.completedTopics ?? []).some((c) => c.topicId === topicId || (!c.topicId && c.subjectId === subject.id && normName(c.name) === normName(name)))) {
+          item.state = "noop";
+          item.reasons.push("already_recorded");
+          return item;
+        }
+        if (existing) {
+          // Added on another device meanwhile: it's that topic now, completed as any other.
+          item.params = { action: "journal.day.apply", date, topic: { subjectId: subject.id, topicId: existing.id, name: existing.name } };
+          return item;
+        }
+        item.operation = "create";
+        item.downstream.unshift({ module: "subjects", effect: "topic_added" });
+        item.params = { action: "journal.day.apply", date, topic: { subjectId: subject.id, topicId, name, create: true } };
+        return item;
+      }
       if (blocked || !t.topicId || !t.subjectId || !t.name) return item;
       item.scopes = [`journal:${date}|topic:${t.topicId}`];
       item.proposed = { kind: "ref", id: t.topicId, label: t.name };
@@ -225,10 +272,14 @@ export function reconcile(change: MappedChange, virtual: VirtualState, request: 
           return item;
         }
         const b = bucketRevisions([linked], date);
-        if (!b.overdue.length && !b.dueToday.length) {
+        // PROJECT NEXUS: revised before its day, it's either an extra revision (the schedule stays) or the
+        // revision itself, early (the schedule moves on from today). Both are offered; neither is assumed.
+        const advance = change.clarified.some((c) => c.kind === "value" && c.name === "advance" && c.value === "yes");
+        if (!b.overdue.length && !b.dueToday.length && !advance) {
           item.state = "needs_info";
           item.reasons.push("revision_not_due");
-          item.options.push({ id: `${change.key}:freehand`, label: `Record it as a revision of ${name} outside the queue (next due ${linked.nextDue})`, choice: { kind: "freehand_revision" } });
+          item.options.push({ id: `${change.key}:freehand`, label: `An extra revision: keep its schedule (next due ${dayText(linked.nextDue)})`, choice: { kind: "freehand_revision" } });
+          item.options.push({ id: `${change.key}:advance`, label: `Its revision, done early: move its schedule on from ${dayText(date)}`, choice: { kind: "value", name: "advance", value: "yes" } });
           return item;
         }
         item.downstream.push({ module: "revision", effect: "revision_advanced" });

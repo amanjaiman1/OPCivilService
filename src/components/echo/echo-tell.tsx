@@ -15,6 +15,7 @@ import { EchoOrb, MeterReadout, RecordingControls, Waveform } from "./echo-voice
 import { echoExamples } from "./examples";
 import { megabytes, SPEECH_TEXT } from "./labels";
 import { MICROPHONE_FINAL, orbStateOf, repairRanges, speechTrouble, tellStep, type TellStep } from "./presentation";
+import { EchoHome } from "./echo-home";
 import styles from "./echo.module.css";
 
 /* ════════════════════════════════════════════════════════════════
@@ -65,6 +66,7 @@ export function TellStage({
 }) {
   const step = tellStep(state, voiceOffered);
   const screen = screenOf(step);
+  const editedWords = useRef<string | null>(null);
   const subjects = useEchoRecords((s) => s.subjects);
   const books = useEchoRecords((s) => s.books);
   const examples = useMemo(() => echoExamples({ subjects, books }), [subjects, books]);
@@ -81,6 +83,24 @@ export function TellStage({
         <div className="mt-6">
           <VoiceSetup engine={state.engine} controller={controller} onType={toTyped} typedOffered={typedOffered} />
         </div>
+      </Stage>
+    );
+  }
+  // PROJECT NEXUS: the home (greeting, orb, composer, suggestions, Discover) for typing, and for the first
+  // screen. Words heard by voice, and words taken back from a review to edit, keep their own screen.
+  const draft = draftOf(state);
+  const heard = Boolean(draft && !draft.typed);
+  // Taken back from a review, the words stay on their screen while they're edited (the first change ends
+  // the review, and `editing` with it) until they're read again, which leaves this stage, or cleared.
+  if (editing && draft) editedWords.current = draft.id;
+  else if (!draft) editedWords.current = null;
+  const stillEditing = Boolean(draft && editedWords.current === draft.id);
+  const home = !editing && !stillEditing && ((screen === "words" && state.mode !== "voice" && !heard) || (screen === "voice" && step === "welcome"));
+  if (home) {
+    // The first screen Echo opens on keeps its name (echo-first-use), as before the home replaced it.
+    return (
+      <Stage stageKey="tell-home" width="regular" testId={step === "welcome" ? "echo-first-use" : "echo-transcript"} data-step={step}>
+        <EchoHome state={state} controller={controller} voiceOffered={voiceOffered} voiceOff={voiceOff} typedOffered={typedOffered} />
       </Stage>
     );
   }

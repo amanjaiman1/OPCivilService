@@ -10,6 +10,7 @@ import type { EchoController, EchoViewState } from "./controller";
 import { useEchoInternals } from "./echo-runtime";
 import { outcomeView, type OutcomeRow } from "./presentation";
 import styles from "./echo.module.css";
+import { ConnectedOutcome } from "./connected-progress";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT FLOW — Done: what became of it
@@ -195,6 +196,13 @@ export function DoneStage({ state, controller, demo, onClose }: { state: EchoVie
               <Rows rows={all} said={said} />
             </div>
           )
+        )}
+
+        {/* PROJECT NEXUS: what the save really moved, read from the records before and after, by each engine. */}
+        {!sample && (view.step === "success" || view.step === "partial" || view.step === "attention" || view.step === "pending") && state.save?.before && state.result && (
+          <div className="mt-4 w-full text-left">
+            <ConnectedOutcome before={state.save.before} date={state.result.proposals.find((p) => save.saved.includes(p.proposalId))?.effectiveDate ?? state.result.reference.today} today={state.result.reference.today} />
+          </div>
         )}
 
         {!sample && view.places.length > 0 && (

@@ -10,10 +10,11 @@ import type {
   TimeFormat,
 } from "./types";
 import { completedTopicsOf, normName } from "./topics";
-import { clockMinutes, countedSleepHours, formatClock } from "./sleep";
+import { clockMinutes, formatClock } from "./sleep";
 import { addDays, normalizeWeekStart, weekStartOf } from "./roadmap";
 import { daysBetween, fromISODate, toISODate } from "./utils";
 import { RECORDS, connectionFor } from "./intent/activities";
+import { lifeReading } from "./nexus/readings";
 
 /* ════════════════════════════════════════════════════════════════
    THE HABIT ENGINE
@@ -231,26 +232,25 @@ export function activityEvents(data: ActivityData): ActivityEvent[] {
   for (const e of data.lifeLog) {
     const href = `/wellbeing`;
     const base = { source: "life" as const, sourceId: e.date, date: e.date, href };
-    const hours = countedSleepHours(e);
-    if (hours !== undefined) add({ ...base, id: `life:${e.date}:sleep`, kind: "sleep", quantity: r2(hours), label: `Slept ${formatHoursShort(hours)}` });
+    // The same reading rules the Goals Engine uses (nexus/readings.ts): one day, one value, for both.
+    const hours = lifeReading(e, "sleep");
+    if (hours !== null) add({ ...base, id: `life:${e.date}:sleep`, kind: "sleep", quantity: r2(hours), label: `Slept ${formatHoursShort(hours)}` });
     const bed = clockMinutes(e.bedtime);
     if (bed !== null) add({ ...base, id: `life:${e.date}:bedtime`, kind: "bedtime", quantity: nightMinutes(bed), label: `In bed at ${e.bedtime}` });
     const wake = clockMinutes(e.wakeTime);
     if (wake !== null) add({ ...base, id: `life:${e.date}:wake`, kind: "wake", quantity: wake, label: `Up at ${e.wakeTime}` });
-    const amount = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
-    const ex = amount(e.exerciseMinutes);
+    const ex = lifeReading(e, "exercise");
     if (ex) add({ ...base, id: `life:${e.date}:exercise`, kind: "exercise", quantity: ex, label: `${e.exerciseType ? `${e.exerciseType}, ` : ""}${ex} min of exercise` });
-    const walk = amount(e.walkKm);
+    const walk = lifeReading(e, "walk");
     if (walk) add({ ...base, id: `life:${e.date}:walk`, kind: "walk", quantity: walk, label: `Walked ${walk} km` });
-    const run = amount(e.runKm);
+    const run = lifeReading(e, "run");
     if (run) add({ ...base, id: `life:${e.date}:run`, kind: "run", quantity: run, label: `Ran ${run} km` });
-    const med = amount(e.meditationMin);
+    const med = lifeReading(e, "meditation");
     if (med) add({ ...base, id: `life:${e.date}:meditation`, kind: "meditation", quantity: med, label: `${med} min of meditation` });
-    const water = amount(e.waterLiters);
+    const water = lifeReading(e, "water");
     if (water) add({ ...base, id: `life:${e.date}:water`, kind: "water", quantity: water, label: `${water} L of water` });
-    if (typeof e.screenTimeMin === "number" && Number.isFinite(e.screenTimeMin) && e.screenTimeMin >= 0) {
-      add({ ...base, id: `life:${e.date}:screen`, kind: "screen", quantity: e.screenTimeMin, label: `${e.screenTimeMin} min of screen time` });
-    }
+    const screen = lifeReading(e, "screen");
+    if (screen !== null) add({ ...base, id: `life:${e.date}:screen`, kind: "screen", quantity: screen, label: `${screen} min of screen time` });
   }
 
   for (const plan of data.plans) {

@@ -520,8 +520,10 @@ export function PeriodField({
 
 /** Every goal type, the common ones first, each in a few plain words. */
 function TypePicker({ value, onPick }: { value: GoalTypeId; onPick: (t: GoalTypeId) => void }) {
-  const common = GOAL_CAPABILITIES.filter((c) => !c.advanced);
-  const more = GOAL_CAPABILITIES.filter((c) => c.advanced);
+  // My Health's goals have a group of their own, so a running goal is found where a student looks for it.
+  const common = GOAL_CAPABILITIES.filter((c) => !c.advanced && c.category !== "Health");
+  const health = GOAL_CAPABILITIES.filter((c) => c.category === "Health");
+  const more = GOAL_CAPABILITIES.filter((c) => c.advanced && c.category !== "Health");
   const group = (title: string, list: typeof GOAL_CAPABILITIES) => (
     <div>
       <p className="mb-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-paper/50">{title}</p>
@@ -557,6 +559,7 @@ function TypePicker({ value, onPick }: { value: GoalTypeId; onPick: (t: GoalType
   return (
     <section aria-label="Goal types" className={styles.types}>
       {group("Goal types", common)}
+      {group("Health goals", health)}
       {group("More goal types", more)}
     </section>
   );
