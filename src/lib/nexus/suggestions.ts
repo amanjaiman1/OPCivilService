@@ -74,8 +74,11 @@ export function suggestionCards(data: AwarenessData, today: ISODate, permissions
 
 /* ── the catalogue ─────────────────────────────────────────── */
 
-/** ECHO CONTINUITY · ONE ECHO: Discover by what the student wants to do, not by the page a record is kept on. */
-export type CapabilityId = "record" | "progress" | "continue" | "plan" | "recover" | "foresight" | "correct";
+/**
+ * ECHO CONTINUITY · ONE ECHO and LUCID: Discover by what the student wants to do, in everyday words,
+ * never by the page a record is kept on or by an engine's name.
+ */
+export type CapabilityId = "record" | "plan" | "revise" | "progress" | "goal" | "recover" | "correct" | "more";
 
 export interface DiscoverExample {
   text: string;
@@ -93,6 +96,12 @@ export interface DiscoverCategory {
   id: CapabilityId;
   title: string;
   summary: string;
+  /**
+   * LUCID: what Echo does for this without any words: a guided panel, a plan, a question answered, a
+   * view. Each opens a view or prepares words for the review; none of them saves anything.
+   */
+  guided: EchoAction[];
+  /** Words to try, editable in the composer: for students who want to say it themselves. */
   examples: DiscoverExample[];
 }
 
@@ -129,32 +138,78 @@ export function exampleNames(data: Pick<AwarenessData, "journal" | "subjects" | 
   };
 }
 
+/** What sending an example does, said beside it: a question only answers, a plan only shows, anything else is reviewed first. */
+export const EXAMPLE_EFFECT: Record<DiscoverExample["kind"], string> = {
+  ask: "· answers only",
+  plan: "· shows a plan, saves nothing",
+  record: "· you review it first",
+  create: "· you review it first",
+  change: "· you review it first",
+  correct: "· you review it first",
+};
+
 export function discoverCatalogue(names: ExampleNames): DiscoverCategory[] {
   const n = names;
-  // ONE ECHO: seven intentions, in the order a day goes. Each example is sent the way the composer
-  // sends it (tests/nexus-discover.test.ts runs every one on a new account and a lived-in one).
+  // LUCID: eight intentions, the everyday needs first. Each example is sent the way the composer sends it
+  // (tests/nexus-discover.test.ts runs every one, on a new account and on a lived-in one, and checks that
+  // together they reach every kind of record Echo can save: tests/lucid.test.ts).
   return [
     {
       id: "record",
-      title: "Record preparation",
-      summary: "Say what you did in your own words. Echo files each part where it belongs, after you review it.",
+      title: "Record something",
+      summary: "Study time, a finished topic, a revision, a mock or your health.",
+      guided: [
+        { id: "guided-record-study", label: "Record study time", kind: "panel", panel: { kind: "record", what: "study" } },
+        { id: "guided-record-topic", label: "Record a finished topic", kind: "panel", panel: { kind: "record", what: "topic" } },
+        { id: "guided-record-revision", label: "Record a revision", kind: "panel", panel: { kind: "record", what: "revision" } },
+      ],
       examples: [
         { text: `Today I studied ${n.subject} for two hours`, does: "Study time in Daily Journal", kind: "record" },
         { text: `I studied ${n.subject2} for 90 minutes and revised ${n.revisionTopic}`, does: "Two records from one sentence", kind: "record" },
         { text: `Yesterday I studied ${n.subject2} for two more hours`, does: "Adds to a day already recorded", kind: "record" },
         { text: `I completed ${n.topic} in ${n.topicSubject} today`, does: "Credits the syllabus and schedules its first revision", kind: "record" },
         { text: "I took a Prelims GS mock today called Test 15 and scored 92 out of 200", does: "A mock in Mock Tests", kind: "record" },
-        n.book ? { text: `I read 30 pages of ${n.book}`, does: "Moves the book's page on", kind: "record" } : { text: "Add a book titled Geography of India by Majid Husain with 650 pages", does: "A book in your Library", kind: "create" },
         { text: "I ran 4 km today", does: "A run in My Health, with every running goal and habit", kind: "record" },
       ],
     },
     {
+      id: "plan",
+      title: "Plan my preparation",
+      summary: "What fits in your time, today or this week.",
+      guided: [
+        { id: "guided-plan-today", label: "Plan today", kind: "plan", plan: { purpose: "today" } },
+        { id: "guided-plan-week", label: "Plan this week", kind: "plan", plan: { purpose: "week" } },
+      ],
+      examples: [
+        { text: "Plan my day. I have four hours", does: "What fits in four hours, from your records", kind: "plan" },
+        { text: "What can I realistically accomplish this week?", does: "What fits in the days left", kind: "plan" },
+        { text: "Create a weekly plan for this week", does: "This week's plan on the Roadmap", kind: "create" },
+        { text: `Add ${n.subject2} revision to this week's Roadmap`, does: "An activity in this week's plan, once it exists", kind: "create" },
+      ],
+    },
+    {
+      id: "revise",
+      title: "Know what to revise",
+      summary: "What's due, and the topic to start with.",
+      guided: [{ id: "guided-revise", label: "What should I revise?", kind: "ask", text: "What should I revise today?" }],
+      examples: [
+        { text: "Which topics are due for revision?", does: "Your revision queue, overdue first", kind: "ask" },
+        { text: "What should I focus on next?", does: "The most pressing work in your records, and why", kind: "ask" },
+        { text: "What should I study next? I have 45 minutes", does: "A 45-minute Focus session, ready to start", kind: "ask" },
+        { text: `Where did I leave off in ${n.subject}?`, does: "Your last topic in it, and when", kind: "ask" },
+        { text: `I revised ${n.revisionTopic} today`, does: "A revision pass, on the queue when it's due", kind: "record" },
+      ],
+    },
+    {
       id: "progress",
-      title: "Understand progress",
-      summary: "Ask about your own records. Questions never change anything.",
+      title: "Understand my progress",
+      summary: "What you've covered, what's due, and this week so far.",
+      guided: [
+        { id: "guided-progress", label: "See my progress", kind: "panel", panel: { kind: "progress" } },
+        { id: "guided-map", label: "See every subject", kind: "map" },
+      ],
       examples: [
         { text: "How much have I studied this week?", does: "Hours by subject, from your journal", kind: "ask" },
-        { text: "How is my weekly study goal going?", does: "Where the goal stands, and the pace it needs", kind: "ask" },
         { text: "Which goals are falling behind?", does: "Goals behind their pace, and what would reach them", kind: "ask" },
         { text: `How many ${n.subject} topics have I revised this week?`, does: "Topics and passes, from the pass history", kind: "ask" },
         { text: "Why did my goal progress decrease?", does: "What changed in the goal's records, or that Echo can't tell", kind: "ask" },
@@ -162,58 +217,40 @@ export function discoverCatalogue(names: ExampleNames): DiscoverCategory[] {
       ],
     },
     {
-      id: "continue",
-      title: "Continue learning",
-      summary: "What to study or revise next, from where you left off.",
-      examples: [
-        { text: "What should I focus on next?", does: "The most pressing work in your records, and why", kind: "ask" },
-        { text: "What should I study next? I have 45 minutes", does: "A 45-minute Focus session, ready to start", kind: "ask" },
-        { text: `Where did I leave off in ${n.subject}?`, does: "Your last topic in it, and when", kind: "ask" },
-        { text: "What should I revise today?", does: "Your revision queue, overdue first", kind: "ask" },
-        { text: `I revised ${n.revisionTopic} today`, does: "A revision pass, on the queue when it's due", kind: "record" },
+      id: "goal",
+      title: "Reach a goal",
+      summary: "Set a goal, or see whether one fits your time.",
+      guided: [
+        { id: "guided-goal-fits", label: "Can I reach my goal?", kind: "foresight", scenario: {} },
+        { id: "guided-goal-new", label: "Create a goal", kind: "compose", text: "Set a goal to " },
       ],
-    },
-    {
-      id: "plan",
-      title: "Plan preparation",
-      // A habit Echo sets up is ticked off by hand (habits.habit.source isn't Echo's to set): said so, never promised otherwise.
-      summary: "Plan a day, set goals and start habits. A plan only shows you what fits; every change is reviewed first.",
       examples: [
-        { text: "Plan my day. I have four hours", does: "What fits in four hours, from your records", kind: "plan" },
         { text: "I want to study 30 hours this week", does: "A study goal, measured from your journal", kind: "create" },
+        { text: "How is my weekly study goal going?", does: "Where the goal stands, and the pace it needs", kind: "ask" },
+        { text: "Can I still reach my weekly goal?", does: "Whether the goal fits the days left", kind: "ask" },
+        { text: "What if I increase my weekly study target to 40 hours?", does: "What a higher target would need, as a what-if", kind: "ask" },
+        { text: "What if I study four hours daily?", does: "Where your goals would land at that pace", kind: "ask" },
         { text: "Change my weekly study goal to 40 hours", does: "A new target for that goal, nothing else", kind: "change" },
-        { text: "Create a habit to revise every day", does: "A daily revision habit you tick off", kind: "create" },
-        { text: "Create a weekly plan for this week", does: "This week's plan on the Roadmap", kind: "create" },
-        { text: `Add ${n.subject2} revision to this week's Roadmap`, does: "An activity in this week's plan, once it exists", kind: "create" },
+        { text: "Can I finish 20 topics in 10 days?", does: "Whether that amount fits your pace", kind: "ask" },
       ],
     },
     {
       id: "recover",
-      title: "Recover after a gap",
-      summary: "Pick up after days away: what changed while you were gone, and what to do first.",
+      title: "Get back on track",
+      summary: "Pick up after a break, starting with today.",
+      guided: [{ id: "guided-recover", label: "Help me get back on track", kind: "comeback" }],
       examples: [
         { text: "Help me get back on track", does: "A calm restart from where you stopped", kind: "plan" },
         { text: "I studied yesterday but didn't record it", does: "Record it now, for the day it happened", kind: "plan" },
         { text: "Adjust my plan for the rest of the week", does: "This week's plan, refitted to the days left", kind: "plan" },
-        { text: "What can I realistically accomplish this week?", does: "What fits in the days left", kind: "plan" },
-      ],
-    },
-    {
-      id: "foresight",
-      title: "Explore future scenarios",
-      summary: "What-ifs worked out from your own records. Nothing changes unless you choose to use one.",
-      examples: [
-        { text: "What if I study four hours daily?", does: "Where your goals would land at that pace", kind: "ask" },
-        { text: "What if I increase my weekly study target to 40 hours?", does: "What a higher target would need, as a what-if", kind: "ask" },
-        { text: "Can I still reach my weekly goal?", does: "Whether the goal fits the days left", kind: "ask" },
-        { text: "Can I finish 20 topics in 10 days?", does: "Whether that amount fits your pace", kind: "ask" },
         { text: "What if I miss tomorrow?", does: "What one day off would change", kind: "ask" },
       ],
     },
     {
       id: "correct",
-      title: "Correct a record",
-      summary: "Fix or undo what Echo saved in the last seven days. You see the old and new values before anything changes.",
+      title: "Correct something",
+      summary: "Fix or undo what Echo saved in the last 7 days.",
+      guided: [{ id: "guided-history", label: "See what Echo saved", kind: "history" }],
       examples: [
         { text: `My last entry was ${n.subject2}, not ${n.subject}`, does: "Moves the study time Echo saved to the right subject", kind: "correct" },
         { text: "My last entry should have been 40 minutes", does: "Sets the time Echo saved to what you did", kind: "correct" },
@@ -222,19 +259,35 @@ export function discoverCatalogue(names: ExampleNames): DiscoverCategory[] {
         { text: "Undo my last save", does: "Sets back what Echo changed, after a preview", kind: "correct" },
       ],
     },
+    {
+      id: "more",
+      title: "Explore other things",
+      summary: "Books, current affairs, habits, mistakes, health and your syllabus.",
+      guided: [{ id: "guided-record-health", label: "Record health", kind: "panel", panel: { kind: "record", what: "health" } }],
+      examples: [
+        n.book ? { text: `I read 30 pages of ${n.book}`, does: "Moves the book's page on", kind: "record" } : { text: "Add a book titled Geography of India by Majid Husain with 650 pages", does: "A book in your Library", kind: "create" },
+        { text: "Add a current affairs note titled Semiconductor Mission. File it under science and technology.", does: "An item in Current Affairs", kind: "create" },
+        { text: "Create a habit to revise every day", does: "A daily revision habit you tick off", kind: "create" },
+        { text: `Add a topic called Basic Structure Doctrine to ${n.subject}`, does: "A new topic in Subject Progress", kind: "create" },
+        { text: `Record a conceptual mistake in ${n.subject} about ${n.topic}. I mixed up two ideas. The correct answer is in my notes.`, does: "A mistake in the Mistake Tracker, to learn from", kind: "record" },
+        { text: `Link ${n.topic} and ${n.revisionTopic} as related.`, does: "Two topics connected in your Knowledge Graph", kind: "create" },
+        { text: "I drank 2 litres of water today", does: "Water for today, in My Health", kind: "record" },
+      ],
+    },
   ];
 }
 
-/** ONE ECHO: what each of the four shortcuts is, for the welcome screen. */
-export type ShortcutId = "record" | "goal" | "plan" | "revise";
+/** LUCID: the four starting actions on Echo's home. */
+export type ShortcutId = "record" | "plan" | "revise" | "progress";
 
 /**
- * The four things a student does most, one press each: words to finish in the composer (never sent
- * by themselves), the planner on today, and a question answered from the records (reading only).
+ * The four things a student does most, one press each, each into its own flow: recording without a
+ * command, planning (what to plan first), the revision answer, and a summary of progress. None saves
+ * anything by itself.
  */
 export const SHORTCUTS: { id: ShortcutId; label: string; hint: string; action: EchoAction }[] = [
-  { id: "record", label: "Record my day", hint: "Study, topics, revision", action: { id: "shortcut-record", label: "Record my day", kind: "compose", text: "Today I studied " } },
-  { id: "goal", label: "Create a goal", hint: "Study, syllabus, health", action: { id: "shortcut-goal", label: "Create a goal", kind: "compose", text: "Set a goal to " } },
-  { id: "plan", label: "Plan today", hint: "What fits in your time", action: { id: "shortcut-plan", label: "Plan today", kind: "plan", plan: { purpose: "today" } } },
-  { id: "revise", label: "What should I revise?", hint: "Due and overdue topics", action: { id: "shortcut-revise", label: "What should I revise?", kind: "ask", text: "What should I revise today?" } },
+  { id: "record", label: "Record my day", hint: "Study, topics, revision", action: { id: "shortcut-record", label: "Record my day", kind: "panel", panel: { kind: "record" } } },
+  { id: "plan", label: "Plan my study", hint: "What fits in your time", action: { id: "shortcut-plan", label: "Plan my study", kind: "plan", plan: { purpose: "today" }, choose: true } },
+  { id: "revise", label: "What should I revise?", hint: "Due topics, first one first", action: { id: "shortcut-revise", label: "What should I revise?", kind: "ask", text: "What should I revise today?" } },
+  { id: "progress", label: "See my progress", hint: "Covered, due and this week", action: { id: "shortcut-progress", label: "See my progress", kind: "panel", panel: { kind: "progress" } } },
 ];

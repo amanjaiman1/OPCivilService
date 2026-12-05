@@ -172,6 +172,69 @@
   margin-top: 0.9rem;
   margin-bottom: 0.25rem;
 }
+/* LUCID: Echo's home is where the steps start, so they show once there is something to step through. */
+.workspace:has([data-testid="echo-home"]) .stepsFlow {
+  display: none;
+}
+.workspace:has([data-testid="echo-home"]) [data-flow-surface] {
+  padding-top: 0.9rem;
+}
+/* LUCID FLOW: a view arrives, from the action it was opened from (300 ms), or settles in (240 ms). */
+.flowEnter[data-flow-enter] {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+.flowEnter[data-flow-enter="home"] {
+  animation-name: flowHome;
+}
+.flowEnter[data-flow-enter="view"] {
+  animation-name: flowView;
+}
+.flowEnter[data-flow-enter="origin"] {
+  animation-name: flowOrigin;
+  animation-duration: 300ms;
+  transform-origin: var(--flow-ox, 50%) var(--flow-oy, 0);
+}
+@keyframes flowHome {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flowView {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flowOrigin {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowEnter[data-flow-enter] {
+    animation: none;
+  }
+}
+/* A view (recording, your progress, a plan…) has no steps above it: the same room under the header. */
+.workspace:not(:has(.stepsFlow)) [data-flow-surface] {
+  padding-top: 0.75rem;
+}
 .focusNote {
   display: flex;
   align-items: center;
@@ -1240,6 +1303,23 @@ div.orb .orbLabel,
 }
 .value[data-emphasis="true"] dd {
   color: rgb(var(--paper));
+  /* LUCID: the value it will become settles in a beat after the card (opacity only: nothing moves). */
+  animation: echoAfter 220ms var(--ease, ease) 120ms both;
+}
+@keyframes echoAfter {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* LUCID: what Confirm will do, in one sentence: a new entry, an update to one, or a save set back. */
+.reviewStatement {
+  margin: -0.5rem 0 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: rgb(var(--paper) / 0.72);
 }
 .fields {
   display: grid;
@@ -1640,6 +1720,9 @@ div.orb .orbLabel,
   .progressFill,
   .editor {
     transition: none;
+  }
+  .value[data-emphasis="true"] dd {
+    animation: none;
   }
   /* The level still shows, as brightness: nothing grows or moves. */
   .core,

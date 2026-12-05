@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import { motion } from "framer-motion";
 import { ArrowRight, Check, Flag, Repeat } from "lucide-react";
+import { cardEnter } from "@/components/flow/motion";
 import type { ActionProposal } from "@/lib/echo/types";
 import { applyJournalParams, applyLifeParams, journalDraftFor, lifeDraftFor, prepareJournal, prepareLife, type JournalDayParams, type LifeDayParams } from "@/lib/echo/actions/apply";
 import { goalImpactLine, habitImpactLine, progressFeedback, type ProgressState } from "@/lib/intent/impact";
@@ -112,8 +114,9 @@ function Rows({ rows, more, testId, title, lede }: { rows: Row[]; more: number; 
       <h4 className={styles.connectedTitle}>{title}</h4>
       {lede && <p className={styles.fine}>{lede}</p>}
       <ul className={styles.connectedList}>
-        {rows.map((r) => (
-          <li key={r.key} className={styles.connectedRow} data-kind={r.kind} data-done={r.done ? "true" : "false"} data-testid="echo-connected-row">
+        {rows.map((r, i) => (
+          // LUCID: each connected effect arrives in turn (40 ms apart), its bar then moving from where it was.
+          <motion.li key={r.key} {...cardEnter(i)} className={styles.connectedRow} data-kind={r.kind} data-done={r.done ? "true" : "false"} data-testid="echo-connected-row">
             <span className={styles.connectedDot} aria-hidden>
               {r.done ? <Check className="h-3.5 w-3.5" /> : r.kind === "goal" ? <Flag className="h-3.5 w-3.5" /> : <Repeat className="h-3.5 w-3.5" />}
             </span>
@@ -123,7 +126,7 @@ function Rows({ rows, more, testId, title, lede }: { rows: Row[]; more: number; 
                 <span className={styles.barFill} style={{ width: `${Math.round(Math.max(0, Math.min(1, r.to)) * 100)}%`, ["--n-from" as string]: String(r.to > 0 ? Math.max(0, Math.min(1, r.from / r.to)) : 0) }} />
               </span>
             </span>
-          </li>
+          </motion.li>
         ))}
       </ul>
       {more > 0 && <p className={styles.fine}>And {more} more.</p>}

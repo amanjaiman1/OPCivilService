@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowLeft, BookOpen, CalendarRange, Repeat, Sunrise } from "lucide-react";
+import { BookOpen, CalendarRange, Repeat, Sunrise } from "lucide-react";
 import Link from "next/link";
 import { comebackDecision, comebackOf, lastActivityWords, missingDayWords, type Comeback } from "@/lib/continuity/comeback";
 import { withAvailability } from "@/lib/continuity/availability";
@@ -10,6 +10,7 @@ import horizon from "@/components/continuity/horizon.module.css";
 import continuityStyles from "@/components/continuity/continuity.module.css";
 import type { EchoController, EchoViewState } from "./controller";
 import { useEchoAction } from "./echo-actions";
+import { PanelBack } from "./echo-back";
 import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { useContinuity } from "./use-continuity";
 
@@ -54,7 +55,7 @@ export function ComebackCard({ comeback: c, onTime, onUnrecorded, onSkip }: { co
         </ul>
       )}
       <p className={horizon.cardText}>How much time do you have today?</p>
-      <TimeChoices label="Time today" options={[60, 180]} value={undefined} onChoose={onTime} onSkip={onSkip} testId="horizon-comeback-time" />
+      <TimeChoices label="Time today" options={[60, 180]} value={undefined} onChoose={onTime} onSkip={onSkip} skipLabel="Skip for now" testId="horizon-comeback-time" />
       <button type="button" className={`${continuityStyles.quiet} justify-self-start`} onClick={onUnrecorded} data-testid="horizon-comeback-unrecorded">
         I studied but didn&apos;t record it
       </button>
@@ -86,7 +87,7 @@ export function EchoComebackPanel({ state, controller, unrecorded, day }: { stat
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const line = lastActivityWords(c);
   return (
-    <section className={horizon.panel} aria-labelledby="horizon-comeback-title" data-testid="horizon-comeback-panel" data-state={c.state} data-unrecorded={String(unrecorded)}>
+    <section className={`${horizon.panel} ${continuityStyles.scope}`} aria-labelledby="horizon-comeback-title" data-testid="horizon-comeback-panel" data-state={c.state} data-unrecorded={String(unrecorded)}>
       <div className={horizon.head}>
         <div className="min-w-0">
           <p className={horizon.eyebrow}>{unrecorded ? "Studied without recording it" : "Getting back on track"}</p>
@@ -95,10 +96,7 @@ export function EchoComebackPanel({ state, controller, unrecorded, day }: { stat
           </h3>
           {line && <p className={horizon.lead}>{line}</p>}
         </div>
-        <button type="button" className={continuityStyles.quiet} onClick={() => controller.closePanel()} data-testid="horizon-back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back to Echo
-        </button>
+        <PanelBack panel={state.panel} onBack={() => controller.backPanel()} />
       </div>
       {unrecorded ? (
         <div className={horizon.card} data-testid="horizon-unrecorded">

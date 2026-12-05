@@ -126,7 +126,7 @@ test("H23 the answers keep recorded, said and supposed apart, and never show a p
   const short = answer("Can I still complete my weekly study goal?", { perDay: 240 });
   assert.deepEqual(short.figure, { value: "12 h 30 min", unit: "short" });
   assert.match(short.headline, /^12 h 30 min short of 40 h for “Prelims study hours”: 7 h 30 min recorded and 20 h of time to come\./);
-  assert.match(short.note ?? "", /Recorded: 7 h 30 min so far, measured by the Goals Engine/);
+  assert.match(short.note ?? "", /Recorded: 7 h 30 min so far, as Short Term Goals measures it/);
   assert.match(short.note ?? "", /You said: 4 h on each day\./);
   // A target said outright: yes or no first, at the student's own time for a topic.
   assert.match(answer("Can I complete 120 topics in 60 days?", { perDay: 240 }, { topic: 60 }).headline, /^Yes: 120 topics in 60 days needs 2 topics a day over 60 days, and your time holds 240 topics at 1 h each\./);

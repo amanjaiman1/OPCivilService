@@ -140,7 +140,7 @@ test("H08 dated work with no time given is asked about: until then, that day's f
   assert.equal(timed.allocation.days[0].left, 120 - 45 - 30);
   // Without a goal there's no target to keep: the first choice keeps the student's commitments.
   const tight = buildPlan(ctxOf(s), { purpose: "today" }, { availability: { today: 30 }, estimates: { revision: 30, items: { "i-ca": 45 } } });
-  assert.equal(tight.alternatives[0]?.label, "Keep my commitments");
+  assert.equal(tight.alternatives[0]?.label, "Keep what I've planned");
 });
 
 test("H07 a Roadmap activity that studies the topic being learnt is that topic's task, timed as a topic", () => {

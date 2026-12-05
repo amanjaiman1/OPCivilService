@@ -26,7 +26,7 @@
   display: grid;
   /* One column that may shrink to the screen: an auto track would grow to the widest line inside it. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.15rem;
+  gap: 1rem;
   width: 100%;
   max-width: 41rem;
   margin: 0 auto;
@@ -180,6 +180,37 @@
 .orb[data-state="unavailable"] {
   filter: grayscale(1);
   opacity: 0.6;
+}
+/* LUCID: while listening, the core follows the microphone's real level (--level, 0–1, from the meter; 0 with no audio). */
+.orb[data-state="listening"] .orbCore {
+  transform: scale(calc(1 + var(--level, 0) * 0.14));
+  transition: transform 90ms linear;
+}
+/* An answer is ready, or a save is verified: the ring settles once (420 ms), never on a loop. */
+.orb[data-state="answer"] .orbRing {
+  border-color: rgb(var(--n-tint) / 0.5);
+  animation: nexusOnce 420ms var(--n-ease) 1 both;
+}
+.orb[data-state="verified"] .orbRing {
+  animation: nexusOnce 450ms var(--n-ease) 1 both;
+}
+/* Something didn't finish: a calm warning tint, no movement. */
+.orb[data-state="error"] {
+  --n-tint: var(--warning);
+  --n-tint-2: var(--warning);
+}
+.orb[data-state="error"] .orbRing {
+  border-color: rgb(var(--warning) / 0.55);
+}
+@keyframes nexusOnce {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.2;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 :global(html[data-surface="black"]) .orbCore {
   box-shadow: inset 0 -6px 14px rgb(0 0 0 / 0.35), inset 0 4px 10px rgb(255 255 255 / 0.12), 0 10px 26px -12px rgb(255 255 255 / 0.25);
@@ -427,6 +458,60 @@
   flex: none;
 }
 
+/* ── LUCID: the page Echo was opened from, and the next step ───── */
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin: -0.35rem 0 -0.4rem;
+}
+.contextFrom {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--n-faint);
+}
+.contextActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.contextAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.75rem;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--n-accent-ink);
+  transition: background-color 140ms ease;
+}
+.contextAction:hover {
+  background: rgb(var(--accent) / 0.08);
+}
+.contextAction:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.4);
+}
+.next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+}
+.next > button {
+  justify-self: start;
+}
+.nextHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
 /* ── shortcuts and Discover ────────────────────────────────────── */
 
 .shortcuts {
@@ -444,9 +529,10 @@
 }
 .shortcut {
   display: grid;
+  align-content: start;
   gap: 0.2rem;
-  min-height: 4.4rem;
-  padding: 0.75rem 0.8rem;
+  min-height: 4.2rem;
+  padding: 0.7rem 0.8rem;
   border-radius: 1.05rem;
   background: var(--n-card-2);
   text-align: left;
@@ -471,12 +557,15 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   min-height: 2.75rem;
   padding: 0 0.2rem;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--n-accent-ink);
+}
+.nextHead .discoverToggle {
+  margin: -0.6rem 0;
 }
 .discover {
   display: grid;
@@ -752,7 +841,8 @@
   border-radius: inherit;
   background: rgb(var(--accent));
   transform-origin: left center;
-  animation: nexusFill 700ms var(--n-ease, ease) both;
+  /* LUCID: a completion settles in 300–500 ms. */
+  animation: nexusFill 450ms var(--n-ease, ease) both;
 }
 @keyframes nexusFill {
   from {
@@ -778,6 +868,11 @@
     animation: none !important;
     transition: none !important;
   }
+  /* The microphone's level as brightness, not size. */
+  .orb[data-state="listening"] .orbCore {
+    transform: none;
+    filter: brightness(calc(1 + var(--level, 0) * 0.3));
+  }
 }
 @media (forced-colors: active) {
   .composer,
@@ -785,6 +880,7 @@
   .discover,
   .answer,
   .connected,
+  .context,
   .shortcut {
     border: 1px solid CanvasText;
   }

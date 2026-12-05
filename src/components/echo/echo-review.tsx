@@ -484,6 +484,16 @@ function ChangesReview({ state, controller, demo, onEditWords, onAnswer }: { sta
           <span>{state.planReview && u?.planned?.length ? (state.planReview.understood ?? `${state.planReview.title}: ${c.approvable.length} change${c.approvable.length === 1 ? "" : "s"} from the plan you chose.`) : `“${(u?.transcript ?? "").trim()}”`}</span>
         </p>
       )}
+      {/* LUCID: what Confirm will do, said plainly before the changes. */}
+      {!nothing && c.approvable.length > 0 && (
+        <p className={styles.reviewStatement} data-testid="echo-review-statement" data-origin={(u?.planned?.length && state.planReview?.origin) || "words"}>
+          {u?.planned?.length && state.planReview?.origin === "correction"
+            ? "This will update your existing entry. Nothing has been saved yet."
+            : u?.planned?.length && state.planReview?.origin === "undo"
+              ? "This sets back what Echo saved. Nothing else changes, and nothing has been saved yet."
+              : "Nothing has been saved yet. Check each change, then confirm."}
+        </p>
+      )}
       <SaveNotice notice={state.notice} nothingLeft={!nothing && c.approvable.length === 0} />
       <FollowUpNotice state={state} />
       <AliasOffer state={state} controller={controller} demo={demo} />

@@ -7,6 +7,7 @@ import { LearningMap } from "@/components/continuity/learning-map";
 import continuityStyles from "@/components/continuity/continuity.module.css";
 import type { EchoController, EchoViewState } from "./controller";
 import { useEchoAction } from "./echo-actions";
+import { backLabel } from "./echo-back";
 import { useEchoInternals } from "./echo-runtime";
 import { useContinuity } from "./use-continuity";
 
@@ -26,7 +27,16 @@ export function EchoLearningPanel({ state, controller }: { state: EchoViewState;
   };
   return (
     <div className={`${continuityStyles.scope} min-h-0 flex-1 overflow-y-auto`} data-testid="echo-learning-panel">
-      <LearningMap summary={summary} sync={ctx.sync} initialSubjectId={state.panel?.kind === "learning" ? state.panel.subjectId : null} onAction={run} onBack={() => controller.closePanel()} onEvidenceLink={close} journalEmpty={ctx.records.journal.length === 0} />
+      <LearningMap
+        summary={summary}
+        sync={ctx.sync}
+        initialSubjectId={state.panel?.kind === "learning" ? state.panel.subjectId : null}
+        onAction={run}
+        onBack={() => controller.backPanel()}
+        backLabel={backLabel(state.panel)}
+        onEvidenceLink={close}
+        journalEmpty={ctx.records.journal.length === 0}
+      />
     </div>
   );
 }

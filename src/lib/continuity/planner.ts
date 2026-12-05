@@ -413,7 +413,7 @@ function alternativesFor(ctx: ContextSnapshot, plan: PlanProposal, inputs: PlanI
   if (goalShort && g) keepDetail.push(shortfallWords(g.workload, g.goal));
   if (workShort) keepDetail.push(`${plural(left(plan.allocation).length, "task")} won't fit: ${left(plan.allocation).slice(0, 4).map((u) => u.task.title).join(", ")}${left(plan.allocation).length > 4 ? "…" : ""}.`);
   // Without a goal there is no target to keep: what stays is the student's commitments.
-  out.push({ id: "keep", label: g ? "Keep my target" : "Keep my commitments", summary: goalShort ? "Plan what fits. The goal and its deadline stay as they are, and the shortfall is shown." : "Plan what fits; the rest stays as it is.", detail: keepDetail, changes: plan.changes, separate: false, ...(g ? { workload: g.workload } : {}), allocation: plan.allocation });
+  out.push({ id: "keep", label: g ? "Keep my current goal" : "Keep what I've planned", summary: goalShort ? "Plan what fits. The goal and its deadline stay as they are, and the shortfall is shown." : "Plan what fits; the rest stays as it is.", detail: keepDetail, changes: plan.changes, separate: false, ...(g ? { workload: g.workload } : {}), allocation: plan.allocation });
 
   // B: what can't wait first; optional work waits (only when that is really a different plan).
   const fixed: FixedWork[] = plan.tasks.filter((t) => t.fixedDate).map((t) => ({ date: t.fixedDate!, minutes: t.estimate?.minutes ?? null, id: t.id }));
@@ -423,7 +423,7 @@ function alternativesFor(ctx: ContextSnapshot, plan: PlanProposal, inputs: PlanI
     const { changes } = changesOf(ctx, required);
     out.push({
       id: "workload",
-      label: "Adjust my workload",
+      label: "Focus on the most important work",
       summary: "Due revisions and dated commitments first; optional work waits.",
       detail: [`Waits: ${required.deferred.slice(0, 5).map((t) => t.title).join(", ")}${required.deferred.length > 5 ? "…" : ""}.`, ...(left(required).length ? [`Still doesn't fit: ${left(required).map((u) => u.task.title).join(", ")}.`] : [])],
       changes,
@@ -442,7 +442,7 @@ function alternativesFor(ctx: ContextSnapshot, plan: PlanProposal, inputs: PlanI
       const every = RECURRING[g.goal.horizon];
       out.push({
         id: "target",
-        label: "Review my target",
+        label: "Change my target",
         summary: `Lower the target from ${formatAmount(w.target, spec)} to ${formatAmount(lower, spec)}: what your time reaches.`,
         detail: [every ? `This changes “${g.goal.title}” for every ${every}, not only this one.` : `This changes “${g.goal.title}” itself.`, "It is saved only if you approve this change on its own."],
         changes: [{ kind: "changeGoal", goalId: g.goal.id, title: g.goal.title, field: "target", from: w.target, to: lower, label: `Change “${g.goal.title}” from ${formatAmount(w.target, spec)} to ${formatAmount(lower, spec)}` }],
@@ -455,7 +455,7 @@ function alternativesFor(ctx: ContextSnapshot, plan: PlanProposal, inputs: PlanI
       if (later && later > g.goal.deadline) {
         out.push({
           id: "deadline",
-          label: "Review my deadline",
+          label: "Change my deadline",
           summary: `Move the deadline from ${dayWord(g.goal.deadline)} to ${dayWord(later)}: when ${formatMinutes(inputs.availability.perDay, "down")} a day reaches the target.`,
           detail: [`Keeps the target of ${formatAmount(w.target, spec)}.`, "It is saved only if you approve this change on its own."],
           changes: [{ kind: "changeGoal", goalId: g.goal.id, title: g.goal.title, field: "deadline", from: g.goal.deadline, to: later, label: `Move “${g.goal.title}”'s deadline from ${dayWord(g.goal.deadline)} to ${dayWord(later)}` }],
@@ -466,7 +466,7 @@ function alternativesFor(ctx: ContextSnapshot, plan: PlanProposal, inputs: PlanI
   }
 
   // D: nothing changes.
-  out.push({ id: "none", label: "No change", summary: "Keep every record as it is. Nothing is saved.", detail: [], changes: [], separate: false });
+  out.push({ id: "none", label: "Leave everything as it is", summary: "Keep every record as it is. Nothing is saved.", detail: [], changes: [], separate: false });
   return out;
 }
 
@@ -478,6 +478,33 @@ export function shortfallWords(w: Workload, goal: Pick<Goal, "title">): string {
   if (w.extraMinutesPerDay && w.eligibleDays) parts.push(`${formatMinutes(w.extraMinutesPerDay, "up")} more on ${each} would close it.`);
   else if (w.extraPerDay && w.eligibleDays) parts.push(`${formatAmount(w.extraPerDay, s, "up")} more on ${each} would close it.`);
   return parts.join(" ");
+}
+
+/**
+ * ECHO CONTINUITY · LUCID: "Can I reach my goal?", answered in one sentence, result first: "You would be
+ * 4 h short with your current time." The whole arithmetic stays in workloadWords, beside it.
+ */
+export function reachHeadline(w: Workload, hypothetical: boolean): string {
+  const s = w.spec;
+  const time = hypothetical ? "this time" : "your current time";
+  switch (w.status) {
+    case "achieved":
+      return "You've already reached it.";
+    case "shortfall":
+      return `You would be ${formatAmount(w.shortfall ?? 0, s, "up")} short with ${time}.`;
+    case "fits":
+      return w.unused && w.unused > EPSILON ? `You can reach it with ${time}, with ${formatAmount(w.unused, s, "down")} to spare.` : `You can reach it with ${time}.`;
+    case "needsAvailability":
+      return hypothetical ? "Give every day some time, and Echo can tell whether it fits." : "Echo doesn't know your time for every day yet. Try a time below to see whether it fits.";
+    case "needsEstimate":
+      return "Say how long one takes you, and Echo can tell whether it fits.";
+    case "closed":
+      return "This goal's period has ended.";
+    case "noDaysLeft":
+      return "There's no day with time left before its deadline.";
+    case "unknownProgress":
+      return "Echo can't measure this goal from your records yet.";
+  }
 }
 
 /** The pace and the projection in words: what the card says first. */

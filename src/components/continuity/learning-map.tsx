@@ -6,6 +6,7 @@ import type { ContextSnapshot, EchoAction, LearningSummary, SubjectLearning, Top
 import { COVERAGE_BASIS } from "@/lib/continuity/learning";
 import { STATUS_LABEL } from "@/lib/subjects";
 import { formatDate } from "@/lib/utils";
+import { Reveal } from "@/components/flow/stage";
 import { EmptyState, EvidenceList, FreshnessIndicator, LearningStateBadge, MeasureView } from "./primitives";
 import styles from "./continuity.module.css";
 
@@ -71,9 +72,8 @@ function TopicRow({ topic, onAction, onEvidenceLink }: { topic: TopicLearning; o
         </span>
         <LearningStateBadge state={topic.state} />
       </button>
-      <div id={`${id}-detail`} className={styles.topicDetail} hidden={!open}>
-        {open && (
-          <>
+      <Reveal open={open} id={`${id}-detail`}>
+        <div className={styles.topicDetail}>
             <p className={styles.fine}>
               Subject Progress: {STATUS_LABEL[topic.status]}. Confidence {topic.confidence.value}%: {topic.confidence.basis}
             </p>
@@ -89,9 +89,8 @@ function TopicRow({ topic, onAction, onEvidenceLink }: { topic: TopicLearning; o
                 <ActionButton action={topic.action} onAction={onAction} />
               </div>
             )}
-          </>
-        )}
-      </div>
+        </div>
+      </Reveal>
     </li>
   );
 }
@@ -127,16 +126,15 @@ function SubjectRow({ subject, open, onToggle, onAction, onEvidenceLink }: { sub
       <div className={styles.subjectNext}>
         {subject.next ? (
           <>
-            <ActionButton action={subject.next.action} onAction={onAction} primary />
+            {/* LUCID: one way on for each subject, none of them filled in: on a list, no row competes to be first. */}
+            <ActionButton action={subject.next.action} onAction={onAction} />
             <span>{subject.next.reason}</span>
           </>
         ) : (
           <span>{subject.eligible ? "Every topic here is completed and nothing is due." : "Add topics in Subject Progress to follow this subject."}</span>
         )}
       </div>
-      <div id={`${id}-topics`} hidden={!open}>
-        {open && (
-          <>
+      <Reveal open={open} id={`${id}-topics`}>
             <div className={styles.subjectBody}>
               {counts.length > 0 && <p className={styles.fine}>{counts.join(" · ")}</p>}
               <MeasureView measure={subject.revisionCoverage} label="Revised at least once" scope />
@@ -146,9 +144,7 @@ function SubjectRow({ subject, open, onToggle, onAction, onEvidenceLink }: { sub
                 <TopicRow key={t.topicId} topic={t} onAction={onAction} onEvidenceLink={onEvidenceLink} />
               ))}
             </ul>
-          </>
-        )}
-      </div>
+      </Reveal>
     </li>
   );
 }
@@ -161,6 +157,7 @@ export function LearningMap({
   onBack,
   onEvidenceLink,
   journalEmpty = false,
+  backLabel = "Back to Echo",
 }: {
   summary: LearningSummary;
   sync: ContextSnapshot["sync"];
@@ -168,6 +165,8 @@ export function LearningMap({
   initialSubjectId?: string | null;
   onAction: (a: EchoAction) => void;
   onBack: () => void;
+  /** Where Back goes, in words (LUCID: "Back to your progress" when the map was opened from there). */
+  backLabel?: string;
   onEvidenceLink?: () => void;
   /** Nothing is in the journal yet: said as such, rather than as nothing completed. */
   journalEmpty?: boolean;
@@ -217,7 +216,7 @@ export function LearningMap({
         </h3>
         <button type="button" className={styles.quiet} onClick={onBack} data-testid="learning-map-back">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back to Echo
+          {backLabel}
         </button>
       </div>
       <FreshnessIndicator sync={sync} loading={summary.status === "loading"} />

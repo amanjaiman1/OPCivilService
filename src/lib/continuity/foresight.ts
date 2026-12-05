@@ -196,7 +196,7 @@ function makeBase(ctx: ContextSnapshot, ask: ScenarioAsk, estimates: Estimates):
         entity: { kind: "goal", id: p.goal.id, label: p.goal.title },
         ...(p.current != null ? { measure: { value: Math.round(p.current * 10) / 10, unit: p.goal.unit || p.metric.unit } } : {}),
         period: { start: p.window.start, end: p.window.end },
-        basis: `Short Term Goals: measured by the Goals Engine from ${p.metric.source}`,
+        basis: `Short Term Goals: measured from ${p.metric.source}`,
         provenance: ctx.sync.provenance,
         current: true,
         href: `/goals?goal=${p.goal.id}`,
@@ -235,7 +235,7 @@ export function runScenario(base: ScenarioBase, actual: Availability, params: Sc
   const w = workload({ spec: base.spec, target, verified: base.verified, window, today: base.today, availability, commitments: base.fixed, perUnit });
   const s = base.spec;
   const assumptions: ScenarioResult["assumptions"] = [];
-  if (base.source === "goal") assumptions.push({ text: `${formatAmount(base.verified, s)} so far, measured by the Goals Engine from your records`, provenance: "verified" });
+  if (base.source === "goal") assumptions.push({ text: `${formatAmount(base.verified, s)} so far, as Short Term Goals measures it from your records`, provenance: "verified" });
   if (base.source === "custom") assumptions.push({ text: `Starting from today, ${dayWord(window.start)}, to ${dayWord(window.end)}`, provenance: "assumption" });
   const said = (d: ISODate) => (d === base.today ? "today" : dayWord(d));
   if (hypothetical) {

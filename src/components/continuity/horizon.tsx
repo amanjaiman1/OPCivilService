@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { CalendarCheck2, CircleCheck, Flag, Lock, PenLine, Repeat, Route, Timer, TriangleAlert, type LucideIcon } from "lucide-react";
+import { FLOW_EASE } from "@/components/flow/motion";
+import { useMatchMedia } from "@/lib/hooks";
 import type { DayPlan, Unplaced } from "@/lib/continuity/allocate";
 import type { EligibleDay, Workload } from "@/lib/continuity/capacity";
 import { EPSILON } from "@/lib/continuity/capacity";
@@ -180,6 +183,7 @@ export function TimeChoices({
   value,
   onChoose,
   onSkip,
+  onPreset,
   skipLabel = "Skip",
   customLabel = "Choose my time",
   label,
@@ -188,6 +192,8 @@ export function TimeChoices({
   options: number[];
   value: number | undefined;
   onChoose: (minutes: number) => void;
+  /** LUCID: one of the large choices was pressed (not typed): the question is answered. */
+  onPreset?: (minutes: number) => void;
   onSkip?: () => void;
   skipLabel?: string;
   customLabel?: string;
@@ -199,7 +205,7 @@ export function TimeChoices({
     <div className="grid gap-2" data-testid={testId}>
       <div className={styles.choices} role="group" aria-label={label}>
         {options.map((m) => (
-          <button key={m} type="button" className={styles.choice} aria-pressed={!custom && value === m} onClick={() => (setCustom(false), onChoose(m))} data-testid={`${testId}-${m}`}>
+          <button key={m} type="button" className={styles.choice} aria-pressed={!custom && value === m} onClick={() => (setCustom(false), onChoose(m), onPreset?.(m))} data-testid={`${testId}-${m}`}>
             {choiceWords(m)}
           </button>
         ))}
@@ -217,23 +223,36 @@ export function TimeChoices({
   );
 }
 
-/** "About how long does one revision take you?": common values to pick, or the student's own. Never assumed. */
-export function EstimatePrompt({ question, value, onChange, options = [15, 25, 30, 45, 60, 90], testId }: { question: string; value: number | undefined; onChange: (m: number) => void; options?: number[]; testId: string }) {
+/**
+ * "How long does a revision usually take you?": common values to pick, or the student's own. Never assumed.
+ * LUCID: a time typed under "Other" is used once the student says so ("Use 40 min"), so the question
+ * doesn't move on after the first digit.
+ */
+export function EstimatePrompt({ question, value, onChange, options = [15, 25, 30, 45, 60, 90], testId, children }: { question: string; value: number | undefined; onChange: (m: number) => void; options?: number[]; testId: string; children?: React.ReactNode }) {
   const [custom, setCustom] = useState(value !== undefined && !options.includes(value));
+  const [draft, setDraft] = useState<number | null>(null);
   return (
     <div className="grid gap-2" data-testid={testId}>
       <p className={styles.cardText}>{question}</p>
+      {children}
       <div className={styles.chips} role="group" aria-label={question}>
         {options.map((m) => (
           <button key={m} type="button" className={styles.chip} aria-pressed={!custom && value === m} onClick={() => (setCustom(false), onChange(m))} data-testid={`${testId}-${m}`}>
             {formatMinutes(m)}
           </button>
         ))}
-        <button type="button" className={styles.chip} aria-pressed={custom} onClick={() => setCustom((c) => !c)}>
+        <button type="button" className={styles.chip} aria-pressed={custom} onClick={() => setCustom((c) => !c)} data-testid={`${testId}-other`}>
           Other
         </button>
       </div>
-      {custom && <MinutesInput label="Minutes for one" value={value} onChange={(m) => m && onChange(m)} testId={`${testId}-input`} />}
+      {custom && (
+        <div className="grid justify-items-start gap-2">
+          <MinutesInput label="Time for one" value={value} onChange={(m) => setDraft(m && m > 0 ? m : null)} testId={`${testId}-input`} />
+          <button type="button" className={styles.chip} disabled={!draft} onClick={() => draft && onChange(draft)} data-testid={`${testId}-use`}>
+            {draft ? `Use ${formatMinutes(draft)}` : "Type a time first"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -265,6 +284,7 @@ export function DayList({ days, today, testId = "horizon-days" }: { days: DayPla
 
 function DayRow({ day: d, today }: { day: DayPlan; today: string }) {
   const known = d.day.minutes !== null;
+  const reduce = useMatchMedia("(prefers-reduced-motion: reduce)");
   return (
     <li className={styles.day} data-today={d.day.date === today ? "true" : "false"} data-testid="horizon-day" data-date={d.day.date}>
       <div className={styles.dayHead}>
@@ -273,17 +293,27 @@ function DayRow({ day: d, today }: { day: DayPlan; today: string }) {
       </div>
       {d.slots.length ? (
         <ul className={styles.slots}>
-          {d.slots.map((s) => {
+          {d.slots.map((s, i) => {
             const Icon = s.fixed ? Lock : KIND_ICON[s.task.kind];
             return (
-              <li key={s.task.id} className={styles.slot} data-testid="horizon-slot" data-kind={s.task.kind} data-fixed={s.fixed ? "true" : "false"}>
+              // LUCID: the day's work arrives in its order, 30 ms apart (opacity and a 4 px rise); a slot already on screen stays still.
+              <motion.li
+                key={s.task.id}
+                initial={reduce ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: Math.min(i, 6) * 0.03, ease: FLOW_EASE }}
+                className={styles.slot}
+                data-testid="horizon-slot"
+                data-kind={s.task.kind}
+                data-fixed={s.fixed ? "true" : "false"}
+              >
                 <Icon className="h-3.5 w-3.5" aria-hidden />
                 <span>
                   <span className={styles.slotTitle}>{s.task.title}</span>
                   <span className={styles.slotMeta}>{slotMeta(s.task, s.date, s.fixed)}</span>
                 </span>
                 <span className={styles.slotMinutes}>{s.minutes !== null ? formatMinutes(s.minutes) : "time?"}</span>
-              </li>
+              </motion.li>
             );
           })}
         </ul>

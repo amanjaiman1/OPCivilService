@@ -868,7 +868,7 @@ export function goalStatusAnswer(ctx: ContextSnapshot, p: GoalProgress, planning
     items,
     period: { start: p.window.start, end: p.window.end, label: p.goal.horizon === "Weekly" ? "this week" : p.goal.horizon.toLowerCase(), range: `${formatDate(p.window.start)} – ${formatDate(p.window.end)}` },
     sources: [{ label: "Short Term Goals", href: `/goals?goal=${p.goal.id}` }],
-    note: "Measured by the Goals Engine from your records. Ask “Make it 40 hours” to change the target, or “What if I study four hours daily?” to explore.",
+    note: "Measured from your records, as Short Term Goals measures it. Ask “Make it 40 hours” to change the target, or “What if I study four hours daily?” to explore.",
     actions: [
       { id: "foresight", label: "Explore what-if", kind: "foresight", scenario: { goalId: p.goal.id } },
       { id: "plan", label: "Plan with this", kind: "plan", plan: { purpose: "goal", goalId: p.goal.id } },
@@ -984,6 +984,15 @@ function habitWhyAnswer(data: AwarenessData, today: ISODate, n: string, permissi
     note: "A habit counts the records it's linked to (study in the journal, a reading, a revision), for its own day. Recording the missing work through Echo or the page completes it.",
     actions: [{ id: "record", label: "Record my day", kind: "compose", text: "Today I studied " }],
   };
+}
+
+/**
+ * ECHO CONTINUITY · LUCID: the two answers "See my progress" shows beside the Learning Map's figures,
+ * from the same functions the questions use ("How much have I studied this week?", "Which goals are
+ * falling behind?"), so the view and the answers can't disagree. Reading only.
+ */
+export function progressAnswers(data: AwarenessData, today: ISODate, permissions: AwarenessPermissions): { week: Answer; goals: Answer } {
+  return { week: studyAnswer("how much have i studied this week", data, today), goals: goalsAnswer(data, today, permissions) };
 }
 
 /** The questions Echo answers, for "What can I ask?" and for the unsupported answer. */

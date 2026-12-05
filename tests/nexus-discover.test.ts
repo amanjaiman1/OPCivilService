@@ -25,8 +25,8 @@ import { data } from "./echo/harness";
    records. Questions are answered from the records. An example that
    doesn't work here fails the build before it can be shown.
 
-   ECHO CONTINUITY · ONE ECHO: Discover is by intention (seven, in the
-   order a day goes) and an example can be a plan to look at, a goal's
+   ECHO CONTINUITY · ONE ECHO and LUCID: Discover is by intention (eight,
+   in everyday words) and an example can be a plan to look at, a goal's
    target to change or a save to correct, so each is routed as
    EchoController.interpret routes words: the conversation first, then
    planning words, then a question, then the record pipeline. Both
@@ -86,24 +86,41 @@ function expectRoute(ex: DiscoverExample, r: Route) {
   else assert.equal(r.to, "pipeline", where);
 }
 
-test("Discover is by intention, seven in the order a day goes, and the welcome's four shortcuts are actions that work", () => {
+test("Discover is by intention, eight in everyday words, each with a way in without words; the home's four starting actions each open their own flow", () => {
   const fresh = freshAccount() as unknown as AwarenessData;
   const cats = discoverCatalogue(exampleNames(fresh, TODAY));
-  assert.deepEqual(cats.map((c) => c.id), ["record", "progress", "continue", "plan", "recover", "foresight", "correct"]);
-  assert.deepEqual(cats.map((c) => c.title), ["Record preparation", "Understand progress", "Continue learning", "Plan preparation", "Recover after a gap", "Explore future scenarios", "Correct a record"]);
+  assert.deepEqual(cats.map((c) => c.id), ["record", "plan", "revise", "progress", "goal", "recover", "correct", "more"]);
+  assert.deepEqual(cats.map((c) => c.title), ["Record something", "Plan my preparation", "Know what to revise", "Understand my progress", "Reach a goal", "Get back on track", "Correct something", "Explore other things"]);
   assert.ok(cats.every((c) => c.examples.length >= 4 && c.examples.length <= 7), "a short list each");
   assert.equal(new Set(cats.flatMap((c) => c.examples.map((e) => e.text))).size, cats.flatMap((c) => c.examples).length, "no example twice");
-  assert.deepEqual(SHORTCUTS.map((s) => s.label), ["Record my day", "Create a goal", "Plan today", "What should I revise?"]);
-  // Words to finish, never sent by themselves; today's plan; one question, answered from the records.
-  const [record, goal, plan, revise] = SHORTCUTS.map((s) => s.action);
-  assert.deepEqual([record.kind, record.text, goal.kind, goal.text], ["compose", "Today I studied ", "compose", "Set a goal to "]);
-  assert.deepEqual([plan.kind, plan.plan], ["plan", { purpose: "today" }]);
+  // LUCID: every intention can be started without typing: a guided panel, a plan, a question, a view.
+  for (const c of cats) {
+    assert.ok(c.guided.length >= 1, `${c.id}: a way in without words`);
+    for (const a of c.guided) {
+      const ok =
+        (a.kind === "panel" && Boolean(a.panel)) ||
+        (a.kind === "plan" && Boolean(a.plan)) ||
+        (a.kind === "ask" && Boolean(a.text) && route(a.text!, fresh).to === "question") ||
+        (a.kind === "compose" && a.text !== undefined) ||
+        (a.kind === "foresight" && Boolean(a.scenario)) ||
+        a.kind === "map" ||
+        a.kind === "comeback" ||
+        a.kind === "history";
+      assert.ok(ok, `${c.id}: ${a.id} (${a.kind}) is an action Echo carries out`);
+    }
+  }
+  assert.deepEqual(SHORTCUTS.map((s) => s.label), ["Record my day", "Plan my study", "What should I revise?", "See my progress"]);
+  // Recording without a command, what to plan first, one question answered from the records, a summary of progress.
+  const [record, plan, revise, progress] = SHORTCUTS.map((s) => s.action);
+  assert.deepEqual([record.kind, record.panel], ["panel", { kind: "record" }]);
+  assert.deepEqual([plan.kind, plan.plan, plan.choose], ["plan", { purpose: "today" }, true]);
   assert.equal(revise.kind, "ask");
   const r = route(revise.text!, fresh);
   assert.ok(r.to === "question" && r.answer.kind === "revisionDue", `${revise.text}: ${r.to}`);
-  // Finished the way the placeholder invites, the two compositions are records Echo understands.
-  assert.equal(route(`${record.text}Polity for two hours`, fresh).to, "pipeline");
-  assert.equal(route(`${goal.text}study 30 hours this week`, fresh).to, "pipeline");
+  assert.deepEqual([progress.kind, progress.panel], ["panel", { kind: "progress" }]);
+  // A goal begun from "Reach a goal", finished the way its words invite, is a record Echo understands.
+  const newGoal = cats.find((c) => c.id === "goal")!.guided.find((a) => a.kind === "compose")!;
+  assert.equal(route(`${newGoal.text}study 30 hours this week`, fresh).to, "pipeline");
 });
 
 test("on a brand-new account, every example goes where it says, and what it saves is proposed, confirmed and saved, in order", async () => {

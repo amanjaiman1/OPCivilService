@@ -15,8 +15,12 @@ import styles from "./continuity.module.css";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** "Yesterday · 4.5 h of Modern History and 4 h of Ethics", or the real date when it wasn't yesterday. */
-export function LastRecorded({ briefing }: { briefing: Briefing }) {
+/**
+ * "Yesterday · 4.5 h of Modern History and 4 h of Ethics", or the real date when it wasn't yesterday.
+ * LUCID `compact`: one sentence for Echo's greeting (what Echo noticed): the last day recorded before
+ * today, or today so far when nothing came before it. Today's full figures are in "See my progress".
+ */
+export function LastRecorded({ briefing, compact = false }: { briefing: Briefing; compact?: boolean }) {
   const { last, today } = briefing;
   if (briefing.phase === "loading") {
     return (
@@ -26,6 +30,21 @@ export function LastRecorded({ briefing }: { briefing: Briefing }) {
     );
   }
   if (briefing.isNew) return null;
+  if (compact) {
+    if (last) {
+      const when = last.relation === "yesterday" ? "Yesterday" : `Last recorded ${formatDate(last.date)}, ${plural(last.daysAgo, "day")} ago`;
+      return (
+        <p className={styles.lastCompact} data-testid="continuity-last" data-relation={last.relation} data-date={last.date}>
+          {when}: {daySummary(last)}.
+        </p>
+      );
+    }
+    return today ? (
+      <p className={styles.lastCompact} data-testid="continuity-today">
+        {dayWords(today)} so far: {daySummary(today)}.
+      </p>
+    ) : null;
+  }
   return (
     <div className="grid gap-1.5">
       {last ? (
@@ -48,14 +67,17 @@ export function LastRecorded({ briefing }: { briefing: Briefing }) {
   );
 }
 
-/** What remains important, as counts: revision due, planned work, goals behind. Nothing when nothing remains. */
-export function Remaining({ briefing }: { briefing: Briefing }) {
+/**
+ * What remains important, as counts: revision due, planned work, goals behind. Nothing when nothing remains.
+ * LUCID `plannedOnly`: only the planned work, where the view says the revision and the goals in its own words.
+ */
+export function Remaining({ briefing, plannedOnly = false }: { briefing: Briefing; plannedOnly?: boolean }) {
   const i = briefing.important;
   const items = [
-    i.revisionDue ? { key: "rev", tone: "due", text: `${plural(i.revisionDue, "revision")} due${i.revisionOverdue ? `, ${i.revisionOverdue} overdue` : ""}` } : null,
+    i.revisionDue && !plannedOnly ? { key: "rev", tone: "due", text: `${plural(i.revisionDue, "revision")} due${i.revisionOverdue ? `, ${i.revisionOverdue} overdue` : ""}` } : null,
     i.plannedOverdue ? { key: "late", tone: "due", text: `${plural(i.plannedOverdue, "planned activity", "planned activities")} past ${i.plannedOverdue === 1 ? "its" : "their"} date` } : null,
     i.plannedToday ? { key: "today", tone: "", text: `${plural(i.plannedToday, "activity", "activities")} planned for today` } : null,
-    i.goalsBehind ? { key: "goals", tone: "", text: `${plural(i.goalsBehind, "goal")} behind pace` } : null,
+    i.goalsBehind && !plannedOnly ? { key: "goals", tone: "", text: `${plural(i.goalsBehind, "goal")} behind pace` } : null,
   ].filter((x): x is { key: string; tone: string; text: string } => Boolean(x));
   if (!items.length) return null;
   return (

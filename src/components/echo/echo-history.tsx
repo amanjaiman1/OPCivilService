@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, History, PenLine, RotateCcw } from "lucide-react";
+import { ChevronDown, History, PenLine, RotateCcw } from "lucide-react";
 import { echoSaves, undoPlan, type EchoSave, type StudyCorrection } from "@/lib/continuity/saves";
 import { addDays } from "@/lib/roadmap";
 import { formatDate } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { MinutesInput } from "@/components/continuity/horizon";
 import horizon from "@/components/continuity/horizon.module.css";
 import continuityStyles from "@/components/continuity/continuity.module.css";
 import type { EchoController, EchoViewState } from "./controller";
+import { PanelBack } from "./echo-back";
 import { useEchoInternals, useEchoRecords } from "./echo-runtime";
 import { useContinuity } from "./use-continuity";
 
@@ -34,7 +35,7 @@ export function EchoHistoryPanel({ state, controller }: { state: EchoViewState; 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
-    <section className={horizon.panel} aria-labelledby="echo-history-title" data-testid="echo-history">
+    <section className={`${horizon.panel} ${continuityStyles.scope}`} aria-labelledby="echo-history-title" data-testid="echo-history">
       <div className={horizon.head}>
         <div className="min-w-0">
           <p className={horizon.eyebrow}>
@@ -46,10 +47,7 @@ export function EchoHistoryPanel({ state, controller }: { state: EchoViewState; 
           </h3>
           <p className={horizon.lead}>The last seven days. Undo sets a save back exactly while nothing has changed since; anything else is changed where it lives.</p>
         </div>
-        <button type="button" className={continuityStyles.quiet} onClick={() => controller.closePanel()} data-testid="horizon-back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back to Echo
-        </button>
+        <PanelBack panel={state.panel} onBack={() => controller.backPanel()} />
       </div>
       {!saves.length ? (
         <div className={horizon.card} data-testid="echo-history-empty">

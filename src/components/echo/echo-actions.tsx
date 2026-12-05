@@ -56,7 +56,11 @@ export function useEchoAction(controller: EchoController, state: EchoViewState) 
         return;
       }
       // ECHO CONTINUITY · HORIZON: the planner, what-if and the comeback open inside Echo too. None of them saves.
-      if (a.kind === "plan" && a.plan) controller.openPanel({ kind: "plan", ask: a.plan });
+      // LUCID: "Plan my study" asks what to plan first (`choose`); a plan asked for in words goes straight to it.
+      if (a.kind === "plan" && a.plan) {
+        controller.dismissAnswer();
+        controller.openPanel({ kind: "plan", ask: a.plan, ...(a.choose ? { choose: true } : {}) });
+      }
       else if (a.kind === "foresight") {
         const { params, ...ask } = a.scenario ?? {};
         controller.openPanel({ kind: "foresight", ask, params: params ?? {} });
@@ -67,7 +71,15 @@ export function useEchoAction(controller: EchoController, state: EchoViewState) 
         void controller.resolveConversation(a.resolve);
       } else if (a.kind === "history") controller.openPanel({ kind: "history" });
       // A question (the "What should I revise?" shortcut): answered from the records at once. Reading only.
-      else if (a.kind === "ask" && a.text) controller.ask(a.text);
+      else if (a.kind === "ask" && a.text) {
+        controller.closePanel();
+        controller.ask(a.text);
+      }
+      // LUCID: a guided panel (recording, your progress, more things Echo can do). It prepares words or opens a view.
+      else if (a.kind === "panel" && a.panel) {
+        controller.dismissAnswer();
+        controller.openPanel(a.panel);
+      }
     },
   };
 }

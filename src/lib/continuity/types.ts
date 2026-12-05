@@ -88,7 +88,7 @@ export interface EchoAction {
    * plan: the planner, on a request; foresight: what-if, on a goal or a target;
    * comeback: picking up after a gap. None of them saves anything.
    */
-  kind: "compose" | "link" | "focus" | "map" | "plan" | "foresight" | "comeback" | "resolve" | "history" | "ask";
+  kind: "compose" | "link" | "focus" | "map" | "plan" | "foresight" | "comeback" | "resolve" | "history" | "ask" | "panel";
   text?: string;
   href?: string;
   focus?: { subjectId: string | null; topicId: string | null; minutes: number; objective: string };
@@ -101,7 +101,20 @@ export interface EchoAction {
    * the records at once (reading only).
    */
   resolve?: import("./conversation").ConversationRead;
+  /**
+   * ECHO CONTINUITY · LUCID: panel: one of Echo's guided panels (recording, your progress, more things
+   * Echo can do). Each only prepares words or opens a view; nothing is saved without Echo's review.
+   */
+  panel?: GuidedPanel;
+  /** LUCID: with `plan`, ask first what to plan (today, this week, a goal, this week's plan). */
+  choose?: boolean;
 }
+
+/** LUCID: what a guided recording starts with. */
+export type RecordWhat = "study" | "topic" | "revision" | "health" | "other";
+
+/** LUCID: the guided panels an action can open. */
+export type GuidedPanel = { kind: "record"; what?: RecordWhat } | { kind: "progress" } | { kind: "discover"; intention?: string };
 
 /* ── the context ───────────────────────────────────────────── */
 

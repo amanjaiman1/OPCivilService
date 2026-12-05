@@ -328,7 +328,7 @@ function candidates(ctx: ContextSnapshot): Recommendation[] {
             entity: { kind: "goal", id: p.goal.id, label: p.goal.title },
             ...(p.current != null ? { measure: { value: round(p.current, 1), unit: p.goal.unit || p.metric.unit } } : {}),
             period: { start: p.window.start, end: p.window.end },
-            basis: `Short Term Goals: ${rec.evidence[0]?.text ?? ""} Measured by the Goals Engine from ${p.metric.source}.`.trim(),
+            basis: `Short Term Goals: ${rec.evidence[0]?.text ?? ""} Measured as Short Term Goals measures it, from ${p.metric.source}.`.trim(),
             provenance: ctx.sync.provenance,
             current: true,
             ...(p.metric.privacy === "health" ? { permission: "health" as const } : {}),

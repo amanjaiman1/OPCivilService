@@ -17,7 +17,7 @@ import { buildPlan } from "@/lib/continuity/planner";
 import { scenarioAvailability } from "@/lib/continuity/foresight";
 import { formatDate } from "@/lib/utils";
 import { withAvailability, type Availability } from "@/lib/continuity/availability";
-import type { EchoAction } from "@/lib/continuity/types";
+import type { EchoAction, GuidedPanel } from "@/lib/continuity/types";
 import type { PlanAsk, PlanChange } from "@/lib/continuity/planner";
 import type { ScenarioAsk, ScenarioParams } from "@/lib/continuity/foresight";
 import type { Estimates } from "@/lib/continuity/work";
@@ -137,13 +137,20 @@ export interface EchoViewState {
   planReview: PlanReview | null;
 }
 
-export type EchoPanel =
+export type EchoPanel = (
   | { kind: "learning"; subjectId: string | null }
-  | { kind: "plan"; ask: PlanAsk }
+  /** LUCID: `choose`: ask what to plan first (today, this week, a goal, this week's plan). */
+  | { kind: "plan"; ask: PlanAsk; choose?: boolean }
+  /** LUCID: the guided panels: recording without a command, your progress, more things Echo can do. */
+  | GuidedPanel
   | { kind: "foresight"; ask: ScenarioAsk; params: ScenarioParams }
   | { kind: "comeback"; unrecorded: boolean; day?: string }
   /** ECHO CONTINUITY · ONE ECHO: what Echo saved in the last seven days, with Undo where it's safe. */
-  | { kind: "history" };
+  | { kind: "history" }
+) & {
+  /** LUCID: the view this one was opened from ("See my progress", "More things Echo can do"): Back returns there. */
+  from?: EchoPanel;
+};
 
 export interface PlanReview {
   planId: string;
@@ -996,7 +1003,17 @@ export class EchoController {
     // ONE ECHO: what's on screen is what "use that plan" or "actually, use five" refers to.
     if (panel.kind === "plan") this.remember({ kind: "plan", ask: panel.ask });
     else if (panel.kind === "foresight") this.remember({ kind: "scenario", ask: panel.ask.goalId || panel.ask.custom || panel.ask.revisions ? panel.ask : (this.liveConversation()?.about.kind === "goal" ? { goalId: (this.liveConversation()!.about as { goalId: string }).goalId } : panel.ask), params: panel.params, last: null });
-    this.update({ panel, answer: null });
+    // LUCID: a view opened from "See my progress" or "More things Echo can do" goes back there, not to the home.
+    const current = this.snapshot.panel;
+    const from = !panel.from && current && current.kind !== panel.kind && (current.kind === "progress" || current.kind === "discover") ? current : panel.from;
+    this.update({ panel: from ? { ...panel, from } : panel, answer: null });
+  }
+
+  /** LUCID: Back: to the view this one was opened from, when there is one, otherwise to Echo's home. */
+  backPanel() {
+    const from = this.snapshot.panel?.from;
+    if (!from) return this.closePanel();
+    this.update({ panel: from });
   }
 
   /* ── ECHO CONTINUITY · HORIZON ───────────────────────────── */
@@ -1211,6 +1228,22 @@ export class EchoController {
   cancelReview() {
     this.startOver();
     this.announce("Cancelled. Nothing was saved.");
+  }
+
+  /**
+   * ECHO CONTINUITY · LUCID: words a guided choice put together ("Today I studied Polity & Governance for
+   * 2 hours"), read exactly as typed words are: the same interpretation, the same review, the same Confirm.
+   * There is no second way to save.
+   */
+  async proposeWords(text: string): Promise<void> {
+    const words = text.trim();
+    if (!words) return;
+    const draft = this.snapshot.voice.utterance;
+    if (draft?.applied || this.snapshot.save || draft?.planned?.length) this.startOver();
+    if (this.snapshot.mode !== "typed") this.choose("typed");
+    this.update({ panel: null, answer: null, followUp: null });
+    this.edit(words);
+    await this.interpret();
   }
 
   /* ── personal words ──────────────────────────────────────── */

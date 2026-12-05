@@ -1,33 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  BookOpen,
-  CalendarRange,
-  ChevronDown,
-  CornerDownLeft,
-  Flag,
-  Map as MapIcon,
-  Compass,
-  Mic,
-  NotebookPen,
-  Repeat,
-  Sunrise,
-  Telescope,
-  TrendingUp,
-  TriangleAlert,
-  Undo2,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarRange, ChevronDown, ChevronRight, CornerDownLeft, Mic, NotebookPen, Repeat, Sparkles, TrendingUp, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useToday } from "@/lib/hooks";
 import { ECHO_LIMITS } from "@/lib/echo/config";
 import { learningMemory, isAccountQuestion, type AwarenessData, type EchoAction } from "@/lib/nexus/awareness";
-import { discoverCatalogue, exampleNames, greetingOf, SHORTCUTS, type CapabilityId, type DiscoverExample, type ShortcutId } from "@/lib/nexus/suggestions";
+import { greetingOf, SHORTCUTS, type ShortcutId } from "@/lib/nexus/suggestions";
 import type { Recommendation } from "@/lib/continuity/types";
-import { LastRecorded, Remaining } from "@/components/continuity/briefing";
+import { LastRecorded } from "@/components/continuity/briefing";
 import { RecommendationCard } from "@/components/continuity/recommendation-card";
 import { EmptyState, FreshnessIndicator } from "@/components/continuity/primitives";
 import continuityStyles from "@/components/continuity/continuity.module.css";
+import { Reveal } from "@/components/flow/stage";
 import { phaseOf, greetingFor } from "@/lib/genesis/day-atmosphere";
 import { cn } from "@/lib/utils";
 import { draftOf, type EchoController, type EchoViewState } from "./controller";
@@ -38,86 +22,97 @@ import { RepeatNotice } from "./echo-tell";
 import { useContinuity } from "./use-continuity";
 import { ComebackCard, useComebackCard } from "./echo-comeback";
 import { comebackOf } from "@/lib/continuity/comeback";
+import { outcomeView } from "./presentation";
 import { SPEECH_TEXT } from "./labels";
+import { useFlowOrigin } from "./flow";
 import type { SignatureState } from "@/components/nexus/signature-orb";
 import styles from "@/components/nexus/nexus.module.css";
 
 /* ════════════════════════════════════════════════════════════════
    PROJECT NEXUS — Echo's home: discover, express, understand
-   What opens first. One greeting that mentions the records only when
-   they say something; the signature orb, showing what Echo is really
-   doing; one composer for anything (a day to record, a goal to set, a
-   question about progress, a follow-up to what was said last); the most
-   useful one to three suggestions, each with its reason; four shortcuts;
-   and Discover Echo, every example of which is run by a test.
+   ECHO CONTINUITY · LUCID: zero clutter. The home holds only what a
+   student needs to begin, in this order:
 
-   ECHO CONTINUITY: the greeting is followed by what was last recorded
-   (yesterday only when it was yesterday), and the suggestions are the
-   daily briefing: what remains, the one recommendation to do next with
-   its actions, "Not now" and "Why?", and at most two more, all from the
-   priority engine (lib/continuity). Nothing is worked out while the
-   records are loading, and nothing on typing.
+   1. the greeting, with one line of what Echo noticed (the last day
+      recorded, named as it was);
+   2. the composer, for anything, typed or spoken (it stays first:
+      Phase 03 measured it against the briefing first);
+   3. a line for the page Echo was opened from, when it was (its own
+      action, one press away);
+   4. one recommendation: what to do, why, and how to begin, with
+      "Why this?" and "Not now"; the others behind "N more
+      suggestions";
+   5. four starting actions, each into its own flow: Record my day,
+      Plan my study, What should I revise?, See my progress, with
+      "More things Echo can do" (a view of its own) beside their heading.
 
-   Choosing an example or a suggestion only fills the composer: nothing
-   is sent, and nothing is saved, until the student presses Review and
-   then Confirm. A question is answered here from the records and writes
-   nothing.
-
-   ECHO CONTINUITY · ONE ECHO: the identity is the workspace header's
-   orb (echo-workspace.tsx), which shows the real state in every step,
-   so the home starts with the greeting. The composer comes before the
-   briefing (docs/continuity/03-ux.md: typing never moves it, and it is
-   in the first screen at 320 px). The four shortcuts are actions:
-   words to finish, the plan for today, and one question. Discover is
-   by what the student wants to do, not by page.
+   What remains as counts, today so far, the Learning Map and the
+   what-ifs moved into "See my progress"; Discover's catalogue into its
+   own view. Nothing here is worked out on typing, and nothing is saved
+   from here: words go to Echo's review, and a question only reads.
    ════════════════════════════════════════════════════════════════ */
 
-/** The orb's state, read from what the controller is really doing: never staged. */
-export function signatureStateOf(state: EchoViewState, available = true): SignatureState {
+/** The orb's state, read from what the controller is really doing: never staged, never ahead of a save. */
+export function signatureStateOf(state: EchoViewState, available = true, demo = false): SignatureState {
   if (!available) return "unavailable";
-  if (state.save?.phase === "saving") return "saving";
-  if (state.save?.phase === "done" && state.save.report && ["applied", "conflicted"].includes(state.save.report.status)) return "verified";
+  const s = state.save;
+  if (s?.phase === "saving") return "saving";
+  if (s?.phase === "failed") return "error";
+  if (s?.phase === "done" && s.report) {
+    // Verified only once the outcome is: a save still syncing, or only partly made, isn't a success.
+    const step = outcomeView(s, state.contract, demo).step;
+    if (step === "success") return "verified";
+    if (step === "failed" || step === "partial") return "error";
+  }
   const v = state.voice.state;
   if (v === "recording") return "listening";
   if (v === "transcribing") return "processing";
   if (v === "proposing") return "understanding";
+  if (state.voice.error && state.voice.error !== "no_speech" && v === "error") return "error";
   if (state.contract && v === "proposed") {
     const c = state.contract.counts as Record<string, number>;
     return (c.ambiguous ?? 0) + (c.needs_info ?? 0) > 0 ? "clarification" : "review";
   }
+  if (state.answer) return state.answer.kind === "clarify" ? "clarification" : "answer";
   return "idle";
 }
 
-
-const CATEGORY_ICON: Record<CapabilityId, LucideIcon> = {
-  record: NotebookPen,
-  progress: TrendingUp,
-  continue: BookOpen,
-  plan: CalendarRange,
-  recover: Sunrise,
-  foresight: Telescope,
-  correct: Undo2,
-};
-const SHORTCUT_ICON: Record<ShortcutId, LucideIcon> = { record: NotebookPen, goal: Flag, plan: CalendarRange, revise: Repeat };
-/** What sending an example does, said beside it. */
-const KIND_TEXT: Record<DiscoverExample["kind"], string> = {
-  ask: "· answers only",
-  plan: "· shows a plan, saves nothing",
-  record: "· you review it first",
-  create: "· you review it first",
-  change: "· you review it first",
-  correct: "· you review it first",
-};
-
-/**
- * Opened from a page: Discover on what that page is for, with examples written from the account's own
- * syllabus. (ONE ECHO: the composer's placeholder is the same everywhere; the page's examples are Discover's.)
- */
-const AREA_CATEGORY: Record<string, CapabilityId> = { goals: "plan", health: "record", subjects: "continue", revision: "continue", focus: "continue", roadmap: "plan" };
+const SHORTCUT_ICON: Record<ShortcutId, LucideIcon> = { record: NotebookPen, plan: CalendarRange, revise: Repeat, progress: TrendingUp };
 const PLACEHOLDER = "Ask, plan or record your preparation…";
 
+/**
+ * Opened from a page (its "Ask Echo"): that page's own next step, one press away, so the student
+ * doesn't start again from the general home. Each only opens a view or asks; nothing is saved.
+ */
+const CONTEXT: Record<string, { from: string; actions: EchoAction[] }> = {
+  goals: {
+    from: "Short Term Goals",
+    actions: [
+      { id: "ctx-goal-fits", label: "Can I reach my goal?", kind: "foresight", scenario: {} },
+      { id: "ctx-goal-new", label: "Create a goal", kind: "compose", text: "Set a goal to " },
+    ],
+  },
+  roadmap: {
+    from: "the Roadmap",
+    actions: [
+      { id: "ctx-plan", label: "Plan my study", kind: "plan", plan: { purpose: "week" }, choose: true },
+      { id: "ctx-adjust", label: "Adjust this week's plan", kind: "plan", plan: { purpose: "adjust" } },
+    ],
+  },
+  revision: { from: "the Revision Tracker", actions: [{ id: "ctx-revise", label: "What should I revise?", kind: "ask", text: "What should I revise today?" }] },
+  subjects: {
+    from: "Subject Progress",
+    actions: [
+      { id: "ctx-topic", label: "Record a finished topic", kind: "panel", panel: { kind: "record", what: "topic" } },
+      { id: "ctx-progress", label: "See my progress", kind: "panel", panel: { kind: "progress" } },
+    ],
+  },
+  health: { from: "My Health", actions: [{ id: "ctx-health", label: "Record health", kind: "panel", panel: { kind: "record", what: "health" } }] },
+  focus: { from: "Focus", actions: [{ id: "ctx-next", label: "What should I study next?", kind: "ask", text: "What should I study next?" }] },
+};
+
 /** The records the home reads, one slice at a time (a selector returning a new object would re-render forever). */
-function useAwareness(): AwarenessData {
+export function useAwareness(): AwarenessData {
   const journal = useEchoRecords((s) => s.journal);
   const subjects = useEchoRecords((s) => s.subjects);
   const revisions = useEchoRecords((s) => s.revisions);
@@ -155,6 +150,7 @@ export function EchoHome({
   const today = useToday();
   const field = useRef<HTMLTextAreaElement>(null);
   const action = useEchoAction(controller, state);
+  const markOrigin = useFlowOrigin();
   const launch = state.launch;
   const health = state.permissions.health;
   const memory = useMemo(() => learningMemory(data, today, { health }), [data, today, health]);
@@ -166,10 +162,15 @@ export function EchoHome({
   const comebackCard = useComebackCard(state, controller, comeback, continuity.ctx.day.today);
   const briefing = continuity.briefing;
   const [said, setSaid] = useState("");
+  const [more, setMore] = useState(false);
   const briefingTitle = useRef<HTMLHeadingElement>(null);
+  const run = (a: EchoAction, from?: Element | null) => {
+    markOrigin(from ?? null);
+    action.run(a, field.current);
+  };
   const runRecommendation = (a: EchoAction, rec: Recommendation) => {
     if (a.kind === "link" && a.href === "#discover") {
-      setDiscover("record");
+      controller.openPanel({ kind: "discover", intention: "record" });
       return;
     }
     // Its main action means the student accepted it, which isn't the same as doing it.
@@ -181,12 +182,6 @@ export function EchoHome({
     setSaid(ok ? `Put away until its records change: ${rec.title}.` : "That suggestion has changed since it was shown. Here is the current one.");
     window.setTimeout(() => briefingTitle.current?.focus({ preventScroll: true }), 30);
   };
-  const names = useMemo(() => exampleNames(data, today), [data, today]);
-  const catalogue = useMemo(() => discoverCatalogue(names), [names]);
-  const [discover, setDiscover] = useState<CapabilityId | null>(() => (launch?.area && AREA_CATEGORY[launch.area] ? AREA_CATEGORY[launch.area] : null));
-  useEffect(() => {
-    if (launch?.area && AREA_CATEGORY[launch.area]) setDiscover(AREA_CATEGORY[launch.area]);
-  }, [launch?.area]);
 
   const v = state.voice;
   const draft = draftOf(state);
@@ -203,37 +198,37 @@ export function EchoHome({
     if (state.mode !== "typed") controller.choose("typed");
     controller.edit(value);
   };
-  const pick = (value: string) => {
-    type(value);
-    window.setTimeout(() => {
-      const el = field.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
-    }, 30);
-  };
   // Typing straight away from the home, as a composer should.
   useEffect(() => {
     const id = window.setTimeout(() => field.current?.focus({ preventScroll: true }), 90);
     return () => window.clearTimeout(id);
   }, []);
 
-  const shownCategory = catalogue.find((c) => c.id === discover);
   // Typed in three languages, spoken in one: said as it is (docs/continuity/03-ux.md).
   const languages = voiceOffered ? "Type in English, Hindi or Hinglish · speak in English" : "Type in English, Hindi or Hinglish";
   const phase = phaseOf(new Date());
   const interpretingError = v.error && v.error !== "no_speech" && v.state !== "proposing";
+  const context = launch?.area ? CONTEXT[launch.area] : undefined;
+  const gap = comeback.state === "gap";
+  const others = gap ? [] : briefing.others;
 
   return (
-    <div className={cn(styles.home, styles.scope)} data-testid="echo-home" data-area={launch?.area ?? "general"}>
+    <div className={cn(styles.home, styles.scope)} data-testid="echo-home" data-area={launch?.area ?? "general"} data-phase={briefing.phase}>
       <header className={styles.greeting}>
         <div className="min-w-0">
           <p className={styles.eyebrow}>{greetingFor(phase)}</p>
           <h3 className={styles.title} data-stage-heading tabIndex={-1} data-testid="echo-greeting">
             {greeting.title}
           </h3>
-          <div className={cn(continuityStyles.scope, "mt-1.5")} data-testid="echo-greeting-line">
-            <LastRecorded briefing={briefing} />
+          <div className={cn(continuityStyles.scope, "mt-1")} data-testid="echo-greeting-line">
+            {briefing.isNew ? (
+              // A new account: what Echo is for, in one sentence, and no history claimed.
+              <p className={styles.line} data-testid="echo-purpose">
+                Echo helps you record, plan and revise your preparation. Start with one of these, or just type.
+              </p>
+            ) : (
+              <LastRecorded briefing={briefing} compact />
+            )}
           </div>
         </div>
       </header>
@@ -317,71 +312,87 @@ export function EchoHome({
 
       {state.answer ? null : !text.trim() && (
         <>
-          <section aria-labelledby="echo-briefing-title" className={cn(continuityStyles.scope, continuityStyles.briefing)} data-testid="echo-briefing" data-phase={briefing.phase}>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {context && (
+            <div className={styles.context} data-testid="echo-context" data-area={launch?.area}>
+              <span className={styles.contextFrom}>From {context.from}</span>
+              <div className={styles.contextActions}>
+                {context.actions.map((a) => (
+                  <button key={a.id} type="button" className={styles.contextAction} onClick={(e) => run(a, e.currentTarget)} data-testid="echo-context-action" data-kind={a.kind}>
+                    {a.label}
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <section aria-labelledby="echo-briefing-title" className={cn(continuityStyles.scope, styles.next)} data-testid="echo-briefing" data-phase={briefing.phase}>
+            <div className={styles.nextHead}>
               <h4 id="echo-briefing-title" ref={briefingTitle} tabIndex={-1} className={styles.sectionLabel}>
-                {briefing.phase === "loading" ? "Your briefing" : briefing.primary?.class === 5 ? "Ways to begin" : "Next, from your records"}
+                {briefing.phase === "loading" ? "Your next step" : gap ? "Welcome back" : briefing.primary?.class === 5 ? "Ways to begin" : "Your next step"}
               </h4>
               <FreshnessIndicator sync={briefing.sync} loading={briefing.phase === "loading"} onRefresh={continuity.refresh ?? undefined} refreshing={continuity.refreshing} />
             </div>
             {(briefing.sync.state === "offline" || briefing.sync.state === "paused") && <EmptyState kind="stale" />}
             {briefing.phase === "loading" ? (
               <EmptyState kind="loading" />
+            ) : gap ? (
+              // The welcome back is the one thing to do: nothing competes with it (LUCID §17).
+              <ComebackCard comeback={comeback} onTime={comebackCard.onTime} onUnrecorded={comebackCard.onUnrecorded} onSkip={comebackCard.onSkip} />
+            ) : briefing.primary ? (
+              <RecommendationCard key={briefing.primary.id} rec={briefing.primary} primary onAction={runRecommendation} onNotNow={briefing.primary.class < 5 ? notNow : undefined} onEvidenceLink={close} />
             ) : (
+              <p className={continuityStyles.fine} data-testid="echo-briefing-clear">
+                Nothing is pressing in your records right now.
+              </p>
+            )}
+            {others.length > 0 && (
               <>
-                {comeback.state === "gap" && <ComebackCard comeback={comeback} onTime={comebackCard.onTime} onUnrecorded={comebackCard.onUnrecorded} onSkip={comebackCard.onSkip} />}
-                {comeback.state !== "gap" && <Remaining briefing={briefing} />}
-                {briefing.primary ? (
-                  <RecommendationCard rec={briefing.primary} primary onAction={runRecommendation} onNotNow={briefing.primary.class < 5 ? notNow : undefined} onEvidenceLink={close} />
-                ) : (
-                  <p className={continuityStyles.fine} data-testid="echo-briefing-clear">
-                    Nothing is pressing in your records right now.
-                  </p>
-                )}
-                {briefing.others.length > 0 && comeback.state !== "gap" && (
+                <button type="button" className={continuityStyles.quiet} aria-expanded={more} aria-controls="echo-more-suggestions" onClick={() => setMore((m) => !m)} data-testid="echo-more-suggestions-toggle">
+                  {more ? "Fewer suggestions" : `${others.length} more ${others.length === 1 ? "suggestion" : "suggestions"}`}
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                </button>
+                <Reveal open={more} id="echo-more-suggestions">
                   <div className={continuityStyles.recs} data-testid="echo-briefing-others">
-                    {briefing.others.map((r) => (
+                    {others.map((r) => (
                       <RecommendationCard key={r.id} rec={r} onAction={runRecommendation} onNotNow={r.class < 5 ? notNow : undefined} onEvidenceLink={close} />
                     ))}
                   </div>
-                )}
-                {briefing.hidden > 0 && (
-                  <p className={continuityStyles.fine} data-testid="echo-briefing-hidden">
-                    {briefing.hidden === 1 ? "One suggestion you set aside isn't shown." : `${briefing.hidden} suggestions you set aside aren't shown.`} {briefing.hidden === 1 ? "It comes" : "They come"} back when {briefing.hidden === 1 ? "its" : "their"} records change.
-                  </p>
-                )}
-                {briefing.withheldHealthGoals > 0 && (
-                  <p className={continuityStyles.fine} data-testid="echo-briefing-withheld">
-                    {briefing.withheldHealthGoals === 1 ? "A goal read from My Health isn't" : `${briefing.withheldHealthGoals} goals read from My Health aren't`} included without your permission to read health readings.
-                  </p>
-                )}
+                </Reveal>
               </>
             )}
-            <div className="flex flex-wrap gap-x-1 gap-y-0.5">
-              <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "learning", subjectId: null })} data-testid="echo-open-map">
-                <MapIcon className="h-3.5 w-3.5" aria-hidden />
-                Open the Learning Map
-              </button>
-              {/* ONE ECHO: planning today is the "Plan today" shortcut below, once. */}
-              <button type="button" className={continuityStyles.quiet} onClick={() => controller.openPanel({ kind: "foresight", ask: {}, params: {} })} data-testid="echo-open-foresight">
-                <Compass className="h-3.5 w-3.5" aria-hidden />
-                What if…
-              </button>
-            </div>
+            {briefing.hidden > 0 && (
+              <p className={continuityStyles.fine} data-testid="echo-briefing-hidden">
+                {briefing.hidden === 1 ? "One suggestion you set aside isn't shown." : `${briefing.hidden} suggestions you set aside aren't shown.`} {briefing.hidden === 1 ? "It comes" : "They come"} back when {briefing.hidden === 1 ? "its" : "their"} records change.
+              </p>
+            )}
+            {briefing.withheldHealthGoals > 0 && (
+              <p className={continuityStyles.fine} data-testid="echo-briefing-withheld">
+                {briefing.withheldHealthGoals === 1 ? "A goal read from My Health isn't" : `${briefing.withheldHealthGoals} goals read from My Health aren't`} included without your permission to read health readings.
+              </p>
+            )}
             <p className="sr-only" role="status" aria-live="polite" data-testid="echo-briefing-said">
               {said}
             </p>
           </section>
 
-          <section aria-labelledby="echo-shortcuts-title" className="grid gap-2">
-            <h4 id="echo-shortcuts-title" className="sr-only">
-              Shortcuts
-            </h4>
+          <section aria-labelledby="echo-start-title" className="grid gap-1.5">
+            {/* The four starting actions, and everything else Echo does one press away, beside their heading. */}
+            <div className={styles.nextHead}>
+              <h4 id="echo-start-title" className={styles.sectionLabel}>
+                Start here
+              </h4>
+              <button type="button" className={styles.discoverToggle} onClick={(e) => run({ id: "more", label: "More things Echo can do", kind: "panel", panel: { kind: "discover" } }, e.currentTarget)} data-testid="echo-discover-toggle">
+                <Sparkles className="h-4 w-4" aria-hidden />
+                More things Echo can do
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
             <div className={styles.shortcuts}>
               {SHORTCUTS.map((s) => {
                 const Icon = SHORTCUT_ICON[s.id];
                 return (
-                  <button key={s.id} type="button" className={styles.shortcut} onClick={() => action.run(s.action, field.current)} data-testid="echo-shortcut" data-shortcut={s.id} data-kind={s.action.kind}>
+                  <button key={s.id} type="button" className={styles.shortcut} onClick={(e) => run(s.action, e.currentTarget)} data-testid="echo-shortcut" data-shortcut={s.id} data-kind={s.action.kind}>
                     <Icon className={cn(styles.shortcutIcon, "h-4 w-4")} aria-hidden />
                     <span className={styles.shortcutLabel}>{s.label}</span>
                     <span className={styles.shortcutHint}>{s.hint}</span>
@@ -389,42 +400,7 @@ export function EchoHome({
                 );
               })}
             </div>
-            <button type="button" className={styles.discoverToggle} aria-expanded={discover !== null} aria-controls="echo-discover" onClick={() => setDiscover((d) => (d === null ? "record" : null))} data-testid="echo-discover-toggle">
-              {discover === null ? "Discover what Echo can do" : "Hide what Echo can do"}
-              <ChevronDown className={cn("h-4 w-4 transition-transform", discover !== null && "rotate-180")} aria-hidden />
-            </button>
           </section>
-
-          {discover !== null && shownCategory && (
-            <section id="echo-discover" className={styles.discover} aria-label="Discover Echo" data-testid="echo-discover" data-category={discover}>
-              <div className={styles.chips} role="group" aria-label="What you want to do">
-                {catalogue.map((c) => {
-                  const Icon = CATEGORY_ICON[c.id];
-                  return (
-                    <button key={c.id} type="button" className={styles.chip} aria-pressed={c.id === discover} onClick={() => setDiscover(c.id)} data-testid="echo-discover-intention" data-category={c.id}>
-                      <Icon className="h-3.5 w-3.5" aria-hidden />
-                      {c.title}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className={styles.categorySummary}>{shownCategory.summary}</p>
-              <ul className={styles.examples}>
-                {shownCategory.examples.map((ex) => (
-                  <li key={ex.text}>
-                    <button type="button" className={styles.example} onClick={() => pick(ex.text)} data-testid="echo-example" data-kind={ex.kind}>
-                      <span className={styles.exampleText}>{ex.text}</span>
-                      <span className={styles.exampleDoes}>
-                        {ex.does}
-                        <span className={styles.exampleKind}>{KIND_TEXT[ex.kind]}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p className={styles.fine}>Choosing an example puts it in the box above for you to change. Nothing is sent or saved until you review it and confirm.</p>
-            </section>
-          )}
         </>
       )}
 
@@ -438,7 +414,6 @@ export function EchoHome({
           Typing to Echo is paused for your account just now. Your words stay here.
         </p>
       )}
-      <p className={styles.fine}>Your words stay on this device until you confirm a change. Questions only read your records.</p>
     </div>
   );
 }

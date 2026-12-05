@@ -54,6 +54,14 @@
   color: var(--c-ink);
   overflow-wrap: anywhere;
 }
+/* LUCID: what Echo noticed, in one sentence under the greeting. */
+.lastCompact {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--c-soft);
+  overflow-wrap: anywhere;
+}
 .important {
   display: flex;
   flex-wrap: wrap;
@@ -186,6 +194,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+/* LUCID: "Why this?" opened: the records behind it, then the other ways to begin. */
+.recWhy {
+  display: grid;
+  gap: 0.55rem;
 }
 .action {
   display: inline-flex;
