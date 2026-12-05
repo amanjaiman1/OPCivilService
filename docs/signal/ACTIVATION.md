@@ -156,9 +156,9 @@ it (above); the others keep running.
 
 ## What is assumed
 
-- **Project NEXUS isn't in this repository** (main or any pull request).
-  `src/lib/signal/bus.ts` is the interface it can publish through once it
-  exists.
+- **Project NEXUS** (#121) merged into main during this work and is merged
+  into this branch; it needs nothing from this guide. How the two fit is in
+  [ARCHITECTURE.md](ARCHITECTURE.md#other-modules).
 - Web Push needs a secure origin and a supported browser. On iPhone and iPad it
   needs iOS 16.4 or later and the app added to the Home Screen.
 - No email, no SMS, no new paid service, no new dependency.

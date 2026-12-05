@@ -18,10 +18,10 @@ It ships switched off behind one platform setting, `signal_relay`
 | --- | --- |
 | Type-check (`tsc --noEmit`) | Clean |
 | Lint (`npm run lint`) | Clean |
-| Tailwind opacity guard (`npm run check:classes`) | Clean, 863 files |
-| Unit tests (`npm test`) | 1,472 pass, 0 fail. SIGNAL's own: 79 (core 40, database 21, the app's logic 9, the service worker 5, the Admin side 4) |
+| Tailwind opacity guard (`npm run check:classes`) | Clean, 880 files |
+| Unit tests (`npm test`) | 1,519 pass, 0 fail, NEXUS's included. SIGNAL's own: 80 (core 41, database 21, the app's logic 9, the service worker 5, the Admin side 4) |
 | SQL harness (`npm run test:db`) | Every suite passes, with the migration applied twice |
-| SIGNAL end to end (`npm run test:e2e:signal`) | 13 of 13 scenarios, in Chromium against the mock Supabase |
+| SIGNAL end to end (`npm run test:e2e:signal`) | 13 of 13 scenarios, in Chromium against the mock Supabase; run again after merging main (NEXUS): 13 of 13 |
 | Accounts end to end (`npm run test:e2e`) | 24 of 24 |
 | Admin Center end to end (`npm run test:e2e:admin`) | 37 of 37 |
 | Echo and Focus runtime controls (`npm run test:e2e:release`) | 20 of 20 |
@@ -88,6 +88,8 @@ Nothing in what students receive, with these exceptions, all deliberate:
   open Roadmap items dated two weeks back to four days ahead: ids, kinds,
   states and dates, never titles or notes. Only SIGNAL's rules read them.
 - **The install banner** waits while a dialog is open.
+- **Goals measured by finished Roadmap work** (a measure NEXUS added) are judged
+  from the Roadmap in reminders too, whenever the plans are known.
 - **The service worker** shows a push meant for an account not signed in on that
   browser (another person's on a shared computer, or after sign-out) as "You
   have a new notification. Sign in to DoOrDie to see it.", for every account.
@@ -124,8 +126,13 @@ and a test holds it so.
 
 ## Assumptions and limits
 
-- **Project NEXUS isn't in this repository**, on main or in any pull request.
-  `src/lib/signal/bus.ts` is the interface it can publish through.
+- **Project NEXUS** (#121) was merged into main while this was being built.
+  When the work started it was on neither main nor any pull request, so SIGNAL
+  was given a narrow interface for it (`src/lib/signal/bus.ts`). NEXUS turned out
+  to be read-only intelligence inside Echo, with no events to subscribe to;
+  main is merged into this branch, every check was run again on the merged
+  code, and SIGNAL's goal reminders now read NEXUS's new goal measures
+  ([ARCHITECTURE.md](ARCHITECTURE.md#other-modules)).
 - Web Push is at-least-once: a push service can accept a message and lose the
   answer. Tags and topics make a repeat replace the first on screen.
 - iPhone and iPad: iOS 16.4 or later, with the app on the Home Screen.

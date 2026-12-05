@@ -500,6 +500,15 @@ test("without SIGNAL, the rules are exactly the earlier ones", () => {
   assert.deepEqual(RULES.filter((r) => r.signalOnly).map((r) => r.id).sort(), ["goal-achieved", "habit-reminder", "habit-streak", "journal-streak", "roadmap-due-today", "roadmap-milestone", "roadmap-overdue"]);
 });
 
+test("a goal counting finished Roadmap work is judged from the Roadmap, and only when the Roadmap is known", () => {
+  const goals = [{ id: "rg", title: "Two planned activities", horizon: "Monthly", status: "Active", createdOn: "2026-11-01", deadline: "2026-11-30", metric: "roadmapActivities", target: 2 }] as unknown as Goal[];
+  const done = (id: string, on: string) => ({ id, kind: "activity", title: id, status: "completed", targetDate: on, completedOn: on, completedAt: `${on}T10:00:00` });
+  const plans = [{ id: "p", level: "month", start: "2026-11-01", end: "2026-11-30", items: [done("a1", "2026-11-10"), done("a2", "2026-11-14")] }] as unknown as RoadmapPlan[];
+  const ready = (roadmapKnown: boolean) => evaluate(data({ goals, plans }), { now: at(10), settings: quiet, roadmapKnown }).some((n) => n.id === `goal-ready:rg:${TODAY}`);
+  assert.equal(ready(true), true, "two finished activities meet the target of two");
+  assert.equal(ready(false), false, "an older server reader without the plans says nothing rather than guess");
+});
+
 test("mock reminders only for someone who logs mocks", () => {
   assert.deepEqual(ids(data(), at(10)).filter((id) => id.startsWith("mock-drought")), []);
   const mocks = [{ id: "m", date: "2026-10-30", type: "Prelims", name: "Test 1", score: 90, maxScore: 200 }] as unknown as ChronicleData["mocks"];

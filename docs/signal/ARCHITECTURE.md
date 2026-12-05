@@ -212,8 +212,18 @@ copies still on the way; "Later" puts it off for an hour.
 `src/lib/signal/bus.ts` is the door for other parts of the app to show a
 banner (`publishSignal({ key, kind, source, title, body, href })`): SIGNAL
 decides when. Focus's interval endings use it by observation, without changes
-to Focus. Echo can publish through it; so can Project NEXUS once it exists
-(it isn't in this repository: the interface is ready for it).
+to Focus.
+
+**Project NEXUS** (#121) was merged into main while SIGNAL was being built, and
+main is merged into this branch. NEXUS makes Echo the place to record and ask
+about preparation, and gives goals new measures (My Health, the revision
+history, finished Roadmap work). It is read-only intelligence with no events
+and no server code, so there is nothing for SIGNAL to subscribe to. SIGNAL's
+goal reminders read goals through the same Goals Engine NEXUS extended, so a
+goal with one of NEXUS's measures is reminded about from its real progress:
+the rules engine passes the Roadmap's plans to it whenever they're known.
+Echo, NEXUS included, can show a banner through `bus.ts` if it ever needs to;
+SIGNAL never imports Echo (NEXUS's isolation test holds that for the whole app).
 
 ## Data retention
 

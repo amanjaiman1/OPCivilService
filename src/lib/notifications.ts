@@ -669,6 +669,8 @@ export function evaluate(
     reflections: data.reflections ?? [],
     mistakes: data.mistakes ?? [],
     lifeLog: data.lifeLog ?? [],
+    // Goals that count finished Roadmap work (Project NEXUS), only when the plans are known: without them, "unknown", not zero.
+    plans: roadmapKnown ? (data.plans ?? []) : undefined,
   };
 
   for (const goal of data.goals ?? []) {
