@@ -239,9 +239,12 @@ const stageOf = (page) => page.getByTestId("echo-workspace").getAttribute("data-
 const orbState = (page) => page.getByTestId("echo-workspace").locator("header [data-testid='echo-signature-orb']").getAttribute("data-state");
 
 async function home(page) {
-  for (let i = 0; i < 5 && !(await page.getByTestId("echo-home").count()); i++) {
+  for (let i = 0; i < 8 && !(await page.getByTestId("echo-home").count()); i++) {
     if (await page.getByTestId("horizon-back").count()) await page.getByTestId("horizon-back").first().click();
+    else if (await page.getByTestId("learning-map-back").count()) await page.getByTestId("learning-map-back").click();
+    else if (await page.getByTestId("echo-discover-back").count()) await page.getByTestId("echo-discover-back").click();
     else if (await page.getByTestId("echo-start-over").count()) await page.getByTestId("echo-start-over").click();
+    else if (await page.getByTestId("echo-clear").count()) await page.getByTestId("echo-clear").click();
     else if (await page.getByTestId("echo-review-cancel").count()) await page.getByTestId("echo-review-cancel").click();
     else if (await page.getByTestId("echo-edit-words-review").count()) await page.getByTestId("echo-edit-words-review").first().click();
     await sleep(400);
@@ -312,7 +315,7 @@ async function main() {
     await saveCloud(priya, records("Priya", -1));
     await saveCloud(ravi, records("Ravi", -1));
 
-    await scenario("A · a new student: the greeting claims nothing; ways to begin; “Create a goal” finished, reviewed and saved to the account by the server", async () => {
+    await scenario("A · L01 a new student's first opening: what Echo is for in one sentence, ways to begin, four starting actions; a goal begun from More things Echo can do, reviewed and saved to the account by the server", async () => {
       const { ctx, page } = await newPage(browser);
       await signInUi(page, nia);
       await openEcho(page);
@@ -320,9 +323,20 @@ async function main() {
       const line = await page.getByTestId("echo-greeting-line").innerText();
       check(!/yesterday|today so far|\d h of/i.test(line), `nothing claimed that isn't recorded: ${line}`);
       check((await page.locator("#echo-briefing-title").innerText()).trim() === "Ways to begin", `ways to begin: ${await page.locator("#echo-briefing-title").innerText()}`);
-      check((await page.getByTestId("echo-shortcut").count()) === 4, "the four shortcuts");
+      // L01: what Echo is for, said once; four starting actions; one entry to the rest; nothing counted that isn't recorded.
+      check(/Echo helps you record, plan and revise your preparation\./.test(await page.getByTestId("echo-purpose").innerText()), "what Echo is for, in one sentence");
+      const shortcuts = await page.getByTestId("echo-shortcut").evaluateAll((els) => els.map((e) => e.getAttribute("data-shortcut")));
+      check(shortcuts.join(",") === "record,plan,revise,progress", `the four starting actions: ${shortcuts}`);
+      check((await page.getByTestId("continuity-important").count()) === 0, "no counts");
+      check((await page.locator('[data-testid="echo-home"] :is(button, a)[data-primary="true"]').count()) <= 1, "at most one filled action");
+      check((await page.evaluate(() => document.activeElement?.id)) === "echo-composer", "ready to type");
+      check(!/\b(precondition|proposal|payload|fingerprint|contract|engine|stale)\b/i.test(await page.getByTestId("echo-home").innerText()), "plain words only");
       await shot(page, "one-echo-a-new-student-1440");
-      await page.locator('[data-testid="echo-shortcut"][data-shortcut="goal"]').click();
+      // A goal, begun without a command: More things Echo can do → Reach a goal → Create a goal.
+      await page.getByTestId("echo-discover-toggle").click();
+      await page.locator('[data-testid="echo-discover-intention"][data-category="goal"]').click();
+      await page.locator('[data-testid="echo-discover-guided"][data-kind="compose"]').click();
+      await page.getByTestId("echo-home").waitFor();
       const box = page.getByTestId("echo-transcript-text");
       await waitFor("the words to finish", async () => (await box.inputValue()) === "Set a goal to ");
       // Typed straight on, as a student would: once the composer has the focus the shortcut gives it.
@@ -340,13 +354,20 @@ async function main() {
       await ctx.close();
     });
 
-    await scenario("C · interrupted: six days away; the welcome back leads, and “Help me get back on track” opens the same calm restart", async () => {
+    await scenario("C · L11 interrupted: six days away; the welcome back leads alone, and “Help me get back on track” opens the same calm restart", async () => {
       const { ctx, page } = await newPage(browser);
       await signInUi(page, omar);
       await openEcho(page);
       const card = page.getByTestId("horizon-comeback");
       await card.waitFor({ timeout: 20_000 });
       check(!/streak|missed|behind|failed|lazy/i.test(await card.innerText()), "no blame");
+      // L11: Ready to continue?, the last activity named, at most three counts, the time choices as equals; nothing competing.
+      check((await card.locator("#horizon-welcome-title").innerText()).trim() === "Ready to continue?", "Ready to continue?");
+      check(/^Your last recorded study activity was /.test((await page.getByTestId("horizon-comeback-last").innerText()).trim()), "the last activity, named");
+      check((await card.locator('[data-testid="horizon-comeback-counts"] li').count()) <= 3, "at most three counts");
+      const choices = await card.getByTestId("horizon-comeback-time").getByRole("button").allInnerTexts();
+      check(["1 hour", "3 hours", "Choose my time", "Skip for now"].every((c) => choices.includes(c)), `the choices: ${choices.join(" | ")}`);
+      check((await page.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"]').count()) === 0 && (await page.locator('[data-testid="echo-home"] :is(button, a)[data-primary="true"]').count()) === 0, "nothing competes with it");
       await type(page, "Help me get back on track");
       await page.getByTestId("horizon-comeback-panel").waitFor({ timeout: 20_000 });
       check((await stageOf(page)) === "comeback", "inside Echo");

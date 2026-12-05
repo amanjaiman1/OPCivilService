@@ -8,9 +8,10 @@
 
    It starts `next start` on :3100 with that build and checks, in Echo:
 
-   · the home: one orb, in the header, showing the real state; the
-     greeting; the composer; one recommendation and at most two more;
-     four shortcuts that are actions; Discover by intention
+   · the home (LUCID): one orb, in the header, showing the real state;
+     the greeting; the composer; the page Echo came from; one
+     recommendation; four starting actions, each into its own flow;
+     "More things Echo can do", eight needs in everyday words
    · the design measured: the composer first (A, shipped) against the
      recommendation first (B), at 320×640, 390×844 and with the
      keyboard open (the numbers go to docs/continuity/03-ux.md)
@@ -158,9 +159,12 @@ async function openEcho(page, area = "subjects") {
 
 /** Back to Echo's home, its composer empty: from a panel, an outcome or a review. */
 async function home(page) {
-  for (let i = 0; i < 5 && !(await page.getByTestId("echo-home").count()); i++) {
+  for (let i = 0; i < 8 && !(await page.getByTestId("echo-home").count()); i++) {
     if (await page.getByTestId("horizon-back").count()) await page.getByTestId("horizon-back").first().click();
+    else if (await page.getByTestId("learning-map-back").count()) await page.getByTestId("learning-map-back").click();
+    else if (await page.getByTestId("echo-discover-back").count()) await page.getByTestId("echo-discover-back").click();
     else if (await page.getByTestId("echo-start-over").count()) await page.getByTestId("echo-start-over").click();
+    else if (await page.getByTestId("echo-clear").count()) await page.getByTestId("echo-clear").click();
     else if (await page.getByTestId("echo-review-cancel").count()) await page.getByTestId("echo-review-cancel").click();
     else if (await page.getByTestId("echo-edit-words-review").count()) await page.getByTestId("echo-edit-words-review").first().click();
     await sleep(400);
@@ -357,7 +361,7 @@ async function main() {
     await enterDemo(page);
     await openEcho(page);
 
-    await scenario("the home: one orb in the header, showing the real state; the greeting, then the composer, one recommendation and at most two more; four shortcuts; Discover by intention", async () => {
+    await scenario("the home (LUCID): one orb in the header; the greeting, the composer, the page Echo came from, one recommendation, four starting actions and one entry to everything else", async () => {
       check((await ws(page).getByTestId("echo-signature-orb").count()) === 1 && (await orbOf(page).count()) === 1, "one orb, and it's the header's");
       check((await orbOf(page).getAttribute("data-state")) === "idle" && (await orbOf(page).getAttribute("aria-label")) === "Echo is ready", "the orb says Echo is ready");
       check((await page.evaluate(() => document.activeElement?.id)) === "echo-composer", "the composer has the focus on opening");
@@ -368,21 +372,27 @@ async function main() {
       });
       check(order.greeting && order.composer && order.shortcuts, `greeting, composer, briefing, shortcuts: ${JSON.stringify(order)}`);
       check((await primaryRec(page).count()) === 1, "one recommendation to do next");
-      const others = await page.locator('[data-testid="echo-briefing-others"] [data-testid="continuity-recommendation"]').count();
-      check(others <= 2, `at most two more (${others})`);
+      // Do this, here is why, here is how to begin: one way to begin on the card; the others are with the reasons.
+      check((await primaryRec(page).getByTestId("continuity-action").count()) === 1, "one way to begin on the card");
+      check((await primaryRec(page).getByTestId("continuity-why").count()) === 1 && (await primaryRec(page).getByTestId("continuity-not-now").count()) === 1, "Why this? and Not now");
+      check(!(await page.getByTestId("echo-briefing-others").count()), "the other suggestions wait behind a press");
+      const filled = await page.locator('[data-testid="echo-home"] :is(button, a)[data-primary="true"]').count();
+      check(filled === 1, `one filled action on the home (${filled})`);
       const ids = await page.getByTestId("echo-shortcut").evaluateAll((els) => els.map((e) => e.getAttribute("data-shortcut")));
-      check(ids.join(",") === "record,goal,plan,revise", `the four shortcuts: ${ids}`);
+      check(ids.join(",") === "record,plan,revise,progress", `the four starting actions: ${ids}`);
       const labels = await page.getByTestId("echo-shortcut").evaluateAll((els) => els.map((e) => e.querySelector("span")?.textContent?.trim()));
-      check(labels.join(" | ") === "Record my day | Create a goal | Plan today | What should I revise?", `their names: ${labels.join(" | ")}`);
+      check(labels.join(" | ") === "Record my day | Plan my study | What should I revise? | See my progress", `their names: ${labels.join(" | ")}`);
       // Voice is offered in the demo: the languages are said as they are.
       const hint = (await page.getByTestId("echo-composer-hint").innerText()).trim();
       check(hint.startsWith("Type in English, Hindi or Hinglish · speak in English"), `the languages: ${hint}`);
       check((await page.getByTestId("echo-transcript-text").getAttribute("placeholder")) === "Ask, plan or record your preparation…", "the composer's placeholder");
-      // Opened from Subject Progress: Discover is open on "Continue learning".
-      const discover = page.getByTestId("echo-discover");
-      check((await discover.getAttribute("data-category")) === "continue", `Discover opened on continuing (${await discover.getAttribute("data-category")})`);
-      const chips = await page.getByTestId("echo-discover-intention").allInnerTexts();
-      check(chips.map((c) => c.trim()).join(" | ") === "Record preparation | Understand progress | Continue learning | Plan preparation | Recover after a gap | Explore future scenarios | Correct a record", `the seven intentions: ${chips.join(" | ")}`);
+      // Opened from Subject Progress: that page's own next steps, one press away, without a catalogue in the way.
+      const context = page.getByTestId("echo-context");
+      check((await context.getAttribute("data-area")) === "subjects" && /From Subject Progress/.test(await context.innerText()), `the page Echo came from: ${await context.innerText()}`);
+      const ctxActions = (await page.getByTestId("echo-context-action").allInnerTexts()).map((t) => t.trim());
+      check(ctxActions.join(" | ") === "Record a finished topic | See my progress", `its next steps: ${ctxActions.join(" | ")}`);
+      check(!(await page.getByTestId("echo-discover").count()), "no catalogue on the home");
+      check(/More things Echo can do/.test(await page.getByTestId("echo-discover-toggle").innerText()), "one entry to everything else");
       await shot(page, "one-echo-home-1440");
       for (const [w, h] of [[390, 844], [320, 640]]) {
         await page.setViewportSize({ width: w, height: h });
@@ -393,18 +403,37 @@ async function main() {
       await page.setViewportSize({ width: 1440, height: 900 });
     });
 
-    await scenario("the four shortcuts are actions: words to finish, today's plan, one question answered at once; nothing is saved", async () => {
+    await scenario("the four starting actions each start their own flow: recording without a command, what to plan first, the revision answer, your progress; nothing is saved", async () => {
       const box = page.getByTestId("echo-transcript-text");
+      // Record my day: what, which subject, how long; then the words it stands for, to Echo's own review.
       await shortcut(page, "record").click();
-      await waitFor("the words to finish", async () => (await box.inputValue()) === "Today I studied ");
-      await waitFor("the focus in the composer, to type straight on", async () => (await page.evaluate(() => document.activeElement?.id)) === "echo-composer", 3000);
-      check((await page.evaluate(() => document.getElementById("echo-composer").selectionStart)) === "Today I studied ".length, "the caret at the end");
-      check((await stageOf(page)) === "tell" && !(await page.getByTestId("echo-review").count()), "nothing sent");
-      await box.fill("");
-      await shortcut(page, "goal").click();
-      await waitFor("a goal to finish", async () => (await box.inputValue()) === "Set a goal to ");
-      await box.fill("");
-      await page.getByTestId("echo-briefing").waitFor();
+      const rec = page.getByTestId("echo-record");
+      await rec.waitFor();
+      check((await rec.getAttribute("data-step")) === "what" && (await stageOf(page)) === "record", "it asks what first, inside Echo");
+      await page.locator('[data-testid="echo-record-what"][data-what="study"]').click();
+      await page.getByTestId("echo-record-subject").first().click();
+      await page.locator('[data-testid="echo-record-minutes"][data-minutes="45"]').click();
+      const sentence = (await page.getByTestId("echo-record-sentence").innerText()).replace(/[“”]/g, "").trim();
+      check(/^Today I studied .+ for 45 minutes$/.test(sentence), `the words it stands for: ${sentence}`);
+      check(!(await page.getByTestId("echo-review").count()) && !(await box.count()), "nothing read or saved yet");
+      await shot(page, "one-echo-record-ready-1440");
+      await page.getByTestId("echo-record-review").click();
+      await page.locator('[data-testid="echo-review"], [data-testid="echo-question"]').first().waitFor({ timeout: 20_000 });
+      check(new RegExp(sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(await ws(page).innerText()), "Echo's own review of exactly those words");
+      await home(page);
+      // Plan my study: what to plan first; Back from the plan returns to that question.
+      await shortcut(page, "plan").click();
+      await plan(page).waitFor();
+      check((await plan(page).getAttribute("data-phase")) === "choose", "what to plan, first");
+      const objectives = (await page.locator('[data-testid^="horizon-objective-"]').allInnerTexts()).map((t) => t.split("\n")[0].trim());
+      check(["Today", "This week", "A specific goal", "Continue existing preparation"].every((o) => objectives.includes(o)), `the choices: ${objectives.join(" | ")}`);
+      await page.getByTestId("horizon-objective-today").click();
+      await waitFor("today's plan", async () => (await plan(page).getAttribute("data-purpose")) === "today");
+      check((await stageOf(page)) === "plan", "inside Echo");
+      await page.getByTestId("horizon-back").click();
+      await waitFor("the question again", async () => (await plan(page).getAttribute("data-phase")) === "choose");
+      await home(page);
+      // What should I revise? One question, answered at once.
       await shortcut(page, "revise").click();
       await page.getByTestId("echo-answer").waitFor();
       const a = await answerNow(page);
@@ -412,30 +441,51 @@ async function main() {
       check(!(await box.inputValue()), "a question, answered: the composer stays empty");
       await shot(page, "one-echo-shortcut-revise-1440", page.getByTestId("echo-answer"));
       await page.getByTestId("echo-answer-close").click();
-      await shortcut(page, "plan").click();
-      await plan(page).waitFor();
-      check((await plan(page).getAttribute("data-purpose")) === "today", "the plan for today");
-      check((await stageOf(page)) === "plan", "inside Echo");
+      // See my progress: three figures, the goals, and every subject one press away.
+      await shortcut(page, "progress").click();
+      await page.getByTestId("echo-progress").waitFor();
+      check(/\d+ of \d+|None yet/.test(await page.getByTestId("echo-progress-covered").innerText()), "the syllabus completed");
+      check(/topic|Nothing/.test(await page.getByTestId("echo-progress-due").innerText()), "what's due for revision");
+      check(/hour|Nothing yet/.test(await page.getByTestId("echo-progress-week").innerText()), "this week");
+      check((await page.getByTestId("echo-open-map").count()) === 1, "every subject, one press away");
+      await shot(page, "one-echo-progress-1440");
       await home(page);
     });
 
-    await scenario("Discover by intention: an example from each of the seven fills the composer, with what sending it does; nothing is sent", async () => {
+    await scenario("More things Echo can do: eight needs in everyday words, each with a way in without words and words to try that go into the composer; nothing is sent", async () => {
       const box = page.getByTestId("echo-transcript-text");
-      for (const id of ["record", "progress", "continue", "plan", "recover", "foresight", "correct"]) {
-        if (!(await page.getByTestId("echo-discover").count())) await page.getByTestId("echo-discover-toggle").click();
+      const ids = ["record", "plan", "revise", "progress", "goal", "recover", "correct", "more"];
+      for (const id of ids) {
+        await home(page);
+        await page.getByTestId("echo-discover-toggle").click();
+        const d = page.getByTestId("echo-discover");
+        await d.waitFor();
+        if (id === "record") {
+          const titles = (await page.getByTestId("echo-discover-intention").evaluateAll((els) => els.map((e) => e.querySelector("span")?.textContent?.trim())));
+          check(titles.join(" | ") === "Record something | Plan my preparation | Know what to revise | Understand my progress | Reach a goal | Get back on track | Correct something | Explore other things", `the eight: ${titles.join(" | ")}`);
+          await shot(page, "one-echo-discover-1440");
+        }
         await page.locator(`[data-testid="echo-discover-intention"][data-category="${id}"]`).click();
-        check((await page.getByTestId("echo-discover").getAttribute("data-category")) === id, `${id} shown`);
+        await waitFor(`${id} shown`, async () => (await d.getAttribute("data-category")) === id);
+        check((await page.getByTestId("echo-discover-guided").count()) >= 1, `${id}: a way in without words`);
         const example = page.getByTestId("echo-example").first();
         const words = (await example.locator("span").first().innerText()).trim();
         const kind = await example.getAttribute("data-kind");
         const said = await example.innerText();
         check(kind === "ask" ? /answers only/.test(said) : kind === "plan" ? /shows a plan, saves nothing/.test(said) : /you review it first/.test(said), `${id}: what sending it does (${kind}): ${said}`);
-        if (id === "correct") await shot(page, "one-echo-discover-correct-1440", page.getByTestId("echo-discover"));
-        await example.click();
+        if (id === "correct") await shot(page, "one-echo-discover-correct-1440", d);
+        // A view opened from here comes back here.
+        if (id === "progress") {
+          await page.locator('[data-testid="echo-discover-guided"][data-kind="panel"]').first().click();
+          await page.getByTestId("echo-progress").waitFor();
+          await page.getByTestId("horizon-back").click();
+          await waitFor("back to the same need", async () => (await page.getByTestId("echo-discover").getAttribute("data-category").catch(() => null)) === "progress");
+        }
+        await page.getByTestId("echo-example").first().click();
+        await page.getByTestId("echo-home").waitFor();
         await waitFor(`${id}: the composer to hold the example`, async () => (await box.inputValue()) === words);
         check((await stageOf(page)) === "tell" && !(await page.getByTestId("echo-review").count()) && !(await page.getByTestId("echo-answer").count()), `${id}: nothing sent`);
         await box.fill("");
-        await page.getByTestId("echo-briefing").waitFor();
       }
     });
 

@@ -9,8 +9,9 @@
    sample account, in this tab's memory only: the demo writes nowhere)
    and checks, in Echo:
 
-   · the briefing: the last day recorded named as it was, what remains,
-     one recommendation first with at most two more, its actions
+   · the briefing: the last day recorded named as it was; one
+     recommendation (one way to begin, the others under "Why this?"),
+     at most two more a press away; what remains in "See my progress"
    · "Why?" opens the records behind it, each with a link
    · "Not now" puts it away; it stays away when Echo opens again, and the
      Study Coach's history lists the decision (one log for both)
@@ -18,7 +19,7 @@
      a Focus session (Focus Mode opens, nothing starts by itself)
    · the Learning Map: a row per subject (completed of eligible,
      coverage, revision due, next action), the arrow keys between
-     subjects, a topic's evidence, Back to Echo
+     subjects, a topic's evidence, Back to "See my progress"
    · the revision questions typed into the composer, answered from the
      records, and "Show my Geography preparation" opening the map on it
    · four themes, widths from 320 to 1920 px: nothing sideways, nothing
@@ -160,6 +161,8 @@ async function pickTheme(page, theme) {
 }
 
 async function openEcho(page, area = "subjects") {
+  // Already open (a scenario ended inside Echo): closed first, so the page's own controls can be used.
+  if (await ws(page).count()) await closeEcho(page);
   if (!page.url().endsWith(`/${area}`)) await go(page, `/${area}`);
   const button = page.locator(`[data-testid="ask-echo"][data-area="${area}"]`).first();
   await button.waitFor({ timeout: 20_000 });
@@ -219,6 +222,24 @@ async function nothingCutOff(page, rootSel, where) {
 }
 
 const primary = (page) => page.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"][data-primary="true"]');
+/** LUCID: the Learning Map is in "See my progress" ("See every subject"). */
+async function openMap(page) {
+  if (!(await page.getByTestId("echo-progress").count())) {
+    await page.locator('[data-testid="echo-shortcut"][data-shortcut="progress"]').click();
+    await page.getByTestId("echo-progress").waitFor();
+  }
+  await page.getByTestId("echo-open-map").click();
+  await page.getByTestId("learning-map").waitFor();
+}
+/** From the map (or any view) back to Echo's home: Back goes to the view it came from first. */
+async function backHome(page) {
+  for (let i = 0; i < 5 && !(await page.getByTestId("echo-home").count()); i++) {
+    if (await page.getByTestId("learning-map-back").count()) await page.getByTestId("learning-map-back").click();
+    else if (await page.getByTestId("horizon-back").count()) await page.getByTestId("horizon-back").first().click();
+    await sleep(350);
+  }
+  await page.getByTestId("echo-home").waitFor();
+}
 
 async function ask(page, text) {
   const box = page.getByTestId("echo-transcript-text");
@@ -237,22 +258,42 @@ async function main() {
     await enterDemo(page);
 
     let firstRec = "";
-    await scenario("the briefing: the last day as it was, what remains, one recommendation first and at most two more", async () => {
+    await scenario("the briefing: the last day as it was, one recommendation (do this, why, how to begin), at most two more a press away; what remains in your progress", async () => {
       await openEcho(page);
       const last = page.getByTestId("continuity-last");
       await last.waitFor();
       const relation = await last.getAttribute("data-relation");
       const when = (await last.innerText()).toLowerCase();
       check(relation === "yesterday" ? when.startsWith("yesterday") : !when.includes("yesterday"), `the last day is named as it was (${relation}: ${when})`);
-      check((await page.getByTestId("continuity-important").count()) === 1, "what remains");
+      // LUCID: no counts on the home; what remains is in "See my progress".
+      check((await page.getByTestId("continuity-important").count()) === 0, "no counts on the home");
       check((await primary(page).count()) === 1, "one recommendation first");
-      const all = await page.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"]').count();
-      check(all >= 1 && all <= 3, `at most three suggestions (${all})`);
+      check((await page.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"]').count()) === 1, "the others wait behind a press");
+      const toggle = page.getByTestId("echo-more-suggestions-toggle");
+      if (await toggle.count()) {
+        await toggle.click();
+        await page.getByTestId("echo-briefing-others").waitFor();
+        const all = await page.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"]').count();
+        check(all >= 2 && all <= 3, `at most three suggestions (${all})`);
+        await toggle.click();
+        await page.getByTestId("echo-briefing-others").waitFor({ state: "detached" });
+      }
       firstRec = (await primary(page).getAttribute("data-rec")) ?? "";
       const labels = await primary(page).getByTestId("continuity-action").allInnerTexts();
-      check(labels.some((l) => /^Prepare Focus/.test(l)) && labels.some((l) => /View revision/.test(l)), `its actions: ${labels.join(" | ")}`);
+      check(labels.length === 1 && /^Prepare Focus/.test(labels[0]), `one way to begin: ${labels.join(" | ")}`);
+      // The other ways are with the reasons, under Why this?
+      await primary(page).getByTestId("continuity-why").click();
+      const other = await primary(page).getByTestId("continuity-other-actions").innerText();
+      check(/View revision/.test(other), `the other ways, with the reasons: ${other}`);
+      await primary(page).getByTestId("continuity-why").click();
       check(/Sample records in this tab/.test(await page.getByTestId("continuity-freshness").first().innerText()), "how current the records are");
       await shot(page, "echo-briefing-1440");
+      // What remains, as counts, where the student looks for progress.
+      await page.locator('[data-testid="echo-shortcut"][data-shortcut="progress"]').click();
+      await page.getByTestId("echo-progress").waitFor();
+      check((await page.getByTestId("continuity-important").count()) === 1, "what remains, in your progress");
+      check((await page.getByTestId("continuity-today").count()) === 1, "today so far, in your progress");
+      await backHome(page);
     });
 
     await scenario("Why? opens the records behind the recommendation, each with where to see it", async () => {
@@ -293,6 +334,7 @@ async function main() {
 
     await scenario("View revision opens the Revision Tracker; Prepare Focus prepares Focus Mode and starts nothing", async () => {
       await openEcho(page);
+      await primary(page).getByTestId("continuity-why").click();
       const view = page.locator('[data-testid="echo-briefing"] [data-testid="continuity-action"]').filter({ hasText: /View revision|Open on the Roadmap|Open “/ }).first();
       const label = await view.innerText();
       await view.click();
@@ -300,6 +342,8 @@ async function main() {
       await waitFor("the page", async () => /\/(revision|roadmap|goals)/.test(page.url()));
       check(true, label);
       await openEcho(page, "revision");
+      // LUCID: the other suggestions are a press away; Focus may be on one of them.
+      if (!(await primary(page).locator('[data-testid="continuity-action"][data-kind="focus"]').count()) && (await page.getByTestId("echo-more-suggestions-toggle").count())) await page.getByTestId("echo-more-suggestions-toggle").click();
       const focus = page.locator('[data-testid="echo-briefing"] [data-testid="continuity-action"][data-kind="focus"]').first();
       if (await focus.count()) {
         await focus.click();
@@ -315,9 +359,8 @@ async function main() {
 
     await scenario("the Learning Map: a row per subject, the arrow keys between subjects, a topic's evidence, and back", async () => {
       await openEcho(page);
-      await page.getByTestId("echo-open-map").click();
+      await openMap(page);
       const map = page.getByTestId("learning-map");
-      await map.waitFor();
       check((await ws(page).getAttribute("data-stage")) === "learning", "shown in the workspace");
       const rows = map.getByTestId("learning-subject");
       const n = await rows.count();
@@ -348,8 +391,10 @@ async function main() {
       await noSideways(page, "the map at 390");
       await shot(page, "learning-map-390");
       await page.setViewportSize({ width: 1440, height: 900 });
+      // Back returns to "See my progress", where the map was opened; then Echo's home.
       await page.getByTestId("learning-map-back").click();
-      await page.getByTestId("echo-home").waitFor();
+      await page.getByTestId("echo-progress").waitFor();
+      await backHome(page);
     });
 
     await scenario("the revision questions, typed: answered from the records, and the map opened on Geography", async () => {
@@ -386,13 +431,13 @@ async function main() {
         await noSideways(page, `the briefing at ${w}`);
         if ([320, 390, 768, 1920].includes(w)) await shot(page, `echo-briefing-${w}`);
       }
-      await page.getByTestId("echo-open-map").click();
+      await openMap(page);
       for (const w of WIDTHS) {
         await page.setViewportSize({ width: w, height: heightOf(w) });
         await sleep(250);
         await noSideways(page, `the map at ${w}`);
       }
-      await page.getByTestId("learning-map-back").click();
+      await backHome(page);
       await page.setViewportSize({ width: 1440, height: 900 });
     });
 
@@ -406,11 +451,10 @@ async function main() {
         await page.setViewportSize({ width: 390, height: 844 });
         await noSideways(page, `${theme} at 390`);
         await shot(page, `echo-briefing-${slug}-390`);
-        await page.getByTestId("echo-open-map").click();
-        await page.getByTestId("learning-map").waitFor();
+        await openMap(page);
         await noSideways(page, `${theme}, the map at 390`);
         await shot(page, `learning-map-${slug}-390`);
-        await page.getByTestId("learning-map-back").click();
+        await backHome(page);
         await page.setViewportSize({ width: 1440, height: 900 });
         await closeEcho(page);
       }
@@ -436,8 +480,7 @@ async function main() {
       await openEcho(p2);
       const running = (sel) => p2.evaluate((s) => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target instanceof Element && a.effect.target.closest(s)).length, sel);
       check((await running("[data-testid='echo-briefing']")) === 0, "the briefing");
-      await p2.getByTestId("echo-open-map").click();
-      await p2.getByTestId("learning-map").waitFor();
+      await openMap(p2);
       await p2.locator("[data-subject-toggle]").first().click();
       check((await running("[data-testid='learning-map']")) === 0, "the map");
       await c2.close();

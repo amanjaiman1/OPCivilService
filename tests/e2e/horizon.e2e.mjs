@@ -8,9 +8,10 @@
    It starts `next start` on :3100 with that build, opens the demo (the
    sample account, in this tab's memory only) and checks, in Echo:
 
-   · Plan my day: the time is asked first and nothing is timed before
-     it; then a plan from the records, dated work kept on its day, the
-     arithmetic a press away
+   · Plan my study (LUCID): what to plan first; the time asked next and
+     nothing timed before it, then said in a line with Change; one
+     estimate at a time, saying which work it's for; then a plan from
+     the records, dated work kept on its day, the arithmetic a press away
    · "I have six hours available today", typed: time to plan with,
      never study recorded. The plan's change goes through Echo's own
      review as Roadmap changes (not a journal entry), is saved, read
@@ -19,9 +20,10 @@
    · the rest of the week: time per day typed, a day marked
      unavailable leaves the plan, the choices chosen with the keyboard,
      a goal change approved on its own, "No change" saving nothing
-   · Foresight: as things are beside a labelled hypothetical, the
-     slider with the keyboard, typed time, a missed day, Reset, and
-     "Use this plan" opening a plan to review
+   · "Can I reach my goal?": the answer first, said to change nothing;
+     the slider with the keyboard; typed time and a missed day under
+     "More options"; as things are beside a labelled hypothetical under
+     "How this was worked out"; Reset; "Use this plan" opening a plan
    · the brief's what-if questions and planner requests, typed
    · coming back, asked in words: "Ready to continue?", the time
      choices, and the four ways for study that wasn't recorded
@@ -183,11 +185,14 @@ async function closeEcho(page) {
   await ws(page).waitFor({ state: "detached" });
 }
 
-/** Back to Echo's home from a panel or an outcome. */
+/** Back to Echo's home from a panel or an outcome (LUCID: Back goes to the view a panel came from, so it may take a few). */
 async function home(page) {
-  for (let i = 0; i < 4 && !(await page.getByTestId("echo-home").count()); i++) {
+  for (let i = 0; i < 6 && !(await page.getByTestId("echo-home").count()); i++) {
     if (await page.getByTestId("horizon-back").count()) await page.getByTestId("horizon-back").first().click();
+    else if (await page.getByTestId("learning-map-back").count()) await page.getByTestId("learning-map-back").click();
+    else if (await page.getByTestId("echo-discover-back").count()) await page.getByTestId("echo-discover-back").click();
     else if (await page.getByTestId("echo-start-over").count()) await page.getByTestId("echo-start-over").click();
+    else if (await page.getByTestId("echo-clear").count()) await page.getByTestId("echo-clear").click();
     await sleep(400);
   }
   await page.getByTestId("echo-home").waitFor({ timeout: 10_000 });
@@ -260,13 +265,44 @@ async function giveEstimates(page) {
 }
 
 const phaseOf = (page) => plan(page).getAttribute("data-phase");
+/** LUCID: "Plan my study" asks what to plan first; then that plan. */
+async function planShortcut(page, objective = "today") {
+  await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
+  await plan(page).waitFor();
+  check((await phaseOf(page)) === "choose", `what to plan, first (${await phaseOf(page)})`);
+  await page.getByTestId(`horizon-objective-${objective}`).click();
+  await waitFor("the plan", async () => (await phaseOf(page)) !== "choose");
+}
+/** LUCID: once the time is said, the plan shows it in a line ("2 h today · Change"); Change asks again. */
+async function openTime(page) {
+  if (await page.getByTestId("horizon-time-change").count()) await page.getByTestId("horizon-time-change").click();
+  await page.getByTestId("horizon-time-card").waitFor();
+}
+/** LUCID: "Can I reach my goal?" is in "See my progress". */
+async function openForesight(page) {
+  if (!(await page.getByTestId("echo-progress").count())) {
+    await page.locator('[data-testid="echo-shortcut"][data-shortcut="progress"]').click();
+    await page.getByTestId("echo-progress").waitFor();
+  }
+  await page.getByTestId("echo-open-foresight").click();
+  await page.getByTestId("horizon-foresight").waitFor();
+}
+/** LUCID: Foresight's other controls ("More options") and its arithmetic ("How this was worked out"), opened. */
+async function disclose(page, testId) {
+  const b = page.getByTestId(testId);
+  if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
+  await sleep(320);
+}
 /** Minutes as the app writes them: "45 min", "2 h", "7 h 20 min". */
 const fmt = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 
 /** The plan on screen, ready: time and estimates given if it asks (a closed and reopened Echo starts its sitting again). */
 async function readyPlan(page) {
   await plan(page).waitFor();
+  if ((await phaseOf(page)) === "choose") await page.getByTestId("horizon-objective-today").click();
+  await waitFor("the plan", async () => (await phaseOf(page)) !== "choose");
   if ((await phaseOf(page)) === "needsAvailability") {
+    if (await page.getByTestId("horizon-time-change").count()) await openTime(page);
     if (await page.getByTestId("horizon-time-120").count()) await page.getByTestId("horizon-time-120").click();
     else await page.getByTestId("horizon-per-day-hours").fill("2");
   }
@@ -285,8 +321,7 @@ async function main() {
     const todayBefore = (await page.getByTestId("continuity-today").count()) ? await page.getByTestId("continuity-today").innerText() : "";
 
     await scenario("Plan my day: the time is asked first and nothing is timed before it; then a plan from the records", async () => {
-      await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
-      await plan(page).waitFor();
+      await planShortcut(page, "today");
       check((await stageOf(page)) === "plan", "shown in the workspace");
       check((await phaseOf(page)) === "needsAvailability", `asks for the time first (${await phaseOf(page)})`);
       check(!(await page.getByTestId("horizon-proposal").count()), "no plan before the time is given");
@@ -295,7 +330,14 @@ async function main() {
       check(["1 hour", "2 hours", "3 hours", "Choose my time"].every((c) => choices.includes(c)), `the time choices: ${choices.join(" | ")}`);
       await shot(page, "horizon-plan-time-1440");
       await page.getByTestId("horizon-time-180").click();
-      check((await page.getByTestId("horizon-time-180").getAttribute("aria-pressed")) === "true", "the choice is pressed");
+      // LUCID: the question answered becomes one line of what was said, with Change; then one estimate at a time.
+      await page.getByTestId("horizon-time-summary").waitFor();
+      check(/3 h\s*today/.test(await page.getByTestId("horizon-time-summary").innerText()), `the time, as said: ${await page.getByTestId("horizon-time-summary").innerText()}`);
+      if (await page.getByTestId("horizon-estimates").count()) {
+        check((await page.locator('[data-testid="horizon-estimates"] [data-testid^="horizon-estimate-"][data-testid$="-15"]').count()) === 1, "one estimate asked at a time");
+        check(/^It's for /.test(await page.getByTestId("horizon-estimate-covers").innerText()), "and which work it's for");
+        await shot(page, "horizon-plan-estimate-1440");
+      }
       await giveEstimates(page);
       await waitFor("the plan", async () => (await phaseOf(page)) === "ready");
       const proposal = page.getByTestId("horizon-proposal");
@@ -313,8 +355,10 @@ async function main() {
       await detail.waitFor();
       check((await detail.locator("a").count()) >= 1, "the records behind it, each with a link");
       await shot(page, "horizon-plan-today-1440", page.getByTestId("horizon-proposal"));
+      // Back from the plan is the question it came from; then Echo's home.
       await page.getByTestId("horizon-back").click();
-      await page.getByTestId("echo-home").waitFor();
+      await waitFor("what to plan, again", async () => (await phaseOf(page)) === "choose");
+      await home(page);
     });
 
     let firstVersions = "";
@@ -323,7 +367,10 @@ async function main() {
       await plan(page).waitFor();
       check((await plan(page).getAttribute("data-purpose")) === "today", "today's plan");
       check(/Make the most of 6 h today/.test(await page.locator("#horizon-plan-title").innerText()), "with the 6 h said");
+      check(/6 h\s*today/.test(await page.getByTestId("horizon-time-summary").innerText()), "the time said, in a line");
+      await openTime(page);
       check((await page.getByTestId("horizon-time-custom").getAttribute("aria-pressed")) === "true", "shown as the student's own time");
+      await page.getByTestId("horizon-time-done").click();
       await giveEstimates(page);
       await waitFor("the plan", async () => (await phaseOf(page)) === "ready");
       firstVersions = (await plan(page).getAttribute("data-versions")) ?? "";
@@ -354,19 +401,18 @@ async function main() {
       const todayAfter = (await page.getByTestId("continuity-today").count()) ? await page.getByTestId("continuity-today").innerText() : "";
       check(todayAfter === todayBefore, "nothing counted as studied today");
       // The same plan, made again from the records: already on the Roadmap, nothing left to save.
-      await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
-      await plan(page).waitFor();
+      await planShortcut(page, "today");
       await waitFor("the plan", async () => (await phaseOf(page)) === "ready");
       check((await plan(page).getAttribute("data-versions")) !== firstVersions, "made again from the changed records");
       check(/Nothing needs saving/.test(await page.getByTestId("horizon-changes").innerText()), "nothing is saved twice");
-      await page.getByTestId("horizon-back").click();
-      await page.getByTestId("echo-home").waitFor();
+      await home(page);
     });
 
     await scenario("the rest of the week: time per day typed, a day marked unavailable leaves the plan, the choices with the keyboard", async () => {
       await type(page, "Make a plan for the rest of this week.");
       await plan(page).waitFor();
       check((await plan(page).getAttribute("data-purpose")) === "week", "the week's plan");
+      if (await page.getByTestId("horizon-time-change").count()) await openTime(page);
       await page.getByTestId("horizon-per-day-hours").fill("0");
       await page.getByTestId("horizon-per-day-minutes").fill("30");
       await page.getByTestId("horizon-today-hours").fill("0");
@@ -391,7 +437,9 @@ async function main() {
         check((await alts.locator("legend").innerText()).trim().toUpperCase() === "YOUR CHOICES", "a named group");
         const radios = alts.locator('input[type="radio"]');
         await radios.first().focus();
-        check(await radios.first().isChecked(), "Keep my target is chosen first");
+        check(await radios.first().isChecked(), "Keep my current goal (or what I've planned) is chosen first");
+        check(/^(Keep my current goal|Keep what I've planned)/.test((await alts.getByTestId("horizon-alternative").first().innerText()).trim()), "named in the student's words");
+        check(/Leave everything as it is/.test(await alts.locator('[data-alt="none"]').innerText()), "and nothing changing, said so");
         await page.keyboard.press("ArrowDown");
         check(await radios.nth(1).isChecked(), "the arrow keys choose the next");
         if (ids.includes("target")) {
@@ -403,7 +451,7 @@ async function main() {
           await shot(page, "horizon-week-alternatives-1440", page.getByTestId("horizon-alternatives"));
         }
         while (!(await alts.locator('[data-alt="none"] input').isChecked())) await page.keyboard.press("ArrowDown");
-        check(/Nothing changes/.test(await page.getByTestId("horizon-changes").innerText()), "No change: nothing to save");
+        check(/Nothing changes/.test(await page.getByTestId("horizon-changes").innerText()), "Leave everything as it is: nothing to save");
         check(!(await page.getByTestId("horizon-review").count()), "and nothing to review");
       }
       await shot(page, "horizon-week-1440", page.getByTestId("horizon-proposal"));
@@ -423,9 +471,13 @@ async function main() {
       const f = page.getByTestId("horizon-foresight");
       await f.waitFor();
       check((await stageOf(page)) === "foresight", "shown in the workspace");
+      // LUCID: the answer first, said to change nothing; drawn as things are until something is tried.
+      check(/Can I reach my goal\?/i.test(await f.innerText()) && /Exploring this does not change your actual goal\./.test(await page.getByTestId("horizon-foresight-safe").innerText()), "the question, and that exploring changes nothing");
+      check((await page.getByTestId("horizon-foresight-headline").innerText()).trim().length > 10, `the result first: ${await page.getByTestId("horizon-foresight-headline").innerText()}`);
+      check((await page.getByTestId("horizon-bar-what").getAttribute("data-hypothetical")) === "false", "as things are, before anything is tried");
+      await disclose(page, "horizon-foresight-how");
       const what = page.getByTestId("horizon-foresight-what");
       check((await what.getAttribute("aria-label")) === "What if, hypothetical" && (await what.getAttribute("data-hypothetical")) === "true", "the hypothetical side is labelled");
-      check((await page.getByTestId("horizon-bar-what").getAttribute("data-hypothetical")) === "true", "and drawn as one");
       check((await page.getByTestId("horizon-bar-actual").getAttribute("data-hypothetical")) === "false", "as things are is not");
       check(await page.getByTestId("horizon-foresight-reset").isDisabled(), "nothing to reset yet");
       check(/Move the time/.test(await page.getByTestId("horizon-foresight-change").innerText()), "the two sides start the same");
@@ -440,7 +492,9 @@ async function main() {
       check((await slider.getAttribute("aria-valuetext")) === fmt(Math.min(960, from + 60)), `said as a time: ${await slider.getAttribute("aria-valuetext")}`);
       await waitFor("the hypothetical to follow", async () => (await page.getByTestId("horizon-foresight-words").innerText()) !== wordsBefore || from + 60 > 960);
       check(!(await page.getByTestId("horizon-foresight-reset").isDisabled()), "Reset is offered");
-      // Typed exactly: 7 h 20 min.
+      check((await page.getByTestId("horizon-bar-what").getAttribute("data-hypothetical")) === "true", "now drawn as a hypothetical");
+      // Typed exactly: 7 h 20 min, under "More options".
+      await disclose(page, "horizon-foresight-more");
       await page.getByTestId("horizon-foresight-exact-hours").fill("7");
       await page.getByTestId("horizon-foresight-exact-minutes").fill("20");
       await waitFor("the slider to follow the typed time", async () => Number(await slider.inputValue()) === 440 || Number(await slider.inputValue()) === 435);
@@ -461,15 +515,17 @@ async function main() {
       await page.getByTestId("horizon-foresight-use").click();
       await plan(page).waitFor();
       check((await stageOf(page)) === "plan", "a plan to review");
-      if (await page.getByTestId("horizon-per-day-hours").count()) {
+      if (await page.getByTestId("horizon-time-summary").count()) {
+        const said = await page.getByTestId("horizon-time-summary").innerText();
+        check(new RegExp(`${fmt(perDay)}\\s*(a day|today)`).test(said), `the hypothetical time is the plan's time: ${said}, ${fmt(perDay)}`);
+      } else if (await page.getByTestId("horizon-per-day-hours").count()) {
         const h = Number(await page.getByTestId("horizon-per-day-hours").inputValue());
         const m = Number(await page.getByTestId("horizon-per-day-minutes").inputValue());
         check(h * 60 + m === perDay, `the hypothetical time is the plan's time: ${h} h ${m} min, ${perDay}`);
       } else check(new RegExp(`Your time\\s*${fmt(perDay)}`).test(await page.getByTestId("horizon-figures").innerText()), `the hypothetical time is the plan's time: ${fmt(perDay)}`);
       check((await page.getByTestId("echo-outcome").count()) === 0 && (await stageOf(page)) === "plan", "nothing saved");
       await shot(page, "horizon-foresight-use-plan-1440", plan(page));
-      await page.getByTestId("horizon-back").click();
-      await page.getByTestId("echo-home").waitFor();
+      await home(page);
     });
 
     await scenario("the brief's what-if questions, typed: each answered from the records, nothing proposed", async () => {
@@ -547,8 +603,10 @@ async function main() {
 
     await scenario("widths from 320 to 1920: the plan, Foresight and the comeback panel, nothing sideways or cut off", async () => {
       const panels = [
-        ["the plan", async () => (await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click(), await plan(page).waitFor())],
-        ["Foresight", async () => (await page.getByTestId("echo-open-foresight").click(), await page.getByTestId("horizon-foresight").waitFor())],
+        ["what to plan", async () => (await page.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click(), await plan(page).waitFor())],
+        ["the plan", async () => await planShortcut(page, "today")],
+        ["your progress", async () => (await page.locator('[data-testid="echo-shortcut"][data-shortcut="progress"]').click(), await page.getByTestId("echo-progress").waitFor())],
+        ["Foresight", async () => await openForesight(page)],
         ["the comeback", async () => (await type(page, "Help me get back on track"), await page.getByTestId("horizon-comeback-panel").waitFor())],
       ];
       for (const [name, open] of panels) {
@@ -557,11 +615,10 @@ async function main() {
           await page.setViewportSize({ width: w, height: heightOf(w) });
           await sleep(220);
           await noSideways(page, `${name} at ${w}`);
-          if ([320, 768, 1920].includes(w)) await shot(page, `horizon-${name.replace(/^the /, "").toLowerCase()}-${w}`);
+          if ([320, 768, 1920].includes(w)) await shot(page, `horizon-${name.replace(/^(the|your) /, "").replace(/ /g, "-").toLowerCase()}-${w}`);
         }
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.getByTestId("horizon-back").click();
-        await page.getByTestId("echo-home").waitFor();
+        await home(page);
       }
     });
 
@@ -577,13 +634,12 @@ async function main() {
         await page.setViewportSize({ width: 390, height: 844 });
         await noSideways(page, `${theme}, the plan at 390`);
         await shot(page, `horizon-plan-${slug}-390`);
-        await page.getByTestId("horizon-back").click();
-        await page.getByTestId("echo-open-foresight").click();
-        await page.getByTestId("horizon-foresight").waitFor();
+        await home(page);
+        await openForesight(page);
         await noSideways(page, `${theme}, Foresight at 390`);
         await shot(page, `horizon-foresight-${slug}-390`);
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.getByTestId("horizon-back").click();
+        await home(page);
         await closeEcho(page);
       }
       await pickTheme(page, "Lavender");
@@ -614,19 +670,20 @@ async function main() {
       await enterDemo(p2);
       await openEcho(p2);
       const running = (sel) => p2.evaluate((s) => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target instanceof Element && a.effect.target.closest(s)).length, sel);
-      await p2.locator('[data-testid="echo-shortcut"][data-shortcut="plan"]').click();
-      await plan(p2).waitFor();
+      check((await running("[data-testid='echo-home']")) === 0, "the home");
+      await planShortcut(p2, "today");
       await p2.getByTestId("horizon-time-120").click();
       await giveEstimates(p2);
       await sleep(300);
       check((await running("[data-testid='horizon-plan']")) === 0, "the plan");
-      await p2.getByTestId("horizon-back").click();
-      await p2.getByTestId("echo-open-foresight").click();
-      await p2.getByTestId("horizon-foresight").waitFor();
+      await home(p2);
+      await openForesight(p2);
       await p2.getByTestId("horizon-foresight-slider").focus();
       await p2.keyboard.press("ArrowRight");
       await sleep(200);
       check((await running("[data-testid='horizon-foresight']")) === 0, "Foresight");
+      await disclose(p2, "horizon-foresight-more");
+      check((await running("[data-testid='horizon-foresight']")) === 0, "More options, opened without moving");
       await c2.close();
     });
 

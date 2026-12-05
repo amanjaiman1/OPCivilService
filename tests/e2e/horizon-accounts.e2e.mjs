@@ -320,12 +320,14 @@ async function main() {
       check(counts.length >= 1 && counts.length <= 3, `at most three counts: ${counts.join(" | ")}`);
       check(counts.some((c) => /1 revision overdue/.test(c)) && counts.some((c) => /1 planned activity past its date/.test(c)), `from the records: ${counts.join(" | ")}`);
       const choices = await card.getByTestId("horizon-comeback-time").getByRole("button").allInnerTexts();
-      for (const c of ["1 hour", "3 hours", "Choose my time", "Skip"]) check(choices.includes(c), `${c} in ${choices.join(" | ")}`);
+      for (const c of ["1 hour", "3 hours", "Choose my time", "Skip for now"]) check(choices.includes(c), `${c} in ${choices.join(" | ")}`);
       check(/How much time do you have today\?/.test(await card.innerText()), "asks for today's time");
       check(!/streak|missed|behind|failed|lazy|warning/i.test(await card.innerText()), "no blame, no alarm");
       // The welcome leads; the most pressing recommendation stays under it, and the rest wait.
       check(!(await a.getByTestId("echo-briefing-others").count()) && !(await a.getByTestId("continuity-important").count()), "the other suggestions and the counts of what remains wait");
-      check((await a.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"]').count()) <= 1, "at most one recommendation beside it");
+      // LUCID: the welcome back is the one thing to do; nothing competes with it.
+      check((await a.locator('[data-testid="echo-briefing"] [data-testid="continuity-recommendation"]').count()) === 0, "no recommendation beside it");
+      check((await a.locator('[data-testid="echo-home"] :is(button, a)[data-primary="true"]').count()) === 0, "no filled action competing with the time choices");
       await shot(a, "horizon-account-comeback-1440");
       await a.setViewportSize({ width: 390, height: 844 });
       await shot(a, "horizon-account-comeback-390");
@@ -445,7 +447,7 @@ async function main() {
       check(item?.targetDate === iso(1), `the other device's date stands: ${item?.targetDate}`);
       const seen = await d1.getByTestId("echo-workspace").innerText();
       check(!/Your plan is saved\./.test(seen), "device 1 doesn't say its change was saved");
-      check(/changed on another device/.test(seen) && /This changed after the plan was made, so it's left out/.test(seen), "says the records moved on and leaves the change out");
+      check(/changed on another device/.test(seen) && /This part of your plan changed since you opened it, so it's left out/.test(seen), "says the records moved on and leaves the change out");
       check(!(await d1.getByTestId("echo-save").count()) || (await d1.getByTestId("echo-save").isDisabled()), "nothing left to save over the other device's change");
       await shot(d1, "horizon-account-stale-review-1440");
       // "Back to the plan": the plan made again from the newer records. The activity is tomorrow's now, so today's plan leaves it there.

@@ -198,9 +198,15 @@ async function main() {
       const header = await a.getByTestId("echo-greeting-line").innerText();
       check(!/yesterday|last recorded/i.test(header), `no history claimed: ${header}`);
       check(!(await a.getByTestId("continuity-important").count()), "nothing pending is invented");
+      check(/Echo helps you record, plan and revise your preparation\./.test(await a.getByTestId("echo-purpose").innerText()), "what Echo is for, in one sentence");
       const fresh = await a.getByTestId("continuity-freshness").first().innerText();
       check(/Up to date|syncing/.test(fresh), `how current: ${fresh}`);
       await shot(a, "account-new-briefing-1440");
+      // LUCID: "See my progress", then every subject.
+      await a.locator('[data-testid="echo-shortcut"][data-shortcut="progress"]').click();
+      await a.getByTestId("echo-progress").waitFor();
+      check(/No syllabus yet|of \d+|None yet/.test(await a.getByTestId("echo-progress-covered").innerText()), "the syllabus figure, in words");
+      check(!(await a.getByTestId("continuity-important").count()), "nothing pending is invented in your progress either");
       await a.getByTestId("echo-open-map").click();
       const map = a.getByTestId("learning-map");
       await map.waitFor();
