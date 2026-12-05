@@ -639,9 +639,9 @@
   --flap-glow: 214 39 64;
 }
 
-/* The tour and the walkthroughs stand on the theme's backdrop, lit by
+/* The tour and the lessons stand on the theme's backdrop, lit by
    drifting rose, peach and pink glows. */
-[data-surface="crimson"] :is(.tour-root, .walk-root) {
+[data-surface="crimson"] :is(.tour-root, .lumen-root) {
   --tour-glow-1: 255 150 172;
   --tour-glow-2: 255 190 160;
   --tour-glow-3: 255 160 206;
