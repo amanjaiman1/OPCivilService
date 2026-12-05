@@ -33,7 +33,7 @@ import { LifeForm, TrackedFieldsDialog } from "@/components/life/life-form";
 import { LifeReportPanel } from "@/components/life/life-report";
 import { SleepCard } from "@/components/sleep/sleep-card";
 import { todayEntry, trackedFields, type DateSpan } from "@/lib/life";
-import { computeGoalProgress, goalCategory, type GoalData } from "@/lib/goals";
+import { computeGoalProgress, goalCategory, metricDef, type GoalData } from "@/lib/goals";
 import { METRIC_IDS, METRICS, formatMetric, formatMinutesAsClock, type MetricId } from "@/lib/metrics";
 import { timeFormatOf } from "@/lib/sleep";
 import { formatDate, formatHours, round } from "@/lib/utils";
@@ -227,11 +227,11 @@ export default function LifeDashboardPage() {
     () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog }),
     [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog],
   );
-  /** Goals that live off this page's data: health goals and deep-work goals. */
+  /** Goals that live off this page's data: every goal read from My Health, and the rest filed under Health. */
   const lifeGoals = useMemo(
     () =>
       goals
-        .filter((g) => g.status === "Active" && (g.metric === "deepWorkHours" || goalCategory(g) === "Health"))
+        .filter((g) => g.status === "Active" && (metricDef(g.metric).privacy === "health" || goalCategory(g) === "Health"))
         .map((g) => computeGoalProgress(g, goalData, today)),
     [goals, goalData, today],
   );

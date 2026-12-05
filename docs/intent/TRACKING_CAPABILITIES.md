@@ -11,7 +11,7 @@ Each goal type is a `GoalMetric`, plus `done` (a goal saved as `metric: "manual"
 | `studyHours` | Study hours | Daily Journal | Log study hours | hours | sum | window | Study hours of every journal day inside the period; future days never count | — |
 | `subjectHours` | Hours on one subject | Daily Journal | Log study hours | hours | sum | window | Only study blocks logged against the chosen subject | Hours logged without a subject don't count |
 | `topicsCompleted` | Topics finished | Daily Journal | Log a finished topic | topics | sum | window | Topics marked completed in journal entries inside the period | Counts all subjects |
-| `revisionPasses` | Topics revised | Revision Tracker | Record a revision | topics | sum | window | Each revision item whose **latest** revision falls inside the period | Counts topics revised, not sessions: a topic revised twice in the period counts once |
+| `revisionPasses` | Topics revised | Revision Tracker | Record a revision | topics | sum | window | Different topics revised inside the period, read from each topic's **pass history** and journal revision sessions (Project NEXUS; it used to read only the latest revision, so a past period lost topics revised again later) | Counts topics revised, not sessions: a topic revised twice in the period counts once |
 | `mocksTaken` | Mock tests attempted | Mock Tests | Record a mock | mock tests | sum | window | Mocks dated inside the period | Counts all subjects |
 | `mockAverage` | Average mock score | Mock Tests | Record a mock | % | average | window | Mean of each mock's score ÷ its own maximum, inside the period | An average over the period, not one test's score; no mocks means no average yet |
 | `booksCompleted` | Books finished | Library | Update your Library | books | sum | window | Books marked finished inside the period | Pages read and time spent reading don't move it |
@@ -25,6 +25,15 @@ Each goal type is a `GoalMetric`, plus `done` (a goal saved as `metric: "manual"
 | `currentAffairsLogged` | Current affairs logged | Current Affairs | Add current affairs | items | sum | window | Items dated inside the period | It can't tell whether the newspaper was read |
 | `reflectionsWritten` | Diary entries | Personal Diary | Write in your diary | entries | sum | window | Diary entries dated inside the period; only the count | Diary text is never read |
 | `mistakesMastered` | Mistakes mastered | Mistake Tracker | Review mistakes | mistakes | snapshot | none | Every mistake marked mastered, at any time | A lifetime count: mistakes mastered before the goal count too |
+| `revisionPassesTotal` | Revision passes | Revision Tracker | Record a revision | passes | sum | window | Every revision inside the period, one per topic per day; the same revision marked in the tracker and the journal is one | — |
+| `subjectTopicsCompleted` | Topics finished in one subject | Daily Journal | Log a finished topic | topics | sum | window | Different topics of the chosen subject marked completed inside the period | Needs a subject |
+| `subjectRevisions` | Topics revised in one subject | Revision Tracker | Record a revision | topics | sum | window | Different topics of the chosen subject revised inside the period | Needs a subject |
+| `roadmapActivities` | Planned activities finished | Roadmap | Open Roadmap | activities | sum | window | Roadmap activities completed on a day inside the period, as the habit counts them | Milestones and objectives don't count |
+| `runKm` / `walkKm` | Distance run / walked | My Health | Record a run / a walk | km | sum | window | Kilometres recorded in My Health on each day inside the period | Steps aren't recorded |
+| `exerciseMinutes` / `meditationMinutes` | Exercise / Meditation time | My Health | Record exercise / meditation | minutes | sum | window | Minutes recorded in My Health on each day inside the period | — |
+| `sleepHours` | Sleep a night | My Health | Record sleep | hours | average | window | The average of the nights recorded inside the period | An average: a nightly minimum is a habit |
+| `waterLiters` | Water a day | My Health | Record water | litres | average | window | The average of the days water was recorded inside the period | Days not recorded aren't in the average |
+| `screenTimeHours` | Screen time limit | My Health | Record screen time | hours | average, at most | window | The average daily screen time inside the period, kept at or under the limit; met only when the period ends within it | Less is better: it isn't "reached" mid-period |
 
 Missing data: a period with nothing recorded adds nothing; the goal shows **No record yet** when a measured goal has nothing to measure (for example an average with no mocks), never a zero it can't justify.
 

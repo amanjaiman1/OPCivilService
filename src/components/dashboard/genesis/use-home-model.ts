@@ -75,8 +75,8 @@ export function useHomeModel() {
   const revision = useMemo(() => revisionModel(revisions, today), [revisions, today]);
   const plan = useMemo(() => planModel(plans, today, weekStart), [plans, today, weekStart]);
   const goalData = useMemo<GoalData>(
-    () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog }),
-    [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog],
+    () => ({ journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans }),
+    [journal, subjects, mocks, revisions, books, currentAffairs, reflections, mistakes, lifeLog, plans],
   );
   const goalsM = useMemo(() => goalsModel(goals, goalData, today), [goals, goalData, today]);
   const ctx = useHabitContext();

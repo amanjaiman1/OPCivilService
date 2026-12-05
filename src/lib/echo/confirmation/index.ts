@@ -27,6 +27,7 @@ export const REASON_TEXT: Readonly<Record<ReasonCode, string>> = {
   too_many_proposals: "That would change too many records at once. Say it in parts.",
   no_recordable_information: "Nothing here could be recorded.",
   question_not_a_record: "That's a question, not something to record.",
+  intention_not_a_record: "That sounds like something you plan to do, so nothing is recorded as done. To aim for it, say “Set a goal to …” with an amount, or add it to your Roadmap.",
   negated_statement: "That says what didn't happen, so nothing is recorded.",
   ambiguous_unit: "The unit isn't clear. Say it with the unit (hours, pages, km...).",
   unsupported_unit: "That unit isn't one this field keeps.",

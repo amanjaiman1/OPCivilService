@@ -67,6 +67,7 @@ export function AscendOverview({
     shown: GoalProgress[];
     counts: Record<LibraryView, number>;
     categories: GoalCategory[];
+    categoryCounts: Partial<Record<GoalCategory, number>>;
     highlight: string | null;
     total: number;
   };

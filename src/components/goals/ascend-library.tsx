@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { BookOpen, HeartPulse, ListChecks, Newspaper, Repeat, Search, SlidersHorizontal, Sparkles, Target, X, type LucideIcon } from "lucide-react";
 import type { GoalCategory, ISODate } from "@/lib/types";
-import type { GoalProgress } from "@/lib/goals";
+import { groupGoalProgress, type GoalProgress } from "@/lib/goals";
 import {
   LIBRARY_VIEWS,
   REFINES,
@@ -46,12 +46,24 @@ export interface LibraryHandlers {
   onUndoComplete: (p: GoalProgress) => void;
 }
 
+/** PROJECT NEXUS: each category's mark, beside its heading and its quick choice. */
+export const CATEGORY_ICON: Record<GoalCategory, LucideIcon> = {
+  Study: BookOpen,
+  Syllabus: ListChecks,
+  Revision: Repeat,
+  "Mock tests": Target,
+  "Current affairs": Newspaper,
+  Health: HeartPulse,
+  Personal: Sparkles,
+};
+
 export function AscendLibrary({
   filter,
   onFilter,
   shown,
   counts,
   categories,
+  categoryCounts,
   focusId,
   today,
   highlight,
@@ -65,6 +77,8 @@ export function AscendLibrary({
   shown: GoalProgress[];
   counts: Record<LibraryView, number>;
   categories: GoalCategory[];
+  /** Goals per category under the filter, apart from its category. */
+  categoryCounts: Partial<Record<GoalCategory, number>>;
   /** The goal in focus, left out of the plain active list (it's right above). */
   focusId: string | null;
   today: ISODate;
@@ -81,6 +95,37 @@ export function AscendLibrary({
   const plain = !filtering && filter.view === "active";
   const list = plain && focusId ? shown.filter((p) => p.goal.id !== focusId) : shown;
   const attention = filter.refine === "attention";
+  // PROJECT NEXUS: goals under their categories, in the product's category order, each keeping the
+  // list's own order (urgency first by default). One category needs no heading; an empty one isn't shown.
+  const groups = groupGoalProgress(list);
+  const grouped = !attention && groups.length > 1;
+  const quick = categories.filter((c) => (categoryCounts[c] ?? 0) > 0);
+  const card = (p: GoalProgress) => (
+    <li key={p.goal.id} className="min-w-0">
+      {attention ? (
+        <AttentionCard
+          p={p}
+          text={attentionText(p, today)}
+          onOpen={() => handlers.onOpen(p.goal.id)}
+          onEdit={() => handlers.onEdit(p.goal.id)}
+          onAdjustDate={() => handlers.onEdit(p.goal.id, true)}
+          onPause={() => handlers.onPause(p)}
+          onComplete={() => handlers.onComplete(p)}
+        />
+      ) : (
+        <AscendGoalCard
+          p={p}
+          today={today}
+          onOpen={() => handlers.onOpen(p.goal.id)}
+          onComplete={handlers.onComplete}
+          onUndoComplete={handlers.onUndoComplete}
+          onSeeAchievements={() => onFilter({ ...clearFilters(filter), view: "completed" })}
+          highlight={highlight === p.goal.id}
+          celebrating={celebrating === p.goal.id}
+        />
+      )}
+    </li>
+  );
 
   return (
     <section className={styles.library} aria-labelledby="ascend-library-title" data-testid="goal-library">
@@ -120,6 +165,8 @@ export function AscendLibrary({
           {extra > 0 && <span className={styles.extraCount}>{extra}</span>}
         </button>
       </div>
+
+      {quick.length > 1 && !attention && <CategoryChoices quick={quick} counts={categoryCounts} value={filter.category} onChoose={(category) => onFilter({ ...filter, category })} />}
 
       {open && (
         <div id={`${ids}-filters`} className={styles.filters} data-testid="goal-filters">
@@ -201,37 +248,55 @@ export function AscendLibrary({
             </button>
           )}
         </div>
+      ) : grouped ? (
+        <div className={styles.categoryGroups} data-testid="goal-category-groups">
+          {groups.map(({ category, records }) => {
+            const Icon = CATEGORY_ICON[category];
+            const headingId = `${ids}-cat-${category.replace(/\s+/g, "-").toLowerCase()}`;
+            return (
+              <section key={category} className={styles.categoryGroup} aria-labelledby={headingId} data-testid="goal-category-group" data-category={category}>
+                <h3 id={headingId} className={styles.categoryHead}>
+                  <span className={styles.categoryMark} data-category={category} aria-hidden>
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span>{category}</span>
+                  <span className={styles.categoryCount}>
+                    {records.length} {records.length === 1 ? "goal" : "goals"}
+                  </span>
+                </h3>
+                <ul className={styles.cards}>{records.map(card)}</ul>
+              </section>
+            );
+          })}
+        </div>
       ) : (
-        <ul className={styles.cards}>
-          {list.map((p) => (
-            <li key={p.goal.id} className="min-w-0">
-              {attention ? (
-                <AttentionCard
-                  p={p}
-                  text={attentionText(p, today)}
-                  onOpen={() => handlers.onOpen(p.goal.id)}
-                  onEdit={() => handlers.onEdit(p.goal.id)}
-                  onAdjustDate={() => handlers.onEdit(p.goal.id, true)}
-                  onPause={() => handlers.onPause(p)}
-                  onComplete={() => handlers.onComplete(p)}
-                />
-              ) : (
-                <AscendGoalCard
-                  p={p}
-                  today={today}
-                  onOpen={() => handlers.onOpen(p.goal.id)}
-                  onComplete={handlers.onComplete}
-                  onUndoComplete={handlers.onUndoComplete}
-                  onSeeAchievements={() => onFilter({ ...clearFilters(filter), view: "completed" })}
-                  highlight={highlight === p.goal.id}
-                  celebrating={celebrating === p.goal.id}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+        <ul className={styles.cards}>{list.map(card)}</ul>
       )}
     </section>
+  );
+}
+
+/**
+ * PROJECT NEXUS: the categories as quick choices, each with its count under
+ * the filter as it is. Choosing one again shows every category.
+ */
+function CategoryChoices({ quick, counts, value, onChoose }: { quick: GoalCategory[]; counts: Partial<Record<GoalCategory, number>>; value: LibraryFilter["category"]; onChoose: (c: LibraryFilter["category"]) => void }) {
+  const total = quick.reduce((n, c) => n + (counts[c] ?? 0), 0);
+  return (
+    <div className={styles.categoryChoices} role="group" aria-label="Show a category" data-testid="goal-category-choices">
+      <button type="button" className={styles.categoryChoice} aria-pressed={value === "all"} onClick={() => onChoose("all")}>
+        All <span className={styles.categoryChoiceCount}>{total}</span>
+      </button>
+      {quick.map((c) => {
+        const Icon = CATEGORY_ICON[c];
+        return (
+          <button key={c} type="button" className={styles.categoryChoice} aria-pressed={value === c} onClick={() => onChoose(value === c ? "all" : c)} data-category={c}>
+            <Icon className="h-3.5 w-3.5" aria-hidden />
+            {c} <span className={styles.categoryChoiceCount}>{counts[c]}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

@@ -627,7 +627,7 @@ export type ClarificationChoice =
    */
   | { kind: "value"; name: ClarifiedValue; value: string };
 
-export type ClarifiedValue = "name" | "paper" | "category" | "metric" | "pages" | "max" | "type" | "create" | "keep" | "relation" | "questions";
+export type ClarifiedValue = "name" | "paper" | "category" | "metric" | "pages" | "max" | "type" | "create" | "keep" | "relation" | "questions" | "target";
 
 export interface ClarificationOption {
   id: string;
@@ -810,6 +810,8 @@ export const REASON_CODES = [
   "too_many_proposals",
   "no_recordable_information",
   "question_not_a_record",
+  // PROJECT NEXUS: "I want to run 30 km" is an aim, never a record of a run.
+  "intention_not_a_record",
   "negated_statement",
   "ambiguous_unit",
   "unsupported_unit",

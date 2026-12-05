@@ -4,6 +4,7 @@ import { ComparisonBudget } from "../entities/match";
 import { findMentions, skipSet, TIER_RANK } from "../entities/resolve";
 import { readPageNumber } from "../language/quantities";
 import { PLAN_ITEM_WORDS, RATING_WORDS, COMMAND_VERBS } from "../language/lexicon";
+import { INTENTION_LEADS, REQUEST_STARTS } from "../language/capture";
 import { classifyNegatedHabit, classifyPhase03 } from "./intent-phase03";
 import type { AnchorKind, Clause, ClauseIntent, EntityKind, IntentCategory, IntentKind, IntentMode, MatchTier, ModuleId, ReasonCode } from "../types";
 
@@ -59,7 +60,31 @@ function modeOf(clause: Clause, forced?: IntentMode): IntentMode {
   if (forced) return forced;
   if (clause.markers.includes("total")) return "set";
   if (clause.markers.includes("incremental") || clause.quantities.some((q) => q.incremental)) return "add";
+  // PROJECT NEXUS: "Actually, I ran 3 km today" corrects what is there: the amount is the new total.
+  if (clause.markers.includes("actually") && clause.quantities.length) return "set";
   return "unspecified";
+}
+
+/** Day words and fillers that may come before an aim's first words: "Tomorrow I'll …", "So this week I want to …". */
+const LEAD_IN: ReadonlySet<string> = new Set(["today", "tomorrow", "tonight", "this", "next", "week", "month", "so", "and", "also", "then", "now", "kal", "aaj", "actually", "ok", "okay"]);
+
+/**
+ * PROJECT NEXUS: whether the clause states an aim ("I want to run 5 km", "Tomorrow I'll revise
+ * Parliament"). An aim is never recorded as done; one with an amount is captured as a goal to set
+ * before this is asked. A request phrased as a wish ("I want to add a topic") is still a request.
+ */
+export function saysIntention(clause: Clause): boolean {
+  const words = clause.tokens.filter((t) => t.kind !== "punct").map((t) => t.norm);
+  for (let start = 0; start < Math.min(4, words.length); start++) {
+    for (const lead of INTENTION_LEADS) {
+      if (lead.every((w, k) => words[start + k] === w)) {
+        const next = words[start + lead.length];
+        return !next || !REQUEST_STARTS.has(next);
+      }
+    }
+    if (!LEAD_IN.has(words[start])) return false;
+  }
+  return false;
 }
 
 function categoryOf(kind: IntentKind, mode: IntentMode): IntentCategory {
@@ -181,6 +206,10 @@ export function classifyClause(clause: Clause, ctx: EchoContext): ClauseIntent {
   // ── Phase 03: dictated words and commands ───────────────────
   const phase03 = classifyPhase03(clause, ctx);
   if (phase03) return phase03;
+  // An aim isn't something done: "I want to run 30 km" never records a run. One for a day still to
+  // come is left to the record's own checks, which never write a day that hasn't happened.
+  const ahead = clause.effectiveDate?.kind === "date" && clause.effectiveDate.date > ctx.today;
+  if (!ahead && saysIntention(clause)) return nothing(clause, "intention_not_a_record", ["intention"]);
   if (has("mock") && ![...words].some((w) => PLAN_ITEM_WORDS.has(w))) return intent(clause, "mock.record", "set", ev("mock_record"));
 
   for (const k of kinds) {

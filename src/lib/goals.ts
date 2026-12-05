@@ -13,11 +13,14 @@ import type {
   MockTest,
   Reflection,
   RevisionItem,
+  RoadmapPlan,
   Subject,
 } from "./types";
 import { fromISODate, toISODate, daysBetween, round, avg, uid } from "./utils";
 import { currentStreak, subjectMastery } from "./selectors";
-import { countCompletedTopics } from "./topics";
+import { completedTopicsOf, countCompletedTopics, normName } from "./topics";
+import { lifeReading, type LifeActivity } from "./nexus/readings";
+import { recognizeActivity } from "./intent/activities";
 
 /* ════════════════════════════════════════════════════════════════
    Goals that measure themselves.
@@ -61,7 +64,29 @@ export interface MetricDef {
   source: string;
   href: string;
   hint: string;
+  /**
+   * `atMost` for a limit kept rather than an amount reached (screen time):
+   * the goal is met by staying at or under the target, and only the end of
+   * its window can say it was met. Absent means `atLeast`.
+   */
+  direction?: "atMost";
+  /** An `average` read per recorded day (sleep a night, water a day), for the words around it. */
+  perDay?: boolean;
+  /** Read from My Health: shown only where health readings may be shown. */
+  privacy?: "health";
 }
+
+/** The My Health measurement a goal metric reads, if it reads one. */
+export const LIFE_METRIC: Partial<Record<GoalMetric, LifeActivity>> = {
+  deepWorkHours: "deepWork",
+  runKm: "run",
+  walkKm: "walk",
+  exerciseMinutes: "exercise",
+  meditationMinutes: "meditation",
+  waterLiters: "water",
+  sleepHours: "sleep",
+  screenTimeHours: "screen",
+};
 
 export const GOAL_METRICS: MetricDef[] = [
   {
@@ -112,6 +137,7 @@ export const GOAL_METRICS: MetricDef[] = [
     source: "My Health",
     href: "/wellbeing",
     hint: "Deep-work hours recorded in My Health.",
+    privacy: "health",
   },
   {
     id: "topicsCompleted",
@@ -123,13 +149,25 @@ export const GOAL_METRICS: MetricDef[] = [
     hint: "Topics you ticked off in journal entries inside the window.",
   },
   {
+    /* Distinct topics, read from every revision day each topic has (its pass
+       history), so last week's figure stays last week's after a topic is
+       revised again this week. */
     id: "revisionPasses",
+    label: "Topics revised",
+    unit: "topics",
+    kind: "sum",
+    source: "Revision Tracker",
+    href: "/revision",
+    hint: "Different topics revised inside the window, in the Revision Tracker or in a journal revision session.",
+  },
+  {
+    id: "revisionPassesTotal",
     label: "Revision passes",
     unit: "passes",
     kind: "sum",
     source: "Revision Tracker",
     href: "/revision",
-    hint: "Scheduled revision items actually revised inside the window.",
+    hint: "Every revision inside the window: one topic revised on two days is two passes.",
   },
   {
     id: "mocksTaken",
@@ -207,6 +245,114 @@ export const GOAL_METRICS: MetricDef[] = [
     hint: "Mistakes that have graduated to mastered, all time.",
   },
   {
+    id: "subjectTopicsCompleted",
+    label: "Topics finished in one subject",
+    unit: "topics",
+    kind: "sum",
+    needsSubject: true,
+    source: "Daily Journal",
+    href: "/subjects",
+    hint: "Topics of the linked subject ticked off in journal entries inside the window.",
+  },
+  {
+    id: "subjectRevisions",
+    label: "Topics revised in one subject",
+    unit: "topics",
+    kind: "sum",
+    needsSubject: true,
+    source: "Revision Tracker",
+    href: "/revision",
+    hint: "Different topics of the linked subject revised inside the window.",
+  },
+  {
+    id: "roadmapActivities",
+    label: "Planned activities finished",
+    unit: "activities",
+    kind: "sum",
+    source: "Roadmap",
+    href: "/roadmap",
+    hint: "Roadmap activities marked completed on a day inside the window.",
+  },
+  /* ── My Health ─────────────────────────────────────────────── */
+  {
+    id: "runKm",
+    label: "Distance run",
+    unit: "km",
+    kind: "sum",
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "Kilometres run, as recorded in My Health, inside the window.",
+    privacy: "health",
+  },
+  {
+    id: "walkKm",
+    label: "Distance walked",
+    unit: "km",
+    kind: "sum",
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "Kilometres walked, as recorded in My Health, inside the window.",
+    privacy: "health",
+  },
+  {
+    id: "exerciseMinutes",
+    label: "Exercise time",
+    unit: "min",
+    kind: "sum",
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "Minutes of exercise recorded in My Health inside the window.",
+    privacy: "health",
+  },
+  {
+    id: "meditationMinutes",
+    label: "Meditation time",
+    unit: "min",
+    kind: "sum",
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "Minutes of meditation recorded in My Health inside the window.",
+    privacy: "health",
+  },
+  {
+    /* A daily intake: adding a week of water together says nothing useful,
+       so it is the average of the days you recorded. */
+    id: "waterLiters",
+    label: "Water a day, on average",
+    unit: "L",
+    kind: "average",
+    perDay: true,
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "The average of the days you recorded water in My Health inside the window.",
+    privacy: "health",
+  },
+  {
+    id: "sleepHours",
+    label: "Sleep a night, on average",
+    unit: "hrs",
+    kind: "average",
+    perDay: true,
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "The average of the nights you recorded in My Health inside the window.",
+    privacy: "health",
+  },
+  {
+    /* A limit kept, not an amount reached: less is better, and only the
+       window's end can say it was kept. */
+    id: "screenTimeHours",
+    label: "Screen time a day, on average",
+    unit: "hrs",
+    kind: "average",
+    perDay: true,
+    direction: "atMost",
+    source: "My Health",
+    href: "/wellbeing",
+    hint: "The average daily screen time recorded in My Health inside the window, kept at or under the limit.",
+    privacy: "health",
+  },
+  {
     /* For goals that are a list of steps rather than a number: "finish
        Laxmikanth" as its parts. The target is however many steps there are. */
     id: "milestones",
@@ -245,10 +391,13 @@ export function suggestedCategory(metric: GoalMetric | undefined): GoalCategory 
     case "deepWorkHours":
       return "Study";
     case "topicsCompleted":
+    case "subjectTopicsCompleted":
     case "subjectMastery":
     case "booksCompleted":
       return "Syllabus";
     case "revisionPasses":
+    case "revisionPassesTotal":
+    case "subjectRevisions":
     case "mistakesMastered":
       return "Revision";
     case "mocksTaken":
@@ -256,15 +405,84 @@ export function suggestedCategory(metric: GoalMetric | undefined): GoalCategory 
       return "Mock tests";
     case "currentAffairsLogged":
       return "Current affairs";
+    case "runKm":
+    case "walkKm":
+    case "exerciseMinutes":
+    case "meditationMinutes":
+    case "waterLiters":
+    case "sleepHours":
+    case "screenTimeHours":
+      return "Health";
     case "reflectionsWritten":
       return "Personal";
+    case "roadmapActivities":
+      return "Study";
     default:
       return "Study";
   }
 }
 
+/** Activities a goal's words can name, by the category they belong to. */
+const ACTIVITY_CATEGORY: Partial<Record<ReturnType<typeof recognizeActivity>, GoalCategory>> = {
+  study: "Study",
+  deepWork: "Study",
+  answerWriting: "Study",
+  topics: "Syllabus",
+  syllabus: "Syllabus",
+  mastery: "Syllabus",
+  books: "Syllabus",
+  pages: "Syllabus",
+  revision: "Revision",
+  mistakes: "Revision",
+  mocks: "Mock tests",
+  mockScore: "Mock tests",
+  currentAffairs: "Current affairs",
+  newspaper: "Current affairs",
+  sleep: "Health",
+  bedtime: "Health",
+  wake: "Health",
+  exercise: "Health",
+  walk: "Health",
+  run: "Health",
+  meditation: "Health",
+  water: "Health",
+  screen: "Health",
+  diary: "Personal",
+};
+
+/**
+ * The category a goal belongs to, from what it measures and, for a goal the
+ * app can't measure (one you update yourself, steps, or simply done), from
+ * what its words are about. One rule for the Goal Studio, Echo and goals saved
+ * before categories existed: "Run 50 km" is a Health goal however it is
+ * tracked, never Study because no record measures it.
+ */
+export function categoryForGoal(metric: GoalMetric | undefined, title: string): GoalCategory {
+  const m = metric ?? "manual";
+  if (m !== "manual" && m !== "milestones") return suggestedCategory(m);
+  const named = ACTIVITY_CATEGORY[recognizeActivity(title.toLowerCase())];
+  if (named) return named;
+  return m === "milestones" ? "Syllabus" : "Personal";
+}
+
 export function goalCategory(goal: Goal): GoalCategory {
-  return goal.category && GOAL_CATEGORIES.includes(goal.category) ? goal.category : suggestedCategory(goal.metric);
+  return goal.category && GOAL_CATEGORIES.includes(goal.category) ? goal.category : categoryForGoal(goal.metric, goal.title);
+}
+
+/**
+ * A category worth suggesting for a saved goal: its words or its measure
+ * clearly belong elsewhere than where it is filed. Only ever offered, never
+ * applied: a category the student chose stays theirs. Null when it fits.
+ */
+export function suggestedRecategorisation(goal: Goal): GoalCategory | null {
+  const now = goalCategory(goal);
+  const fit = categoryForGoal(goal.metric, goal.title);
+  // Only a clear mismatch: a health goal filed under Study or Personal, or a measured goal outside its measure's home.
+  if (fit === now) return null;
+  const measured = (goal.metric ?? "manual") !== "manual" && goal.metric !== "milestones";
+  if (fit === "Health" && (now === "Study" || now === "Personal")) return fit;
+  if (measured && suggestedCategory(goal.metric) === fit && now === "Study" && fit !== "Study") return fit;
+  return null;
 }
 
 /** Preserve the caller's search/sort order within the product's category order. */
@@ -307,6 +525,8 @@ export interface GoalData {
   reflections: Reflection[];
   mistakes: Mistake[];
   lifeLog: LifeEntry[];
+  /** The Roadmap, for goals that count finished planned activities. Without it they read as nothing recorded. */
+  plans?: RoadmapPlan[];
 }
 
 /* ── the window a goal is judged over ────────────────────────── */
@@ -437,6 +657,54 @@ function mockPct(m: MockTest): number | null {
   return m.max > 0 ? (m.score / m.max) * 100 : null;
 }
 
+/** One topic revised on one day. */
+export interface RevisionPass {
+  /** The topic's identity: its revision item, or its subject and name for a session off the list. */
+  topic: string;
+  date: ISODate;
+  subjectId?: string;
+}
+
+/**
+ * Every revision inside the window, one per topic per day, from both places
+ * a revision is recorded: each revision item's pass history (its last pass,
+ * for items revised before history was kept) and the journal's revision
+ * sessions. A session logged against an item, or naming exactly one item of
+ * its subject, is that item: the same revision marked in both places is one
+ * pass. This is the history, so a past window keeps its count after a topic
+ * is revised again.
+ */
+export function revisionPassesIn(data: Pick<GoalData, "revisions" | "journal">, w: Pick<GoalWindow, "start" | "end">, today: ISODate): RevisionPass[] {
+  const end = w.end > today ? today : w.end;
+  const inside = (d: ISODate | undefined): d is ISODate => Boolean(d) && (d as ISODate) >= w.start && (d as ISODate) <= end;
+  const out = new Map<string, RevisionPass>();
+  const add = (topic: string, date: ISODate, subjectId?: string) => {
+    const key = `${topic}|${date}`;
+    if (!out.has(key)) out.set(key, { topic, date, ...(subjectId ? { subjectId } : {}) });
+  };
+  const byId = new Map(data.revisions.map((item) => [item.id, item]));
+  const byName = new Map<string, RevisionItem[]>();
+  for (const item of data.revisions) {
+    const key = normName(item.topic);
+    byName.set(key, [...(byName.get(key) ?? []), item]);
+    const days = item.passes?.length ? item.passes : item.lastRevised ? [item.lastRevised] : [];
+    for (const d of days) if (inside(d)) add(`item:${item.id}`, d, item.subjectId);
+  }
+  for (const e of data.journal) {
+    if (!inside(e.date)) continue;
+    for (const s of e.revisionSessions ?? []) {
+      const name = normName(s.topic ?? "");
+      const linked = s.revisionItemId ? byId.get(s.revisionItemId) : undefined;
+      const named = !linked && name ? (byName.get(name) ?? []).filter((item) => !s.subjectId || item.subjectId === s.subjectId) : [];
+      const item = linked ?? (named.length === 1 ? named[0] : undefined);
+      if (item) add(`item:${item.id}`, e.date, item.subjectId);
+      else if (s.revisionItemId) add(`item:${s.revisionItemId}`, e.date, s.subjectId);
+      else if (name) add(`name:${s.subjectId ?? ""}|${name}`, e.date, s.subjectId);
+    }
+  }
+  return [...out.values()];
+}
+
 /** The measured value of a goal's metric. `null` when it can't be computed. */
 export function measureGoal(
   goal: Goal,
@@ -459,17 +727,56 @@ export function measureGoal(
       return currentStreak(data.journal, fromISODate(today));
     case "deepWorkHours":
       return round(
-        inRange(data.lifeLog, w, today).reduce((a, e) => a + (e.deepWorkHours ?? 0), 0),
+        inRange(data.lifeLog, w, today).reduce((a, e) => a + (lifeReading(e, "deepWork") ?? 0), 0),
         1,
       );
+    case "runKm":
+    case "walkKm":
+    case "exerciseMinutes":
+    case "meditationMinutes":
+      return round(inRange(data.lifeLog, w, today).reduce((a, e) => a + (lifeReading(e, LIFE_METRIC[def.id]!) ?? 0), 0), 2);
+    case "waterLiters":
+    case "sleepHours":
+    case "screenTimeHours": {
+      // The average of the days that carry a reading: a day left blank is unknown, not zero.
+      const kind = LIFE_METRIC[def.id]!;
+      const readings = inRange(data.lifeLog, w, today)
+        .map((e) => lifeReading(e, kind))
+        .filter((v): v is number => v !== null);
+      if (!readings.length) return null;
+      const mean = avg(readings);
+      return round(def.id === "screenTimeHours" ? mean / 60 : mean, 2);
+    }
     case "topicsCompleted":
       return entries.reduce((a, e) => a + countCompletedTopics(e), 0);
+    case "subjectTopicsCompleted": {
+      // One topic finished once in the window, even if two days list it.
+      const seen = new Set<string>();
+      for (const e of entries) for (const c of completedTopicsOf(e)) if (c.subjectId === goal.linkedSubjectId) seen.add(c.topicId ?? `name:${normName(c.name)}`);
+      return seen.size;
+    }
     case "revisionPasses":
-      // Reads the schedule rather than the journal's free-text sessions, so it
-      // counts real passes over tracked items however they were logged.
-      return data.revisions.filter(
-        (r) => r.lastRevised && r.lastRevised >= w.start && r.lastRevised <= (w.end > today ? today : w.end),
-      ).length;
+      return new Set(revisionPassesIn(data, w, today).map((p) => p.topic)).size;
+    case "revisionPassesTotal":
+      return revisionPassesIn(data, w, today).length;
+    case "subjectRevisions":
+      return new Set(revisionPassesIn(data, w, today).filter((p) => p.subjectId === goal.linkedSubjectId).map((p) => p.topic)).size;
+    case "roadmapActivities": {
+      if (!data.plans) return null;
+      const end = w.end > today ? today : w.end;
+      let n = 0;
+      for (const plan of data.plans) {
+        for (const item of plan.items ?? []) {
+          // Finished work only, on the day it was finished, exactly as the Habit Engine counts it.
+          if (item.kind !== "activity" || item.status !== "completed" || !item.completedAt) continue;
+          const at = new Date(item.completedAt);
+          if (!item.completedOn && Number.isNaN(at.getTime())) continue;
+          const day = item.completedOn ?? toISODate(at);
+          if (day >= w.start && day <= end) n++;
+        }
+      }
+      return n;
+    }
     case "mocksTaken":
       return inRange(data.mocks, w, today).length;
     case "mockAverage": {
@@ -602,9 +909,18 @@ export function computeGoalProgress(
     problem = NO_RECORD;
   }
 
+  /* A limit (screen time) is kept by staying at or under it: its percentage is
+     how well it is being kept (100 while within it), not how much is done,
+     and only the end of the window can say the goal was met. */
+  const atMost = metric.direction === "atMost";
+  const kept = atMost && target != null && current != null && current <= target + 1e-9;
   const pct =
     target != null && current != null
-      ? Math.max(0, Math.min(100, round((current / target) * 100, 0)))
+      ? atMost
+        ? kept
+          ? 100
+          : Math.max(0, Math.min(99, round((target / Math.max(current, 1e-9)) * 100, 0)))
+        : Math.max(0, Math.min(100, round((current / target) * 100, 0)))
       : null;
 
   const daysToDeadline = goal.deadline ? daysBetween(today, goal.deadline) : null;
@@ -631,7 +947,17 @@ export function computeGoalProgress(
       : null;
 
   let health: GoalHealth;
-  if (goal.status === "Completed" || (pct != null && pct >= 100)) health = "achieved";
+  if (atMost) {
+    const over = window.closed || overdue;
+    if (goal.status === "Completed" || (over && kept)) health = "achieved";
+    else if (goal.status === "Paused") health = "paused";
+    else if (problem) health = "unmeasurable";
+    else if (target == null) health = "open";
+    else if (over) health = "missed";
+    else if (kept) health = "onTrack";
+    else health = (current ?? 0) <= target * 1.2 ? "atRisk" : "behind";
+  }
+  else if (goal.status === "Completed" || (pct != null && pct >= 100)) health = "achieved";
   /* Parked on purpose, so it isn't failing. Without this a paused goal in a
      window that has run on reads as 100 points behind pace and shouts for
      attention it explicitly isn't asking for. */
@@ -659,10 +985,21 @@ export function computeGoalProgress(
     perDay,
     daysToDeadline,
     overdue,
-    readyToComplete:
-      tracked && goal.status === "Active" && pct != null && pct >= 100,
+    readyToComplete: atMost
+      ? tracked && goal.status === "Active" && kept && (window.closed || overdue)
+      : tracked && goal.status === "Active" && pct != null && pct >= 100,
     problem,
   };
+}
+
+/**
+ * Whether a goal stands at its target: an amount reached, or a limit kept
+ * through its whole window. A limit still being kept mid-week isn't "reached".
+ */
+export function atTarget(p: Pick<GoalProgress, "metric" | "current" | "target" | "window" | "overdue">): boolean {
+  if (p.target == null || p.current == null) return false;
+  if (p.metric.direction === "atMost") return p.current <= p.target + 1e-9 && (p.window.closed || p.overdue);
+  return p.current >= p.target;
 }
 
 /**
@@ -760,7 +1097,7 @@ export function paceNote(p: GoalProgress): string {
   if (p.goal.status === "Completed") return "Marked complete.";
   if (p.goal.status === "Paused") return "Paused — not being tracked for now.";
   if (p.problem) return p.problem;
-  if (p.health === "achieved") return "Target reached — mark it complete.";
+  if (p.health === "achieved") return p.metric.direction === "atMost" ? "Limit kept for the whole period — mark it complete." : "Target reached — mark it complete.";
   if (p.target == null) return p.goal.metricLabel || "Mark it complete when it's done.";
   if (p.health === "missed")
     return p.overdue
@@ -769,6 +1106,15 @@ export function paceNote(p: GoalProgress): string {
   if (p.metric.id === "milestones") {
     const left = (p.target ?? 0) - (p.current ?? 0);
     return `${p.current ?? 0} of ${p.target} steps done${left > 0 ? `, ${left} to go` : ""}.`;
+  }
+  if (p.metric.perDay) {
+    const unit = p.goal.unit || p.metric.unit;
+    const per = p.metric.id === "sleepHours" ? "a night" : "a day";
+    if (p.metric.direction === "atMost")
+      return (p.current ?? 0) <= (p.target ?? 0)
+        ? `Averaging ${p.current} ${unit} ${per}, within your limit of ${p.target}.`
+        : `Averaging ${p.current} ${unit} ${per}, over your limit of ${p.target}.`;
+    return `Averaging ${p.current} ${unit} ${per}, aiming for ${p.target}.`;
   }
   if (p.metric.kind !== "sum")
     return `${p.current ?? 0}${p.metric.unit === "%" ? "%" : ""} of ${p.target} needed.`;

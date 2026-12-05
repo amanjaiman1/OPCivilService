@@ -72,7 +72,7 @@ export function coverageMarkdown(fields: readonly FieldDefinition[] = FIELD_REGI
   lines.push("# Project Echo — Field Coverage Matrix");
   lines.push("");
   lines.push(`Generated from the registry by \`scripts/echo-coverage.ts\` (\`coverageMatrix()\` in`);
-  lines.push(`\`src/lib/echo/registry/coverage.ts\`), registry version \`${c.registryVersion}\` (registry v3).`);
+  lines.push(`\`src/lib/echo/registry/coverage.ts\`), registry version \`${c.registryVersion}\` (registry v4).`);
   lines.push("Do not edit by hand: run `npm run echo:coverage`.");
   lines.push("");
   lines.push("Every field ends Phase 03 in exactly one of eight statuses. The first three");

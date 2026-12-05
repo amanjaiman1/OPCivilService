@@ -51,8 +51,10 @@ Study Coach all read it, so the three always agree.
 | Save a plan review | Account-owned reflections and a snapshot of the recorded period evidence |
 
 Goals are optional links from Roadmap. The Goals page groups results by the
-existing categories, with a category inferred from the metric for older
-goals. Views, search, deadlines and progress cards still use the same records.
+existing categories (restored by Project NEXUS, `groupGoalProgress` in
+`src/lib/goals.ts`), with a category inferred from the metric, or for a goal
+kept by hand from its words (`categoryForGoal`), for older goals. Views,
+search, deadlines and progress cards still use the same records.
 
 ## Dependency map
 
